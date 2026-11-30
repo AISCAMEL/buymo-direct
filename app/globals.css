@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --font-serif: 'Noto Serif JP';
   --font-noto: 'Noto Sans JP', system-ui, sans-serif;
 }
 
