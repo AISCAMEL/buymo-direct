@@ -74,12 +74,17 @@ export function MakeOfferButton({
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await makeOffer(listingId, amount, message);
-    if (result.error) {
-      setError(result.error);
+    try {
+      const result = await makeOffer(listingId, amount, message);
+      if (result.error) {
+        setError(result.error);
+      } else {
+        setDone(true);
+      }
+    } catch {
+      setError('送信に失敗しました。時間をおいて再度お試しください。');
+    } finally {
       setSubmitting(false);
-    } else {
-      setDone(true);
     }
   }
 
@@ -140,3 +145,4 @@ export function MakeOfferButton({
     </div>
   );
 }
+
