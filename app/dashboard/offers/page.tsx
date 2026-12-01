@@ -44,11 +44,25 @@ export default async function OffersPage() {
 
   const { data: rows } = await supabase
     .from('offers')
-    .select('*, listings(id, title, maker, model, price), buyer:profiles!offers_buyer_id_fkey(display_name), seller:profiles!offers_seller_id_fkey(display_name)')
+    .select('*, listings(id, title, maker, model, price)')
     .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
     .order('updated_at', { ascending: false });
 
-  const offers = (rows ?? []) as unknown as OfferRow[];
+  // offers の FK は auth.users 向きで profiles を埋め込めないため、表示名は別クエリで引いて合成する
+  const rawRows = (rows ?? []) as unknown as OfferRow[];
+  const profileIds = [...new Set(rawRows.flatMap((o) => [o.buyer_id, o.seller_id]).filter(Boolean))];
+  const nameById = new Map<string, string>();
+  if (profileIds.length > 0) {
+    const { data: profs } = await supabase.from('profiles').select('id, display_name').in('id', profileIds);
+    for (const p of (profs ?? []) as { id: string; display_name: string | null }[]) {
+      if (p.display_name) nameById.set(p.id, p.display_name);
+    }
+  }
+  const offers: OfferRow[] = rawRows.map((o) => ({
+    ...o,
+    buyer: { display_name: nameById.get(o.buyer_id) ?? '—' },
+    seller: { display_name: nameById.get(o.seller_id) ?? '—' },
+  }));
   const received = offers.filter((o) => o.seller_id === user.id);
   const sent     = offers.filter((o) => o.buyer_id  === user.id);
 

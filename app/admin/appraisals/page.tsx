@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { ClipboardCheck, Inbox, Phone, Mail, User } from 'lucide-react';
 import { formatYen } from '@/lib/format';
 import { diagnosisLabel, sellTimingLabel } from '@/lib/appraisal-diagnosis';
-import { updateAppraisalQuote } from './actions';
+import { updateAppraisalQuote, sendAppraisalToBuyback } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,6 +75,20 @@ export default async function AdminAppraisalsPage() {
   }
 
   const pending = rows.filter((r) => r.status === 'pending' || r.status === 'in_review').length;
+
+  // 買取審査へ送信済みの査定（連携用マイグレーション未適用時は空扱い）
+  const sentToBuyback = new Set<string>();
+  try {
+    const svc = createServiceClient();
+    const { data: sentRows, error: sentError } = await svc
+      .from('buyback_requests')
+      .select('appraisal_id')
+      .not('appraisal_id', 'is', null)
+      .limit(500);
+    if (!sentError) {
+      for (const x of (sentRows ?? []) as { appraisal_id: string }[]) sentToBuyback.add(x.appraisal_id);
+    }
+  } catch { /* 未適用時は無視 */ }
 
   return (
     <div className="space-y-6">
@@ -213,6 +227,19 @@ export default async function AdminAppraisalsPage() {
                   <button type="submit" className="btn-accent h-9 px-4 text-sm">保存</button>
                   <span className="text-xs text-slate-400">※「査定完了」で保存すると、メール登録者へ確定額を自動送信します。</span>
                 </form>
+
+                {/* 買取保証審査への連携 */}
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                  {sentToBuyback.has(r.id) ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-bold text-navy-700">買取審査へ送信済み</span>
+                  ) : (
+                    <form action={sendAppraisalToBuyback}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <button type="submit" className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-bold text-navy-700 hover:bg-navy-50">買取審査へ送る</button>
+                    </form>
+                  )}
+                  <span className="text-xs text-slate-400">確定額（なければAI概算）から買取保証額を算出し、「買取保証審査」へ送ります。</span>
+                </div>
               </div>
             );
           })}

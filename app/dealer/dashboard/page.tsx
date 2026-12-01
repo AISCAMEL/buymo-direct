@@ -19,6 +19,8 @@ export default async function DealerDashboardPage() {
     { count: staffCount },
     { data: quoteRows },
     { data: invoiceRows },
+    { data: chargeRows },
+    { data: saleRows },
   ] = await Promise.all([
     s.from('listings').select('id', { count: 'exact', head: true })
       .eq('dealer_id', dealer.dealerId).eq('status', 'active'),
@@ -34,10 +36,16 @@ export default async function DealerDashboardPage() {
     s.from('dealer_staff').select('id', { count: 'exact', head: true }).eq('dealer_id', dealer.dealerId),
     s.from('quotes').select('status').eq('dealer_id', dealer.dealerId),
     s.from('invoices').select('status, total, paid_amount').eq('dealer_id', dealer.dealerId),
+    s.from('case_charges').select('total, status').eq('partner_id', dealer.dealerId).in('status', ['pending', 'invoiced']),
+    s.from('sale_commissions').select('total, status').eq('dealer_id', dealer.dealerId).in('status', ['pending', 'invoiced']),
   ]);
 
   const gmv = (escrows ?? []).reduce((s: number, t: any) => s + (t.amount ?? 0), 0);
-  const commission = gmv * ((dealerInfo?.commission_rate ?? 3) / 100);
+  // 案件マッチング手数料・販売手数料の未払い分も「手数料（推計）」に含める（手数料・請求画面と一致させる）
+  const unpaidFees =
+    ((chargeRows ?? []) as { total: number }[]).reduce((sum, c) => sum + (c.total ?? 0), 0) +
+    ((saleRows ?? []) as { total: number }[]).reduce((sum, c) => sum + (c.total ?? 0), 0);
+  const commission = gmv * ((dealerInfo?.commission_rate ?? 3) / 100) + unpaidFees;
 
   const quotes = (quoteRows ?? []) as { status: string }[];
   const invoices = (invoiceRows ?? []) as { status: string; total: number; paid_amount: number }[];
