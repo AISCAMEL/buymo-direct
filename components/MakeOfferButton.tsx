@@ -81,8 +81,9 @@ export function MakeOfferButton({
       } else {
         setDone(true);
       }
-    } catch {
-      setError('送信に失敗しました。時間をおいて再度お試しください。');
+    } catch (e) {
+      // 診断中: 呼び出し自体が失敗した場合に内容を表示する（特定後に汎用文へ戻す）
+      setError(`送信に失敗しました: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
     } finally {
       setSubmitting(false);
     }

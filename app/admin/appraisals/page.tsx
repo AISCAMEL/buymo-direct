@@ -114,6 +114,7 @@ export default async function AdminAppraisalsPage() {
         <div className="space-y-4">
           {rows.map((r) => {
             const s = STATUS[r.status] ?? STATUS.pending;
+            const hasPrice = (r.price_low != null && r.price_high != null && r.price_low > 0) || (r.ai_price_low != null && r.ai_price_high != null && r.ai_price_low > 0);
             return (
               <div key={r.id} className="card p-5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -232,11 +233,13 @@ export default async function AdminAppraisalsPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                   {sentToBuyback.has(r.id) ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-bold text-navy-700">買取審査へ送信済み</span>
-                  ) : (
+                  ) : hasPrice ? (
                     <form action={sendAppraisalToBuyback}>
                       <input type="hidden" name="id" value={r.id} />
                       <button type="submit" className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-bold text-navy-700 hover:bg-navy-50">買取審査へ送る</button>
                     </form>
+                  ) : (
+                    <span className="text-xs font-bold text-slate-400">確定額を入力すると買取審査へ送れます</span>
                   )}
                   <span className="text-xs text-slate-400">確定額（なければAI概算）から買取保証額を算出し、「買取保証審査」へ送ります。</span>
                 </div>
