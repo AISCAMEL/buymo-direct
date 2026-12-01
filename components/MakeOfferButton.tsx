@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Tag, ChevronDown, ChevronUp, Loader2, CheckCircle2 } from 'lucide-react';
-import { makeOffer } from '@/app/dashboard/offers/actions';
 import { formatYen } from '@/lib/format';
 
 type ExistingOffer = {
@@ -74,17 +73,30 @@ export function MakeOfferButton({
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+    // 応答が返らないまま固まらないよう、30秒で打ち切ってエラー表示にする
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
-      const result = await makeOffer(listingId, amount, message);
+      // Server Action だと応答に車両詳細ページの再描画が含まれ、その失敗に
+      // 巻き込まれるため、再描画を伴わない Route Handler（/api/offers）を使う
+      const res = await fetch('/api/offers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listingId, amount, message }),
+        signal: ctrl.signal,
+      });
+      const result = (await res
+        .json()
+        .catch(() => ({ error: '送信に失敗しました' }))) as { error: string | null };
       if (result.error) {
         setError(result.error);
       } else {
         setDone(true);
       }
-    } catch (e) {
-      // 診断中: 呼び出し自体が失敗した場合に内容を表示する（特定後に汎用文へ戻す）
-      setError(`送信に失敗しました: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
+    } catch {
+      setError('送信に失敗しました。時間をおいて再度お試しください');
     } finally {
+      clearTimeout(timer);
       setSubmitting(false);
     }
   }

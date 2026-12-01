@@ -13,7 +13,11 @@ async function getAuth() {
   return { supabase, user };
 }
 
-/** 買主がオファーを提示（1 出品につき 1 件のみ）。例外時は捕捉してログに残す。 */
+/**
+ * 買主がオファーを提示（1 出品につき 1 件のみ）。例外時は捕捉してログに残す。
+ * ※ 現在、買主側の送信は再描画を伴わない Route Handler（app/api/offers）に移行済み。
+ * このアクションは互換のため残している（処理内容は同一）。
+ */
 export async function makeOffer(
   listingId: string,
   amount: number,
@@ -23,8 +27,7 @@ export async function makeOffer(
     return await makeOfferImpl(listingId, amount, message);
   } catch (err) {
     console.error('[makeOffer] unexpected error:', err);
-    // 診断中: 原因特定のため例外の内容をそのまま返す（特定後に汎用文へ戻す）
-    return { error: `送信に失敗しました: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}` };
+    return { error: '送信に失敗しました。時間をおいて再度お試しください' };
   }
 }
 
