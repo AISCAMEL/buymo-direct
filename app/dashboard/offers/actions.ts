@@ -23,7 +23,8 @@ export async function makeOffer(
     return await makeOfferImpl(listingId, amount, message);
   } catch (err) {
     console.error('[makeOffer] unexpected error:', err);
-    return { error: '送信に失敗しました。時間をおいて再度お試しください。' };
+    // 診断中: 原因特定のため例外の内容をそのまま返す（特定後に汎用文へ戻す）
+    return { error: `送信に失敗しました: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}` };
   }
 }
 
