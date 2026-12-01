@@ -13,8 +13,21 @@ async function getAuth() {
   return { supabase, user };
 }
 
-/** 買主がオファーを提示（1 出品につき 1 件のみ）。 */
+/** 買主がオファーを提示（1 出品につき 1 件のみ）。例外時は捕捉してログに残す。 */
 export async function makeOffer(
+  listingId: string,
+  amount: number,
+  message: string
+): Promise<{ error: string | null }> {
+  try {
+    return await makeOfferImpl(listingId, amount, message);
+  } catch (err) {
+    console.error('[makeOffer] unexpected error:', err);
+    return { error: '送信に失敗しました。時間をおいて再度お試しください。' };
+  }
+}
+
+async function makeOfferImpl(
   listingId: string,
   amount: number,
   message: string

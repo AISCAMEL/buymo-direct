@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { AttributionCapture } from '@/components/AttributionCapture';
 import Image from 'next/image';
-import { redirect } from 'next/navigation';
 import { CheckCircle2, Clock, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getViewerAccess } from '@/lib/viewer';
@@ -17,13 +16,12 @@ export const metadata = { title: '買取加盟のご案内' };
 export default async function FranchisePage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login?redirect=/franchise');
 
-  const access = await getViewerAccess();
+  const access = user ? await getViewerAccess() : null;
   // 個人には提供しない（まず業者登録へ）
-  if (!access.businessTrack) return <BusinessOnlyGate feature="買取加盟" source="franchise" />;
+  if (access && !access.businessTrack) return <BusinessOnlyGate feature="買取加盟" source="franchise" />;
   // すでに加盟店
-  if (access.isDealer) {
+  if (access?.isDealer) {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-12 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
@@ -35,13 +33,15 @@ export default async function FranchisePage() {
   }
 
   const cfg = await getPricingConfig();
-  const { data: appRow } = await supabase
-    .from('franchise_applications')
-    .select('status, payment_method, total, created_at')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: appRow } = user
+    ? await supabase
+        .from('franchise_applications')
+        .select('status, payment_method, total, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
   const app = appRow as { status?: string; payment_method?: string; total?: number } | null;
   const pct = `${(cfg.squareSurchargeRate * 100).toFixed(1)}%`;
 
@@ -100,15 +100,26 @@ export default async function FranchisePage() {
             </ul>
           </div>
 
-          {/* 申込フォーム */}
-          <div className="card p-6">
-            <p className="mb-4 font-black text-slate-700">加盟を申し込む</p>
-            <FranchiseApplyForm
-              joiningFee={cfg.joiningFee}
-              surchargeRate={cfg.squareSurchargeRate}
-              surchargePercentLabel={pct}
-            />
-          </div>
+          {/* 申込フォーム（未ログイン時は登録への導線） */}
+          {user ? (
+            <div className="card p-6">
+              <p className="mb-4 font-black text-slate-700">加盟を申し込む</p>
+              <FranchiseApplyForm
+                joiningFee={cfg.joiningFee}
+                surchargeRate={cfg.squareSurchargeRate}
+                surchargePercentLabel={pct}
+              />
+            </div>
+          ) : (
+            <div className="card space-y-3 p-6 text-center">
+              <p className="font-black text-slate-700">加盟のお申し込みには登録が必要です</p>
+              <p className="text-sm text-slate-500">まずはプロ登録（無料）または無料登録からお進みください。</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href="/join" className="btn-accent inline-flex">プロ登録（無料）へ</Link>
+                <Link href="/signup" className="inline-flex rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">無料登録</Link>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
