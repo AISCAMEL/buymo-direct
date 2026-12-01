@@ -53,7 +53,7 @@ export function ApiKeysPanel({
         <div className="rounded-lg bg-slate-50 p-4 text-sm space-y-2">
           <p className="font-bold text-slate-700">使い方</p>
           <p className="text-slate-500">外部の在庫管理システム（DMS）から <code className="rounded bg-slate-200 px-1">POST /api/dealer/inventory</code> へリクエストを送ると在庫を一括同期できます。</p>
-          <pre className="overflow-x-auto rounded bg-slate-900 p-3 text-xs text-emerald-300">{`curl -X POST https://your-domain/api/dealer/inventory \\
+          <pre className="overflow-x-auto rounded bg-slate-900 p-3 text-xs text-emerald-300">{`curl -X POST https://buymo-direct.vercel.app/api/dealer/inventory \\
   -H "X-Dealer-API-Key: bmc_xxxxxxxxxxxx" \\
   -H "Content-Type: application/json" \\
   -d '[{"title":"...","maker":"トヨタ","model":"プリウス","year":2022,"mileage_km":15000,"price":2500000,"prefecture":"東京都"}]'`}</pre>

@@ -12,6 +12,17 @@ const BASE = SITE_BASE;
 
 type Card = { slug: string; title: string; meta: string; cat: string; thumb: string };
 
+/** next/image の許可ホスト以外の thumb_url はカテゴリ画像にフォールバックする */
+function safeThumb(url: string | null | undefined, cat: string): string {
+  if (!url) return columnThumb(cat);
+  if (url.startsWith('/')) return url;
+  try {
+    const h = new URL(url).hostname;
+    if (h === 'buymo.me' || h === 'picsum.photos' || h.endsWith('.supabase.co') || h.endsWith('.supabase.in')) return url;
+  } catch { /* 不正なURLはフォールバック */ }
+  return columnThumb(cat);
+}
+
 export const metadata: Metadata = {
   title: 'コラム｜車の買取・売却のお役立ち記事',
   description: '車買取相場の調べ方、事故車・不動車の売り方、名義変更、必要書類、高く売るタイミングなど、車の売却に役立つ記事をBUYMOが解説。',
@@ -26,7 +37,7 @@ export default async function ColumnHubPage() {
   const categories = Array.from(new Set([...COLUMN_CATEGORIES, ...dbCols.map((c) => c.cat)]));
   // AI生成（新しい順）→ 静的コラム の順でカード化
   const cards: Card[] = [
-    ...dbCols.map((c) => ({ slug: c.slug, title: c.title, meta: c.meta, cat: c.cat, thumb: c.thumb_url || columnThumb(c.cat) })),
+    ...dbCols.map((c) => ({ slug: c.slug, title: c.title, meta: c.meta, cat: c.cat, thumb: safeThumb(c.thumb_url, c.cat) })),
     ...COLUMNS.map((c) => ({ slug: c.slug, title: c.title, meta: c.meta, cat: c.cat, thumb: columnThumb(c.cat) })),
   ];
   return (

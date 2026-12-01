@@ -14,6 +14,13 @@ export const metadata: Metadata = {
   alternates: { canonical: `${BASE}/genre` },
 };
 
+// public/genre に画像ファイルが無いジャンル（パーツ系）は共通画像で代替する
+const NO_IMAGE_GENRES = new Set([
+  'navmoni', 'drive-recorder', 'etc', 'backcam', 'headlight', 'aero', 'spoiler', 'muffler',
+  'suspension', 'brake', 'engine', 'bumper', 'bodypanel', 'seat', 'floormat', 'steering',
+  'interior', 'speaker', 'subwoofer', 'carrier',
+]);
+
 export default function GenreHubPage() {
   return (
     <div className="space-y-10">
@@ -35,7 +42,7 @@ export default function GenreHubPage() {
               {items.map((g) => (
                 <Link key={g.slug} href={`/genre/${g.slug}`} className="card group overflow-hidden transition hover:shadow-md">
                   <div className="relative aspect-[4/3] bg-slate-100">
-                    <Image src={`/genre/${g.slug}.jpg`} alt={g.label} fill className="object-cover transition group-hover:scale-105" sizes="(max-width:640px) 50vw, 25vw" />
+                    <Image src={NO_IMAGE_GENRES.has(g.slug) ? '/column/parts.jpg' : `/genre/${g.slug}.jpg`} alt={g.label} fill className="object-cover transition group-hover:scale-105" sizes="(max-width:640px) 50vw, 25vw" />
                     <span className="absolute left-2 top-2 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-black text-[#2E2408]">買取保証</span>
                   </div>
                   <div className="p-3">
