@@ -49,7 +49,7 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+        className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
         aria-label="アカウントメニュー"
         aria-expanded={open}
       >

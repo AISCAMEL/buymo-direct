@@ -85,7 +85,7 @@ export function PushNotificationManager() {
     <button
       onClick={subscribe}
       disabled={loading}
-      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm hover:bg-slate-50"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm hover:bg-slate-50"
     >
       <Bell className="h-4 w-4 text-accent-600" />
       {loading ? '設定中…' : 'プッシュ通知を受け取る'}

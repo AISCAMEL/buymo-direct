@@ -29,6 +29,7 @@ import { MakeOfferButton } from '@/components/MakeOfferButton';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { getPricingConfig } from '@/lib/settings';
 import { sellerKind, SELLER_KIND_LABEL, SELLER_KIND_CLS, SELLER_KIND_NOTE } from '@/lib/listing-kind';
+import { buybackPriceOf } from '@/lib/buyback';
 import { SellerTrustPanel } from '@/components/SellerTrustPanel';
 import { businessDisplayName, invoiceLabel, BUSINESS_TYPE_LABEL, TAX_STATUS_LABEL, type BusinessType, type TaxStatus } from '@/lib/business';
 import { totalPayment, hasBreakdown } from '@/lib/listing-pricing';
@@ -505,6 +506,13 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           <p className="text-3xl font-black leading-tight text-navy-700">{formatYen(listing.price)}</p>
           {marketMedian && listing.status === 'active' && (
             <PriceAssessment price={listing.price} median={marketMedian} sample={marketSample} />
+          )}
+          {isOwner && sellerKind(listing) === 'user' && listing.ai_price_min != null && listing.ai_price_max != null && (
+            <div className="mt-2 rounded-xl border border-gold-200 bg-gold-50 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gold-600">買取保証額の目安（あなたへの提示）</p>
+              <p className="mt-0.5 text-xl font-black text-navy-700">{formatYen(buybackPriceOf(listing.ai_price_min, listing.ai_price_max))}</p>
+              <p className="mt-0.5 text-xs text-slate-500">保証期間内に売れなかった場合の買取保証額です。詳細はマイページの「買取保証」でご確認ください。</p>
+            </div>
           )}
           <p className="mt-1 text-sm text-slate-600">
             ローン月々{' '}

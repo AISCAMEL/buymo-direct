@@ -62,7 +62,7 @@ export default function TransportPage() {
       {/* 料金の目安 */}
       <section className="card p-5">
         <h2 className="mb-1 font-black text-navy-800">料金の目安（キャリアカー片道・通常車両）</h2>
-        <p className="mb-3 text-xs text-slate-500">車のサイズ・集荷場所・時期により変動します。正確な金額はお申し込み後にご案内します。ローダウン車・旧車・高級車などの特殊車両は、下表の約2.5倍（通常車両の5倍水準）が目安です。</p>
+        <p className="mb-3 text-xs text-slate-500">車のサイズ・集荷場所・時期により変動します。正確な金額はお申し込み後にご案内します。ローダウン車・旧車・高級車などの特殊車両は、下表の約2.5倍が目安です。</p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-slate-500">

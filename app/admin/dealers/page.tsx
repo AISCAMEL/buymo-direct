@@ -1,6 +1,6 @@
 import { Building2, CheckCircle2, XCircle, PauseCircle, PlayCircle, Percent } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { formatYen } from '@/lib/format';
 import { approveDealer, rejectDealer, suspendDealer, reinstateDealer, setCommissionRate } from './actions';
 
@@ -25,17 +25,27 @@ export default async function AdminDealersPage({
 }) {
   await requireAdmin();
   const { status } = await searchParams;
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const s = supabase as any;
 
   let query = s
     .from('dealers')
-    .select('id, name, company_name, prefecture, status, commission_rate, approved_at, created_at, rejection_note, owner_id, profiles:owner_id(email, display_name)')
+    .select('id, name, company_name, prefecture, status, commission_rate, approved_at, created_at, rejection_note, owner_id')
     .order('created_at', { ascending: false });
 
   if (status) query = query.eq('status', status);
 
   const { data: dealers } = await query;
+
+  // オーナー情報は埋め込み（FKの都合で失敗し一覧が0件になる）ではなく別クエリで引いて合成する
+  if (dealers && dealers.length > 0) {
+    const ownerIds = [...new Set((dealers as any[]).map((d) => d.owner_id).filter(Boolean))];
+    if (ownerIds.length > 0) {
+      const { data: profs } = await s.from('profiles').select('id, email, display_name').in('id', ownerIds);
+      const ownerById = new Map(((profs ?? []) as any[]).map((p) => [p.id, { email: p.email ?? null, display_name: p.display_name ?? null }]));
+      for (const d of dealers as any[]) d.profiles = ownerById.get(d.owner_id) ?? null;
+    }
+  }
 
   // inventory counts per dealer
   const { data: counts } = await s

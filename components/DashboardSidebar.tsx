@@ -21,7 +21,9 @@ const GROUPS: Group[] = [
     { href: '/messages', label: 'メッセージ' },
     { href: '/dashboard/cases', label: '案件' },
     { href: '/dashboard/offers', label: 'オファー' },
+    { href: '/dashboard/appraisal', label: '査定履歴' },
     { href: '/dashboard/appointments', label: '来店・訪問予約' },
+    { href: '/dashboard/buyback', label: '買取保証' },
   ] },
   { key: 'money', label: 'お金・書類', icon: Wallet, items: [
     { href: '/dashboard/quotes', label: '見積' },

@@ -12,7 +12,7 @@ export function LearningForm({ action, initial }: { action: (fd: FormData) => vo
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">スラッグ（URL・半角英数字） *</label>
-          <input name="slug" required className="input" defaultValue={v('slug') as string} placeholder="appraisal-method" />
+          <input name="slug" required className="input" defaultValue={v('slug') as string} placeholder="例: new-course" />
         </div>
         <div>
           <label className="label">カテゴリー</label>

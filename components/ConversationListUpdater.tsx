@@ -10,6 +10,15 @@ export function ConversationListUpdater({ userId }: { userId: string }) {
   useEffect(() => {
     const supabase = createClient();
 
+    // 更新のたびに即 refresh すると一覧のクリック遷移と競合するため、3秒に1回まで間引く
+    let lastRefresh = 0;
+    const refresh = () => {
+      const now = Date.now();
+      if (now - lastRefresh < 3000) return;
+      lastRefresh = now;
+      router.refresh();
+    };
+
     const channel = supabase
       .channel(`conv-list:${userId}`)
       .on(
@@ -20,7 +29,7 @@ export function ConversationListUpdater({ userId }: { userId: string }) {
           table: 'conversations',
           filter: `buyer_id=eq.${userId}`,
         },
-        () => router.refresh()
+        refresh
       )
       .on(
         'postgres_changes',
@@ -30,7 +39,7 @@ export function ConversationListUpdater({ userId }: { userId: string }) {
           table: 'conversations',
           filter: `seller_id=eq.${userId}`,
         },
-        () => router.refresh()
+        refresh
       )
       .subscribe();
 
