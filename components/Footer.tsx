@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Car } from 'lucide-react';
+import { Car, MessageCircle } from 'lucide-react';
 import { getViewerAccess } from '@/lib/viewer';
 
 type FooterLink = { label: string; href: string; biz?: boolean };
@@ -77,6 +77,15 @@ export async function Footer() {
             </span>
           </div>
           <p className="text-sm">買取保証つき 中古車ダイレクト販売 ／ 合同会社アイズ</p>
+          <a
+            href="https://lin.ee/XgqhlBu"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#06C755] px-4 py-2 text-sm font-black text-white transition hover:opacity-90"
+          >
+            <MessageCircle className="h-4 w-4" />
+            公式LINE
+          </a>
         </div>
 
         {/* リンク（4列） */}

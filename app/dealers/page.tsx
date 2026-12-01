@@ -51,8 +51,11 @@ export default async function DealersPage({
   };
 
   const baseCols = 'id, owner_id, name, company_name, prefecture, description, logo_url, rep_name, rep_photo_url, rep_message, service_area, tagline, cover_url, gallery';
+  // デモ加盟店（オーナーは lib/demo.ts の DEMO_PRO = demo.pro@buymo-demo.jp）は公開一覧に出さない。
+  // 管理画面・加盟店本人の画面には影響しない（このページの取得だけを対象にする）。
+  const DEMO_DEALER_ID = '91a9533c-3245-4f70-b682-b40cb03855f3';
   const runDealers = (cols: string) => {
-    let q = s.from('dealers').select(cols).eq('status', 'approved').order('name', { ascending: true });
+    let q = s.from('dealers').select(cols).eq('status', 'approved').neq('id', DEMO_DEALER_ID).order('name', { ascending: true });
     if (prefecture) q = q.eq('prefecture', prefecture);
     if (skillDealerIds) q = q.in('id', skillDealerIds.length ? skillDealerIds : ['00000000-0000-0000-0000-000000000000']);
     return q;

@@ -100,6 +100,19 @@ export default async function FranchisePage() {
             </ul>
           </div>
 
+          {/* LINE相談 */}
+          <div className="card p-6 text-center">
+            <p className="text-sm text-slate-500">加盟の流れや費用について、まずはLINEでご相談いただけます。</p>
+            <a
+              href="https://lin.ee/XgqhlBu"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex rounded-lg bg-[#06C755] px-6 py-3 text-sm font-black text-white transition hover:opacity-90"
+            >
+              LINEで相談する
+            </a>
+          </div>
+
           {/* 申込フォーム（未ログイン時は登録への導線） */}
           {user ? (
             <div className="card p-6">
