@@ -63,6 +63,13 @@ export function DashboardSidebar({
 
   const nav = (
     <nav className="space-y-4">
+      <Link
+        href="/dashboard"
+        onClick={() => setOpen(false)}
+        className={`block rounded-lg px-3 py-2 text-sm font-black transition ${pathname === '/dashboard' ? 'bg-accent-600 text-white' : 'bg-accent-50 text-accent-700 hover:bg-accent-100'}`}
+      >
+        ホーム（やること）
+      </Link>
       {GROUPS.map((g) => {
         const Icon = g.icon;
         return (
