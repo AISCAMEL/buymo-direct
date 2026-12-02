@@ -49,7 +49,8 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
     joiningFee: n(formData, 'joining_fee', 550000),
     squareSurchargeRate: n(formData, 'square_surcharge_pct', 3.6) / 100,
     auctionListingFee: n(formData, 'auction_listing_fee', 10000),
-    dealCommissionRate: n(formData, 'deal_commission_pct', 3) / 100,
+    dealCommissionRate: n(formData, 'deal_commission_pct', 5) / 100,
+    advanceCommissionRate: n(formData, 'advance_commission_pct', 50) / 100,
   });
 
   try {

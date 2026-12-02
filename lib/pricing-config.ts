@@ -44,7 +44,8 @@ export interface PricingConfig {
   squareSurchargeRate: number;
   // オークション
   auctionListingFee: number;                          // オークション出品料（1台, 例 10000）
-  dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.03 = 3%）。オークション決算書で算出。
+  dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.05 = 5%）。オークション決算書で算出。
+  advanceCommissionRate: number;                       // 本部が立て替えた車の手数料率＝利益に対して（例 0.5 = 50%）
 }
 
 export const PRICING_DEFAULTS: PricingConfig = {
@@ -89,7 +90,8 @@ export const PRICING_DEFAULTS: PricingConfig = {
   joiningFee: 550000,
   squareSurchargeRate: 0.036,
   auctionListingFee: 10000,
-  dealCommissionRate: 0.03,
+  dealCommissionRate: 0.05,
+  advanceCommissionRate: 0.5,
 };
 
 /** 保証の税込価格に本部調整（％）を適用。 */
@@ -144,6 +146,7 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     squareSurchargeRate: rate(partial.squareSurchargeRate, PRICING_DEFAULTS.squareSurchargeRate),
     auctionListingFee: num(partial.auctionListingFee, PRICING_DEFAULTS.auctionListingFee),
     dealCommissionRate: rate(partial.dealCommissionRate, PRICING_DEFAULTS.dealCommissionRate),
+    advanceCommissionRate: rate(partial.advanceCommissionRate, PRICING_DEFAULTS.advanceCommissionRate),
   };
 }
 

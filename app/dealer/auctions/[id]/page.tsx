@@ -91,26 +91,30 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
 
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-bold text-navy-600">決算書を修正する</summary>
-            <SettlementForm id={listing.id} listingFee={listing.listing_fee} prefill={st} />
+            <SettlementForm id={listing.id} listingFee={listing.listing_fee} prefill={st} advanceRate={cfg.advanceCommissionRate} />
           </details>
         </div>
       ) : (
         <div className="card p-6">
           <p className="flex items-center gap-2 font-black text-slate-700"><Calculator className="h-5 w-5 text-navy-500" />決算書を入力</p>
           <p className="mt-1 text-sm text-slate-500">落札額・仕入れ原価・諸経費を入力すると、利益と成約手数料（利益の {(cfg.dealCommissionRate * 100).toFixed(0)}%）を自動計算します。</p>
-          <SettlementForm id={listing.id} listingFee={listing.listing_fee} prefill={st} />
+          <SettlementForm id={listing.id} listingFee={listing.listing_fee} prefill={st} advanceRate={cfg.advanceCommissionRate} />
         </div>
       )}
     </div>
   );
 }
 
-function SettlementForm({ id, listingFee, prefill }: { id: string; listingFee: number; prefill: Settlement | null }) {
+function SettlementForm({ id, listingFee, prefill, advanceRate }: { id: string; listingFee: number; prefill: Settlement | null; advanceRate: number }) {
   return (
     <form action={saveSettlement.bind(null, id)} className="mt-4 space-y-3">
       <div><label className="label">落札額（円）*</label><input name="sale_price" type="number" required defaultValue={prefill?.sale_price || ''} className="input" placeholder="1200000" /></div>
       <div><label className="label">仕入れ原価（円）*</label><input name="purchase_cost" type="number" required defaultValue={prefill?.purchase_cost || ''} className="input" placeholder="900000" /></div>
       <div><label className="label">諸経費（陸送・整備など／円）</label><input name="expenses" type="number" defaultValue={prefill?.expenses || ''} className="input" placeholder="30000" /></div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="advanced" defaultChecked={!!(prefill as { advanced?: boolean } | null)?.advanced} />
+        本部の立て替えを使った車（成約手数料は利益の {(advanceRate * 100).toFixed(0)}%）
+      </label>
       <p className="text-xs text-slate-400">出品料 {formatYen(listingFee)} は自動で加算されます。</p>
       <button type="submit" className="btn-accent w-full">決算書を保存・手数料を算出</button>
     </form>

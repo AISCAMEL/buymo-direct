@@ -116,6 +116,7 @@ export default async function AdminSettingsPage() {
             <Field name="square_surcharge_pct" label="カード決済の上乗せ率" defaultValue={Math.round(c.squareSurchargeRate * 1000) / 10} suffix="%" step="0.1" />
             <Field name="auction_listing_fee" label="オークション出品料（1台）" defaultValue={c.auctionListingFee} suffix="円" />
             <Field name="deal_commission_pct" label="成約手数料率（利益に対して）" defaultValue={Math.round(c.dealCommissionRate * 1000) / 10} suffix="%" step="0.1" />
+            <Field name="advance_commission_pct" label="本部が立て替えた車の手数料率（利益に対して）" defaultValue={Math.round(c.advanceCommissionRate * 1000) / 10} suffix="%" step="0.1" />
           </div>
           <p className="text-xs text-slate-400">
             ※ カード決済の上乗せは<strong>買取加盟金のクレジット払い時のみ</strong>適用。月会費は上乗せなし。成約手数料は<strong>利益×料率</strong>（オークション決算書で算出）。
