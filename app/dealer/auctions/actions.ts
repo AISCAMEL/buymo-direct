@@ -67,26 +67,28 @@ export async function saveSettlement(listingId: string, formData: FormData): Pro
   const purchaseCost = toInt(formData.get('purchase_cost'));
   const expenses = toInt(formData.get('expenses'));
   const listingFee = Math.max(0, Math.round(l.listing_fee ?? cfg.auctionListingFee));
-  const rate = cfg.dealCommissionRate;
+  // 本部が立て替えた車は手数料率が変わる（利益の50%など。料金設定で変更可）
+  const advanced = formData.get('advanced') === 'on';
+  const rate = advanced ? cfg.advanceCommissionRate : cfg.dealCommissionRate;
   const { profit, commission, totalDue } = computeSettlement({ salePrice, purchaseCost, expenses, listingFee, rate });
 
-  await svc.from('auction_settlements').upsert(
-    {
-      listing_id: listingId,
-      dealer_id: dealer.dealerId,
-      sale_price: salePrice,
-      purchase_cost: purchaseCost,
-      expenses,
-      listing_fee: listingFee,
-      profit,
-      commission_rate: rate,
-      commission,
-      total_due: totalDue,
-      status: 'finalized',
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'listing_id' }
-  );
+  const row = {
+    listing_id: listingId,
+    dealer_id: dealer.dealerId,
+    sale_price: salePrice,
+    purchase_cost: purchaseCost,
+    expenses,
+    listing_fee: listingFee,
+    profit,
+    commission_rate: rate,
+    commission,
+    total_due: totalDue,
+    status: 'finalized',
+    updated_at: new Date().toISOString(),
+  };
+  const { error: upErr } = await svc.from('auction_settlements').upsert({ ...row, advanced }, { onConflict: 'listing_id' });
+  // advanced 列がまだ無い（SQL未実行）ときは、列なしで保存（率は反映済み）
+  if (upErr) await svc.from('auction_settlements').upsert(row, { onConflict: 'listing_id' });
   await svc.from('auction_listings').update({ status: 'settled', updated_at: new Date().toISOString() }).eq('id', listingId);
 
   revalidatePath(`/dealer/auctions/${listingId}`);

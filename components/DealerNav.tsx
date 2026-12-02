@@ -17,6 +17,7 @@ const GROUPS: Group[] = [
     { href: '/dealer/cases', label: '案件（出張査定・オンライン査定）' },
     { href: '/dealer/hearing', label: 'ヒアリング' },
     { href: '/dealer/inspections', label: '査定表' },
+    { href: '/dealer/support', label: '本部サポート（査定ジャッジ・立て替え）' },
   ] },
   { key: 'stock', label: '在庫・売り先', icon: Car, items: [
     { href: '/dealer/listings', label: '在庫（BUYMOダイレクト）' },
