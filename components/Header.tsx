@@ -40,6 +40,8 @@ export async function Header() {
     buybackOpen = p?.business_kind === 'buyback' || isDealer || isAdmin || p?.member_tier === 'paid';
   }
   const skillTrack = businessTrack && !buybackOpen;
+  // ログイン済みの一般会員には加盟店募集を出さない（フッターと同じ考え方）。
+  const hideBiz = !!user && !businessTrack;
 
   return (
     <header className="site-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -51,24 +53,16 @@ export async function Header() {
         </Link>
 
         <nav className="flex items-center gap-0.5 sm:gap-2">
+          {/* 表の4本柱：個人売買／買取査定／紹介する／加盟店募集 */}
           <Link href="/listings" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 sm:inline-block">
-            車を探す
+            個人売買
           </Link>
           <Link href="/listings/valuation" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 sm:inline-block">
-            車を売る（買取）
+            買取査定
           </Link>
-          <Link href="/dealers" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
-            加盟店を探す
-          </Link>
-          <Link href="/about" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
-            ご利用ガイド
-          </Link>
-          <Link href="/column" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
-            コラム
-          </Link>
-          {businessTrack && (
-            <Link href="/learn" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
-              買取を学ぶ
+          {!hideBiz && (
+            <Link href="/recruit" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
+              加盟店募集
             </Link>
           )}
           {user ? (
@@ -94,8 +88,8 @@ export async function Header() {
               <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 sm:px-3">
                 ログイン
               </Link>
-              <Link href="/signup" className="btn-primary whitespace-nowrap px-3 sm:px-4">
-                無料登録
+              <Link href="/listings/valuation" className="btn-primary whitespace-nowrap px-3 sm:px-4">
+                無料で査定する
               </Link>
             </>
           )}

@@ -4,39 +4,37 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, MessagesSquare, Wallet, Heart, UserCog, Menu, X,
+  LayoutDashboard, MessagesSquare, Heart, UserCog, Menu, X,
   Store, Shield, GraduationCap,
 } from 'lucide-react';
 
 type Item = { href: string; label: string };
 type Group = { key: string; label: string; icon: typeof LayoutDashboard; items: Item[] };
 
+// シンプル化：売る／買う／やりとり・お金／そのほか（パーツ・スキル系は外す）
 const GROUPS: Group[] = [
-  { key: 'home', label: 'マイページ', icon: LayoutDashboard, items: [
-    { href: '/dashboard/listings', label: '出品管理' },
-    { href: '/dashboard/stats', label: 'アナリティクス' },
-    { href: '/dashboard/points', label: 'ポイント' },
-  ] },
-  { key: 'deal', label: '取引・やりとり', icon: MessagesSquare, items: [
-    { href: '/messages', label: 'メッセージ' },
-    { href: '/dashboard/cases', label: '案件' },
+  { key: 'sell', label: '売る', icon: LayoutDashboard, items: [
+    { href: '/dashboard/listings', label: '出品中の車' },
+    { href: '/dashboard/stats', label: '出品の反響' },
+    { href: '/dashboard/appraisal', label: '査定・買取' },
     { href: '/dashboard/offers', label: 'オファー' },
-    { href: '/dashboard/appraisal', label: '査定履歴' },
     { href: '/dashboard/appointments', label: '来店・訪問予約' },
     { href: '/dashboard/buyback', label: '買取保証' },
   ] },
-  { key: 'money', label: 'お金・書類', icon: Wallet, items: [
+  { key: 'buy', label: '買う', icon: Heart, items: [
+    { href: '/dashboard/favorites', label: 'お気に入り' },
+    { href: '/dashboard/searches', label: '保存した検索' },
+    { href: '/dashboard/cases', label: '取引・案件' },
+  ] },
+  { key: 'deal', label: 'やりとり・お金', icon: MessagesSquare, items: [
+    { href: '/messages', label: 'メッセージ' },
     { href: '/dashboard/quotes', label: '見積' },
     { href: '/dashboard/invoices', label: '請求書' },
     { href: '/dashboard/loans', label: 'ローン' },
     { href: '/dashboard/warranty', label: '保証' },
   ] },
-  { key: 'buy', label: '買う・集める', icon: Heart, items: [
-    { href: '/dashboard/favorites', label: 'お気に入り' },
-    { href: '/dashboard/searches', label: '保存した検索' },
-    { href: '/dashboard/parts', label: 'パーツ出品・入札' },
-  ] },
-  { key: 'account', label: '本人確認・設定', icon: UserCog, items: [
+  { key: 'account', label: 'そのほか・設定', icon: UserCog, items: [
+    { href: '/dashboard/points', label: 'ポイント' },
     { href: '/dashboard/profile', label: 'プロフィール' },
     { href: '/dashboard/kyc', label: '本人確認' },
     { href: '/dashboard/phone', label: '電話認証' },
@@ -44,7 +42,6 @@ const GROUPS: Group[] = [
     { href: '/dashboard/settings', label: '通知・メール設定' },
   ] },
 ];
-
 export function DashboardSidebar({
   isDealer = false,
   isAdmin = false,
@@ -59,12 +56,9 @@ export function DashboardSidebar({
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
+  // 車のプロを探す・買取を学ぶ・コミュニティは個人のマイページから外す（加盟店の管理画面側にある）。
   const extra: Item[] = [];
-  if (businessTrack) {
-    extra.push({ href: '/dealers', label: '車のプロを探す' });
-    extra.push({ href: '/learn', label: '買取を学ぶ' });
-    extra.push({ href: '/community', label: 'コミュニティ' });
-  }
+  void businessTrack;
 
   const nav = (
     <nav className="space-y-4">

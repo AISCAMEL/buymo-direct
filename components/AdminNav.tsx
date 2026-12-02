@@ -7,74 +7,53 @@ type Item = { href: string; label: string };
 type Group = { title: string; items: Item[] };
 
 const GROUPS: Group[] = [
-  {
-    title: '概要',
-    items: [
-      { href: '/admin', label: 'ダッシュボード' },
-      { href: '/admin/monitor', label: 'AI監視センター' },
-      { href: '/admin/kpi', label: 'KPI（1億円目標）' },
-      { href: '/admin/analytics', label: 'アナリティクス' },
-    ],
-  },
-  {
-    title: '取引・出品',
-    items: [
-      { href: '/admin/listings', label: '出品モデレーション' },
-      { href: '/admin/escrow', label: '取引監視' },
-      { href: '/admin/invoices', label: '請求・入金管理' },
-      { href: '/admin/billing', label: '手数料（個別）' },
-      { href: '/admin/statements', label: '手数料 締め請求' },
-    ],
-  },
-  {
-    title: '審査・申込',
-    items: [
-      { href: '/admin/franchise', label: '買取加盟申込' },
-      { href: '/admin/buyback', label: '買取保証審査' },
-      { href: '/admin/appraisals', label: '査定依頼' },
-      { href: '/admin/inspections', label: '査定表（現車検査）' },
-      { href: '/admin/hearing', label: 'ヒアリング（出張・来店）' },
-      { href: '/admin/valuations', label: '査定履歴' },
-      { href: '/admin/loans', label: 'ローン審査' },
-      { href: '/admin/warranty', label: '保証見積り' },
-      { href: '/admin/transport', label: '陸送申込' },
-      { href: '/admin/haisha', label: '廃車買取' },
-      { href: '/admin/kyc', label: '本人確認審査' },
-    ],
-  },
-  {
-    title: '安全・サポート',
-    items: [
-      { href: '/admin/messages', label: 'チャット監視' },
-      { href: '/admin/assistant', label: 'AI運用アシスタント' },
-      { href: '/admin/dealer-ai', label: '加盟店ヘルプAI' },
-      { href: '/admin/voice', label: 'AI電話（Twilio）' },
-      { href: '/admin/risk', label: 'AIリスクセンター' },
-      { href: '/admin/community', label: 'コミュニティ管理' },
-      { href: '/admin/reports', label: '通報' },
-      { href: '/admin/contact', label: 'お問い合わせ' },
-    ],
-  },
-  {
-    title: '運営設定',
-    items: [
-      { href: '/admin/announcements', label: 'お知らせ' },
-      { href: '/admin/columns', label: 'コラム自動生成' },
-      { href: '/admin/results', label: 'ご利用実績 生成' },
-      { href: '/admin/genre-icons', label: 'ジャンルアイコン生成' },
-      { href: '/admin/coupons', label: 'クーポン管理' },
-      { href: '/admin/dealers', label: '加盟店管理' },
-      { href: '/admin/leads', label: '加盟店・プロ希望' },
-      { href: '/admin/members', label: '有料会員管理' },
-      { href: '/admin/premium', label: '有料コンテンツ' },
-      { href: '/admin/learn', label: '学習コンテンツ' },
-      { href: '/admin/onboarding', label: '加盟店研修の動画' },
-      { href: '/admin/audit', label: '監査ログ' },
-      { href: '/admin/settings', label: '料金設定' },
-      { href: '/admin/seed', label: 'デモデータ' },
-      { href: '/admin/test-flow', label: '購入フローテスト' },
-    ],
-  },
+  // シンプル化：4本柱の運営に使うものだけ。止めた機能（パーツ・スキル・有料会員・使っていないAI画面・制作用）は
+  // メニューから外すだけで、URLとデータは残す。
+  { title: 'ホーム', items: [
+    { href: '/admin', label: 'ダッシュボード' },
+    { href: '/admin/kpi', label: 'KPI' },
+  ] },
+  { title: '個人売買', items: [
+    { href: '/admin/listings', label: '出品チェック' },
+    { href: '/admin/escrow', label: '取引（エスクロー）' },
+    { href: '/admin/kyc', label: '本人確認審査' },
+  ] },
+  { title: '買取査定', items: [
+    { href: '/admin/appraisals', label: '査定依頼' },
+    { href: '/admin/hearing', label: 'ヒアリング（出張・来店）' },
+    { href: '/admin/inspections', label: '査定表（現車検査）' },
+    { href: '/admin/valuations', label: '査定履歴' },
+    { href: '/admin/buyback', label: '買取保証審査' },
+  ] },
+  { title: '付帯サービス', items: [
+    { href: '/admin/loans', label: 'ローン審査' },
+    { href: '/admin/warranty', label: '保証見積り' },
+    { href: '/admin/transport', label: '陸送申込' },
+    { href: '/admin/haisha', label: '廃車買取' },
+  ] },
+  { title: '加盟店', items: [
+    { href: '/admin/franchise', label: '加盟申込' },
+    { href: '/admin/dealers', label: '加盟店管理' },
+    { href: '/admin/learn', label: '学習コンテンツ' },
+    { href: '/admin/onboarding', label: '研修の動画' },
+  ] },
+  { title: 'お金', items: [
+    { href: '/admin/invoices', label: '請求・入金管理' },
+    { href: '/admin/billing', label: '手数料（個別）' },
+    { href: '/admin/statements', label: '手数料 締め請求' },
+    { href: '/admin/settings', label: '料金設定' },
+  ] },
+  { title: 'サポート・設定', items: [
+    { href: '/admin/contact', label: 'お問い合わせ' },
+    { href: '/admin/messages', label: 'チャット監視' },
+    { href: '/admin/community', label: 'コミュニティ監視' },
+    { href: '/admin/reports', label: '通報' },
+    { href: '/admin/announcements', label: 'お知らせ' },
+    { href: '/admin/audit', label: '監査ログ' },
+  ] },
+  { title: '集客（SEO・AI検索）', items: [
+    { href: '/admin/columns', label: 'コラム自動生成' },
+  ] },
 ];
 
 const ALL_ITEMS: Item[] = GROUPS.flatMap((g) => g.items);

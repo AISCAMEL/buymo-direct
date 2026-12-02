@@ -24,7 +24,7 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
       <div className="card p-8 text-center">
         <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
         <p className="text-lg font-black text-emerald-700">お申し込みありがとうございます</p>
-        <p className="mt-1 text-sm text-slate-500">担当より通常1〜3営業日でご連絡します。まずは無料でプロ登録・スキル提供から始められます。</p>
+        <p className="mt-1 text-sm text-slate-500">{source === 'join' ? '担当より通常1〜3営業日でご連絡します。' : '担当より通常1〜3営業日で、無料セミナーの日程と参加特典をご案内します。'}</p>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
   return (
     <form onSubmit={onSubmit} className="card space-y-4 p-6">
       <input type="hidden" name="source" value={source} />
-      <input type="hidden" name="business_type_wish" value="pro" />
+      <input type="hidden" name="business_type_wish" value={source === 'join' ? 'pro' : 'buyback'} />
       {/* ハニーポット（ボット対策・人には非表示） */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">

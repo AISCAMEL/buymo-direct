@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, PlusCircle, MessageSquare, LayoutDashboard } from 'lucide-react';
+import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard } from 'lucide-react';
 
 interface Props {
   unreadCount: number;
@@ -36,10 +36,10 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
       {/* 検索 */}
       <Link
         href="/listings"
-        className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/listings') ? activeClass : idleClass}`}
+        className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/listings') && !isActive('/listings/valuation') ? activeClass : idleClass}`}
       >
         <Search className="h-5 w-5" />
-        <span className="text-[10px] font-bold">検索</span>
+        <span className="text-[10px] font-bold">探す</span>
       </Link>
 
       {/* 出品 */}
@@ -51,20 +51,13 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
         <span className="text-[10px] font-bold">出品</span>
       </Link>
 
-      {/* メッセージ */}
+      {/* 査定 */}
       <Link
-        href="/messages"
-        className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/messages') ? activeClass : idleClass}`}
+        href="/listings/valuation"
+        className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/listings/valuation') ? activeClass : idleClass}`}
       >
-        <span className="relative">
-          <MessageSquare className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </span>
-        <span className="text-[10px] font-bold">メッセージ</span>
+        <ClipboardCheck className="h-5 w-5" />
+        <span className="text-[10px] font-bold">査定</span>
       </Link>
 
       {/* マイページ */}
@@ -72,7 +65,15 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
         href={userHref}
         className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/dashboard') ? activeClass : idleClass}`}
       >
-        <LayoutDashboard className="h-5 w-5" />
+        <span className="relative">
+          <LayoutDashboard className="h-5 w-5" />
+          {/* メッセージはマイページの中へ。未読数はここに表示する */}
+          {unreadCount > 0 && (
+            <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </span>
         <span className="text-[10px] font-bold">マイページ</span>
       </Link>
     </nav>

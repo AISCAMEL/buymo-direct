@@ -3,41 +3,40 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ClipboardCheck, Wallet, TrendingUp, Settings, ChevronDown } from 'lucide-react';
+import { Home, ClipboardCheck, Wallet, Settings, ChevronDown, Car, GraduationCap, MessagesSquare } from 'lucide-react';
 
 type Item = { href: string; label: string };
 type Group = { key: string; label: string; icon: typeof Home; items: Item[] };
 
-// 大項目は5つだけ。細かい機能は各グループの中に凝縮する。
+// シンプル化：未経験の加盟店が迷わない7項目。パーツ・スキル・有料コンテンツ系は外す。
 const GROUPS: Group[] = [
   { key: 'home', label: 'ホーム', icon: Home, items: [
-    { href: '/dealer/dashboard', label: 'ダッシュボード' },
-    { href: '/dealer/onboarding', label: 'はじめに・研修' },
+    { href: '/dealer/dashboard', label: '今日やること' },
   ] },
-  { key: 'serve', label: '接客・査定', icon: ClipboardCheck, items: [
-    { href: '/dealer/cases', label: '案件' },
+  { key: 'cases', label: '案件', icon: ClipboardCheck, items: [
+    { href: '/dealer/cases', label: '案件（出張査定・オンライン査定）' },
     { href: '/dealer/hearing', label: 'ヒアリング' },
     { href: '/dealer/inspections', label: '査定表' },
-    { href: '/dealer/qr', label: '店舗QR' },
   ] },
-  { key: 'money', label: '売上・お金', icon: Wallet, items: [
+  { key: 'stock', label: '在庫・売り先', icon: Car, items: [
+    { href: '/dealer/listings', label: '在庫（BUYMOダイレクト）' },
+    { href: '/dealer/auctions', label: 'オークション出品' },
+  ] },
+  { key: 'money', label: 'お金', icon: Wallet, items: [
     { href: '/dealer/quotes', label: '見積書' },
     { href: '/dealer/invoices', label: '請求書' },
-    { href: '/dealer/billing', label: '手数料・請求' },
-    { href: '/dealer/listings', label: '在庫管理' },
-    { href: '/dealer/auctions', label: 'オークション' },
+    { href: '/dealer/billing', label: '手数料・明細' },
   ] },
-  { key: 'grow', label: '集客・実績', icon: TrendingUp, items: [
-    { href: '/dealer/works', label: '作業事例' },
-    { href: '/dealer/skills', label: 'スキル・サービス' },
+  { key: 'learn', label: 'アカデミー', icon: GraduationCap, items: [
+    { href: '/dealer/onboarding', label: 'はじめに・研修' },
+  ] },
+  { key: 'community', label: '相談コミュニティ', icon: MessagesSquare, items: [
     { href: '/community', label: 'コミュニティ' },
-    { href: '/premium', label: '会員コンテンツ' },
-    { href: '/dealer/analytics', label: 'アナリティクス' },
   ] },
-  { key: 'settings', label: '設定', icon: Settings, items: [
-    { href: '/dealer/staff', label: 'スタッフ管理' },
+  { key: 'settings', label: '店舗設定・看板QR', icon: Settings, items: [
     { href: '/dealer/settings', label: '店舗設定' },
-    { href: '/dealer/api-keys', label: 'API・Webhook' },
+    { href: '/dealer/qr', label: '看板・店舗QR' },
+    { href: '/dealer/staff', label: 'スタッフ' },
   ] },
 ];
 
@@ -56,12 +55,28 @@ export function DealerNav() {
 
   return (
     <nav className="space-y-2">
-      {/* 大項目（5つ） */}
+      {/* 大項目（7つ）。中身が1つだけの項目はそのままリンクにする */}
       <div className="flex flex-wrap gap-2">
         {GROUPS.map((g) => {
           const Icon = g.icon;
           const isCurrent = g.key === current;
           const isOpen = g.key === open;
+          if (g.items.length === 1) {
+            const only = g.items[0];
+            return (
+              <Link
+                key={g.key}
+                href={only.href}
+                onClick={() => setOpen(g.key)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-bold transition ${
+                  isCurrent ? 'border-accent-500 bg-accent-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {g.label}
+              </Link>
+            );
+          }
           return (
             <button
               key={g.key}
@@ -83,7 +98,8 @@ export function DealerNav() {
         })}
       </div>
 
-      {/* 選択中グループの詳細メニュー */}
+      {/* 選択中グループの詳細メニュー（中身が2つ以上のときだけ） */}
+      {active.items.length > 1 && (
       <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-50 p-2">
         {active.items.map((i) => {
           const isActive = pathname === i.href || pathname.startsWith(i.href + '/');
@@ -100,6 +116,7 @@ export function DealerNav() {
           );
         })}
       </div>
+      )}
     </nav>
   );
 }

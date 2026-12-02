@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown, LayoutDashboard, MessageSquare, Store, ShieldAlert, LogOut,
-  UserRound, Crown, Sparkles, Bell,
+  UserRound, Bell,
 } from 'lucide-react';
 
 type Props = {
@@ -30,7 +30,7 @@ function Badge({ n, color }: { n: number; color: string }) {
   );
 }
 
-export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin, isDealer, businessTrack, buybackOpen }: Props) {
+export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin, isDealer, businessTrack }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const total = unreadCount + pendingReviews + pendingEscrows;
@@ -81,28 +81,13 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
             <Bell className="h-4 w-4 text-slate-400" /> 通知・メール設定
           </Link>
 
-          {businessTrack && (
+          {/* 有料会員・会員コンテンツはいったん止める。加盟の案内は加盟店募集ページに一本化。 */}
+          {businessTrack && !isDealer && (
             <>
               <div className="my-1 border-t border-slate-100" />
-              {buybackOpen && (
-                <Link href="/premium" className={item} onClick={() => setOpen(false)}>
-                  <Sparkles className="h-4 w-4 text-gold-500" /> 会員コンテンツ
-                </Link>
-              )}
-              {buybackOpen ? (
-                <Link href="/membership" className={item} onClick={() => setOpen(false)}>
-                  <Crown className="h-4 w-4 text-gold-500" /> 有料会員
-                </Link>
-              ) : (
-                <Link href="/membership" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
-                  <Crown className="h-4 w-4 text-gold-500" /> 有料会員のご案内
-                </Link>
-              )}
-              {!isDealer && (
-                <Link href="/franchise" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
-                  <Store className="h-4 w-4 text-gold-500" /> 買取加盟の申込
-                </Link>
-              )}
+              <Link href="/recruit" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
+                <Store className="h-4 w-4 text-gold-500" /> 加盟店募集
+              </Link>
             </>
           )}
 
