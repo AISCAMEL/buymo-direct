@@ -11,6 +11,8 @@ import { AiDescriptionButton } from '@/components/AiDescriptionButton';
 import { PriceGuide } from '@/components/PriceGuide';
 import { formatYen } from '@/lib/format';
 import { PHOTO_GUIDE, guideIndex } from '@/lib/photo-guide';
+import { maskContacts } from '@/lib/moderation';
+import { LEVEL_LABEL, type CheckFinding, type CheckLevel } from '@/lib/listing-check';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_MARKER = '/listing-images/';
@@ -108,6 +110,9 @@ export function ListingForm({
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // AI出品チェック：送信前に点検し、見つかったことを表示。「このまま出品」で本保存へ進む。
+  const [check, setCheck] = useState<{ findings: CheckFinding[]; polished: string | null } | null>(null);
+  const checkedRef = useRef(false);
 
   // 型式/グレードからAIで仕様・装備を自動入力
   const formRef = useRef<HTMLFormElement>(null);
@@ -237,13 +242,43 @@ export function ListingForm({
         : {}),
     };
 
+    // ── AI出品チェック（1回目の送信時のみ。通信に失敗したらチェックなしで進む）
+    let hold = false;
+    if (!checkedRef.current) {
+      try {
+        const res = await fetch('/api/listings/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...fields, id: listing?.id, imageCount: images.length, polish: true }),
+        });
+        if (res.ok) {
+          const r = (await res.json()) as { findings: CheckFinding[]; polished: string | null };
+          if (r.findings.length > 0 || r.polished) {
+            setCheck({ findings: r.findings, polished: r.polished });
+            setSubmitting(false);
+            setTimeout(() => document.getElementById('ai-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            return;
+          }
+        }
+      } catch {
+        /* チェックできなくても出品は止めない */
+      }
+    } else {
+      hold = !!check?.findings.some((f) => f.level === 'block');
+    }
+    checkedRef.current = false;
+    // 表記：連絡先は自動で伏せ字に
+    fields.title = maskContacts(fields.title);
+    if (fields.description) fields.description = maskContacts(fields.description);
+    if (fields.owner_comment) fields.owner_comment = maskContacts(fields.owner_comment);
+
     try {
       let listingId = listing?.id;
 
       if (isEdit) {
         const { error: upErr } = await supabase
           .from('listings')
-          .update(fields)
+          .update(hold ? { ...fields, status: 'draft' } : fields)
           .eq('id', listingId!)
           .eq('seller_id', userId);
         if (upErr) throw upErr;
@@ -262,13 +297,13 @@ export function ListingForm({
       } else {
         const { data: created, error: insErr } = await supabase
           .from('listings')
-          .insert({ seller_id: userId, status: 'active', ...fields })
+          .insert({ seller_id: userId, status: hold ? 'draft' : 'active', ...fields })
           .select('id')
           .single();
         if (insErr || !created) throw insErr ?? new Error('出品の作成に失敗しました');
         listingId = created.id;
-        // フォロワーに通知（fire-and-forget）
-        fetch('/api/notify/new-listing', {
+        // フォロワーに通知（fire-and-forget）。本部確認中は公開しないので通知しない。
+        if (!hold) fetch('/api/notify/new-listing', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ listingId }),
@@ -334,7 +369,7 @@ export function ListingForm({
         }).catch(() => {});
       }
 
-      router.push(`/listings/${listingId}`);
+      router.push(hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`);
       router.refresh();
     } catch (err) {
       // Supabase の PostgrestError は Error インスタンスではないため、
@@ -876,6 +911,19 @@ export function ListingForm({
         </div>
       </div>
 
+      {check && (
+        <AiCheckPanel
+          findings={check.findings}
+          polished={check.polished}
+          currentDescription={description}
+          onUsePolished={(t) => { setDescription(t); setCheck((c) => (c ? { ...c, polished: null } : c)); }}
+          onBack={() => { setCheck(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          onProceed={() => { checkedRef.current = true; formRef.current?.requestSubmit(); }}
+          submitting={submitting}
+          isEdit={isEdit}
+        />
+      )}
+
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
 
       <div className="flex justify-end gap-3">
@@ -888,5 +936,81 @@ export function ListingForm({
         </button>
       </div>
     </form>
+  );
+}
+
+const LEVEL_CLASS: Record<CheckLevel, string> = {
+  block: 'bg-red-100 text-red-700',
+  ask: 'bg-amber-100 text-amber-800',
+  fix: 'bg-sky-100 text-sky-700',
+};
+
+function AiCheckPanel({
+  findings, polished, currentDescription, onUsePolished, onBack, onProceed, submitting, isEdit,
+}: {
+  findings: CheckFinding[];
+  polished: string | null;
+  currentDescription: string;
+  onUsePolished: (t: string) => void;
+  onBack: () => void;
+  onProceed: () => void;
+  submitting: boolean;
+  isEdit: boolean;
+}) {
+  const hasBlock = findings.some((f) => f.level === 'block');
+  return (
+    <section id="ai-check" className="rounded-2xl border-2 border-accent-300 bg-accent-50/40 p-4">
+      <p className="flex items-center gap-1.5 font-black text-navy-700">
+        <Wand2 className="h-4 w-4 text-accent-600" />AI出品チェック
+      </p>
+      <p className="mt-1 text-xs text-slate-600">
+        出品の前に内容を点検しました。表記は自動で直します。価格・走行距離などの事実は、正しければそのままで大丈夫です。
+      </p>
+
+      {findings.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {findings.map((f) => (
+            <li key={f.code} className="rounded-xl bg-white p-3 text-sm">
+              <span className={`badge mr-2 ${LEVEL_CLASS[f.level]}`}>{LEVEL_LABEL[f.level]}</span>
+              <b>{f.title}</b>
+              <p className="mt-1 text-slate-600">{f.detail}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {polished && (
+        <div className="mt-3 rounded-xl bg-white p-3 text-sm">
+          <p className="font-bold">説明文の表記を整えた案（事実は変えていません）</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-bold text-slate-400">いまの文</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-600">{currentDescription}</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-accent-700">整えた案</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-accent-50 p-2">{polished}</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => onUsePolished(polished)} className="btn-outline mt-2 text-xs">
+            <Check className="h-3.5 w-3.5" />この文に置き換える
+          </button>
+        </div>
+      )}
+
+      {hasBlock && (
+        <p className="mt-3 rounded-lg bg-red-50 p-2 text-xs font-bold text-red-700">
+          「本部確認」の項目があるため、このまま進むと本部が確認するまで非公開になります。入力ミスなら「戻って直す」を押してください。
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onBack} className="btn-outline">戻って直す</button>
+        <button type="button" onClick={onProceed} disabled={submitting} className="btn-accent">
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {hasBlock ? '本部の確認にまわして保存する' : isEdit ? 'このまま保存する' : 'このまま出品する'}
+        </button>
+      </div>
+    </section>
   );
 }

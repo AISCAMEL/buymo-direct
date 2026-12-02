@@ -11,6 +11,7 @@ import type { EscrowStatus } from '@/lib/types';
 import { OwnerListingControls } from '@/components/OwnerListingControls';
 import { UpgradeNudge } from '@/components/UpgradeNudge';
 import { getViewerAccess } from '@/lib/viewer';
+import { checkListing, LEVEL_LABEL } from '@/lib/listing-check';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ const STATUS_LABEL: Record<string, string> = {
   active: '公開中',
   reserved: '商談中',
   sold: '売約済み',
-  draft: '下書き',
+  draft: '非公開（本部確認中）',
   closed: '取り下げ',
 };
 const STATUS_CLASS: Record<string, string> = {
@@ -44,7 +45,8 @@ const TOOLS: Tool[] = [
   { href: '/dashboard/profile', label: 'プロフィール設定', icon: Settings },
 ];
 
-export default async function DashboardListingsPage() {
+export default async function DashboardListingsPage({ searchParams }: { searchParams: Promise<{ held?: string }> }) {
+  const { held } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -114,6 +116,13 @@ export default async function DashboardListingsPage() {
       {/* 無料の業者（プロ）への有料誘致。個人・有料・加盟店・本部には出さない。 */}
       {access.businessTrack && !access.premium && <UpgradeNudge source="dashboard" />}
 
+      {held && (
+        <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <b>保存しました。</b>AI出品チェックで本部の確認が必要な項目があったため、確認が終わるまで非公開にしています。
+          問題がなければ本部が公開に戻します（営業時間内に対応します）。
+        </p>
+      )}
+
       {/* 出品 */}
       <section>
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -149,6 +158,10 @@ export default async function DashboardListingsPage() {
           <ul className="space-y-2">
             {myListings.map((l) => {
               const cover = l.listing_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.url;
+              // AI出品チェック（公開中のみ・相場の比較は本部側で実施）
+              const findings = l.status === 'active'
+                ? checkListing({ ...l, imageCount: l.listing_images?.length ?? 0 }).filter((f) => f.level !== 'fix')
+                : [];
               return (
                 <li key={l.id} className="card p-3">
                   <div className="flex items-center gap-4">
@@ -166,6 +179,11 @@ export default async function DashboardListingsPage() {
                       <span className={`badge ${STATUS_CLASS[l.status]}`}>{STATUS_LABEL[l.status]}</span>
                     </div>
                   </div>
+                  {findings.length > 0 && (
+                    <Link href={`/listings/${l.id}/edit`} className="mt-2 block rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 hover:bg-amber-100">
+                      <b>AI出品チェック：{LEVEL_LABEL.ask} {findings.length}件</b>（{findings.map((f) => f.title).join('・')}）→ 出品を見直す
+                    </Link>
+                  )}
                   <div className="mt-3 border-t border-slate-100 pt-3 flex items-center gap-3">
                     <div className="flex-1">
                       <OwnerListingControls listingId={l.id} status={l.status} compact />

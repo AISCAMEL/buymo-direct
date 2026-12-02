@@ -19,6 +19,7 @@ export async function adminSetListingStatus(listingId: string, status: ListingSt
   await ctx.supabase.from('listings').update({ status }).eq('id', listingId);
   await logAdminAction(ctx, `listing.status.${status}`, 'listing', listingId);
   revalidatePath('/admin/listings');
+  revalidatePath('/admin/listing-checks');
 }
 
 /** 出品の削除。 */

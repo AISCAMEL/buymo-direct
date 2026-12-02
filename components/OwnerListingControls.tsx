@@ -27,8 +27,9 @@ export function OwnerListingControls({
     startTransition(() => deleteListing(listingId));
   };
 
-  // reserved / sold は状態変更不可（取引が進行中・完了のため）
-  const lockedStatus = status === 'reserved' || status === 'sold';
+  // reserved / sold は状態変更不可（取引が進行中・完了のため）。
+  // draft は AI出品チェックで本部確認中。公開に戻すのは本部（出品者は編集して直す）。
+  const lockedStatus = status === 'reserved' || status === 'sold' || status === 'draft';
 
   return (
     <div className={compact ? 'flex flex-wrap gap-2' : 'grid gap-2'}>

@@ -14,7 +14,8 @@ const GROUPS: Group[] = [
     { href: '/admin/kpi', label: 'KPI' },
   ] },
   { title: '個人売買', items: [
-    { href: '/admin/listings', label: '出品チェック' },
+    { href: '/admin/listing-checks', label: 'AI出品監視' },
+    { href: '/admin/listings', label: '出品の一覧' },
     { href: '/admin/escrow', label: '取引（エスクロー）' },
     { href: '/admin/kyc', label: '本人確認審査' },
   ] },
