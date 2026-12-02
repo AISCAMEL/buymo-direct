@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Send, ChevronDown, ImagePlus, X } from 'lucide-react';
+import { Send, ChevronDown, ImagePlus, X, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sendMessage } from '@/app/messages/[id]/actions';
+import { suggestReplies } from '@/app/messages/[id]/ai-reply';
 import { formatDateTime } from '@/lib/format';
 import type { Message } from '@/lib/types';
 
@@ -37,6 +38,10 @@ export function MessageThread({
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  // AI返信候補
+  const [aiCands, setAiCands] = useState<string[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiErr, setAiErr] = useState<string | null>(null);
   const [otherTyping, setOtherTyping] = useState(false);
   const [showNewMsg, setShowNewMsg] = useState(false);
 
@@ -181,6 +186,18 @@ export function MessageThread({
   const canSend = !sending && (!!text.trim() || !!attachFile);
 
   const quickReplies = role ? QUICK_REPLIES[role] : [];
+  async function askAi() {
+    setAiLoading(true); setAiErr(null); setAiCands([]);
+    try {
+      const r = await suggestReplies(conversationId);
+      if (r.candidates?.length) setAiCands(r.candidates);
+      else setAiErr(r.error ?? '作れませんでした');
+    } catch {
+      setAiErr('作れませんでした');
+    } finally {
+      setAiLoading(false);
+    }
+  }
   function useQuickReply(phrase: string) {
     setText(phrase);
     trackTyping(true);
@@ -291,6 +308,38 @@ export function MessageThread({
           ))}
         </div>
       )}
+
+      {/* AI返信候補：押すと入力欄に入る（送るのは自分で確認してから） */}
+      <div className="border-t border-slate-100 bg-white px-3 py-2">
+        {aiCands.length > 0 ? (
+          <div className="space-y-1.5">
+            <p className="flex items-center justify-between text-[11px] font-bold text-slate-400">
+              AIの返信案（押すと入力欄に入ります。内容を確認してから送ってください）
+              <button type="button" onClick={() => setAiCands([])} className="text-slate-400 hover:text-slate-600">閉じる</button>
+            </p>
+            {aiCands.map((c, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => { useQuickReply(c); setAiCands([]); }}
+                className="block w-full rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-left text-sm text-slate-700 hover:border-teal-400"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={askAi}
+            disabled={aiLoading || messages.length === 0}
+            className="flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline disabled:opacity-40"
+          >
+            <Sparkles className="h-3.5 w-3.5" />{aiLoading ? 'AIが返信案を考えています…' : 'AIに返信案を出してもらう'}
+          </button>
+        )}
+        {aiErr && <p className="mt-1 text-xs text-amber-700">{aiErr}</p>}
+      </div>
 
       {/* 入力フォーム */}
       <form
