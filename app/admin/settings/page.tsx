@@ -107,6 +107,31 @@ export default async function AdminSettingsPage() {
           <p className="text-xs text-slate-400">期間係数（6ヶ月=1.0／12ヶ月=1.7／24ヶ月=2.4）は固定です。</p>
         </section>
 
+        {/* 加盟店の手数料（価格帯ごと・税別） */}
+        <section className="card space-y-3 p-5">
+          <h2 className="font-bold text-slate-700">加盟店の手数料（価格帯ごと・税別）</h2>
+          <p className="text-xs text-slate-500">BUYMOダイレクトで売れた車（売価で判定。利益の%はかけません）</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field name="dsf_max1" label="区分1の上限（円未満）" defaultValue={(c.directSaleFeeTiers[0]?.max as number) ?? 500000} />
+            <Field name="dsf_fee1" label="区分1の手数料" defaultValue={c.directSaleFeeTiers[0]?.fee ?? 10000} suffix="円" />
+            <Field name="dsf_max2" label="区分2の上限（円未満）" defaultValue={(c.directSaleFeeTiers[1]?.max as number) ?? 1000000} />
+            <Field name="dsf_fee2" label="区分2の手数料" defaultValue={c.directSaleFeeTiers[1]?.fee ?? 20000} suffix="円" />
+            <Field name="dsf_max3" label="区分3の上限（円未満）" defaultValue={(c.directSaleFeeTiers[2]?.max as number) ?? 2000000} />
+            <Field name="dsf_fee3" label="区分3の手数料" defaultValue={c.directSaleFeeTiers[2]?.fee ?? 30000} suffix="円" />
+            <Field name="dsf_fee4" label="それ以上の手数料" defaultValue={c.directSaleFeeTiers[3]?.fee ?? 50000} suffix="円" />
+          </div>
+          <p className="pt-2 text-xs text-slate-500">本部からの案件紹介料（成約した買取額で判定。全国の加盟店ページからの直接相談は手数料なし）</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field name="hrf_max1" label="区分1の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[0]?.max as number) ?? 300000} />
+            <Field name="hrf_fee1" label="区分1の紹介料" defaultValue={c.hqReferralFeeTiers[0]?.fee ?? 10000} suffix="円" />
+            <Field name="hrf_max2" label="区分2の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[1]?.max as number) ?? 1000000} />
+            <Field name="hrf_fee2" label="区分2の紹介料" defaultValue={c.hqReferralFeeTiers[1]?.fee ?? 20000} suffix="円" />
+            <Field name="hrf_max3" label="区分3の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[2]?.max as number) ?? 2000000} />
+            <Field name="hrf_fee3" label="区分3の紹介料" defaultValue={c.hqReferralFeeTiers[2]?.fee ?? 30000} suffix="円" />
+            <Field name="hrf_fee4" label="それ以上の紹介料" defaultValue={c.hqReferralFeeTiers[3]?.fee ?? 50000} suffix="円" />
+          </div>
+        </section>
+
         {/* 加盟・会員・オークション */}
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">加盟・有料会員・オークション</h2>
