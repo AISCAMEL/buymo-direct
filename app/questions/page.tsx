@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { HelpCircle, ArrowRight } from 'lucide-react';
 import { SITE_BASE } from '@/lib/seo';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { FaqHelpful } from '@/components/FaqHelpful';
+import { FaqChatButton } from '@/components/FaqChatButton';
 
 export const dynamic = 'force-static';
 
@@ -101,6 +103,17 @@ export default function QuestionsPage() {
         <p className="mt-2 text-sm text-slate-600">BUYMO ダイレクトのご利用に関するよくあるご質問をまとめました。</p>
       </div>
 
+      {/* はじめての方へ（旧「初めての方へ」をここに統合） */}
+      <section className="rounded-2xl bg-accent-600 p-5 text-white">
+        <h2 className="font-black">はじめての方へ：BUYMOでできること</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          <Link href="/listings" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>個人売買</b><br /><span className="text-xs text-white/85">オーナーから直接買う・売る</span></Link>
+          <Link href="/listings/valuation" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>買取査定</b><br /><span className="text-xs text-white/85">プロが無料で査定</span></Link>
+          <Link href="/sell" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>出品する</b><br /><span className="text-xs text-white/85">かんたん・おまかせ出品</span></Link>
+          <Link href="/recruit" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>加盟店募集</b><br /><span className="text-xs text-white/85">未経験から車の買取を</span></Link>
+        </div>
+      </section>
+
       {FAQ.map((g) => (
         <section key={g.category}>
           <h2 className="mb-3 text-lg font-black text-navy-700">{g.category}</h2>
@@ -112,6 +125,7 @@ export default function QuestionsPage() {
                   <span className="mt-0.5 shrink-0 text-slate-400 transition group-open:rotate-45">＋</span>
                 </summary>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{it.a}</p>
+                <FaqHelpful question={it.q} />
               </details>
             ))}
           </div>
@@ -119,10 +133,11 @@ export default function QuestionsPage() {
       ))}
 
       <div className="rounded-2xl bg-navy-50 p-6 text-center">
-        <p className="font-black text-navy-800">解決しない場合はお問い合わせください</p>
-        <p className="mt-1 text-sm text-slate-600">担当がていねいにご案内します。査定・ご相談は無料です。</p>
+        <p className="font-black text-navy-800">解決しないときは、AIチャットへ</p>
+        <p className="mt-1 text-sm text-slate-600">24時間いつでもお答えします。それでも解決しなければ、そのまま担当スタッフにおつなぎします。</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Link href="/contact" className="btn-accent inline-flex items-center gap-1">お問い合わせ <ArrowRight className="h-4 w-4" /></Link>
+          <FaqChatButton />
+          <Link href="/contact" className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">お問い合わせフォーム <ArrowRight className="h-4 w-4" /></Link>
           <Link href="/listings/valuation" className="inline-flex items-center rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">無料査定を試す</Link>
         </div>
       </div>

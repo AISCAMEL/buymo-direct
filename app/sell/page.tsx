@@ -84,19 +84,19 @@ export default async function SellPage({
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h1 className="mb-0.5 text-2xl font-black">{dealerId ? '在庫を出品する（ダイレクト販売）' : '出品して、もっと高く売る'}</h1>
+          <h1 className="mb-0.5 text-2xl font-black">{dealerId ? '在庫を出品する（ダイレクト販売）' : '車を出品する'}</h1>
           <p className="text-sm text-slate-500">
             {dealerId
               ? '写真と車両情報を入力するだけ。加盟店のダイレクト販売（B2C）として掲載されます。'
-              : '写真と車両情報を入力するだけ。出品は無料、売れなくても買取保証つきで安心です。'}
+              : '出品は無料。エスクロー決済・名義変更代行・買取保証つきで安心です。'}
           </p>
         </div>
         <Link
-          href="/listings/sell-wizard"
+          href="/listings/valuation"
           className="flex shrink-0 items-center gap-1.5 rounded-xl border border-gold-200 bg-gold-50 px-3 py-2 text-xs font-bold text-gold-600 transition-colors hover:bg-gold-100"
         >
           <Bot className="h-3.5 w-3.5" />
-          AI相場診断から始める
+          まず相場を知る
         </Link>
       </div>
 
@@ -107,43 +107,40 @@ export default async function SellPage({
         </div>
       )}
 
-      {/* はじめての方向け：ステップで進むガイド付き査定を前面に */}
+      {/* 出品のしかたを選ぶ（個人の方・査定からの引き継ぎでないとき） */}
       {!dealerId && !carriedFrom && (
-        <Link
-          href="/listings/sell-wizard"
-          className="group mb-4 flex items-center gap-3 rounded-2xl border-2 border-accent-500 bg-gradient-to-r from-accent-50 to-white p-4 transition hover:shadow-md"
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-600 text-white">
-            <Bot className="h-6 w-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-black text-navy-800">はじめての方はこちら：査定スタート（ステップでかんたん）</p>
-            <p className="mt-0.5 text-sm text-slate-500">メーカー・年式を選ぶだけ。1つずつ進むので迷いません。AIが査定額の目安をすぐ表示します。</p>
+        <section aria-labelledby="sell-methods" className="mb-5">
+          <h2 id="sell-methods" className="mb-3 text-lg font-black text-navy-800">出品のしかたを選んでください</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link href="/sell/wizard" className="group flex flex-col gap-1.5 rounded-2xl border-2 border-accent-500 bg-white p-4 transition hover:shadow-md">
+              <span className="w-fit rounded-full bg-accent-600 px-2.5 py-0.5 text-[11px] font-black text-white">おすすめ</span>
+              <span className="text-base font-black text-navy-800">かんたん出品</span>
+              <span className="text-xs leading-relaxed text-slate-500">質問に答えるだけで出品ページが完成。AIが相場の目安も出します。目安：約10分</span>
+              <span className="mt-auto pt-1 text-sm font-black text-accent-600">かんたん出品を始める →</span>
+            </Link>
+            <Link href="/sell/omakase" className="group flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 transition hover:shadow-md">
+              <span className="text-base font-black text-navy-800">おまかせ出品</span>
+              <span className="text-xs leading-relaxed text-slate-500">写真と情報を送るだけ。出品ページの作成はBUYMOのスタッフが行います。</span>
+              <span className="mt-auto pt-1 text-sm font-black text-accent-600">おまかせで相談する →</span>
+            </Link>
+            <a href="#form" className="group flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 transition hover:shadow-md">
+              <span className="text-base font-black text-navy-800">自分で入力して出品</span>
+              <span className="text-xs leading-relaxed text-slate-500">車の情報・写真・価格をすべて自分で入力します。慣れている方向け。目安：約20分</span>
+              <span className="mt-auto pt-1 text-sm font-black text-accent-600">入力フォームへ ↓</span>
+            </a>
           </div>
-          <span className="shrink-0 text-accent-600 transition group-hover:translate-x-0.5">→</span>
-        </Link>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Link href="/documents/pictures" className="rounded-xl bg-slate-50 px-4 py-3 text-sm hover:bg-slate-100">
+              <b className="text-navy-800">出品の前に：売れやすい写真の撮り方</b>
+              <span className="block text-xs text-slate-500">撮る角度を見本つきで案内します →</span>
+            </Link>
+            <Link href="/documents/necessary" className="rounded-xl bg-slate-50 px-4 py-3 text-sm hover:bg-slate-100">
+              <b className="text-navy-800">出品の前に：必要な書類</b>
+              <span className="block text-xs text-slate-500">車検証・自賠責・リサイクル券など →</span>
+            </Link>
+          </div>
+        </section>
       )}
-
-      {/* はじめての出品ガイド（初心者向け） */}
-      <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
-        <p className="text-sm font-black text-navy-800">はじめての出品 — 3ステップ</p>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-          {[
-            { n: '1', t: '写真を撮る', d: 'ガイドに沿ってスマホで撮影・アップ' },
-            { n: '2', t: '情報を入れる', d: 'メーカー・年式・価格など（分かる範囲でOK）' },
-            { n: '3', t: '出品する', d: dealerId ? 'ダイレクト販売として公開' : '手数料無料。売れなくても買取保証つき' },
-          ].map((s) => (
-            <div key={s.n} className="rounded-xl bg-slate-50 p-2.5">
-              <div className="mx-auto mb-1 grid h-6 w-6 place-items-center rounded-full bg-accent-500 text-[11px] font-black text-white">{s.n}</div>
-              <p className="font-bold text-navy-800">{s.t}</p>
-              <p className="mt-0.5 leading-tight text-slate-500">{s.d}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] text-slate-500">
-          迷ったら「AI相場診断から始める」を押すと、査定額の目安を見ながら出品できます。価格は後から変更できます。
-        </p>
-      </div>
 
       {/* 安心・導線バー */}
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-navy-50 px-4 py-2.5 text-xs font-bold text-navy-700">
@@ -159,6 +156,7 @@ export default async function SellPage({
         </Link>
       </div>
 
+      <h2 id="form" className="mb-3 scroll-mt-24 text-lg font-black text-navy-800">{dealerId || carriedFrom ? '車両情報を入力' : '自分で入力して出品'}</h2>
       <Suspense>
         <ListingForm userId={user.id} initial={initial} initialImages={initialImages} fromAppraisalId={carriedFrom ? fromAppraisalId : undefined} dealerId={dealerId} />
       </Suspense>

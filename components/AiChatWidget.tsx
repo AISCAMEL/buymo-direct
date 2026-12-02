@@ -59,6 +59,8 @@ export function AiChatWidget() {
   const [loading, setLoading] = useState(false);
   // 会話に合わせてAIが提案する選択肢ボタン（最新の返答に対して表示）
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  // よくある質問の「いいえ」などから開かれたときに、最初に聞く質問
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   // 日本語入力（IME）変換中かどうか。変換確定のEnterで誤送信しないために使う。
   const composingRef = useRef(false);
@@ -74,6 +76,19 @@ export function AiChatWidget() {
       const v = new URLSearchParams(window.location.search).get('chat');
       if (v === 'open' || v === '1') setOpen(true);
     } catch {}
+  }, []);
+
+  // ページ内のボタン（よくある質問の「いいえ → AIチャットで聞く」など）からチャットを開く。
+  // window.dispatchEvent(new CustomEvent('buymo:open-chat', { detail: { question } }))
+  useEffect(() => {
+    function onOpen(e: Event) {
+      const q = (e as CustomEvent<{ question?: string }>).detail?.question;
+      setOpen(true);
+      setNudge(false);
+      if (q) setPendingQuestion(q);
+    }
+    window.addEventListener('buymo:open-chat', onOpen);
+    return () => window.removeEventListener('buymo:open-chat', onOpen);
   }, []);
 
   // 初回だけ、少ししてから吹き出しで「チャットできます」と誘導（セッション中1回）。
@@ -130,6 +145,28 @@ export function AiChatWidget() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // 引き継いだ質問を、チャットが開いたら自動で送る
+  useEffect(() => {
+    if (!open || !pendingQuestion || loading) return;
+    const q = pendingQuestion;
+    setPendingQuestion(null);
+    void send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, pendingQuestion, loading]);
+
+  // AIで解決しないとき：会話の内容を引き継いで担当スタッフへのお問い合わせに進む
+  function toStaff() {
+    try {
+      const log = messages
+        .filter((m, i) => !(i === 0 && m.role === 'assistant'))
+        .map((m) => `${m.role === 'user' ? 'お客様' : 'AI'}：${m.content}`)
+        .join('\n');
+      sessionStorage.setItem('buymo_chat_transcript', log.slice(0, 3000));
+    } catch {}
+    setOpen(false);
+    window.location.href = '/contact?from=chat';
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -194,6 +231,15 @@ export function AiChatWidget() {
             )}
             <div ref={bottomRef} />
           </div>
+
+          {/* 解決しないとき：担当スタッフにつなぐ（会話の内容は自動で引き継ぐ） */}
+          {messages.length > 1 && (
+            <div className="border-t border-slate-100 bg-amber-50 px-3 py-2 text-center">
+              <button onClick={toStaff} className="text-xs font-black text-amber-800 hover:underline">
+                解決しない → 担当スタッフにつなぐ（会話の内容を引き継ぎます）
+              </button>
+            </div>
+          )}
 
           {/* お問い合わせ導線 */}
           <div className="flex items-center justify-center gap-3 border-t border-slate-100 bg-white px-3 py-1.5 text-[11px] font-bold">
