@@ -9,7 +9,7 @@ export async function BottomNav() {
   } = await supabase.auth.getUser();
 
   const unreadCount = user ? (await unreadConversationIds(supabase, user.id)).size : 0;
-  const userHref = user ? '/dashboard/listings' : '/login';
+  const userHref = user ? '/dashboard' : '/login';
 
   return <BottomNavLinks unreadCount={unreadCount} userHref={userHref} />;
 }

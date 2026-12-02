@@ -66,7 +66,7 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
           {/* 各機能はマイページ左のサイドバーに集約。ここはアカウント操作だけに絞る。 */}
-          <Link href="/dashboard/listings" className={item} onClick={() => setOpen(false)}>
+          <Link href="/dashboard" className={item} onClick={() => setOpen(false)}>
             <LayoutDashboard className="h-4 w-4 text-slate-400" /> マイページ
             <Badge n={pendingEscrows} color="bg-amber-500" />
           </Link>
