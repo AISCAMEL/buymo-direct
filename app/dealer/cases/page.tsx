@@ -6,6 +6,7 @@ import { formatDateTime, formatYen } from '@/lib/format';
 import { partnerSetCaseStatus, openCaseConversation } from '@/app/cases/actions';
 import { CaseCompleteForm } from '@/components/CaseCompleteForm';
 import { getPricingConfig } from '@/lib/settings';
+import { getDealerAcademy, isLocked } from '@/lib/academy-server';
 import { matchingRate, skillCategory } from '@/lib/matching-fee';
 import {
   CASE_STATUS_LABEL, CASE_STATUS_CLS, CASE_SOURCE_LABEL, skillLabel, formatCaseNo, partnerNextStatuses, canCompleteCase,
@@ -20,7 +21,8 @@ type CaseRow = {
   user?: { display_name?: string | null } | null;
 };
 
-export default async function DealerCasesPage() {
+export default async function DealerCasesPage({ searchParams }: { searchParams: Promise<{ locked?: string }> }) {
+  const sp = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dealer/cases');
@@ -38,6 +40,8 @@ export default async function DealerCasesPage() {
 
   const cfg = await getPricingConfig();
   const newCount = cases.filter((c) => c.status === 'new').length;
+  const academy = await getDealerAcademy((dealer as { id: string }).id);
+  const acceptLocked = isLocked(academy, 1);
 
   return (
     <div className="space-y-5">
@@ -46,6 +50,13 @@ export default async function DealerCasesPage() {
         <h1 className="text-2xl font-black">案件（{cases.length}）</h1>
         {newCount > 0 && <span className="badge bg-amber-100 text-amber-700">新着 {newCount}</span>}
       </div>
+
+      {(acceptLocked || sp.locked) && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          案件の受付は、<Link href="/dealer/academy" className="font-bold underline">アカデミー</Link>のステップ1（コース0〜2・14レッスン）を修了すると始められます。
+          いまの進み具合：{academy.done.size} / 48 レッスン
+        </p>
+      )}
 
       {cases.length === 0 ? (
         <p className="card p-10 text-center text-sm text-slate-500">まだ案件はありません。プロフィールとスキルを充実させると、直接依頼が届きやすくなります。</p>

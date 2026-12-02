@@ -6,6 +6,7 @@ import { getPricingConfig } from '@/lib/settings';
 import { formatYen, formatDateTime } from '@/lib/format';
 import { SupportAttachInput } from '@/components/SupportAttachInput';
 import { createSupportRequest, withdrawSupportRequest } from './actions';
+import { getDealerAcademy, isLocked } from '@/lib/academy-server';
 import {
   KIND_LABEL, STATUS_LABEL, STATUS_CLS, ROUTE_LABEL, expectedProfit, isMissingTable,
   type SupportRequest,
@@ -26,6 +27,7 @@ export default async function DealerSupportPage({ searchParams }: { searchParams
   const { dealer } = await requireDealer();
   const svc = createServiceClient();
   const cfg = await getPricingConfig();
+  const advanceLocked = isLocked(await getDealerAcademy(dealer.dealerId), 2);
 
   const { data, error } = await svc
     .from('dealer_support_requests')
@@ -67,6 +69,7 @@ export default async function DealerSupportPage({ searchParams }: { searchParams
       )}
       {sp.sent && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">本部に送りました。返答が来たらお知らせします。</p>}
       {sp.error === 'save' && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">送れませんでした。時間をおいてもう一度お試しください。</p>}
+      {sp.error === 'locked' && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">立て替え申請は、アカデミーのステップ2を修了すると使えます。</p>}
       {sp.error === 'car' && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">車名を入力してください。</p>}
 
       {tab === 'judge' && (
@@ -110,7 +113,12 @@ export default async function DealerSupportPage({ searchParams }: { searchParams
             <Money name="expected_sale" label="売り先での見込み額" required />
             <div className="sm:col-span-2"><SupportAttachInput /></div>
             <Note placeholder="本部の査定ジャッジ済みならその旨、引き取り予定日など" />
-            <Submit label="立て替えを申請する" disabled={notReady} />
+            {advanceLocked && (
+              <p className="sm:col-span-2 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
+                立て替え申請は、<Link href="/dealer/academy" className="font-bold text-navy-600 underline">アカデミー</Link>のステップ2（コース3〜7）を修了すると使えるようになります。
+              </p>
+            )}
+            <Submit label="立て替えを申請する" disabled={notReady || advanceLocked} />
           </form>
         </section>
       )}

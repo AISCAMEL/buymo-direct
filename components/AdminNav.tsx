@@ -36,6 +36,7 @@ const GROUPS: Group[] = [
     { href: '/admin/franchise', label: '加盟申込' },
     { href: '/admin/dealers', label: '加盟店管理' },
     { href: '/admin/dealer-support', label: '加盟店サポート' },
+    { href: '/admin/academy', label: 'アカデミー管理' },
     { href: '/admin/learn', label: '学習コンテンツ' },
     { href: '/admin/onboarding', label: '研修の動画' },
   ] },

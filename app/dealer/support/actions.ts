@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireDealer } from '@/lib/dealer';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isMissingTable, KIND_LABEL, type SupportKind } from '@/lib/dealer-support';
+import { getDealerAcademy, isLocked } from '@/lib/academy-server';
 
 function toInt(v: FormDataEntryValue | null): number | null {
   const s = String(v ?? '').replace(/[^0-9]/g, '');
@@ -24,6 +25,9 @@ export async function createSupportRequest(formData: FormData): Promise<void> {
   if (kind !== 'judge' && kind !== 'advance') return;
   const carName = text(formData.get('car_name'));
   if (!carName) redirect(`/dealer/support?tab=${kind}&error=car`);
+
+  // 立て替え申請はアカデミーのステップ2修了が条件
+  if (kind === 'advance' && isLocked(await getDealerAcademy(dealer.dealerId), 2)) redirect('/dealer/support?tab=advance&error=locked');
 
   const attachment = text(formData.get('attachment_url'));
   const svc = createServiceClient();
