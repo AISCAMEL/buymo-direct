@@ -18,6 +18,7 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
     heading: '買取査定',
     links: [
       { label: '無料で査定する', href: '/listings/valuation' },
+      { label: '全国の加盟店（直接相談）', href: '/dealers' },
       { label: '必要書類', href: '/documents/necessary' },
       { label: '廃車買取', href: '/haisha' },
     ],
