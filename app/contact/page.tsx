@@ -67,6 +67,11 @@ export default function ContactPage() {
         repair: 'repair',
       };
       if (topic && map[topic]) setCategory(map[topic]);
+      // AIチャットから「担当スタッフにつなぐ」で来たときは、会話の内容を本文に入れておく
+      if (new URLSearchParams(window.location.search).get('from') === 'chat') {
+        const log = sessionStorage.getItem('buymo_chat_transcript');
+        if (log) setMessage(`【AIチャットで解決しなかった内容】\n${log}\n\n【補足があればご記入ください】\n`);
+      }
     } catch {
       /* ignore */
     }
