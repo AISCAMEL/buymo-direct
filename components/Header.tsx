@@ -60,6 +60,9 @@ export async function Header() {
           <Link href="/listings/valuation" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 sm:inline-block">
             買取査定
           </Link>
+          <Link href="/referral" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 md:inline-block">
+            紹介する
+          </Link>
           {!hideBiz && (
             <Link href="/recruit" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
               加盟店募集

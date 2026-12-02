@@ -33,6 +33,7 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
   {
     heading: 'BUYMOについて',
     links: [
+      { label: '紹介する（成約で特典）', href: '/referral' },
       { label: '会社概要', href: '/company' },
       { label: 'コラム', href: '/column' },
       { label: 'よくある質問', href: '/questions' },
