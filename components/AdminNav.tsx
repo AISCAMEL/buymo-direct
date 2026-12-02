@@ -54,6 +54,9 @@ const GROUPS: Group[] = [
     { href: '/admin/announcements', label: 'お知らせ' },
     { href: '/admin/audit', label: '監査ログ' },
   ] },
+  { title: '紹介', items: [
+    { href: '/admin/referrals', label: '紹介の成約・特典' },
+  ] },
   { title: '集客（SEO・AI検索）', items: [
     { href: '/admin/columns', label: 'コラム自動生成' },
   ] },

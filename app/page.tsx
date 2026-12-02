@@ -18,7 +18,7 @@ export const revalidate = 300; // ISR: home page rebuilds at most once per 5 min
 const PILLARS = [
   { href: '/listings', img: '/images/buymo/buy-card.webp', title: '個人売買', sub: 'オーナーから直接買う・直接売る。中間マージンなし。', cta: '車を探す・出品する' },
   { href: '/listings/valuation', img: '/images/buymo/sell-appraisal.webp', title: '買取査定', sub: '約3分の入力で、プロが買取価格をご提示。', cta: '無料で査定する' },
-  { href: '/sell', img: '/images/buymo/sell-card.webp', title: '車を出品する', sub: 'かんたん出品・おまかせ出品から選べます。', cta: '出品のしかたを見る' },
+  { href: '/referral', img: '/images/buymo/sell-card.webp', title: '紹介する', sub: '知り合いを紹介して、成約で5,000円分のギフト。', cta: '紹介のしかたを見る' },
   { href: '/recruit', img: '/images/buymo/dealer-atmosphere.webp', title: '加盟店募集', sub: '未経験から、車の買取のノウハウを学べます。', cta: '加盟について' },
 ];
 

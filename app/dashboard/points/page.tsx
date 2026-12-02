@@ -28,7 +28,6 @@ const EARN_GUIDE = [
   { action: 'レビュー投稿', points: '20pt' },
   { action: '本人確認（KYC）完了', points: '100pt' },
   { action: '電話番号認証', points: '50pt' },
-  { action: '友達紹介', points: '200pt' },
 ];
 
 const USE_GUIDE = [

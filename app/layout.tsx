@@ -7,6 +7,7 @@ import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { NotificationRefresher } from '@/components/NotificationRefresher';
 import { BottomNav } from '@/components/BottomNav';
 import { AiChatWidget } from '@/components/AiChatWidget';
+import { ReferralClaim } from '@/components/ReferralClaim';
 import { CompareBar } from '@/components/CompareBar';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { HeaderScroll } from '@/components/HeaderScroll';
@@ -140,6 +141,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BottomNav />
         <CompareBar />
         <AiChatWidget />
+        <ReferralClaim />
         <Footer />
       </body>
     </html>
