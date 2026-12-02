@@ -23,6 +23,7 @@ const TASKS = [
   '/api/parts-watch-remind',
   '/api/cron/generate-column', // AIコラムを1日1本自動生成・公開
   '/api/cron/monitor', // AI監視：キューを点検し最新結果を記録
+  '/api/cron/listing-check', // AI出品監視：連絡先の伏せ字・極端な価格の非公開・出品者への確認依頼
 ];
 
 export async function GET(req: NextRequest) {
