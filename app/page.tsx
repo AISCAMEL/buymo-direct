@@ -3,7 +3,9 @@ import Image from 'next/image';
 import {
   ShieldCheck,
   FileCheck2,
+  BadgeCheck,
   MapPin,
+  Store,
   ChevronRight,
   BookOpen,
   Laptop,
@@ -16,7 +18,6 @@ import { ListingGrid } from '@/components/ListingGrid';
 import { favoritedSet } from '@/lib/favorites';
 import { COLUMNS } from '@/lib/columns';
 import { HeroSearchTabs } from '@/components/HeroSearchTabs';
-import { CustomerResults } from '@/components/CustomerResults';
 import { getCachedFeaturedListings } from '@/lib/cache';
 import type { ListingWithImages } from '@/lib/types';
 
@@ -26,16 +27,17 @@ export const revalidate = 300; // ISR: home page rebuilds at most once per 5 min
 // 架空の車両情報・レビューは本番表示しない。写真は public/images/buymo/ から読み込む。
 
 const SERVICE_CARDS = [
-  { href: '/listings/valuation', img: '/images/buymo/sell-card.webp', title: '車を売りたい', sub: 'プロの買取で高価売却を目指す' },
-  { href: '/listings', img: '/images/buymo/buy-card.webp', title: '車を買いたい', sub: '厳選された中古車から理想の一台を' },
-  { href: '/dealers?category=整備・修理', img: '/images/buymo/inspection-card.webp', title: '整備・保証', sub: '購入後も安心のサポート体制' },
-  { href: '/dealers', img: '/images/buymo/dealer-atmosphere.webp', title: '加盟店を探す', sub: '信頼できる車のプロに相談' },
+  // 4本柱（個人売買の「買う・出品」／買取査定／加盟店募集）。整備・スキル系の入口は置かない。
+  { href: '/listings', img: '/images/buymo/buy-card.webp', title: '車を買う', sub: '個人売買。オーナーから直接、中間マージンなし' },
+  { href: '/sell', img: '/images/buymo/sell-card.webp', title: '車を出品する', sub: 'かんたん出品・おまかせ出品から選べる' },
+  { href: '/listings/valuation', img: '/images/buymo/sell-appraisal.webp', title: '無料で買取査定', sub: '約3分の入力で、プロが買取価格をご提示' },
+  { href: '/recruit', img: '/images/buymo/dealer-atmosphere.webp', title: '加盟店募集', sub: '未経験から、車の買取のノウハウを学べる' },
 ];
 
 const REASONS = [
   { icon: ShieldCheck, title: '安心のエスクロー決済', desc: 'お金のやり取りも安全。代金は第三者が一時お預かりします。' },
   { icon: FileCheck2, title: '名義変更を代行', desc: '面倒な手続きもおまかせ。行政書士が書類作成〜陸運局手続きを代行。' },
-  { icon: MapPin, title: '全国の加盟店ネットワーク', desc: 'お近くの車のプロが対応。全国47都道府県でオンライン完結。' },
+  { icon: BadgeCheck, title: '買取保証つき', desc: '売れなかったときも安心。BUYMOが買取を保証します。' },
 ];
 
 const SELL_STEPS = [
@@ -119,7 +121,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ── 2. サービス4導線（売る／買う／整備・保証／加盟店） ── */}
+        {/* ── 2. 4本柱（買う／出品／買取査定／加盟店募集） ── */}
         <section className="bg-white px-4 pb-6 pt-10 sm:pt-14">
           <div className="mx-auto max-w-6xl">
             <div data-reveal className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -235,8 +237,21 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ── 6. ご利用者の声（実データ・3枚以上で表示） ── */}
-        <CustomerResults />
+        {/* ── 6. 加盟店募集（未経験から・費用はセミナーで説明） ── */}
+        <section className="bg-white px-4 py-14 sm:py-16">
+          <div className="mx-auto flex max-w-6xl flex-col gap-5 rounded-[20px] bg-navy-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+            <div className="flex flex-col gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-black tracking-widest text-gold-500"><Store className="h-4 w-4" />BUYMO加盟店募集</p>
+              <h2 className="text-2xl font-black leading-snug sm:text-3xl">未経験から、BUYMOの看板で車の買取を</h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-white/80">
+                買取のノウハウは本部がまるごとお教えします。査定は本部がジャッジ、資金は立て替え制度（要審査）、売り先はオークション代行とBUYMOダイレクト。
+              </p>
+            </div>
+            <Link href="/recruit" className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-gold-500 px-6 py-4 text-sm font-black text-navy-900 hover:opacity-90">
+              無料セミナーに申し込む <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
 
         {/* ── 7. 最新のコラム ── */}
         <section className="bg-[#F5F9F8] px-4 py-14 sm:py-16">
