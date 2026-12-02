@@ -6,56 +6,40 @@ type FooterLink = { label: string; href: string; biz?: boolean };
 
 const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
   {
-    heading: '売る（買取・ダイレクト）',
-    links: [
-      { label: '無料査定（買取）', href: '/listings/valuation' },
-      { label: 'ダイレクト販売で出品', href: '/sell' },
-      { label: 'かんたん出品ウィザード', href: '/sell/wizard' },
-      { label: 'おまかせ出品', href: '/sell/omakase' },
-    ],
-  },
-  {
-    heading: '買う（ダイレクト）',
+    heading: '個人売買',
     links: [
       { label: '車を探す', href: '/listings' },
-      { label: 'ジャンルから探す', href: '/genre' },
-      { label: 'エリアから探す', href: '/area' },
-      { label: '地図から探す', href: '/listings/map' },
-      { label: 'パーツオークション', href: '/parts' },
-      { label: 'ローン審査', href: '/loan/apply' },
-      { label: '加盟店一覧', href: '/dealers', biz: true },
-    ],
-  },
-  {
-    heading: 'サービス',
-    links: [
+      { label: '車を出品する', href: '/sell' },
       { label: 'エスクロー決済', href: '/escrow' },
       { label: '名義変更代行', href: '/transfer' },
-      { label: '必要書類案内', href: '/documents/necessary' },
-      { label: '写真の撮り方', href: '/documents/pictures' },
-      { label: '陸送手配', href: '/transport' },
-      { label: '廃車買取（その場提示）', href: '/haisha' },
-      { label: '故障・修理の相談', href: '/contact?topic=repair' },
-      { label: '車のプロを探す', href: '/dealers' },
-      { label: 'サービス一覧（スキル）', href: '/skills' },
-      { label: '車のプロ募集（加盟）', href: '/recruit', biz: true },
-      { label: '加盟店・プロ登録（無料）', href: '/join', biz: true },
     ],
   },
   {
-    heading: '運営',
+    heading: '買取査定',
+    links: [
+      { label: '無料で査定する', href: '/listings/valuation' },
+      { label: '必要書類', href: '/documents/necessary' },
+      { label: '廃車買取', href: '/haisha' },
+    ],
+  },
+  {
+    heading: '加盟店',
+    links: [
+      { label: '加盟店募集', href: '/recruit', biz: true },
+      { label: '無料オンラインセミナー', href: '/seminar', biz: true },
+    ],
+  },
+  {
+    heading: 'BUYMOについて',
     links: [
       { label: '会社概要', href: '/company' },
-      { label: '初めての方へ', href: '/about' },
-      { label: 'よくある質問', href: '/questions' },
       { label: 'コラム', href: '/column' },
-      { label: 'お知らせ', href: '/announcements' },
-      { label: 'プライバシーポリシー', href: '/privacy' },
-      { label: '利用規約', href: '/terms' },
-      { label: 'キャンセルポリシー', href: '/cancellation' },
-      { label: 'クレーム・返品対応', href: '/claims' },
-      { label: '特定商取引法', href: '/tokushoho' },
+      { label: 'よくある質問', href: '/questions' },
       { label: 'お問い合わせ', href: '/contact' },
+      { label: '利用規約', href: '/terms' },
+      { label: 'プライバシーポリシー', href: '/privacy' },
+      { label: 'キャンセルポリシー', href: '/cancellation' },
+      { label: '特定商取引法に基づく表記', href: '/tokushoho' },
     ],
   },
 ];
@@ -90,11 +74,13 @@ export async function Footer() {
 
         {/* リンク（4列） */}
         <div className="mb-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
-          {FOOTER_LINKS.map(({ heading, links }) => (
+          {FOOTER_LINKS.map(({ heading, links }) => ({ heading, links: links.filter((l) => !(hideBiz && l.biz)) }))
+            .filter(({ links }) => links.length > 0)
+            .map(({ heading, links }) => (
             <div key={heading}>
               <h4 className="mb-4 text-xs font-black uppercase tracking-widest text-white">{heading}</h4>
               <ul className="space-y-2.5">
-                {links.filter((l) => !(hideBiz && l.biz)).map(({ label, href }) => (
+                {links.map(({ label, href }) => (
                   <li key={label}>
                     <Link href={href} className="text-sm transition hover:text-white">
                       {label}

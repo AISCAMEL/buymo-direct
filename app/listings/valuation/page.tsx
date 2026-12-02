@@ -68,6 +68,16 @@ export default function ValuationPage() {
   // 追加情報（任意・精度向上）
   const [grade, setGrade] = useState('');
   const [color, setColor] = useState('');
+  // トップページの査定フォームから来たとき（?maker=&model=&year=）は入力済みにする
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const mk = q.get('maker');
+    if (mk) setMaker(mk);
+    const md = q.get('model');
+    if (md) setModel(md);
+    const y = Number(q.get('year'));
+    if (y >= 1980 && y <= CURRENT_YEAR) setYear(y);
+  }, []);
   const [options, setOptions] = useState<string[]>([]);
   const [region, setRegion] = useState('');
   // 写真AI診断
