@@ -91,6 +91,13 @@ export async function partnerSetCaseStatus(caseId: string, status: string): Prom
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
+  // 案件の受付はアカデミーのステップ1修了が条件（記録の仕組みが動いていない間はロックしない）
+  if (status === 'accepted') {
+    const { getDealerForUser } = await import('@/lib/dealer');
+    const { getDealerAcademy, isLocked } = await import('@/lib/academy-server');
+    const ctx = await getDealerForUser(user.id);
+    if (ctx && isLocked(await getDealerAcademy(ctx.dealerId), 1)) redirect('/dealer/cases?locked=1');
+  }
   // RLS（cases_partner_update）で自社宛のみ許可される
   await supabase.from('cases').update({ status, updated_at: new Date().toISOString() }).eq('id', caseId);
   revalidatePath('/dealer/cases');

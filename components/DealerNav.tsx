@@ -29,7 +29,8 @@ const GROUPS: Group[] = [
     { href: '/dealer/billing', label: '手数料・明細' },
   ] },
   { key: 'learn', label: 'アカデミー', icon: GraduationCap, items: [
-    { href: '/dealer/onboarding', label: 'はじめに・研修' },
+    { href: '/dealer/academy', label: 'アカデミー（48レッスン）' },
+    { href: '/dealer/onboarding', label: 'はじめに・研修（動画）' },
   ] },
   { key: 'community', label: '相談コミュニティ', icon: MessagesSquare, items: [
     { href: '/community', label: 'コミュニティ' },
