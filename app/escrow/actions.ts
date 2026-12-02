@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { TITLE_OPTIONS, installmentFeeFor, INSTALLMENT_FEE, isCardAllowed, CARD_MAX_YEN } from '@/lib/constants';
-import { escrowFee, loanFee } from '@/lib/fees';
+import { escrowFee, sellerSideFee, loanFee } from '@/lib/fees';
 import { getPricingConfig } from '@/lib/settings';
 import { createSquarePayment, refundByStoredIds, isSquareConfigured } from '@/lib/square';
 import type { EscrowStatus, TitleTransferOption, PaymentMethod } from '@/lib/types';
@@ -27,7 +27,7 @@ export async function createEscrow(conversationId: string) {
 
   const { data: conv } = await supabase
     .from('conversations')
-    .select('id, listing_id, buyer_id, seller_id, listings(price, status, prefecture)')
+    .select('id, listing_id, buyer_id, seller_id, listings(price, status, prefecture, dealer_id)')
     .eq('id', conversationId)
     .maybeSingle();
   if (!conv || conv.buyer_id !== user.id) redirect(`/messages/${conversationId}`);
@@ -56,7 +56,7 @@ export async function createEscrow(conversationId: string) {
       seller_id: conv.seller_id,
       amount: price,
       escrow_fee: fee,
-      seller_fee: fee,
+      seller_fee: sellerSideFee(price, cfg, !!(conv as any).listings?.dealer_id),
       title_option: judged.option,
       title_fee: TITLE_OPTIONS[judged.option].fee,
       status: 'initiated',

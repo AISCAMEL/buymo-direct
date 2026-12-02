@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { skillLabel } from '@/lib/cases';
 import { getPricingConfig } from '@/lib/settings';
 import { computeMatchingFee } from '@/lib/matching-fee';
+import { tierFee } from '@/lib/pricing-config';
 import { createNotification } from '@/lib/notifications';
 
 /** ユーザーが加盟店（車のプロ）に直接依頼して案件(Case)を作成。 */
@@ -134,7 +135,14 @@ export async function partnerCompleteCase(caseId: string, formData: FormData): P
   // 全国の加盟店ページからの直接相談（PARTNER）は手数料なし（決定事項）。本部配信などのみ請求を作る。
   if (kase.source !== 'PARTNER') try {
     const cfg = await getPricingConfig();
-    const fee = computeMatchingFee(kase.type, amount, cfg);
+    // 本部からの紹介案件（HQ）は買取額の価格帯ごとの紹介料（税別）。それ以外は従来のマッチング手数料。
+    const fee = kase.source === 'HQ'
+      ? (() => {
+          const feeExclTax = tierFee(amount, cfg.hqReferralFeeTiers);
+          const tax = Math.round(feeExclTax * (cfg.matchingFeeTaxRate ?? 0.1));
+          return { category: '本部紹介料', rate: 0, base: amount, feeExclTax, tax, total: feeExclTax + tax, minApplied: false };
+        })()
+      : computeMatchingFee(kase.type, amount, cfg);
     const svc = createServiceClient();
     const now = new Date().toISOString();
     await svc.from('case_charges').upsert(

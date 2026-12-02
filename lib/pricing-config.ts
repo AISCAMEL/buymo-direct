@@ -46,6 +46,10 @@ export interface PricingConfig {
   auctionListingFee: number;                          // オークション出品料（1台, 例 10000）
   dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.05 = 5%）。オークション決算書で算出。
   advanceCommissionRate: number;                       // 本部が立て替えた車の手数料率＝利益に対して（例 0.5 = 50%）
+  // 加盟店の車がBUYMOダイレクトで売れたときの成約手数料（売価の価格帯ごと・税別）。利益の5%はかけない。
+  directSaleFeeTiers: { max: number | null; fee: number }[];
+  // 本部からの案件紹介料（買取額の価格帯ごと・税別）。全国の加盟店ページからの直接相談は対象外。
+  hqReferralFeeTiers: { max: number | null; fee: number }[];
 }
 
 export const PRICING_DEFAULTS: PricingConfig = {
@@ -92,6 +96,18 @@ export const PRICING_DEFAULTS: PricingConfig = {
   auctionListingFee: 10000,
   dealCommissionRate: 0.05,
   advanceCommissionRate: 0.5,
+  directSaleFeeTiers: [
+    { max: 500_000, fee: 10000 },
+    { max: 1_000_000, fee: 20000 },
+    { max: 2_000_000, fee: 30000 },
+    { max: null, fee: 50000 },
+  ],
+  hqReferralFeeTiers: [
+    { max: 300_000, fee: 10000 },
+    { max: 1_000_000, fee: 20000 },
+    { max: 2_000_000, fee: 30000 },
+    { max: null, fee: 50000 },
+  ],
 };
 
 /** 保証の税込価格に本部調整（％）を適用。 */
@@ -111,11 +127,13 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
   // 符号あり（割引でマイナス可）。-100〜1000% に制限。
   const signed = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v >= -100 && v <= 1000 ? v : d);
-  const tiers = Array.isArray(partial.escrowTiers) && partial.escrowTiers.length
-    ? partial.escrowTiers
-        .filter((t) => t && typeof t.fee === 'number')
-        .map((t) => ({ max: t.max === null || typeof t.max === 'number' ? t.max : null, fee: Math.max(0, t.fee) }))
-    : PRICING_DEFAULTS.escrowTiers;
+  const tierList = (v: unknown, d: { max: number | null; fee: number }[]) =>
+    Array.isArray(v) && v.length
+      ? (v as { max: unknown; fee: unknown }[])
+          .filter((t) => t && typeof t.fee === 'number')
+          .map((t) => ({ max: t.max === null || typeof t.max === 'number' ? (t.max as number | null) : null, fee: Math.max(0, t.fee as number) }))
+      : d;
+  const tiers = tierList(partial.escrowTiers, PRICING_DEFAULTS.escrowTiers);
   return {
     escrowTiers: tiers,
     loanRate: num(partial.loanRate, PRICING_DEFAULTS.loanRate),
@@ -147,6 +165,8 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     auctionListingFee: num(partial.auctionListingFee, PRICING_DEFAULTS.auctionListingFee),
     dealCommissionRate: rate(partial.dealCommissionRate, PRICING_DEFAULTS.dealCommissionRate),
     advanceCommissionRate: rate(partial.advanceCommissionRate, PRICING_DEFAULTS.advanceCommissionRate),
+    directSaleFeeTiers: tierList(partial.directSaleFeeTiers, PRICING_DEFAULTS.directSaleFeeTiers),
+    hqReferralFeeTiers: tierList(partial.hqReferralFeeTiers, PRICING_DEFAULTS.hqReferralFeeTiers),
   };
 }
 
@@ -164,4 +184,11 @@ function mergeRateMap(partial: unknown): Record<string, number> {
     }
   }
   return base;
+}
+
+/** 価格帯の表から手数料を引く（max 未満ならその fee。最後は max=null）。 */
+export function tierFee(amount: number, tiers: { max: number | null; fee: number }[]): number {
+  if (!(amount > 0) || !tiers.length) return 0;
+  for (const t of tiers) if (t.max === null || amount < t.max) return t.fee;
+  return tiers[tiers.length - 1].fee;
 }

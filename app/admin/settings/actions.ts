@@ -51,6 +51,18 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
     auctionListingFee: n(formData, 'auction_listing_fee', 10000),
     dealCommissionRate: n(formData, 'deal_commission_pct', 5) / 100,
     advanceCommissionRate: n(formData, 'advance_commission_pct', 50) / 100,
+    directSaleFeeTiers: [
+      { max: n(formData, 'dsf_max1', 500_000), fee: n(formData, 'dsf_fee1', 10000) },
+      { max: n(formData, 'dsf_max2', 1_000_000), fee: n(formData, 'dsf_fee2', 20000) },
+      { max: n(formData, 'dsf_max3', 2_000_000), fee: n(formData, 'dsf_fee3', 30000) },
+      { max: null, fee: n(formData, 'dsf_fee4', 50000) },
+    ],
+    hqReferralFeeTiers: [
+      { max: n(formData, 'hrf_max1', 300_000), fee: n(formData, 'hrf_fee1', 10000) },
+      { max: n(formData, 'hrf_max2', 1_000_000), fee: n(formData, 'hrf_fee2', 20000) },
+      { max: n(formData, 'hrf_max3', 2_000_000), fee: n(formData, 'hrf_fee3', 30000) },
+      { max: null, fee: n(formData, 'hrf_fee4', 50000) },
+    ],
   });
 
   try {
