@@ -117,10 +117,10 @@ export async function partnerCompleteCase(caseId: string, formData: FormData): P
   // 自社宛の案件のみ取得可（RLS: cases_partner_read）
   const { data: c } = await supabase
     .from('cases')
-    .select('id, type, partner_id, user_id, status')
+    .select('id, type, source, partner_id, user_id, status')
     .eq('id', caseId)
     .maybeSingle();
-  const kase = c as { id: string; type: string; partner_id: string | null; user_id: string; status: string } | null;
+  const kase = c as { id: string; type: string; source: string; partner_id: string | null; user_id: string; status: string } | null;
   if (!kase) return;
   // 完了できるのは対応中/確認待ちのみ
   if (!['in_progress', 'awaiting', 'accepted'].includes(kase.status)) return;
@@ -131,8 +131,8 @@ export async function partnerCompleteCase(caseId: string, formData: FormData): P
     .update({ status: 'completed', amount, updated_at: new Date().toISOString() })
     .eq('id', caseId);
 
-  // 手数料を算出し請求レコードを作成（service role）
-  try {
+  // 全国の加盟店ページからの直接相談（PARTNER）は手数料なし（決定事項）。本部配信などのみ請求を作る。
+  if (kase.source !== 'PARTNER') try {
     const cfg = await getPricingConfig();
     const fee = computeMatchingFee(kase.type, amount, cfg);
     const svc = createServiceClient();

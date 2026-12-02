@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Building2, MapPin, Globe, Phone, Package, Wrench, MessageSquare, Car, Home } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { ListingCard } from '@/components/ListingCard';
-import { RequestPartnerForm } from '@/components/RequestPartnerForm';
+import { DealerConsultForm } from '@/components/DealerConsultForm';
 import { StarRating } from '@/components/StarRating';
 import { WorkCaseCard } from '@/components/WorkCaseCard';
 import { normalizeStyle, deriveStyle, isMobile, SERVICE_STYLE_LABEL } from '@/lib/service-style';
@@ -63,6 +63,8 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
     .maybeSingle();
 
   if (!dealer) notFound();
+  const { data: { user: viewer } } = await supabase.auth.getUser();
+  const viewerId = viewer?.id ?? null;
 
   const { data: listings } = await s
     .from('listings')
@@ -253,37 +255,8 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
         </div>
       )}
 
-      {/* 提供サービス（スキルマーケット）＋依頼CTA */}
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="card p-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Wrench className="h-5 w-5 text-navy-400" />
-            <h2 className="font-black text-navy-800">対応サービス</h2>
-          </div>
-          {skills.length === 0 ? (
-            <p className="text-sm text-slate-400">登録されているサービスはまだありません。査定・整備などのご相談は「このプロに依頼」からどうぞ。</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {skills.map((sk) => (
-                <div key={sk.skill_key} className="rounded-xl border border-slate-200 p-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-bold text-navy-800">{skillLabel(sk.skill_key)}</p>
-                    <span className="shrink-0 rounded-full bg-navy-50 px-2 py-0.5 text-[10px] font-bold text-navy-600">{skillCategory(sk.skill_key)}</span>
-                  </div>
-                  <p className="mt-1 text-lg font-black tabular-nums text-accent-600">
-                    {sk.price_from != null ? <>{formatYen(sk.price_from)}<span className="text-sm font-bold">〜</span></> : <span className="text-base">要見積り</span>}
-                  </p>
-                  {sk.area && <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3 w-3" />対応エリア: {sk.area}</p>}
-                  {sk.note && <p className="mt-1 text-xs text-slate-500">{sk.note}</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="lg:pt-10">
-          <RequestPartnerForm dealerId={dealer.id} skillKeys={skillKeys} />
-        </div>
-      </div>
+      {/* 直接の相談（手数料なし・チャットで続く） */}
+      <DealerConsultForm dealerId={dealer.id} dealerName={dealer.name} phone={dealer.phone ?? null} loggedIn={!!viewerId} />
 
       {/* 口コミ（レビュー） */}
       <div>

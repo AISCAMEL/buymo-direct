@@ -17,7 +17,7 @@ export const CASE_STATUS_CLS: Record<CaseStatus, string> = {
   closed: 'bg-slate-100 text-slate-500',
   declined: 'bg-red-100 text-red-600',
 };
-export const CASE_SOURCE_LABEL: Record<CaseSource, string> = { HQ: '本部配信', DIRECT: '直接', PARTNER: '直接依頼' };
+export const CASE_SOURCE_LABEL: Record<CaseSource, string> = { HQ: '本部配信', DIRECT: '直接', PARTNER: '直接相談（手数料なし）' };
 
 /**
  * 加盟店が次に取れる状態遷移（「完了」は成約金額の入力が必要なため含めない。
