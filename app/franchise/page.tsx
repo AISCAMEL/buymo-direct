@@ -51,6 +51,32 @@ export default async function FranchisePage() {
     { icon: Users, t: 'コミュニティと学び', d: '買取コミュニティ・実践講座で初心者も伴走。' },
   ];
 
+  const steps = [
+    { t: 'お申し込み', d: '加盟申込フォームから、店舗情報とご担当者情報をご入力ください。すでに中古車販売を営む事業者様が対象です。' },
+    { t: '審査・ご面談', d: 'お申し込み内容をもとに審査を行います。あわせて、BUYMOの仕組みや費用についてご説明する機会を設け、ご不明点を解消したうえでご判断いただきます。' },
+    { t: 'ご契約・加盟金のお支払い', d: `契約内容にご納得いただいた場合のみ、ご契約に進みます。買取加盟金 ${formatYen(cfg.joiningFee)}（税込）をお支払いいただきます。` },
+    { t: '店舗登録・研修', d: '加盟店ダッシュボードで店舗情報を登録します。研修コンテンツ（全6章）で、出品・やり取り・査定・買取・手数料の流れを学んでから運用を始める流れです。' },
+    { t: '運用開始', d: '在庫の出品や買取査定の受付を開始します。運用後も本部サポート窓口をご利用いただけます。' },
+  ];
+
+  const supports = [
+    { t: '研修コンテンツ（全6章・準備中）', d: '登録・出品・やり取り・査定・買取・手数料まで、BUYMOの業務の流れを動画と資料で学べるコンテンツを準備中です。' },
+    { t: '査定チェックシート', d: '実車確認の見落としを防ぐ、印刷して使えるチェックリストを提供します。' },
+    { t: '加盟店ダッシュボード', d: '案件・メッセージ・手数料の見込みと請求予定を1か所で確認できます。' },
+    { t: '本部サポート窓口', d: '操作や手続きで分からない点は本部へお問い合わせいただけます（対応時間：平日 10:00〜17:00）。' },
+    { t: '買取保証の仕組み', d: '本部が査定額を確定した案件のみ対象です。上限は保証買取価格の範囲内です。' },
+  ];
+
+  const faqs = [
+    { q: 'どんな店舗が加盟できますか？', a: '中古車販売を営む事業者様が対象です。古物商許可など、営業に必要な許可をお持ちであることが前提です。詳しい加盟条件は審査時にご案内します。' },
+    { q: '初期費用はいくらですか？', a: `買取加盟金 ${formatYen(cfg.joiningFee)}（税込）です。これに加えて、有料会員 ${formatYen(cfg.membershipMonthlyFee)}/月（税込）がかかります。案件ごとの手数料は、利益に対して 3% です。` },
+    { q: '申し込んだら必ず契約しなければいけませんか？', a: 'いいえ。審査・ご面談で費用と条件をご確認いただき、ご納得いただいた場合のみご契約に進みます。' },
+    { q: '研修はありますか？', a: '加盟店ポータルに全6章の研修コンテンツを準備中です。公開され次第、登録から出品、査定、買取、手数料の確認まで、実際の業務の流れに沿って学べます。' },
+    { q: '買取保証とは何ですか？', a: '本部が査定額を確定した案件で利用できる保証の仕組みです。上限は保証買取価格の範囲内です。対象条件の詳細はご面談時にご説明します。' },
+    { q: '解約はできますか？', a: 'はい。1か月前の申告で解約できます。違約金はなく、最低契約期間もありません。詳細は契約書に定めますので、ご契約前に必ずご確認ください。' },
+    { q: '手数料はいくらですか？', a: '成約・買取にかかる手数料は、利益に対して 3% です。ダッシュボードで案件ごとの手数料の見込みを確認できる仕組みがあります。' },
+  ];
+
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6">
       <AttributionCapture />
@@ -87,6 +113,33 @@ export default async function FranchisePage() {
             <p className="mt-1 text-xs text-slate-400">＋ 加盟後の月会費 {formatYen(cfg.membershipMonthlyFee)}（税込）</p>
           </div>
 
+          {/* 費用 */}
+          <div className="card p-6">
+            <p className="font-black text-slate-700">費用</p>
+            <dl className="mt-3 divide-y divide-slate-100 text-sm">
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-slate-600">買取加盟金</dt>
+                <dd className="text-right"><span className="font-bold text-slate-800">{formatYen(cfg.joiningFee)}（税込）</span><br /><span className="text-xs text-slate-400">ご契約時にお支払いいただく初期費用です</span></dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-slate-600">有料会員（月額）</dt>
+                <dd className="text-right"><span className="font-bold text-slate-800">{formatYen(cfg.membershipMonthlyFee)}/月（税込）</span><br /><span className="text-xs text-slate-400">加盟店向け機能・サポートの利用料です</span></dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-slate-600">成約・買取にかかる手数料</dt>
+                <dd className="text-right"><span className="font-bold text-slate-800">利益に対して 3%</span><br /><span className="text-xs text-slate-400">案件ごとに発生します。ダッシュボードで案件ごとの手数料の見込みを確認できます</span></dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="text-slate-600">その他の費用</dt>
+                <dd className="text-right"><span className="font-bold text-slate-800">なし</span><br /><span className="text-xs text-slate-400">加盟に関する追加費用はありません。オプション機能や追加サービスを利用する場合は、契約前に書面でご案内します</span></dd>
+              </div>
+            </dl>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-400">
+              <li>上記以外に必要な費用が発生する場合は、契約前に書面でご案内します</li>
+              <li>費用の改定がある場合は、事前に加盟店へ通知します</li>
+            </ul>
+          </div>
+
           {/* ベネフィット */}
           <div className="card p-6">
             <p className="font-black text-slate-700">加盟でできること</p>
@@ -97,6 +150,57 @@ export default async function FranchisePage() {
                   <div><p className="font-bold text-slate-800">{b.t}</p><p className="text-sm text-slate-500">{b.d}</p></div>
                 </li>
               ))}
+            </ul>
+          </div>
+
+          {/* 加盟の流れ */}
+          <div className="card p-6">
+            <p className="font-black text-slate-700">加盟の流れ</p>
+            <ol className="mt-3 space-y-4">
+              {steps.map((s, i) => (
+                <li key={s.t} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-700 text-xs font-black text-white">{i + 1}</span>
+                  <div><p className="font-bold text-slate-800">{s.t}</p><p className="text-sm text-slate-500">{s.d}</p></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* サポート内容 */}
+          <div className="card p-6">
+            <p className="font-black text-slate-700">サポート内容</p>
+            <ul className="mt-3 space-y-3">
+              {supports.map((s) => (
+                <li key={s.t} className="flex gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                  <div><p className="font-bold text-slate-800">{s.t}</p><p className="text-sm text-slate-500">{s.d}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* よくある質問 */}
+          <div className="card p-6">
+            <p className="font-black text-slate-700">よくある質問</p>
+            <div className="mt-3 space-y-4">
+              {faqs.map((f) => (
+                <div key={f.q}>
+                  <p className="font-bold text-slate-800">Q. {f.q}</p>
+                  <p className="mt-0.5 text-sm text-slate-500">A. {f.a}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 参考：案件ごとの取引手数料 */}
+          <div className="card p-6">
+            <p className="font-black text-slate-700">参考：案件ごとの取引手数料</p>
+            <p className="mt-2 text-sm text-slate-500">加盟費とは別に、案件ごとに発生する手数料です。</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-500">
+              <li>エスクロー手数料（買い手）：100万円未満 ¥19,800／200万円未満 ¥39,800／400万円未満 ¥59,800／それ以上 ¥79,800</li>
+              <li>ローン手数料：3.6%（下限 ¥11,000）</li>
+              <li>名義変更代行：普通車 ¥49,800・軽 ¥39,800</li>
+              <li>オークション出品料：¥10,000/台</li>
             </ul>
           </div>
 
