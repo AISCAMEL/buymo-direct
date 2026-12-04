@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: '/((?!embed/).*)',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -41,6 +41,17 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
+  },
+
+  // 今の buymo.me（静的サイト：本部画面・加盟店ページ・LINEミニアプリ・会員ページなど）は
+  // そのままのURLで動かす。このサイトにないページは、旧サイト（LEGACY_SITE_URL）を裏側で表示する。
+  async rewrites() {
+    const legacy = (process.env.LEGACY_SITE_URL ?? 'https://buymo-legacy-ais-projects-32d56b50.vercel.app').replace(/\/$/, '');
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: '/:path*', destination: `${legacy}/:path*` }],
+    };
   },
 
   async redirects() {
@@ -60,9 +71,6 @@ const nextConfig: NextConfig = {
       // トップレベル .html ページ → 統合先ルート
       { source: '/appraisal.html', destination: '/listings/valuation', permanent: true },
       { source: '/buymo-contact.html', destination: '/contact', permanent: true },
-      { source: '/buymo-partner.html', destination: '/dealer/register', permanent: true },
-      { source: '/member.html', destination: '/dashboard', permanent: true },
-      { source: '/member-guide.html', destination: '/signup', permanent: true },
       { source: '/privacy.html', destination: '/privacy', permanent: true },
       { source: '/tokushoho.html', destination: '/tokushoho', permanent: true },
       { source: '/houjin.html', destination: '/dealers', permanent: true },
@@ -72,26 +80,6 @@ const nextConfig: NextConfig = {
       { source: '/shipping.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/login.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/mypage.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
-      { source: '/manual.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
-      // 旧 加盟店ポータル → 新しい加盟店の管理画面
-      { source: '/portal-login.html', destination: '/login', permanent: true },
-      { source: '/partner-dashboard.html', destination: '/dealer/dashboard', permanent: true },
-      { source: '/partner-academy.html', destination: '/dealer/academy', permanent: true },
-      { source: '/partner-course.html', destination: '/dealer/academy', permanent: true },
-      { source: '/partner-quiz.html', destination: '/dealer/academy', permanent: true },
-      { source: '/partner-cert.html', destination: '/dealer/academy', permanent: true },
-      { source: '/partner-scripts.html', destination: '/dealer/academy', permanent: true },
-      { source: '/partner-community.html', destination: '/community', permanent: true },
-      // 旧 本部画面 → 新しい本部の管理画面
-      { source: '/hq.html', destination: '/admin', permanent: true },
-      { source: '/hq-dashboard.html', destination: '/admin', permanent: true },
-      { source: '/hq-academy.html', destination: '/admin/academy', permanent: true },
-      { source: '/hq-column.html', destination: '/admin/columns', permanent: true },
-      { source: '/hq-documents.html', destination: '/admin/invoices', permanent: true },
-      { source: '/hq-leads.html', destination: '/admin/franchise', permanent: true },
-      { source: '/hq-notices.html', destination: '/admin/announcements', permanent: true },
-      { source: '/hq-stores.html', destination: '/admin/dealers', permanent: true },
-      { source: '/report.html', destination: '/admin', permanent: true },
     ];
   },
 };

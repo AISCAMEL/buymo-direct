@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { calcHaishaPrice, calcHaishaRefund, type HaishaInput } from '@/lib/haisha';
 import { sendHaishaRequestEmails } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
+import { forwardLeadToGas } from '@/lib/gas-lead';
 
 // 廃車買取のお申し込み（未ログインでも可）。金額はサーバー側で再計算して保存する。
 export async function POST(req: Request) {
@@ -102,6 +103,21 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error('[haisha] メール送信に失敗:', err instanceof Error ? err.message : err);
   }
+  // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
+  await forwardLeadToGas({
+    source: '廃車買取の申込',
+    genre: 'haisha',
+    name,
+    phone,
+    email,
+    car: `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`,
+    lines: [
+      input.pref ? `地域：${input.pref}` : null,
+      price.outOfTable ? '提示額：要査定' : `提示額：${price.offer.toLocaleString('ja-JP')}円`,
+      body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null,
+      body.notes ? `備考：${String(body.notes).slice(0, 500)}` : null,
+    ],
+  });
   if (userId) {
     try {
       await createNotification(
