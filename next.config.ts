@@ -57,6 +57,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/home', destination: '/', permanent: true },
+      // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）
+      { source: '/:dir(liff|kaitori|store)', destination: '/:dir/index.html', permanent: false },
+      { source: '/store/:slug([^/.]+)', destination: '/store/:slug/index.html', permanent: false },
       { source: '/register', destination: '/signup', permanent: true },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
       { source: '/index.html', destination: '/', permanent: true },
