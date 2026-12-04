@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Users, Car, ShieldCheck, Landmark, Star, Wallet, Flag, Banknote, ShieldAlert } from 'lucide-react';
+import { Users, Car, ShieldCheck, Star, Wallet, Banknote } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { formatYen } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -60,8 +61,54 @@ export default async function AdminDashboard() {
   const buybackCompleted = buybacks.filter((b) => b.status === 'completed');
   const buybackGmv = buybackCompleted.reduce((s, b) => s + (b.buyback_price ?? 0), 0);
 
+  // ── 毎日の対応（件数）。RLSで閉じているテーブルはサービスロールで数える。テーブル未作成なら0。
+  const svc = createServiceClient();
+  const countOf = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+    try { const r = await q; return r.error ? 0 : r.count ?? 0; } catch { return 0; }
+  };
+  const [supportPending, heldListings, appraisalPending, contactNew, referralToConfirm, referralToReward] = await Promise.all([
+    countOf(svc.from('dealer_support_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
+    countOf(svc.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'draft')),
+    countOf(svc.from('appraisal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_review'])),
+    countOf(svc.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new')),
+    countOf(svc.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'registered')),
+    countOf(svc.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'completed')),
+  ]);
+  const todos = [
+    { href: '/admin/dealer-support', label: '加盟店サポートの返答待ち', sub: '査定ジャッジは営業時間内に即答', n: supportPending, urgent: true },
+    { href: '/admin/listing-checks', label: '非公開で確認待ちの出品', sub: 'AI出品監視で止めた出品', n: heldListings, urgent: true },
+    { href: '/admin/appraisals', label: '査定依頼', sub: 'お客様からの買取査定', n: appraisalPending, urgent: true },
+    { href: '/admin/contact', label: '未対応のお問い合わせ', sub: 'AIチャットで解決しなかった相談も届く', n: contactNew, urgent: true },
+    { href: '/admin/referrals', label: '紹介の特典を送る', sub: '成約済み・ギフト未送付', n: referralToReward, urgent: true },
+    { href: '/admin/loans', label: '未処理のローン審査', sub: '付帯サービス', n: pendingLoans, urgent: true },
+    { href: '/admin/escrow', label: '係争中の取引', sub: '個人売買', n: disputed, urgent: true },
+    { href: '/admin/reports', label: '未対応の通報', sub: 'サポート', n: openReports, urgent: true },
+    { href: '/admin/buyback', label: '買取保証の審査待ち', sub: '買取査定', n: buybackPending, urgent: true },
+    { href: '/admin/referrals', label: '紹介の成約待ち', sub: '登録済み・取引待ち（見守るだけ）', n: referralToConfirm, urgent: false },
+  ];
+  const totalTodo = todos.filter((t) => t.urgent).reduce((a, t) => a + t.n, 0);
+  void highRisk;
+
   return (
     <div className="space-y-6">
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+          今日やること
+          <span className={`badge ${totalTodo ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{totalTodo ? `${totalTodo} 件` : 'すべて対応済み'}</span>
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[...todos].sort((a, b) => Number(b.n > 0 && b.urgent) - Number(a.n > 0 && a.urgent)).map((t) => (
+            <Link key={t.label} href={t.href} className={`card flex items-center justify-between gap-3 p-4 transition hover:shadow-md ${t.n > 0 && t.urgent ? 'border-l-4 border-l-red-400' : ''}`}>
+              <span className="min-w-0">
+                <span className="block font-bold">{t.label}</span>
+                <span className="block text-xs text-slate-500">{t.sub}</span>
+              </span>
+              <span className={`badge shrink-0 ${t.n > 0 && t.urgent ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>{t.n} 件</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="space-y-3">
         <h2 className="text-lg font-black text-slate-800">主要指標</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,46 +123,6 @@ export default async function AdminDashboard() {
       </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-black text-slate-800">対応が必要な項目</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/admin/loans" className="card flex items-center justify-between p-5 hover:shadow-md">
-          <div className="flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-navy-400" />
-            <span className="font-bold">未処理のローン審査</span>
-          </div>
-          <span className="badge bg-amber-100 text-amber-700">{pendingLoans} 件</span>
-        </Link>
-        <Link href="/admin/escrow" className="card flex items-center justify-between p-5 hover:shadow-md">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-navy-400" />
-            <span className="font-bold">係争中の取引</span>
-          </div>
-          <span className={`badge ${disputed ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-600'}`}>{disputed} 件</span>
-        </Link>
-        <Link href="/admin/reports" className="card flex items-center justify-between p-5 hover:shadow-md">
-          <div className="flex items-center gap-2">
-            <Flag className="h-5 w-5 text-navy-400" />
-            <span className="font-bold">未対応の通報</span>
-          </div>
-          <span className={`badge ${openReports ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-600'}`}>{openReports} 件</span>
-        </Link>
-        <Link href="/admin/buyback" className="card flex items-center justify-between p-5 hover:shadow-md">
-          <div className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-navy-400" />
-            <span className="font-bold">買取保証の審査待ち</span>
-          </div>
-          <span className={`badge ${buybackPending ? 'bg-gold-100 text-gold-600' : 'bg-slate-200 text-slate-600'}`}>{buybackPending} 件</span>
-        </Link>
-        <Link href="/admin/risk" className="card flex items-center justify-between p-5 hover:shadow-md">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-navy-400" />
-            <span className="font-bold">AIリスク検知（要確認）</span>
-          </div>
-          <span className={`badge ${highRisk ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-600'}`}>{highRisk} 件</span>
-        </Link>
-      </div>
-      </section>
     </div>
   );
 }
