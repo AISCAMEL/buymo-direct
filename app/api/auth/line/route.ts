@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
-const CALLBACK_URL = `${SITE_URL}/api/auth/line/callback`;
+// 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
+// 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
+function originOf(request: Request): string {
+  const h = request.headers;
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const proto = h.get('x-forwarded-proto') ?? 'https';
+  return host ? `${proto}://${host}` : new URL(request.url).origin;
+}
 
 export async function GET(request: Request) {
+  const SITE_URL = originOf(request);
+  const CALLBACK_URL = `${SITE_URL}/api/auth/line/callback`;
   const { searchParams } = new URL(request.url);
   const redirectTo = searchParams.get('redirect') ?? '/';
 
