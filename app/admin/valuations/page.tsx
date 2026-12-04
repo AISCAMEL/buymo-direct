@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Calculator, Inbox, Banknote } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -84,9 +85,11 @@ export default async function AdminValuationsPage() {
         </div>
       ) : (
         <div className="card overflow-x-auto">
+          <div className="p-3"><BulkDeleteBar tableKey="valuations" total={rows.length} /></div>
           <table className="w-full text-sm">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500">
               <tr>
+                <th className="px-3 py-3"></th>
                 <th className="px-4 py-3 text-left font-bold">日時</th>
                 <th className="px-4 py-3 text-left font-bold">車両</th>
                 <th className="px-4 py-3 text-right font-bold">走行</th>
@@ -99,6 +102,7 @@ export default async function AdminValuationsPage() {
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
+                  <td className="px-3 py-3 align-top"><BulkPick id={r.id} /></td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">{new Date(r.created_at).toLocaleString('ja-JP')}</td>
                   <td className="px-4 py-3 font-bold text-slate-800">
                     {r.maker}{r.model ? ` ${r.model}` : ''} <span className="font-normal text-slate-400">{r.year}年</span>

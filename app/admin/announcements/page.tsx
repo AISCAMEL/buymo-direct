@@ -1,4 +1,5 @@
 import { Pin, PinOff, Trash2, Megaphone, AlertTriangle, Info } from 'lucide-react';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createClient } from '@/lib/supabase/server';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -55,10 +56,12 @@ export default async function AdminAnnouncementsPage() {
         <p className="card p-8 text-center text-sm text-slate-500">お知らせはありません。</p>
       ) : (
         <ul className="space-y-2">
+          <BulkDeleteBar tableKey="announcements" total={items.length} />
           {items.map((a) => {
             const Icon = LEVEL_ICON[a.level];
             return (
               <li key={a.id} className="card p-4">
+                <BulkPick id={a.id} />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-bold">

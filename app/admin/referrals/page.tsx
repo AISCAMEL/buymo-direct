@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { formatDate } from '@/lib/format';
 import {
   REFERRAL_STATUS_LABEL, DEAL_KIND_LABEL, REFERRED_BENEFITS, REFERRER_REWARD, isMissingTable, type ReferralStatus,
@@ -58,8 +59,10 @@ export default async function AdminReferralsPage() {
         <div className="card p-8 text-center text-sm text-slate-500">まだ紹介はありません。</div>
       ) : (
         <ul className="space-y-2">
+          <BulkDeleteBar tableKey="referrals" total={rows.length} />
           {rows.map((r) => (
             <li key={r.id} className="card p-4">
+              <BulkPick id={r.id} />
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="text-sm">
                   <p><b>{name.get(r.referrer_id)}</b> → <b>{name.get(r.referred_user_id)}</b><span className="ml-2 text-xs text-slate-400">コード {r.code}・{formatDate(r.created_at)}</span></p>
