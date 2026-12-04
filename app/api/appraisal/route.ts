@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendFormalAppraisalEmails } from '@/lib/email';
+import { forwardLeadToGas } from '@/lib/gas-lead';
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
@@ -133,6 +134,24 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error('[appraisal] メール送信に失敗:', err instanceof Error ? err.message : err);
   }
+
+  // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
+  const yen = (v: unknown) => (Number.isFinite(Number(v)) ? `${Number(v).toLocaleString('ja-JP')}円` : '');
+  await forwardLeadToGas({
+    source: '正式査定の申込',
+    name,
+    phone,
+    email,
+    car: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
+    lines: [
+      prefecture ? `地域：${prefecture}` : null,
+      body.aiLow || body.aiHigh ? `AI概算：${yen(body.aiLow)}〜${yen(body.aiHigh)}` : null,
+      body.preferredContact ? `連絡方法：${String(body.preferredContact).slice(0, 40)}` : null,
+      body.sellTiming ? `売却時期：${String(body.sellTiming).slice(0, 20)}` : null,
+      body.notes ? `備考：${String(body.notes).slice(0, 500)}` : null,
+      photos.length ? `写真：\n${photos.map((p) => p.url).join('\n')}` : null,
+    ],
+  });
 
   return NextResponse.json({ ok: true });
 }
