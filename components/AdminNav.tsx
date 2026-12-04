@@ -53,6 +53,7 @@ const MORE: Item[] = [
   { href: '/admin/reports', label: '通報' },
   { href: '/admin/announcements', label: 'お知らせ' },
   { href: '/admin/audit', label: '監査ログ' },
+  { href: '/admin/cleanup', label: 'テスト・デモの掃除' },
 ];
 
 const ALL_ITEMS: Item[] = [...GROUPS.flatMap((g) => g.items), ...MORE];
