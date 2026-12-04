@@ -78,6 +78,16 @@ const nextConfig: NextConfig = {
       { source: '/tokushoho.html', destination: '/tokushoho', permanent: true },
       { source: '/houjin.html', destination: '/dealers', permanent: true },
       // AUC-AGENT（オークション購入・出品代行）は別サイトに移転済み → auc.aiscompany.jp へ
+      // 本部は新しい運営管理を使う（旧 本部画面 → 新しい管理画面の該当ページ）
+      { source: '/hq.html', destination: '/admin', permanent: false },
+      { source: '/hq-dashboard.html', destination: '/admin', permanent: false },
+      { source: '/hq-academy.html', destination: '/admin/academy', permanent: false },
+      { source: '/hq-column.html', destination: '/admin/columns', permanent: false },
+      { source: '/hq-documents.html', destination: '/admin/invoices', permanent: false },
+      { source: '/hq-leads.html', destination: '/admin/franchise', permanent: false },
+      { source: '/hq-notices.html', destination: '/admin/announcements', permanent: false },
+      { source: '/hq-stores.html', destination: '/admin/dealers', permanent: false },
+      { source: '/report.html', destination: '/admin', permanent: false },
       { source: '/auc-agent.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/sell.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/shipping.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
