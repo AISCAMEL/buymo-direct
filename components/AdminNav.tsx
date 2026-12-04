@@ -7,62 +7,55 @@ type Item = { href: string; label: string };
 type Group = { title: string; items: Item[] };
 
 const GROUPS: Group[] = [
-  // シンプル化：4本柱の運営に使うものだけ。止めた機能（パーツ・スキル・有料会員・使っていないAI画面・制作用）は
-  // メニューから外すだけで、URLとデータは残す。
-  { title: 'ホーム', items: [
-    { href: '/admin', label: 'ダッシュボード' },
-    { href: '/admin/kpi', label: 'KPI' },
+  // 毎日見るものを上に。めったに使わない画面は下の「その他」にしまう（消してはいない）。
+  { title: '毎日見る', items: [
+    { href: '/admin', label: 'ダッシュボード（やること）' },
+    { href: '/admin/dealer-support', label: '加盟店サポート' },
+    { href: '/admin/listing-checks', label: 'AI出品監視' },
+    { href: '/admin/appraisals', label: '査定依頼' },
+    { href: '/admin/contact', label: 'お問い合わせ' },
+    { href: '/admin/referrals', label: '紹介の成約・特典' },
   ] },
   { title: '個人売買', items: [
-    { href: '/admin/listing-checks', label: 'AI出品監視' },
     { href: '/admin/listings', label: '出品の一覧' },
     { href: '/admin/escrow', label: '取引（エスクロー）' },
     { href: '/admin/kyc', label: '本人確認審査' },
   ] },
-  { title: '買取査定', items: [
-    { href: '/admin/appraisals', label: '査定依頼' },
-    { href: '/admin/hearing', label: 'ヒアリング（出張・来店）' },
-    { href: '/admin/inspections', label: '査定表（現車検査）' },
-    { href: '/admin/valuations', label: '査定履歴' },
-    { href: '/admin/buyback', label: '買取保証審査' },
-  ] },
-  { title: '付帯サービス', items: [
-    { href: '/admin/loans', label: 'ローン審査' },
-    { href: '/admin/warranty', label: '保証見積り' },
-    { href: '/admin/transport', label: '陸送申込' },
-    { href: '/admin/haisha', label: '廃車買取' },
-  ] },
   { title: '加盟店', items: [
     { href: '/admin/franchise', label: '加盟申込' },
     { href: '/admin/dealers', label: '加盟店管理' },
-    { href: '/admin/dealer-support', label: '加盟店サポート' },
     { href: '/admin/academy', label: 'アカデミー管理' },
-    { href: '/admin/learn', label: '学習コンテンツ' },
-    { href: '/admin/onboarding', label: '研修の動画' },
   ] },
-  { title: 'お金', items: [
+  { title: 'お金・集客', items: [
     { href: '/admin/invoices', label: '請求・入金管理' },
-    { href: '/admin/billing', label: '手数料（個別）' },
-    { href: '/admin/statements', label: '手数料 締め請求' },
     { href: '/admin/settings', label: '料金設定' },
-  ] },
-  { title: 'サポート・設定', items: [
-    { href: '/admin/contact', label: 'お問い合わせ' },
-    { href: '/admin/messages', label: 'チャット監視' },
-    { href: '/admin/community', label: 'コミュニティ監視' },
-    { href: '/admin/reports', label: '通報' },
-    { href: '/admin/announcements', label: 'お知らせ' },
-    { href: '/admin/audit', label: '監査ログ' },
-  ] },
-  { title: '紹介', items: [
-    { href: '/admin/referrals', label: '紹介の成約・特典' },
-  ] },
-  { title: '集客（SEO・AI検索）', items: [
     { href: '/admin/columns', label: 'コラム自動生成' },
   ] },
 ];
 
-const ALL_ITEMS: Item[] = GROUPS.flatMap((g) => g.items);
+// ふだんは閉じておく画面（開いている画面がこの中ならメニューも開く）
+const MORE: Item[] = [
+  { href: '/admin/kpi', label: 'KPI' },
+  { href: '/admin/loans', label: 'ローン審査' },
+  { href: '/admin/buyback', label: '買取保証審査' },
+  { href: '/admin/hearing', label: 'ヒアリング（出張・来店）' },
+  { href: '/admin/inspections', label: '査定表（現車検査）' },
+  { href: '/admin/valuations', label: '査定履歴' },
+  { href: '/admin/warranty', label: '保証見積り' },
+  { href: '/admin/transport', label: '陸送申込' },
+  { href: '/admin/haisha', label: '廃車買取' },
+  { href: '/admin/learn', label: '学習コンテンツ' },
+  { href: '/admin/onboarding', label: '研修の動画' },
+  { href: '/admin/billing', label: '手数料（個別）' },
+  { href: '/admin/statements', label: '手数料 締め請求' },
+  { href: '/admin/messages', label: 'チャット監視' },
+  { href: '/admin/community', label: 'コミュニティ監視' },
+  { href: '/admin/reports', label: '通報' },
+  { href: '/admin/announcements', label: 'お知らせ' },
+  { href: '/admin/audit', label: '監査ログ' },
+];
+
+const ALL_ITEMS: Item[] = [...GROUPS.flatMap((g) => g.items), ...MORE];
 
 function isActive(pathname: string, href: string): boolean {
   if (href === '/admin') return pathname === '/admin';
@@ -120,6 +113,27 @@ export function AdminNav() {
               </div>
             </div>
           ))}
+          <details open={MORE.some((n) => isActive(pathname, n.href))} className="group">
+            <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 hover:bg-slate-50">
+              その他（{MORE.length}）<span className="ml-1 group-open:hidden">▸</span><span className="ml-1 hidden group-open:inline">▾</span>
+            </summary>
+            <div className="mt-1 space-y-0.5">
+              {MORE.map((n) => {
+                const active = isActive(pathname, n.href);
+                return (
+                  <Link
+                    key={n.href}
+                    href={n.href}
+                    className={`flex items-center rounded-lg px-3 py-1.5 text-sm font-bold transition ${
+                      active ? 'bg-navy-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'
+                    }`}
+                  >
+                    {n.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </details>
         </div>
       </nav>
     </>
