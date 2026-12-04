@@ -43,7 +43,9 @@ export async function deleteTestAccounts(formData: FormData): Promise<void> {
   if (!ctx) return;
   if (!confirmOk(String(formData.get('confirm') ?? ''))) redirect('/admin/cleanup?err=confirm');
 
-  const ids = formData.getAll('uid').map(String).filter(Boolean);
+  // 「表示中をすべて削除」なら一覧に出ているもの全部、「チェックしたものを削除」ならチェックしたものだけ
+  const mode = String(formData.get('mode') ?? 'checked');
+  const ids = (mode === 'all' ? formData.getAll('all_uid') : formData.getAll('uid')).map(String).filter(Boolean);
   if (!ids.length) redirect('/admin/cleanup?err=none');
 
   const svc = createServiceClient();

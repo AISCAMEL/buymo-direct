@@ -91,7 +91,10 @@ export default async function AdminCleanupPage({ searchParams }: { searchParams:
               <tbody className="divide-y divide-slate-100">
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="p-3"><input type="checkbox" name="uid" value={r.id} defaultChecked={!!r.reason && !q} aria-label={`${r.email}を削除`} /></td>
+                    <td className="p-3">
+                      <input type="hidden" name="all_uid" value={r.id} />
+                      <input type="checkbox" name="uid" value={r.id} defaultChecked={!!r.reason && !q} aria-label={`${r.email}を削除`} />
+                    </td>
                     <td className="p-3"><b className="block">{r.name ?? '（名前なし）'}</b><span className="text-xs text-slate-500">{r.email}</span></td>
                     <td className="p-3 text-xs text-slate-600">{r.reason ?? '検索で表示'}</td>
                     <td className="p-3 text-xs text-slate-600">
@@ -105,12 +108,13 @@ export default async function AdminCleanupPage({ searchParams }: { searchParams:
           </div>
 
           <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4">
-            <p className="text-sm font-bold text-red-800">チェックしたアカウントを、データごと削除します。元には戻せません。</p>
+            <p className="text-sm font-bold text-red-800">アカウントを、データごと削除します。元には戻せません。</p>
             <p className="mt-1 text-xs text-red-700">そのアカウントの出品・案件・査定依頼・取引・メッセージ・加盟店（オークション・在庫を含む）・紹介なども消えます。</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <label htmlFor="confirm" className="text-sm font-bold">確認のため「削除する」と入力</label>
               <input id="confirm" name="confirm" className="input w-40" autoComplete="off" />
-              <button className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">削除する</button>
+              <button name="mode" value="checked" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700">チェックしたものを削除</button>
+              <button name="mode" value="all" className="rounded-lg border-2 border-red-600 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-100">表示中の{rows.length}件をすべて削除</button>
             </div>
           </div>
         </form>

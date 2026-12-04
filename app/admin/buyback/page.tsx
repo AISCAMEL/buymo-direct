@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { ShieldCheck, Clock, CheckCircle2, XCircle, Eye } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -134,9 +135,11 @@ export default async function AdminBuybackPage({
 
       {/* テーブル */}
       <div className="card overflow-x-auto">
+        <div className="p-3"><BulkDeleteBar tableKey="buyback" total={filtered.length} /></div>
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500 uppercase">
             <tr>
+              <th className="px-3 py-3"></th>
               {['車両', '出品者', '保証買取価格', 'AI査定', 'ステータス', '申請日', '操作'].map((h) => (
                 <th key={h} className="px-4 py-3 text-left font-medium whitespace-nowrap">{h}</th>
               ))}
@@ -148,6 +151,7 @@ export default async function AdminBuybackPage({
               const Icon = st.icon;
               return (
                 <tr key={r.id} className="hover:bg-slate-50">
+                  <td className="px-3 py-3 align-top"><BulkPick id={r.id} /></td>
                   <td className="px-4 py-3">
                     <p className="font-bold text-navy-800 whitespace-nowrap">{r.maker} {r.model}</p>
                     <p className="text-xs text-slate-400">{r.year}年 / {r.mileage_km.toLocaleString()}km</p>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { AlertTriangle, Flag, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatDateTime } from '@/lib/format';
@@ -66,11 +67,13 @@ export default async function AdminReportsPage() {
         <p className="card p-8 text-center text-sm text-slate-500">通報はありません。</p>
       ) : (
         <ul className="space-y-2">
+          <BulkDeleteBar tableKey="reports" total={reports.length} />
           {reports.map((r) => {
             const href = targetHref(r.target_type, r.target_id);
             const StatusIcon = STATUS_ICON[r.status];
             return (
               <li key={r.id} className={`card p-4 ${r.status === 'open' ? 'border-red-200' : ''}`}>
+                <BulkPick id={r.id} />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-bold">

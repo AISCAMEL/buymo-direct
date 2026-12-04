@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { Users, Pin, Eye } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { formatDateTime } from '@/lib/format';
@@ -31,8 +32,10 @@ export default async function AdminCommunityPage() {
         <p className="card p-10 text-center text-sm text-slate-500">投稿はまだありません。</p>
       ) : (
         <ul className="space-y-2">
+          <BulkDeleteBar tableKey="community" total={rows.length} />
           {rows.map((p) => (
             <li key={p.id} className="card p-4">
+              <BulkPick id={p.id} />
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-bold">

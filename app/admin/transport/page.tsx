@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Truck, Inbox, Phone, Mail, User } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -77,10 +78,12 @@ export default async function AdminTransportPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          <BulkDeleteBar tableKey="transport" total={rows.length} />
           {rows.map((r) => {
             const s = STATUS[r.status] ?? STATUS.pending;
             return (
               <div key={r.id} className="card p-5">
+                <BulkPick id={r.id} />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.cls}`}>{s.label}</span>
                   <span className="font-black text-slate-800">{r.from_pref} → {r.to_pref}</span>

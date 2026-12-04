@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
 import { ClipboardCheck, Inbox, Phone, Mail, User } from 'lucide-react';
@@ -112,11 +113,13 @@ export default async function AdminAppraisalsPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          <BulkDeleteBar tableKey="appraisals" total={rows.length} />
           {rows.map((r) => {
             const s = STATUS[r.status] ?? STATUS.pending;
             const hasPrice = (r.price_low != null && r.price_high != null && r.price_low > 0) || (r.ai_price_low != null && r.ai_price_high != null && r.ai_price_low > 0);
             return (
               <div key={r.id} className="card p-5">
+                <BulkPick id={r.id} />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.cls}`}>{s.label}</span>
                   <span className="font-black text-slate-800">{r.maker} {r.model} <span className="font-normal text-slate-400">{r.year}年</span></span>

@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Mail, Inbox } from 'lucide-react';
 
@@ -84,8 +85,10 @@ export default async function AdminContactPage() {
         </div>
       ) : (
         <div className="space-y-3">
+          <BulkDeleteBar tableKey="contact" total={rows.length} />
           {rows.map((r) => (
             <div key={r.id} className="card p-4">
+              <BulkPick id={r.id} />
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[r.status] ?? 'bg-slate-100 text-slate-600'}`}>
                   {STATUS_LABEL[r.status] ?? r.status}

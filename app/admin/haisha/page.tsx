@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Recycle, Inbox, Phone, User } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -102,6 +103,7 @@ export default async function AdminHaishaPage({ searchParams }: { searchParams: 
         </div>
       ) : (
         <div className="space-y-3">
+          <BulkDeleteBar tableKey="haisha" total={shown.length} />
           {shown.map((r) => {
             const s = STATUS[r.status] ?? STATUS.pending;
             const docs = requiredHaishaDocs(r.owner_type ?? undefined);
@@ -123,6 +125,7 @@ export default async function AdminHaishaPage({ searchParams }: { searchParams: 
                     <span className="inline-flex items-center gap-1"><User className="h-3 w-3" />{r.contact_name}</span>
                   </div>
                 </summary>
+                <div className="px-4 pt-3"><BulkPick id={r.id} /></div>
 
                 <div className="space-y-4 border-t border-slate-100 p-4">
                   {/* 顧客・車両 */}

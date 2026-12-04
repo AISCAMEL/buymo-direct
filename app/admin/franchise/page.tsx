@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { formatYen, formatDateTime } from '@/lib/format';
 import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL } from '@/lib/franchise';
 import { summarizeAttribution, attrLabel, type AttrRow } from '@/lib/attribution';
@@ -71,8 +72,10 @@ export default async function AdminFranchisePage() {
         <p className="card p-10 text-center text-sm text-slate-500">申込はまだありません。</p>
       ) : (
         <ul className="space-y-3">
+          <BulkDeleteBar tableKey="franchise" total={rows.length} />
           {rows.map((r) => (
             <li key={r.id} className="card p-4">
+              <BulkPick id={r.id} />
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`badge ${FRANCHISE_STATUS_CLS[r.status] ?? 'bg-slate-100 text-slate-600'}`}>{FRANCHISE_STATUS_LABEL[r.status] ?? r.status}</span>
                 <span className="font-black">{r.company_name || r.user?.display_name || '（屋号未設定）'}</span>

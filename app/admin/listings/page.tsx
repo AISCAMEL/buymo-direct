@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createClient } from '@/lib/supabase/server';
 import { formatYen, formatDate } from '@/lib/format';
 import { adminSetListingStatus, adminDeleteListing } from '@/app/admin/actions';
@@ -23,8 +24,10 @@ export default async function AdminListingsPage() {
     <div>
       <h1 className="mb-4 text-xl font-black">出品モデレーション（{listings.length}）</h1>
       <ul className="space-y-2">
+        <BulkDeleteBar tableKey="listings" total={listings.length} />
         {listings.map((l) => (
           <li key={l.id} className="card p-4">
+            <BulkPick id={l.id} />
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <Link href={`/listings/${l.id}`} className="font-bold hover:underline">{l.title}</Link>
