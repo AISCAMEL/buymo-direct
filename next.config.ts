@@ -50,7 +50,12 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [],
       afterFiles: [],
-      fallback: [{ source: '/:path*', destination: `${legacy}/:path*` }],
+      // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
+      // それ以外の見つからないURLは、新サイトの「ページが見つかりません」を出す。
+      fallback: [
+        { source: '/:dir(liff|kaitori|store|assets|embed|gas|img|images|css|js)/:rest*', destination: `${legacy}/:dir/:rest*` },
+        { source: '/:file((?:.*/)?[^/]+\\.[A-Za-z0-9]{2,5})', destination: `${legacy}/:file` },
+      ],
     };
   },
 
