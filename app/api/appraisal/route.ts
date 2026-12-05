@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendFormalAppraisalEmails } from '@/lib/email';
 import { forwardLeadToGas } from '@/lib/gas-lead';
+import { createNotification } from '@/lib/notifications';
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
     notes?: string;
     aiLow?: number;
     aiHigh?: number;
+    retailLow?: number;
+    retailHigh?: number;
     // 詳細情報
     grade?: string;
     typeCode?: string;
@@ -79,10 +82,12 @@ export async function POST(req: Request) {
         .map((p) => ({ url: String(p.url), caption: p.caption ? String(p.caption).slice(0, 40) : null }))
     : [];
 
+  const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   // DB保存（service role・ベストエフォート）
+  let appraisalId: string | null = null;
   try {
     const service = createServiceClient();
-    await service.from('appraisal_requests').insert({
+    const row: Record<string, unknown> = {
       user_id: userId,
       maker,
       model: model || '(未指定)',
@@ -116,7 +121,15 @@ export async function POST(req: Request) {
       photos,
       source: 'valuation',
       status: 'pending',
-    });
+    };
+    // 初回AIの販売相場（本部プライシングの比較用）。列が未作成なら外して保存し直す。
+    const retail = { ai_retail_low: num(body.retailLow), ai_retail_high: num(body.retailHigh) };
+    let res = await service.from('appraisal_requests').insert({ ...row, ...retail }).select('id').maybeSingle();
+    if (res.error && /ai_retail/.test(res.error.message)) {
+      res = await service.from('appraisal_requests').insert(row).select('id').maybeSingle();
+    }
+    if (res.error) throw new Error(res.error.message);
+    appraisalId = (res.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     console.error('[appraisal] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
@@ -152,6 +165,19 @@ export async function POST(req: Request) {
       photos.length ? `写真：\n${photos.map((p) => p.url).join('\n')}` : null,
     ],
   });
+
+  // 会員には受付のお知らせ（マイページ・LINE）
+  if (userId && appraisalId) {
+    try {
+      await createNotification(
+        userId,
+        'system',
+        '査定のお申し込みを受け付けました',
+        `${maker} ${model}の情報と写真をもとに、本部が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
+        '/dashboard/appraisal',
+      );
+    } catch { /* 通知失敗は無視 */ }
+  }
 
   return NextResponse.json({ ok: true });
 }

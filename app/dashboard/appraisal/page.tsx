@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ClipboardList, CheckCircle2 } from 'lucide-react';
+import { ClipboardList, CheckCircle2, Building2, Handshake, Lock, Banknote, ShieldCheck } from 'lucide-react';
+import { hqQuote, initialLadder } from '@/lib/hq-pricing';
 import { createClient } from '@/lib/supabase/server';
 import { formatYen } from '@/lib/format';
 import { PREFECTURES } from '@/lib/constants';
 import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
-import { requestAppraisal } from './actions';
+import { requestAppraisal, chooseBuyback } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '無料車両査定' };
@@ -51,7 +52,7 @@ export default async function AppraisalPage() {
           {[
             { step: '1', label: '情報入力', desc: '車両情報・状態を入力' },
             { step: '2', label: 'AI査定', desc: '相場データで自動算出' },
-            { step: '3', label: '結果通知', desc: '最短当日メールでお知らせ' },
+            { step: '3', label: '本部が見直して提示', desc: 'LINE・マイページ・メールでお知らせ' },
           ].map(({ step, label, desc }) => (
             <div key={step} className="space-y-1">
               <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-navy-600 text-sm font-black text-white">{step}</div>
@@ -117,22 +118,73 @@ export default async function AppraisalPage() {
                   <p className="font-bold">{r.maker} {r.model} {r.year}年</p>
                   <p className="text-sm text-slate-500">{r.mileage_km.toLocaleString()}km / {r.prefecture}</p>
                   <p className="text-xs text-slate-400">申請日: {r.created_at?.slice(0, 10)}</p>
-                  {r.status === 'completed' && r.price_low && r.price_high && (
-                    <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                        <span className="font-black text-emerald-700">
-                          推定価格: {formatYen(r.price_low)} 〜 {formatYen(r.price_high)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  {(() => {
+                    const q = hqQuote(r);
+                    const first = initialLadder(r);
+                    if (q) {
+                      const sell = (deal: 'direct' | 'escrow') => `/sell?fromAppraisal=${r.id}&deal=${deal}`;
+                      return (
+                        <div className="mt-3 space-y-3 rounded-xl border border-navy-100 bg-navy-50/50 p-4">
+                          <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Building2 className="h-4 w-4 text-navy-500" />本部の査定結果（詳しい情報と写真で見直しました）</p>
+                          <dl className="space-y-1.5 text-sm tabular-nums">
+                            <div className="flex justify-between gap-2"><dt className="text-slate-500">市場の販売相場（参考）</dt><dd>{formatYen(q.market)}</dd></div>
+                            <div className="flex justify-between gap-2"><dt className="font-bold text-navy-800">ダイレクト販売の推奨価格</dt><dd className="text-lg font-black text-gold-600">{formatYen(q.direct)}</dd></div>
+                            <div className="flex justify-between gap-2"><dt className="font-bold text-navy-800">すぐ買取</dt><dd className="text-lg font-black text-navy-800">{formatYen(q.buyLower)}〜{formatYen(q.buyUpper)}</dd></div>
+                            {q.guarantee > 0 && <div className="flex justify-between gap-2"><dt className="text-slate-500">買取保証（30日売れなかったとき）</dt><dd>{formatYen(q.guarantee)}</dd></div>}
+                          </dl>
+                          {first && (
+                            <p className="text-xs text-slate-500">はじめのAI査定：すぐ買取 {formatYen(first.aiLower)}〜{formatYen(first.aiUpper)}／ダイレクト {formatYen(first.direct)}</p>
+                          )}
+                          {q.comment && <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-700">本部より：{q.comment}</p>}
+
+                          {!r.listing_id && (
+                            <div className="grid gap-2 sm:grid-cols-3">
+                              {r.customer_choice === 'buyback' ? (
+                                <span className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-black text-emerald-700"><CheckCircle2 className="h-4 w-4" />買取を申し込み済み</span>
+                              ) : (
+                                <form action={chooseBuyback}>
+                                  <input type="hidden" name="id" value={r.id} />
+                                  <button type="submit" className="btn-primary w-full justify-center py-2.5 text-sm"><Banknote className="h-4 w-4" />すぐ買取を申し込む</button>
+                                </form>
+                              )}
+                              <Link href={sell('direct')} className="btn-gold justify-center py-2.5 text-sm"><Handshake className="h-4 w-4" />直接やりとりで出品（0円）</Link>
+                              <Link href={sell('escrow')} className="btn-outline justify-center py-2.5 text-sm"><Lock className="h-4 w-4" />エスクローで出品</Link>
+                            </div>
+                          )}
+                          <p className="text-[11px] leading-relaxed text-slate-400">
+                            エスクローで売る場合の受け取り目安は {formatYen(q.escrowNet)}（手数料 {formatYen(q.escrowFee)}）です。
+                            {q.guarantee > 0 && <> <ShieldCheck className="inline h-3 w-3" /> ダイレクト販売に出して30日売れなかったときは、買取保証の金額で買い取ります。</>}
+                          </p>
+                        </div>
+                      );
+                    }
+                    if (r.status === 'completed' && r.price_low && r.price_high) {
+                      return (
+                        <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                            <span className="font-black text-emerald-700">推定価格: {formatYen(r.price_low)} 〜 {formatYen(r.price_high)}</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (r.status !== 'completed') {
+                      return (
+                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                          {r.status === 'in_review' ? '本部で情報と写真を確認しています。' : 'お申し込みを受け付けました。'}
+                          金額が決まりしだい、LINE・このページ・メールでお知らせします。
+                          {first && <> （はじめのAI査定：すぐ買取 {formatYen(first.aiLower)}〜{formatYen(first.aiUpper)}）</>}
+                        </p>
+                      );
+                    }
+                    return null;
+                  })()}
                   {/* 買取 → ダイレクトへの切り替え */}
                   {r.listing_id ? (
                     <Link href={`/listings/${r.listing_id}`} className="mt-2 inline-block text-xs font-bold text-navy-600 hover:underline">
                       ダイレクト出品を見る →
                     </Link>
-                  ) : (
+                  ) : hqQuote(r) ? null : (
                     <Link href={`/sell?fromAppraisal=${r.id}`} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold text-gold-600 hover:bg-gold-100">
                       この情報でダイレクト販売に出品する →
                     </Link>
