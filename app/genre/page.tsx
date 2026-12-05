@@ -9,8 +9,8 @@ export const revalidate = 3600;
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
 
 export const metadata: Metadata = {
-  title: 'ジャンルから探す・売る｜中古車の買取・ダイレクト販売',
-  description: '軽自動車・SUV・ミニバンから事故車・廃車・輸入車・旧車・パーツまで。ジャンル別に買取査定・ダイレクト販売。手数料0円・買取保証つき・エスクロー決済。',
+  title: '買取ジャンル一覧｜廃車・事故車・不動車・人気車種の車買取',
+  description: '廃車・事故車・不動車から、ハイエース・ランドクルーザー・軽自動車・輸入車・旧車・パーツまで。ジャンル別の車買取・無料査定はBUYMO。手数料0円、個人売買なら買取保証つき。',
   alternates: { canonical: `${BASE}/genre` },
 };
 

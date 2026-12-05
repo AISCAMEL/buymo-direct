@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AREAS } from '@/lib/catalog';
 import Image from 'next/image';
 import { MapPin, Phone, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -69,6 +70,11 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
               )
             ))}
           </div>
+        )}
+        {prefecture && AREAS.some((a) => a.name === prefecture) && (
+          <Link href={`/area/${AREAS.find((a) => a.name === prefecture)!.slug}`} className="inline-block text-sm font-bold text-accent-600 hover:underline">
+            {prefecture}の車買取について →
+          </Link>
         )}
       </nav>
 
