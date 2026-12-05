@@ -34,6 +34,7 @@ const GROUPS: Group[] = [
     { href: '/dashboard/warranty', label: '保証' },
   ] },
   { key: 'account', label: 'そのほか・設定', icon: UserCog, items: [
+    { href: '/dashboard/guide', label: '使い方ガイド' },
     { href: '/dashboard/referral', label: '紹介する' },
     { href: '/dashboard/points', label: 'ポイント' },
     { href: '/dashboard/profile', label: 'プロフィール' },

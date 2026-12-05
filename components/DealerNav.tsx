@@ -12,6 +12,7 @@ type Group = { key: string; label: string; icon: typeof Home; items: Item[] };
 const GROUPS: Group[] = [
   { key: 'home', label: 'ホーム', icon: Home, items: [
     { href: '/dealer/dashboard', label: '今日やること' },
+    { href: '/dealer/guide', label: '使い方ガイド' },
   ] },
   { key: 'cases', label: '案件', icon: ClipboardCheck, items: [
     { href: '/dealer/cases', label: '案件（出張査定・オンライン査定）' },

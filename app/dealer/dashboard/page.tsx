@@ -3,6 +3,7 @@ import { Package, Users, TrendingUp, ShieldCheck, Clock, FileText, Receipt, Spar
 import { requireDealer } from '@/lib/dealer';
 import { formatYen } from '@/lib/format';
 import { DealerFlowGuide } from '@/components/DealerFlowGuide';
+import { GuideLink } from '@/components/GuideView';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,6 +91,7 @@ export default async function DealerDashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-black">ダッシュボード</h1>
+      <GuideLink href="/dealer/guide" text="加盟店ページの使い方ガイド（どこに何があるか・仕事の流れ）" />
 
       <DealerFlowGuide />
 

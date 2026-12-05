@@ -9,6 +9,7 @@ import { unreadConversationIds } from '@/lib/unread';
 import { liffId, lineUserIdFromEmail, isLinePushConfigured } from '@/lib/line';
 import { LiffBridge } from '@/components/LiffBridge';
 import { FaqChatButton } from '@/components/FaqChatButton';
+import { GuideLink } from '@/components/GuideView';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'BUYMO × LINE', robots: { index: false } };
@@ -84,6 +85,7 @@ export default async function LineHome() {
       </section>
 
       <div className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-6">
+        <GuideLink href="/line/guide" text="はじめての方へ：LINEでの使い方ガイド" />
         {/* 大きな入口3つ（サイトのトップと同じ） */}
         <div className="grid gap-3">
           {MAIN.map(({ href, icon: Icon, title, sub, tone }) => (
