@@ -415,7 +415,17 @@ export default function ValuationPage() {
           </h2>
 
           {/* 価格のはしご：ダイレクト販売 ＞ AI査定 ＞ 買取保証（＋受け取りイメージ） */}
-          <PriceLadder l={priceLadder(result)} />
+          <PriceLadder
+            l={priceLadder(result)}
+            sellQuery={new URLSearchParams({
+              maker,
+              ...(otherModel ? {} : { model }),
+              year: String(year),
+              ...(mileage ? { mileage_km: String(mileage) } : {}),
+              ai_price_min: String(result.lower),
+              ai_price_max: String(result.upper),
+            }).toString()}
+          />
 
           {/* AI査定がすべてではない */}
           <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">

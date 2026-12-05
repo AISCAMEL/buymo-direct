@@ -33,7 +33,9 @@ function Bar({ label, sub, value, range, pct, tone, icon: Icon, badge }: {
   );
 }
 
-export function PriceLadder({ l }: { l: Ladder }) {
+export function PriceLadder({ l, sellQuery }: { l: Ladder; sellQuery?: string }) {
+  // 売り方を選んで出品へ（取引の方法を引き継ぐ）
+  const sellHref = (deal: 'direct' | 'escrow') => `/sell?${sellQuery ? `${sellQuery}&` : ''}deal=${deal}`;
   const top = Math.max(l.market, l.direct, 1);
   const pct = (v: number) => (v / top) * 100;
   return (
@@ -59,6 +61,7 @@ export function PriceLadder({ l }: { l: Ladder }) {
             <div className="flex justify-between gap-2 border-t border-gold-200 pt-1"><dt className="font-black text-navy-800">受け取りの目安</dt><dd className="text-lg font-black tabular-nums text-navy-800">{formatYen(l.direct)}</dd></div>
           </dl>
           <p className="mt-2 rounded-lg bg-white px-3 py-1.5 text-center text-sm font-black text-navy-800">AI査定より <span className="text-accent-600">＋{formatYen(l.directGain)}</span></p>
+          <a href={sellHref('direct')} className="btn-gold mt-3 w-full justify-center py-2.5 text-sm">直接やりとりで出品する（0円）</a>
         </div>
         <div className="rounded-xl border border-navy-200 bg-navy-50 p-4">
           <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Lock className="h-4 w-4 text-navy-500" />エスクローで安心して売る</p>
@@ -69,10 +72,11 @@ export function PriceLadder({ l }: { l: Ladder }) {
             <div className="flex justify-between gap-2 border-t border-navy-200 pt-1"><dt className="font-black text-navy-800">受け取りの目安</dt><dd className="text-lg font-black tabular-nums text-navy-800">{formatYen(l.escrowNet)}</dd></div>
           </dl>
           <p className="mt-2 rounded-lg bg-white px-3 py-1.5 text-center text-sm font-black text-navy-800">AI査定より <span className="text-accent-600">{l.escrowGain >= 0 ? '＋' : '−'}{formatYen(Math.abs(l.escrowGain))}</span></p>
+          <a href={sellHref('escrow')} className="btn-primary mt-3 w-full justify-center py-2.5 text-sm">エスクローで出品する</a>
         </div>
       </div>
       <p className="text-[11px] leading-relaxed text-slate-400">
-        ※ 受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
+        ※ ダイレクト販売は「直接やりとり（手数料0円）」と「エスクロー（規定の手数料）」から選べます。出品したあとでも変えられます。受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
       </p>
     </div>
   );
