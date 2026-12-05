@@ -63,7 +63,10 @@ const nextConfig: NextConfig = {
     return [
       { source: '/home', destination: '/', permanent: true },
       // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）
-      { source: '/:dir(liff|kaitori|store)', destination: '/:dir/index.html', permanent: false },
+      { source: '/:dir(liff|store)', destination: '/:dir/index.html', permanent: false },
+      // 車買取のLINEミニアプリは、サイトの中の /line（同じ会員・同じデータ）に一本化
+      { source: '/kaitori', destination: '/line', permanent: false },
+      { source: '/kaitori/index.html', destination: '/line', permanent: false },
       { source: '/store/:slug([^/.]+)', destination: '/store/:slug/index.html', permanent: false },
       { source: '/register', destination: '/signup', permanent: true },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
