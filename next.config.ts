@@ -63,11 +63,24 @@ const nextConfig: NextConfig = {
     return [
       { source: '/home', destination: '/', permanent: true },
       // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）
-      { source: '/:dir(liff|store)', destination: '/:dir/index.html', permanent: false },
+      { source: '/:dir(liff)', destination: '/:dir/index.html', permanent: false },
       // 車買取のLINEミニアプリは、サイトの中の /line（同じ会員・同じデータ）に一本化
       { source: '/kaitori', destination: '/line', permanent: false },
       { source: '/kaitori/index.html', destination: '/line', permanent: false },
-      { source: '/store/:slug([^/.]+)', destination: '/store/:slug/index.html', permanent: false },
+      // 旧サイトのページのうち、新サイトに同じ役割のページがあるものは新しいページへ転送（SEO 301）
+      { source: '/buymo.html', destination: '/sell', permanent: true },
+      { source: '/buymo-partner.html', destination: '/recruit', permanent: true },
+      { source: '/member.html', destination: '/dashboard/appraisal', permanent: true },
+      { source: '/portal-login.html', destination: '/login', permanent: true },
+      { source: '/documents', destination: '/documents/necessary', permanent: true },
+      { source: '/documents/index.html', destination: '/documents/necessary', permanent: true },
+      { source: '/column/index.html', destination: '/column', permanent: true },
+      // 旧「店舗」ページ：一覧は全国の加盟店へ、いわき本店は福島県の車買取ページへ
+      { source: '/store', destination: '/dealers', permanent: true },
+      { source: '/store/index.html', destination: '/dealers', permanent: true },
+      { source: '/store/iwaki', destination: '/area/fukushima', permanent: true },
+      { source: '/store/iwaki/index.html', destination: '/area/fukushima', permanent: true },
+      { source: '/store/:slug*', destination: '/dealers', permanent: true },
       { source: '/register', destination: '/signup', permanent: true },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
       { source: '/index.html', destination: '/', permanent: true },
