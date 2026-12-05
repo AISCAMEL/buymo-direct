@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { makeOAuthState } from '@/lib/oauth-state';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${SITE_URL}/login?error=line_not_configured`);
   }
 
-  const state = crypto.randomUUID();
+  // 戻り先は state にも署名して入れる（LINEアプリ経由で別のブラウザに戻っても、行き先を失わない）
+  const safeRedirect = redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/';
+  const state = makeOAuthState(safeRedirect, process.env.LINE_CHANNEL_SECRET ?? '');
 
   const lineUrl = new URL('https://access.line.me/oauth2/v2.1/authorize');
   lineUrl.searchParams.set('response_type', 'code');
@@ -34,14 +37,14 @@ export async function GET(request: Request) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 300,
+    maxAge: 900,
     path: '/',
   });
   response.cookies.set('line_oauth_redirect', redirectTo, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 300,
+    maxAge: 900,
     path: '/',
   });
   return response;

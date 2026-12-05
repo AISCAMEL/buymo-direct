@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service';
+import { pushLineToUser } from '@/lib/line';
 
 export type NotificationType = 'message' | 'escrow' | 'kyc' | 'system';
 
@@ -29,6 +30,8 @@ export async function createNotification(
     body,
     link: link ?? null,
   });
+  // LINEログインの会員には、公式LINE にも同じお知らせを送る（未設定なら何もしない）
+  await pushLineToUser(userId, { title, body, url: link ?? null });
 }
 
 /** 指定ユーザーの全通知を既読にする。 */

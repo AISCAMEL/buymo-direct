@@ -1,5 +1,6 @@
 import webpush from 'web-push';
 import { createServiceClient } from '@/lib/supabase/service';
+import { pushLineToUser } from '@/lib/line';
 
 const vapidPublic = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
 const vapidPrivate = process.env.VAPID_PRIVATE_KEY!;
@@ -16,6 +17,8 @@ export interface PushPayload {
 }
 
 export async function sendPushToUser(userId: string, payload: PushPayload) {
+  // LINEログインの会員には、公式LINE にも送る（未設定なら何もしない）
+  await pushLineToUser(userId, { title: payload.title, body: payload.body, url: payload.url ?? null });
   if (!vapidPublic || !vapidPrivate) return;
 
   const supabase = createServiceClient();

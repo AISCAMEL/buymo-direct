@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { readOAuthState } from '@/lib/oauth-state';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -26,7 +27,14 @@ export async function GET(request: Request) {
   const cookieHeader = request.headers.get('cookie');
 
   const storedState = getCookie(cookieHeader, 'line_oauth_state');
-  const redirectTo = getCookie(cookieHeader, 'line_oauth_redirect') ?? '/';
+  // Cookie が残っていればそれと照合。LINEアプリ経由で別のブラウザに戻ってCookieが無いときは、state の署名で確かめる。
+  const signed = readOAuthState(state, process.env.LINE_CHANNEL_SECRET ?? '');
+  const cookieRedirect = getCookie(cookieHeader, 'line_oauth_redirect');
+  let redirectTo = signed?.redirect ?? '/';
+  if (!signed && cookieRedirect) { try { redirectTo = decodeURIComponent(cookieRedirect); } catch { redirectTo = cookieRedirect; } }
+  if (!redirectTo.startsWith('/') || redirectTo.startsWith('//')) redirectTo = '/';
+  // エラーでログイン画面に戻すときも、行き先を引き継ぐ（もう一度押せば目的の画面へ）
+  const fail = (code: string) => `${SITE_URL}/login?error=${code}&redirect=${encodeURIComponent(redirectTo)}`;
 
   const clearCookies = (res: NextResponse) => {
     res.cookies.set('line_oauth_state', '', { maxAge: 0, path: '/' });
@@ -34,14 +42,15 @@ export async function GET(request: Request) {
     return res;
   };
 
-  if (!code || !state || state !== storedState) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_state`));
+  const stateOk = !!state && ((!!storedState && state === storedState) || !!signed);
+  if (!code || !stateOk) {
+    return clearCookies(NextResponse.redirect(fail('line_state')));
   }
 
   const channelId = process.env.LINE_CHANNEL_ID;
   const channelSecret = process.env.LINE_CHANNEL_SECRET;
   if (!channelId || !channelSecret) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_config`));
+    return clearCookies(NextResponse.redirect(fail('line_config')));
   }
 
   // 認可コードをアクセストークンに交換
@@ -58,12 +67,12 @@ export async function GET(request: Request) {
   });
 
   if (!tokenRes.ok) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_token`));
+    return clearCookies(NextResponse.redirect(fail('line_token')));
   }
 
   const tokenData = (await tokenRes.json()) as { access_token?: string };
   if (!tokenData.access_token) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_token`));
+    return clearCookies(NextResponse.redirect(fail('line_token')));
   }
 
   // LINEプロフィール取得
@@ -72,7 +81,7 @@ export async function GET(request: Request) {
   });
 
   if (!profileRes.ok) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_profile`));
+    return clearCookies(NextResponse.redirect(fail('line_profile')));
   }
 
   const profile = (await profileRes.json()) as {
@@ -106,7 +115,7 @@ export async function GET(request: Request) {
 
   const hashedToken = linkData?.properties?.hashed_token;
   if (linkError || !hashedToken) {
-    return clearCookies(NextResponse.redirect(`${SITE_URL}/login?error=line_auth`));
+    return clearCookies(NextResponse.redirect(fail('line_auth')));
   }
 
   const verifyUrl = `${SITE_URL}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=magiclink&redirect=${encodeURIComponent(redirectTo)}`;
