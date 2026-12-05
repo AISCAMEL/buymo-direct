@@ -2,7 +2,8 @@
 
 import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Camera, ImagePlus, X, Loader2, Users, Check, Wand2 } from 'lucide-react';
+import { DEAL_METHODS, isDealMethod, type DealMethod } from '@/lib/deal-method';
+import { Camera, ImagePlus, X, Loader2, Check, Wand2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { compressImage } from '@/lib/image';
 import { MAKERS, BODY_TYPES, TRANSMISSIONS, FUELS, PREFECTURES, DRIVETRAINS, COLORS, EQUIPMENT_GROUPS } from '@/lib/constants';
@@ -73,6 +74,9 @@ export function ListingForm({
   const router = useRouter();
   const sp = useSearchParams();
   const isEdit = !!listing;
+  // 取引の方法（個人の出品のみ）。査定結果から ?deal=direct|escrow で引き継げる。
+  const initialDeal = sp.get('deal') ?? (listing as unknown as { deal_method?: string } | undefined)?.deal_method;
+  const [dealMethod, setDealMethod] = useState<DealMethod>(isDealMethod(initialDeal) ? initialDeal : 'either');
   const ownedEquipment = new Set<string>((listing as unknown as { equipment?: string[] | null } | undefined)?.equipment ?? []);
 
   // ウィザード/査定から引き継いだパラメータ（クエリ優先、なければ initial）
@@ -227,6 +231,7 @@ export function ListingForm({
       fee_rate: dealerId ? 3.00 : 0,
       ai_price_min: wizardAiMin,
       ai_price_max: wizardAiMax,
+      ...(dealerId ? {} : { deal_method: dealMethod }),
       // 加盟店の出品なら販売店(B2C)として分類。ダイレクト販売の価格内訳も保存。
       ...(dealerId
         ? {
@@ -276,11 +281,17 @@ export function ListingForm({
       let listingId = listing?.id;
 
       if (isEdit) {
-        const { error: upErr } = await supabase
+        let { error: upErr } = await supabase
           .from('listings')
           .update(hold ? { ...fields, status: 'draft' } : fields)
           .eq('id', listingId!)
           .eq('seller_id', userId);
+        if (upErr && /deal_method/.test(upErr.message ?? '')) {
+          // 「取引の方法」の列が未導入の環境でも保存できるように
+          const { deal_method: _d, ...rest } = fields as typeof fields & { deal_method?: string };
+          void _d;
+          ({ error: upErr } = await supabase.from('listings').update(hold ? { ...rest, status: 'draft' } : rest).eq('id', listingId!).eq('seller_id', userId));
+        }
         if (upErr) throw upErr;
 
         // 削除対象の既存画像を DB / Storage から消す
@@ -295,11 +306,16 @@ export function ListingForm({
           if (paths.length > 0) await supabase.storage.from('listing-images').remove(paths);
         }
       } else {
-        const { data: created, error: insErr } = await supabase
+        let { data: created, error: insErr } = await supabase
           .from('listings')
           .insert({ seller_id: userId, status: hold ? 'draft' : 'active', ...fields })
           .select('id')
           .single();
+        if (insErr && /deal_method/.test(insErr.message ?? '')) {
+          const { deal_method: _d, ...rest } = fields as typeof fields & { deal_method?: string };
+          void _d;
+          ({ data: created, error: insErr } = await supabase.from('listings').insert({ seller_id: userId, status: hold ? 'draft' : 'active', ...rest }).select('id').single());
+        }
         if (insErr || !created) throw insErr ?? new Error('出品の作成に失敗しました');
         listingId = created.id;
         // フォロワーに通知（fire-and-forget）。本部確認中は公開しないので通知しない。
@@ -704,26 +720,24 @@ export function ListingForm({
           </div>
         )}
 
-        {/* 出品方法（選択なし・手数料0円） */}
-        <div>
-          <label className="label">出品方法</label>
-          <div
-            className="flex gap-3 rounded-xl border-2 p-4"
-            style={{ borderColor: '#0F766E', background: '#E6F2EF' }}
-          >
-            <Users className="mt-0.5 h-4 w-4 shrink-0 text-navy-700" />
-            <div>
-              <p className="font-bold text-sm text-navy-800 flex items-center gap-2">
-                チャットで取引
-                <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">手数料 0円</span>
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                出品したら、購入希望者とサイト内チャットでご自身でやり取りします。出品・取引は無料です。
-                エスクロー（代金保全・名義変更サポート）を使う場合のみ、規定の手数料が売主・買主の双方にかかります（任意）。
-              </p>
+        {/* 取引の方法（個人の出品のみ）：直接やりとり（0円）／エスクロー（規定の手数料）／相談 */}
+        {!dealerId && (
+          <fieldset>
+            <legend className="label">取引の方法</legend>
+            <div className="grid gap-2">
+              {DEAL_METHODS.map((d) => (
+                <label key={d.value} className={`flex cursor-pointer gap-3 rounded-xl border-2 p-3 transition ${dealMethod === d.value ? 'border-navy-500 bg-navy-50' : 'border-slate-200 bg-white hover:border-navy-200'}`}>
+                  <input type="radio" name="deal_method" value={d.value} checked={dealMethod === d.value} onChange={() => setDealMethod(d.value)} className="mt-1 h-4 w-4 accent-[#0F766E]" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-navy-800">{d.title}</span>
+                    <span className="block text-xs leading-relaxed text-slate-500">{d.note}</span>
+                  </span>
+                </label>
+              ))}
             </div>
-          </div>
-        </div>
+            <p className="mt-1 text-xs text-slate-400">車のページで、買い手にこの取引の方法を表示します。</p>
+          </fieldset>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>

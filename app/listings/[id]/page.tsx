@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { AREAS } from '@/lib/catalog';
+import { dealMethodLabel } from '@/lib/deal-method';
 import { MapPin, Gauge, Calendar, Fuel, Settings2, Palette, ShieldCheck, Eye, Heart, Hash, Banknote, Tag, ArrowRight, Check, Calculator, ChevronDown, FileCheck2, MessageSquare } from 'lucide-react';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
@@ -682,6 +683,11 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                   </button>
                   <p className="mt-1 text-center text-xs text-slate-400">販売店へ相談が届き、お見積りをご案内します。</p>
                 </form>
+              )}
+              {!dealerBiz && (listing as unknown as { deal_method?: string }).deal_method && (
+                <p className="rounded-lg bg-navy-50 px-3 py-2 text-center text-xs font-bold text-navy-700">
+                  取引の方法：{dealMethodLabel((listing as unknown as { deal_method?: string }).deal_method)}
+                </p>
               )}
               <form action={startConversation}>
                 <input type="hidden" name="listing_id" value={listing.id} />

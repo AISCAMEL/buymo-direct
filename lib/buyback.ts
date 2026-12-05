@@ -27,10 +27,13 @@ export const EXTEND_DAYS = 30;
 
 const DAY = 86_400_000;
 
-/** AI査定レンジから買取保証価格（中央値の75%・1万円丸め）。 */
+/** 買取保証＝AI査定の中央値に対する比率（AI査定のすぐ下。売れなかったときの最低保証）。 */
+export const BUYBACK_GUARANTEE_RATIO = 0.9;
+
+/** AI査定レンジから買取保証価格（中央値の90%・1万円丸め）。 */
 export function buybackPriceOf(aiMin: number, aiMax: number): number {
   const mid = (aiMin + aiMax) / 2;
-  return Math.round((mid * 0.75) / 10000) * 10000;
+  return Math.round((mid * BUYBACK_GUARANTEE_RATIO) / 10000) * 10000;
 }
 
 /** 保証期限を算出（guarantee_until 優先、なければ created_at + 既定日数）。 */
