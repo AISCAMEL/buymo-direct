@@ -9,6 +9,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 //   LINE_CHANNEL_SECRET  … LINEチャネルシークレット（署名検証用）
 //   GAS_WEBHOOK_URL      … GAS ウェブアプリの URL（/exec）
 //   PROLINE_WEBHOOK_URL  … 任意。未設定時は ProLINE の Webhook URL を使う
+//
+// 2026-12-06: 環境変数（LINE_CHANNEL_SECRET / GAS_WEBHOOK_URL）の設定を
+// 本番へ反映するための再デプロイ用コミット（動作の変更なし）
 
 export const dynamic = 'force-dynamic';
 
