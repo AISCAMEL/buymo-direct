@@ -8,6 +8,7 @@ import { ESCROW_NEXT_ACTION, isMyTurn } from '@/lib/escrow';
 import type { EscrowStatus } from '@/lib/types';
 import { checkListing } from '@/lib/listing-check';
 import { unreadConversationIds } from '@/lib/unread';
+import { GuideLink } from '@/components/GuideView';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'マイページ' };
@@ -79,6 +80,7 @@ export default async function DashboardHome() {
         <h1 className="text-2xl font-black">{profile?.display_name ? `${profile.display_name}さん、こんにちは` : 'マイページ'}</h1>
         <p className="mt-1 text-sm text-slate-500">いま対応が必要なことを、上から順に並べています。</p>
       </div>
+      <GuideLink href="/dashboard/guide" text="はじめての方へ：マイページの使い方ガイド" />
 
       <section>
         <h2 className="mb-2 flex items-center gap-1.5 font-black"><Bell className="h-4 w-4 text-accent-600" />やること <span className="badge bg-navy-600 text-white">{todos.length}件</span></h2>
