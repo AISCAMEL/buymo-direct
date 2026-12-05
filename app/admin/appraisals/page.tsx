@@ -5,7 +5,9 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { ClipboardCheck, Inbox, Phone, Mail, User } from 'lucide-react';
 import { formatYen } from '@/lib/format';
 import { diagnosisLabel, sellTimingLabel } from '@/lib/appraisal-diagnosis';
-import { updateAppraisalQuote, sendAppraisalToBuyback } from './actions';
+import { sendAppraisalToBuyback, reassessAppraisal, markAppraisalInReview, quoteAppraisal } from './actions';
+import { initialLadder, suggestedLadder, quoteDefaults, hqQuote, type AppraisalPricingRow } from '@/lib/hq-pricing';
+import type { PriceLadder } from '@/lib/price-ladder';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,13 +50,99 @@ type Row = {
   sell_timing: string | null;
   listing_id: string | null;
   converted_at: string | null;
-};
+} & AppraisalPricingRow & { quoted_at?: string | null };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: '受付中', cls: 'bg-gold-100 text-gold-600' },
   in_review: { label: '査定中', cls: 'bg-navy-50 text-navy-700' },
   completed: { label: '査定完了', cls: 'bg-emerald-50 text-emerald-700' },
 };
+function LadderCol({ title, l, note }: { title: string; l: PriceLadder | null; note?: string }) {
+  return (
+    <div className="rounded-lg bg-white p-3">
+      <p className="text-xs font-black text-slate-500">{title}</p>
+      {l ? (
+        <dl className="mt-1 space-y-0.5 text-xs tabular-nums">
+          <div className="flex justify-between"><dt className="text-slate-500">市場相場</dt><dd>{formatYen(l.market)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">ダイレクト</dt><dd className="font-black text-gold-600">{formatYen(l.direct)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">すぐ買取</dt><dd className="font-bold">{formatYen(l.aiLower)}〜{formatYen(l.aiUpper)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">買取保証</dt><dd>{formatYen(l.guarantee)}</dd></div>
+        </dl>
+      ) : <p className="mt-1 text-xs text-slate-400">—</p>}
+      {note && <p className="mt-1 text-[11px] leading-snug text-slate-400">{note}</p>}
+    </div>
+  );
+}
+
+/** 本部プライシング：初回AI → AI再査定（詳しい情報）→ 本部の提示。 */
+function HqPricingPanel({ r }: { r: Row }) {
+  const first = initialLadder(r);
+  const again = suggestedLadder(r);
+  const quoted = hqQuote(r);
+  const d = quoteDefaults(r);
+  const s = r.hq_suggested as (Row['hq_suggested'] & { confidence?: string; comment?: string | null }) | null | undefined;
+  return (
+    <div className="mt-3 rounded-xl border border-navy-100 bg-navy-50/60 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-black text-navy-800">本部プライシング</p>
+        {quoted && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">提示済み{r.quoted_at ? `（${new Date(r.quoted_at).toLocaleString('ja-JP')}）` : ''}</span>}
+      </div>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <LadderCol title="① 初回のAI査定" l={first} note="お客さまが最初に見た金額" />
+        <LadderCol title="② AI再査定（詳しい情報）" l={again} note={s ? `${s.source === 'ai' ? 'AI' : '計算式'}・信頼度 ${s.confidence ?? '-'}${s.comment ? `：${s.comment}` : ''}` : 'グレード・色・車検・修復歴・地域で再計算'} />
+        <div className="rounded-lg bg-white p-3">
+          <p className="text-xs font-black text-slate-500">③ 本部の提示</p>
+          {quoted ? (
+            <dl className="mt-1 space-y-0.5 text-xs tabular-nums">
+              <div className="flex justify-between"><dt className="text-slate-500">市場相場</dt><dd>{formatYen(quoted.market)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">ダイレクト</dt><dd className="font-black text-gold-600">{formatYen(quoted.direct)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">すぐ買取</dt><dd className="font-bold">{formatYen(quoted.buyLower)}〜{formatYen(quoted.buyUpper)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">買取保証</dt><dd>{quoted.guarantee ? formatYen(quoted.guarantee) : '—'}</dd></div>
+            </dl>
+          ) : <p className="mt-1 text-xs text-slate-400">まだ提示していません</p>}
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-2">
+        <form action={reassessAppraisal}>
+          <input type="hidden" name="id" value={r.id} />
+          <button type="submit" className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-bold text-navy-700 hover:bg-navy-50">② AI再査定する</button>
+        </form>
+        {r.status === 'pending' && (
+          <form action={markAppraisalInReview}>
+            <input type="hidden" name="id" value={r.id} />
+            <button type="submit" className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-bold text-navy-700 hover:bg-navy-50">「本部で査定中」をお知らせ</button>
+          </form>
+        )}
+      </div>
+
+      <form action={quoteAppraisal} className="mt-3 grid gap-2 border-t border-navy-100 pt-3 sm:grid-cols-5">
+        <input type="hidden" name="id" value={r.id} />
+        {([
+          ['hq_market', '市場相場（参考）', d?.market],
+          ['hq_direct', 'ダイレクト推奨価格 *', d?.direct],
+          ['price_low', 'すぐ買取（下限）*', d?.low],
+          ['price_high', 'すぐ買取（上限）*', d?.high],
+          ['hq_guarantee', '買取保証', d?.guarantee],
+        ] as const).map(([name, label, v]) => (
+          <label key={name} className="block">
+            <span className="block text-xs font-bold text-slate-500">{label}</span>
+            <input name={name} type="number" min={0} step={1000} defaultValue={v ?? undefined} required={label.endsWith('*')} className="input h-9 w-full text-sm" />
+          </label>
+        ))}
+        <label className="block sm:col-span-5">
+          <span className="block text-xs font-bold text-slate-500">お客さまへのコメント（任意）</span>
+          <textarea name="hq_comment" rows={2} defaultValue={r.hq_comment ?? ''} placeholder="例：記録簿あり・ワンオーナーのため、AI査定より上げてご提示します。" className="input w-full text-sm" />
+        </label>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-5">
+          <button type="submit" className="btn-accent h-9 px-4 text-sm">{quoted ? '提示し直す' : 'この内容でお客さまに提示する'}</button>
+          <span className="text-xs text-slate-400">初期値は ②（なければ①）。提示すると「査定完了」になり、LINE・マイページのお知らせ・メールで届きます。</span>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 const COND: Record<string, string> = { excellent: '極上', good: '良好', fair: '普通', poor: '難あり' };
 
 export default async function AdminAppraisalsPage() {
@@ -209,28 +297,7 @@ export default async function AdminAppraisalsPage() {
                   </Link>
                 )}
 
-                {/* 確定金額の入力 */}
-                <form action={updateAppraisalQuote} className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
-                  <input type="hidden" name="id" value={r.id} />
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500">確定額（下限）</label>
-                    <input name="price_low" type="number" defaultValue={r.price_low ?? undefined} placeholder="例: 1200000" className="input h-9 w-36 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500">確定額（上限）</label>
-                    <input name="price_high" type="number" defaultValue={r.price_high ?? undefined} placeholder="例: 1450000" className="input h-9 w-36 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500">状態</label>
-                    <select name="status" defaultValue={r.status} className="input h-9 w-28 text-sm">
-                      <option value="pending">受付中</option>
-                      <option value="in_review">査定中</option>
-                      <option value="completed">査定完了</option>
-                    </select>
-                  </div>
-                  <button type="submit" className="btn-accent h-9 px-4 text-sm">保存</button>
-                  <span className="text-xs text-slate-400">※「査定完了」で保存すると、メール登録者へ確定額を自動送信します。</span>
-                </form>
+                <HqPricingPanel r={r} />
 
                 {/* 買取保証審査への連携 */}
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
