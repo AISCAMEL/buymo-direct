@@ -12,7 +12,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 //
 // 2026-12-06: 環境変数（LINE_CHANNEL_SECRET / GAS_WEBHOOK_URL）の設定を
 // 本番へ反映するための再デプロイ用コミット（動作の変更なし）
-// 2026-12-06: GAS_WEBHOOK_URL（token付きURLへ修正）の反映のため再デプロイ
+// 2026-12-06: GAS_WEBHOOK_URL（token付きURLへ修正・保存完了）の反映のため再デプロイ
 
 export const dynamic = 'force-dynamic';
 
