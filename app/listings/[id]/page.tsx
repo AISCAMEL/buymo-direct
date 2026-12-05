@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { AREAS } from '@/lib/catalog';
 import { MapPin, Gauge, Calendar, Fuel, Settings2, Palette, ShieldCheck, Eye, Heart, Hash, Banknote, Tag, ArrowRight, Check, Calculator, ChevronDown, FileCheck2, MessageSquare } from 'lucide-react';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
@@ -340,6 +341,15 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
               </div>
             ))}
           </dl>
+          {(() => {
+            const a = AREAS.find((x) => x.name === listing.prefecture);
+            return a ? (
+              <p className="mt-2 text-xs text-slate-500">
+                <Link href={`/area/${a.slug}`} className="font-bold text-accent-600 hover:underline">{a.name}の車買取・中古車</Link>
+                　のページもあわせてどうぞ
+              </p>
+            ) : null;
+          })()}
           <div className="mt-3">
             <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-black ${listing.repair_history ? 'bg-coral-50 text-coral-700' : 'bg-leaf-50 text-leaf-600'}`}>
               <ShieldCheck className="h-4 w-4" />

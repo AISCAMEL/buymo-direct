@@ -46,6 +46,8 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
   },
 ];
 
+import { AREAS, AREA_REGIONS, GENRES } from '@/lib/catalog';
+
 export async function Footer() {
   // ログイン済みの一般会員には、業販・加盟・募集系の導線を出さない。
   const access = await getViewerAccess();
@@ -92,6 +94,39 @@ export async function Footer() {
               </ul>
             </div>
           ))}
+        </div>
+
+        {/* 対応エリア・買取ジャンル（メニューには出さず、ここから各ページへ。検索エンジン向けの入口にもなる） */}
+        <div className="mb-10 space-y-3 border-t border-white/10 pt-6">
+          <details className="group">
+            <summary className="cursor-pointer text-xs font-black tracking-widest text-white">対応エリア（全国47都道府県の車買取）</summary>
+            <div className="mt-3 space-y-2">
+              {AREA_REGIONS.map((region) => (
+                <p key={region} className="text-xs leading-relaxed">
+                  <span className="mr-2 font-bold text-white/80">{region}</span>
+                  {AREAS.filter((a) => a.region === region).map((a, i) => (
+                    <span key={a.slug}>
+                      {i > 0 && <span className="text-white/30"> ／ </span>}
+                      <Link href={`/area/${a.slug}`} className="hover:text-white">{a.name}</Link>
+                    </span>
+                  ))}
+                </p>
+              ))}
+              <Link href="/area" className="inline-block text-xs font-bold text-white/80 hover:text-white">対応エリア一覧 →</Link>
+            </div>
+          </details>
+          <details className="group">
+            <summary className="cursor-pointer text-xs font-black tracking-widest text-white">買取ジャンル（廃車・事故車・人気車種など）</summary>
+            <p className="mt-3 text-xs leading-relaxed">
+              {GENRES.filter((g) => g.cat !== 'parts').map((g, i) => (
+                <span key={g.slug}>
+                  {i > 0 && <span className="text-white/30"> ／ </span>}
+                  <Link href={`/genre/${g.slug}`} className="hover:text-white">{g.buyback}</Link>
+                </span>
+              ))}
+            </p>
+            <Link href="/genre" className="mt-2 inline-block text-xs font-bold text-white/80 hover:text-white">買取ジャンル一覧 →</Link>
+          </details>
         </div>
 
         {/* コピーライト */}

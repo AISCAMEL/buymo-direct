@@ -2,21 +2,32 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { ChevronRight, MapPin } from 'lucide-react';
+import { ChevronRight, MapPin, Camera, BadgeJapaneseYen, Wrench, FileCheck2, Store, Handshake } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { SITE_BASE, itemListJsonLd } from '@/lib/seo';
-import { AREAS, AREA_BY_SLUG } from '@/lib/catalog';
-import { BODY_TYPES } from '@/lib/constants';
+import { SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
+import { AREAS, AREA_BY_SLUG, GENRES, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
+import { AREA_CITIES } from '@/lib/area-cities';
 import type { ListingWithImages } from '@/lib/types';
+
+// エリアページ＝「〇〇県の車買取」（旧サイトの同じURLの内容を引き継ぐ。検索で「〇〇県 車買取」に出るためのページ）
+// 中古車（個人売買）の在庫は、その下に出す。架空の買取実績は載せない。
 
 export const revalidate = 3600;
 
 type Params = Promise<{ slug: string }>;
 
+const DEMO_DEALER_ID = '91a9533c-3245-4f70-b682-b40cb03855f3';
+const POPULAR_GENRES = ['haisha', 'jiko', 'fudou', 'hiace', 'landcruiser', 'keitora', 'kei', 'wheel'];
+
 export async function generateStaticParams() {
   return AREAS.map((a) => ({ slug: a.slug }));
+}
+
+function cityText(slug: string, n = 3): string {
+  const c = AREA_CITIES[slug] ?? [];
+  return c.slice(0, n).join('・');
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -24,13 +35,28 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const area = AREA_BY_SLUG[slug];
   if (!area) return { title: '見つかりません' };
   const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
-  const desc = `${area.name}の中古車をダイレクト販売・買取保証つきで。BUYMO ダイレクトで${area.name}の出品車両を探す・売る。手数料0円・エスクロー決済で安心。`;
+  const cities = cityText(slug);
+  const desc = `${area.name}の車買取ならBUYMO。${cities ? `${cities}をはじめ` : ''}${area.name}全域に対応。写真を送るだけの無料査定でネット完結、事故車・不動車・ローン中の車もOK。手数料0円、名義変更などの手続きも代行します。`;
+  const title = `${area.name}の車買取・無料査定｜${area.name}全域対応`;
   return {
-    title: `${area.name}の中古車｜ダイレクト販売・買取`,
+    title,
     description: desc,
     alternates: { canonical: `${BASE}/area/${slug}` },
-    openGraph: { title: `${area.name}の中古車 | BUYMO ダイレクト`, description: desc, url: `${BASE}/area/${slug}` },
+    openGraph: { title: `${title} | BUYMO`, description: desc, url: `${BASE}/area/${slug}` },
   };
+}
+
+function faqsFor(name: string, cities: string, hasDealer: boolean) {
+  const f = [
+    { q: `${name}の対応エリアはどこまでですか？`, a: `${cities ? `${cities}など` : ''}${name}全域に対応しています。写真を送るだけの査定はオンラインで完結するので、郊外や周辺の地域でもお申し込みいただけます。` },
+    { q: '査定に費用はかかりますか？', a: '査定は無料です。名義変更などの手続きの代行にも、手数料はいただきません。' },
+    { q: `事故車や動かない車も${name}で買い取ってもらえますか？`, a: 'はい。事故車・不動車・過走行の車・ローンが残っている車も買取の対象です。他社で値段がつかなかった車もご相談ください。' },
+    { q: '買取金額はいつ振り込まれますか？', a: 'ご契約と必要書類・車両の確認がすんだあと、指定の口座にお振り込みします。日数は査定の際にご案内します。' },
+  ];
+  if (hasDealer) {
+    f.push({ q: `${name}の加盟店に直接相談できますか？`, a: `できます。このページの「${name}のBUYMO加盟店」から、近くの加盟店に直接メッセージで相談できます。` });
+  }
+  return f;
 }
 
 export default async function AreaPage({ params }: { params: Params }) {
@@ -43,17 +69,42 @@ export default async function AreaPage({ params }: { params: Params }) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-  const { data, count } = await supabase
-    .from('listings')
-    .select('*, listing_images(*), profiles!listings_seller_id_fkey(id, display_name, prefecture, avatar_url)', { count: 'exact' })
-    .eq('status', 'active')
-    .eq('prefecture', area.name)
-    .order('created_at', { ascending: false })
-    .limit(12);
+  const [listingsR, dealersR] = await Promise.all([
+    supabase
+      .from('listings')
+      .select('*, listing_images(*), profiles!listings_seller_id_fkey(id, display_name, prefecture, avatar_url)', { count: 'exact' })
+      .eq('status', 'active')
+      .eq('prefecture', area.name)
+      .order('created_at', { ascending: false })
+      .limit(8),
+    supabase
+      .from('dealers')
+      .select('id, name, description')
+      .eq('status', 'approved')
+      .eq('prefecture', area.name)
+      .neq('id', DEMO_DEALER_ID)
+      .order('name')
+      .limit(6),
+  ]);
 
-  const listings = (data ?? []) as unknown as ListingWithImages[];
+  const listings = (listingsR.data ?? []) as unknown as ListingWithImages[];
+  const count = listingsR.count ?? 0;
+  const dealers = (dealersR.error ? [] : dealersR.data ?? []) as { id: string; name: string; description: string | null }[];
+  const cities = AREA_CITIES[slug] ?? [];
+  const cityLead = cityText(slug);
   const siblings = AREAS.filter((a) => a.region === area.region && a.slug !== area.slug);
+  const genres = POPULAR_GENRES.map((s) => GENRES.find((g) => g.slug === s)).filter(Boolean) as typeof GENRES;
+  const faqs = faqsFor(area.name, cityLead, dealers.length > 0);
   const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+
+  const REASONS = [
+    { icon: Camera, t: '写真を送るだけで査定', d: `来店も訪問も不要。${area.name}のどこからでも、スマホで写真を送れば査定できます。` },
+    { icon: BadgeJapaneseYen, t: '手数料0円', d: '査定料、名義変更などの手続きの代行料はいただきません。' },
+    { icon: Wrench, t: '事故車・不動車もOK', d: '動かない車、修復歴のある車、ローンが残っている車も買取の対象です。' },
+    { icon: FileCheck2, t: '手続きはおまかせ', d: '名義変更や必要書類の準備まで、BUYMOがサポートします。' },
+    { icon: Handshake, t: '個人売買で高く売る道も', d: 'BUYMOの個人売買に出せば、買取保証つきで直接販売もできます。' },
+    { icon: Store, t: '近くの加盟店に相談', d: dealers.length > 0 ? `${area.name}のBUYMO加盟店に、直接相談できます。` : '全国のBUYMO加盟店に、メッセージで直接相談できます。' },
+  ];
 
   return (
     <>
@@ -62,92 +113,179 @@ export default async function AreaPage({ params }: { params: Params }) {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             '@context': 'https://schema.org',
-            '@type': 'CollectionPage',
-            name: `${area.name}の中古車`,
+            '@type': 'Service',
+            name: `${area.name}の車買取`,
+            serviceType: '車買取・無料査定',
+            provider: { '@type': 'Organization', name: 'BUYMO', url: BASE },
+            areaServed: { '@type': 'AdministrativeArea', name: area.name },
             url: `${BASE}/area/${slug}`,
           }),
         }}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs)) }} />
       {listings.length > 0 && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
-              itemListJsonLd(`${area.name}の中古車`, listings.map((l) => `${SITE_BASE}/listings/${l.id}`)),
-            ),
+            __html: JSON.stringify(itemListJsonLd(`${area.name}の中古車`, listings.map((l) => `${SITE_BASE}/listings/${l.id}`))),
           }}
         />
       )}
-      <div className="space-y-8">
+      <div className="space-y-10">
         <Breadcrumbs
           items={[
             { name: 'ホーム', url: `${BASE}/` },
-            { name: '車を探す', url: `${BASE}/listings` },
-            { name: `${area.name}の中古車`, url: `${BASE}/area/${slug}` },
+            { name: '対応エリア', url: `${BASE}/area` },
+            { name: `${area.name}の車買取`, url: `${BASE}/area/${slug}` },
           ]}
         />
-        <section className="relative overflow-hidden rounded-2xl">
-          <Image src={`/area/${slug}.jpg`} alt={`${area.name}の中古車・買取`} fill priority sizes="100vw" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-navy-900/85 to-navy-700/55" />
-          <div className="relative px-6 py-12 text-white">
-            <p className="mb-2 flex items-center gap-1 text-sm font-bold text-accent-200"><MapPin className="h-4 w-4" />{area.region}エリア</p>
-            <span className="mb-2 inline-block rounded-full bg-gold-500 px-3 py-1 text-xs font-black text-[#2E2408]">買取保証つき</span>
-            <h1 className="text-3xl font-black sm:text-4xl">{area.name} の中古車</h1>
-            <p className="mt-2 text-white/85">{count ?? 0} 台出品中 · 買取保証つき · 手数料0円 · エスクロー決済</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link href={`/listings?prefs=${encodeURIComponent(area.name)}`} className="inline-flex items-center gap-1 rounded-xl bg-white/20 px-4 py-2 text-sm font-bold hover:bg-white/30 transition">
-                {area.name} の車を探す <ChevronRight className="h-4 w-4" />
+
+        {/* ヒーロー */}
+        <section className="relative overflow-hidden rounded-2xl bg-navy-800">
+          <Image src={`/area/${slug}.jpg`} alt={`${area.name}の車買取`} fill priority sizes="100vw" className="object-cover opacity-40" />
+          <div className="relative px-6 py-12 text-white sm:py-16">
+            <p className="mb-2 flex items-center gap-1 text-xs font-bold tracking-widest text-accent-200"><MapPin className="h-4 w-4" />{area.region}・{area.name}の車買取</p>
+            <h1 className="text-3xl font-black leading-tight sm:text-4xl">{area.name}の車買取・査定は<br className="sm:hidden" />BUYMO</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+              {cityLead ? `${cityLead}をはじめ、` : ''}{area.name}全域で、写真を送るだけの無料査定。事故車・不動車・古い車もご相談ください。手数料0円、名義変更などの手続きも代行します。
+            </p>
+            <div className="mt-5 grid gap-3 sm:flex">
+              <Link href="/listings/valuation" className="rounded-2xl bg-accent-500 px-6 py-4 text-center text-base font-black text-white hover:bg-accent-600">
+                無料で査定する（約3分）
               </Link>
-              <Link href="/listings/valuation" className="inline-flex items-center gap-1 rounded-xl bg-gold-500 px-4 py-2 text-sm font-bold text-[#2E2408] hover:bg-gold-600 transition">
-                {area.name} で無料査定（買取）
+              <Link href={`/listings?prefs=${encodeURIComponent(area.name)}`} className="rounded-2xl bg-white px-6 py-4 text-center text-base font-black text-navy-800 hover:bg-slate-100">
+                {area.name}の中古車を見る
               </Link>
             </div>
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-3 text-lg font-black">{area.name} × ボディタイプで絞り込む</h2>
-          <div className="flex flex-wrap gap-2">
-            {BODY_TYPES.filter((b) => b !== 'その他').map((b) => (
-              <Link key={b} href={`/listings?prefs=${encodeURIComponent(area.name)}&body=${encodeURIComponent(b)}`}
-                className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-navy-400 hover:text-navy-500">
-                {b}
-              </Link>
+        {/* 特徴 */}
+        <section className="max-w-3xl">
+          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}での買取の特徴</h2>
+          <p className="leading-relaxed text-slate-700">
+            BUYMOは{area.region}・{area.name}にお住まいの方に向けて、写真を送るだけで完結するオンライン査定を行っています。
+            来店は不要で、名義変更などの面倒な手続きも無料で代行します。独自の販売ルート（個人売買・業者オークション）で中間コストをおさえ、{area.name}でも相場に見合った査定をめざします。
+            {cityLead ? `${cityLead}などの主要都市はもちろん、郊外や周辺の地域もお気軽にご相談ください。` : ''}
+          </p>
+        </section>
+
+        {/* 主な対応エリア */}
+        {cities.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}の主な対応エリア</h2>
+            <ul className="flex flex-wrap gap-2">
+              {cities.map((c) => (
+                <li key={c} className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-700">{c}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm text-slate-500">上記以外の{area.name}内の地域も対応しています。記載のない市区町村もお問い合わせください。</p>
+          </section>
+        )}
+
+        {/* 選ばれる理由 */}
+        <section className="rounded-[18px] bg-[#F5F8F8] p-5 sm:p-8">
+          <h2 className="mb-5 text-2xl font-black text-navy-800">{area.name}でBUYMOが選ばれる理由</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {REASONS.map(({ icon: Icon, t, d }) => (
+              <div key={t} className="card flex flex-col gap-1 p-5">
+                <Icon className="h-6 w-6 text-navy-500" />
+                <b className="text-navy-800">{t}</b>
+                <span className="text-sm leading-relaxed text-slate-600">{d}</span>
+              </div>
             ))}
           </div>
         </section>
 
+        {/* 加盟店 */}
+        {dealers.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}のBUYMO加盟店</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {dealers.map((d) => (
+                <Link key={d.id} href={`/dealers/${d.id}`} className="card flex flex-col gap-1 p-4 transition hover:shadow-md">
+                  <b className="text-navy-800">{d.name}</b>
+                  {d.description && <span className="line-clamp-2 text-sm text-slate-500">{d.description}</span>}
+                  <span className="mt-1 text-xs font-black text-accent-600">相談する →</span>
+                </Link>
+              ))}
+            </div>
+            <Link href="/dealers" className="mt-3 inline-block text-sm font-bold text-accent-600 hover:underline">全国の加盟店を見る →</Link>
+          </section>
+        )}
+
+        {/* 人気の買取ジャンル */}
         <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-black">新着 {area.name} の出品<span className="ml-2 text-sm font-bold text-slate-500">（{count ?? 0}台）</span></h2>
-            {(count ?? 0) > 12 && (
-              <Link href={`/listings?prefs=${encodeURIComponent(area.name)}`} className="flex items-center gap-0.5 text-sm font-bold text-accent-600 hover:underline">すべて見る <ChevronRight className="h-4 w-4" /></Link>
+          <h2 className="mb-2 text-2xl font-black text-navy-800">{area.name}で人気の買取ジャンル</h2>
+          <p className="mb-3 text-sm text-slate-600">廃車・事故車から人気の車種・パーツまで、状態を問わずご相談ください。</p>
+          <div className="flex flex-wrap gap-2">
+            {genres.map((g) => {
+              const cross = CROSS_GENRE_SLUGS.includes(g.slug) && CROSS_AREA_SLUGS.includes(slug);
+              return (
+                <Link key={g.slug} href={cross ? `/genre/${g.slug}/${slug}` : `/genre/${g.slug}`}
+                  className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-700 transition hover:border-accent-500 hover:text-accent-600">
+                  {cross ? `${area.name}の${g.buyback}` : g.buyback}
+                </Link>
+              );
+            })}
+            <Link href="/genre" className="rounded-full px-4 py-1.5 text-sm font-bold text-accent-600 hover:underline">買取ジャンル一覧 →</Link>
+          </div>
+        </section>
+
+        {/* よくある質問 */}
+        <section className="max-w-3xl">
+          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}の車買取 よくある質問</h2>
+          <div className="space-y-2">
+            {faqs.map((f) => (
+              <details key={f.q} className="card p-4">
+                <summary className="cursor-pointer font-bold text-navy-800">{f.q}</summary>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* 個人売買の在庫 */}
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-2">
+            <h2 className="text-2xl font-black text-navy-800">{area.name}の中古車（個人売買）<span className="ml-2 text-sm font-bold text-slate-500">{count}台</span></h2>
+            {count > 8 && (
+              <Link href={`/listings?prefs=${encodeURIComponent(area.name)}`} className="flex shrink-0 items-center gap-0.5 text-sm font-bold text-accent-600 hover:underline">すべて見る <ChevronRight className="h-4 w-4" /></Link>
             )}
           </div>
           {listings.length > 0 ? (
             <ListingGrid listings={listings} loggedIn={false} />
           ) : (
-            <div className="card p-10 text-center text-sm text-slate-500">
-              現在 {area.name} の出品はありません。
-              <div className="mt-3 flex justify-center gap-2">
-                <Link href="/sell" className="btn-accent text-sm">クルマを出品する</Link>
-                <Link href="/listings/valuation" className="btn-outline text-sm">無料査定を試す</Link>
-              </div>
+            <div className="card flex flex-col items-center gap-3 p-8 text-center text-sm text-slate-500">
+              いま{area.name}の出品はありません。あなたの車を出品してみませんか？
+              <Link href="/sell" className="btn-primary text-sm">車を出品する</Link>
             </div>
           )}
         </section>
 
+        {/* 近くのエリア */}
         <section>
-          <h2 className="mb-3 text-lg font-black">{area.region} の他のエリア</h2>
+          <h2 className="mb-3 text-xl font-black text-navy-800">{area.region}の対応エリア</h2>
           <div className="flex flex-wrap gap-2">
             {siblings.map((a) => (
               <Link key={a.slug} href={`/area/${a.slug}`}
-                className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-accent-500 hover:text-accent-600">
-                {a.name}
+                className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-600 transition hover:border-accent-500 hover:text-accent-600">
+                {a.name}の車買取
               </Link>
             ))}
           </div>
-          <div className="mt-4"><Link href="/area" className="text-sm font-bold text-accent-600 hover:underline">全国のエリアから探す →</Link></div>
+          <div className="mt-4"><Link href="/area" className="text-sm font-bold text-accent-600 hover:underline">全国の対応エリアを見る →</Link></div>
+        </section>
+
+        {/* しめ */}
+        <section className="flex flex-col gap-4 rounded-[20px] bg-navy-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+          <div>
+            <h2 className="text-2xl font-black">{area.name}で車を売るならBUYMOへ</h2>
+            <p className="mt-1 text-sm text-white/80">かんたん入力の無料査定。写真を送るだけで、ネットで完結します。</p>
+          </div>
+          <Link href="/listings/valuation" className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-gold-500 px-6 py-4 text-base font-black text-navy-900 hover:opacity-90">
+            無料で査定する <ChevronRight className="h-4 w-4" />
+          </Link>
         </section>
       </div>
     </>
