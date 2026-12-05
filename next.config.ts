@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
       { source: '/kaitori', destination: '/line', permanent: false },
       { source: '/kaitori/index.html', destination: '/line', permanent: false },
       // 旧サイトのページのうち、新サイトに同じ役割のページがあるものは新しいページへ転送（SEO 301）
-      { source: '/buymo.html', destination: '/sell', permanent: true },
+      { source: '/buymo.html', destination: '/listings/valuation', permanent: true },
       { source: '/buymo-partner.html', destination: '/recruit', permanent: true },
       { source: '/member.html', destination: '/dashboard/appraisal', permanent: true },
       { source: '/portal-login.html', destination: '/login', permanent: true },
