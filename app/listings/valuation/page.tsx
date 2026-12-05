@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Calculator, TrendingDown, Loader2, ClipboardCheck, ArrowRight, ShieldCheck, Tag, BarChart3, Sparkles, Camera, X, ScanLine } from 'lucide-react';
+import { Calculator, TrendingDown, Loader2, ClipboardCheck, ArrowRight, BarChart3, Sparkles, Camera, X, ScanLine } from 'lucide-react';
 import { VEHICLE_CATALOG, CATALOG_MAKERS } from '@/lib/vehicle-catalog';
 import { MILEAGE_OPTIONS } from '@/lib/mileage';
 import { COLORS, PREFECTURES } from '@/lib/constants';
@@ -10,6 +10,8 @@ import { OPTION_KEYS } from '@/lib/valuation';
 import { formatYen } from '@/lib/format';
 import { PriceGuide } from '@/components/PriceGuide';
 import { PriceHistogram, PriceTrend } from '@/components/ValuationCharts';
+import { PriceLadder } from '@/components/PriceLadder';
+import { priceLadder } from '@/lib/price-ladder';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
 
 type PhotoDiagnosis = { condition: 'excellent' | 'good' | 'fair'; accidentHint: 'none' | 'possible' | 'unknown'; summary: string; points: string[] };
@@ -412,20 +414,16 @@ export default function ValuationPage() {
             </span>
           </h2>
 
-          {/* 2つのレンジ：買取 と ダイレクト販売 */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className={`rounded-xl border p-4 text-center ${result.recommend === 'buyback' ? 'border-navy-400 bg-navy-50' : 'border-slate-200 bg-slate-50'}`}>
-              <p className="flex items-center justify-center gap-1 text-xs font-bold text-slate-500"><ShieldCheck className="h-3.5 w-3.5" /> 買取目安（すぐ現金化）</p>
-              <p className="mt-1 text-2xl font-black text-navy-700">{formatYen(result.lower)}<span className="text-sm">〜</span>{formatYen(result.upper)}</p>
-              <p className="mt-0.5 text-xs text-slate-400">中央値 {formatYen(result.est)}・手数料0円</p>
-              {result.recommend === 'buyback' && <span className="mt-1 inline-block rounded-full bg-navy-600 px-2 py-0.5 text-[10px] font-black text-white">おすすめ</span>}
-            </div>
-            <div className={`rounded-xl border p-4 text-center ${result.recommend === 'direct' ? 'border-gold-400 bg-gold-50' : 'border-slate-200 bg-slate-50'}`}>
-              <p className="flex items-center justify-center gap-1 text-xs font-bold text-slate-500"><Tag className="h-3.5 w-3.5" /> ダイレクト販売目安（高く売る）</p>
-              <p className="mt-1 text-2xl font-black text-gold-700">{formatYen(result.retailLower)}<span className="text-sm">〜</span>{formatYen(result.retailUpper)}</p>
-              <p className="mt-0.5 text-xs text-slate-400">中央値 {formatYen(result.retailEst)}・買取保証つき</p>
-              {result.recommend === 'direct' && <span className="mt-1 inline-block rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-black text-navy-900">おすすめ</span>}
-            </div>
+          {/* 価格のはしご：ダイレクト販売 ＞ AI査定 ＞ 買取保証（＋受け取りイメージ） */}
+          <PriceLadder l={priceLadder(result)} />
+
+          {/* AI査定がすべてではない */}
+          <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+            <p className="text-sm font-black text-amber-900">AI査定は、あくまで目安です</p>
+            <p className="mt-1 text-xs leading-relaxed text-amber-900">
+              実際の金額は、車の情報と写真をいただいたあと、<b>BUYMO本部のプライシング</b>で決めてご提示します。
+              キズ・修復歴・装備・地域の需要などで、上の目安から上下することがあります。
+            </p>
           </div>
 
           {/* 参照データ・コメント */}
@@ -466,30 +464,24 @@ export default function ValuationPage() {
           {/* 実際の掲載相場（BUYMOの現役出品から・AI査定の裏付け） */}
           <PriceGuide maker={maker} model={otherModel ? undefined : model} year={year} />
 
-          {/* 売却コンバージョン（価格訴求） */}
-          <div className="rounded-xl border border-gold-200 bg-gold-50 p-4">
-            <p className="text-sm font-black text-slate-800">ダイレクト販売なら、この相場より高く売れることも。</p>
-            <p className="mt-1 text-xs text-slate-600">
-              購入者へ直接販売してより高く。売れなくてもBUYMOが買い取る「買取保証つき」なので安心です。すぐ現金化したい方は買取もどうぞ。
-            </p>
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <a href="/sell" className="btn-gold flex-1 justify-center py-2.5 text-sm">
-                この車を出品する（ダイレクト）
-              </a>
-              <a href="/dashboard/buyback" className="btn-outline flex-1 justify-center py-2.5 text-sm">
-                買取を申し込む
-              </a>
-            </div>
-          </div>
-
-          {/* 正式査定へ進む（詳細情報を入力して担当が確定金額を提示） */}
+          {/* ここから先もオンラインで完結 */}
           <div className="rounded-xl border-2 border-navy-500 bg-white p-4">
             <p className="flex items-center gap-1.5 text-sm font-black text-navy-800">
-              <ClipboardCheck className="h-4 w-4 text-navy-500" /> この査定額から「正式査定」に進めます
+              <ClipboardCheck className="h-4 w-4 text-navy-500" /> ここから先も、すべてオンラインで
             </p>
-            <p className="mt-1 text-xs text-slate-600">
-              次の画面で<span className="font-bold">車両の詳細と写真</span>をご入力いただくと、担当が<span className="font-bold">確定金額</span>をご案内します（無料・キャンセル可）。上のAI査定額・車両情報は引き継がれます。
-            </p>
+            <ol className="mt-3 space-y-2 text-sm">
+              {[
+                ['写真と車の情報を送る', 'スマホで撮った写真と、車検証の情報を入れます。上のAI査定の内容は引き継がれます。'],
+                ['本部が価格を決めてご提示', '本部のプライシング担当が確認し、買取・ダイレクト販売それぞれの価格をご案内します。結果はマイページとLINEに届きます。'],
+                ['売り方を選んで契約', 'すぐ買取／ダイレクト販売（直接やりとり・エスクロー）から選べます。契約もオンラインで。'],
+                ['引き取り・入金', '書類は郵送やオンラインでやりとり。車の引き取りと確認のあと、お振り込みします。'],
+              ].map(([t, d], i) => (
+                <li key={t} className="flex gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-500 text-xs font-black text-white">{i + 1}</span>
+                  <span className="min-w-0"><b className="text-navy-800">{t}</b><span className="block text-xs leading-relaxed text-slate-600">{d}</span></span>
+                </li>
+              ))}
+            </ol>
             <Link
               href={`/sell/appraisal?${new URLSearchParams({
                 maker,
@@ -507,16 +499,13 @@ export default function ValuationPage() {
               }).toString()}`}
               className="btn-accent mt-3 flex w-full items-center justify-center gap-1.5 py-2.5 text-sm"
             >
-              正式査定に進む（詳細入力・無料） <ArrowRight className="h-4 w-4" />
+              写真と車の情報を送る（無料・約5分） <ArrowRight className="h-4 w-4" />
             </Link>
-            <p className="mt-2 text-center text-xs text-slate-400">
-              入力した情報は、あとで「ダイレクト販売」に切り替える際もそのまま使えます。
-            </p>
+            <p className="mt-2 text-center text-xs text-slate-400">来店は不要です。キャンセルも無料です。</p>
           </div>
 
           <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
-            ※ この査定額は簡易計算による目安です。実際の市場価格は車両状態・オプション・地域の需給等により大きく異なります。
-            正確な査定は無料でご依頼いただけます。
+            ※ 表示している金額は、AIと相場データによる目安です。実際の買取額・販売価格は、車の情報と写真をもとに本部が決めます。手数料は現在の料金表にもとづく目安です。
           </div>
 
           <a href={`/listings?maker=${encodeURIComponent(maker)}&year_min=${year - 1}&year_max=${year + 1}`}
