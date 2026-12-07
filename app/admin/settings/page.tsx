@@ -44,7 +44,8 @@ export default async function AdminSettingsPage() {
       <form action={savePricingConfig} className="space-y-6">
         {/* エスクロー */}
         <section className="card space-y-3 p-5">
-          <h2 className="font-bold text-slate-700">エスクロー・取引手数料（買い手・定額）</h2>
+          <h2 className="font-bold text-slate-700">エスクロー・取引手数料（売主・買主双方・定額）</h2>
+          <p className="text-sm text-slate-500">個人間の取引では、買い手は支払総額への上乗せ、売り手は受取額からの控除で、双方が同額を負担します。加盟店の車の売り手側は、成約手数料の価格帯（別設定）を適用します。</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field name="esc_max1" label="区分1の上限（円未満）" defaultValue={(c.escrowTiers[0]?.max as number) ?? 1000000} />
             <Field name="esc_fee1" label="区分1の手数料" defaultValue={c.escrowTiers[0]?.fee ?? 19800} suffix="円" />
