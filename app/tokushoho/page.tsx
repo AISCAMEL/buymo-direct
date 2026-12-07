@@ -26,7 +26,7 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
   },
   {
     label: '商品代金以外の必要料金',
-    value: `エスクロー手数料 ${escrowFeeLabel}（売主・買主の双方に適用。加盟店出品の場合、売主分の手数料は別に定める料金表によります）／名義変更代行 ${formatYen(TITLE_OPTIONS.standard.fee)}（遠隔 ${formatYen(TITLE_OPTIONS.remote.fee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
+    value: `エスクロー手数料 ${escrowFeeLabel}（売主・買主の双方に適用。加盟店出品の場合、売主分の手数料は別に定める料金表によります）／名義変更代行 普通車 ${formatYen(TITLE_OPTIONS.standard.fee)}・軽自動車 ${formatYen(39800)}（遠隔 ${formatYen(TITLE_OPTIONS.remote.fee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
   },
   { label: '支払方法', value: '現金、クレジットカード（Square）、提携ローン。' },
   { label: '支払時期', value: 'エスクロー決済：購入手続き時に代金を保全。現金：受け渡し時。' },
