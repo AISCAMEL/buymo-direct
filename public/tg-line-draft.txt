@@ -1,0 +1,1338 @@
+/**
+ * トリプル・ギア・システム LINE応答（GAS版）初稿
+ * ProLINE（@092nddgc）から GAS＋LIFF へ移行するための単独ファイル。
+ * 既存の申込GAS「トリプルギア申込・ステップメール」とは混ぜない。
+ *
+ * できること:
+ * - LINE Webhook 受信（doPost）
+ * - 友だち追加: あいさつ文を返信し、友だち台帳（スプレッドシート）に記録
+ * - キーワード完全一致の応答（もくじ／10章／資料／セミナー／個別相談）
+ * - ステップ配信: stepTick() を毎日10:00の時間トリガーで回し、
+ *   登録日からの経過日数に応じてプッシュ（2〜10通目）を送信
+ *
+ * 必要なスクリプトプロパティ（値はコードに書かない）:
+ * - LINE_CHANNEL_SECRET        Messaging APIチャネルのチャネルシークレット
+ * - LINE_CHANNEL_ACCESS_TOKEN  Messaging APIのチャネルアクセストークン（長期）
+ * - SHEET_ID                   友だち台帳スプレッドシートのID（setup() が自動設定も可）
+ * - WEBHOOK_TOKEN（任意）      Webhook URLに付ける合言葉。設定時は ?token= の照合も行う
+ *
+ * 初期設定: setup() を1回実行する（台帳シート初期化＋stepTickトリガー作成）。
+ *
+ * 署名検証について:
+ * LINEの署名（x-line-signature）はリクエストヘッダーにあり、Apps Scriptの
+ * doPost からはヘッダーを直接取得できない。そのため verifyLineSignature_() は
+ * 署名値を取得できる経路（中継を挟む等）がある場合に照合できるよう用意し、
+ * 単独運用時は WEBHOOK_TOKEN の照合を併用できる形にしてある。
+ */
+
+// ===================== 設定 =====================
+
+var TZ = 'Asia/Tokyo';
+var LEDGER_SHEET_NAME = '友だち台帳';
+var LOG_SHEET_NAME = 'ログ';
+
+// 友だち台帳の列（1始まり）
+var COL = {
+  USER_ID: 1,      // LINE userId
+  DISPLAY_NAME: 2, // LINE表示名
+  FOLLOWED_AT: 3,  // 登録日時
+  LAST_STEP: 4,    // 配信済みステップ（プッシュ番号）
+  TAGS: 5,         // 状態タグ（カンマ区切り）
+  ACTIVE: 6,       // 配信可否 TRUE/FALSE（ブロック時は FALSE）
+  UPDATED_AT: 7    // 最終更新
+};
+var LEDGER_HEADERS = ['userId', '表示名', '登録日時', '配信済みステップ', '状態タグ', '配信可否', '最終更新'];
+
+// ===================== 文面 =====================
+// 文面はすべてこのセクションに分離してある。差し替えはここだけ触る。
+//
+// 出典:
+// - あいさつ・プッシュ: トリプルギア-LINE無料運用版-文面-2026-12-03.md 第1部
+// - キーワード応答: トリプルギア-LINE-キーワード応答-動画コメント版-2026-12-04.md
+//   （第4章「資金」は同書の改訂済み最新文面を採用）
+// - 動画は未撮影のため、キーワード応答は「動画なし版コメント」で構成する。
+//   動画URLが用意できたら VIDEO_URLS に差し込むと、自動で
+//   「導入 → 動画 → 動画あり版コメント → 本文の続き」の構成に切り替わる。
+
+// 動画URL（撮影・アップロード後に差し込む。空の間は動画なしで運用）
+// 例: '原点': { url: 'https://.../video.mp4', preview: 'https://.../preview.jpg' }
+var VIDEO_URLS = {
+  // '原点': 台本1「自己紹介」
+  // '資金': 台本3「資金調達」
+  // 'セミナー': 台本5「セミナー予約の案内」
+  // '個別相談': 台本4「個別相談で分かること」
+  // '資料': 台本2「3つのギア全体像」を流用
+};
+
+// プッシュ（ステップ配信・全10通）
+// no: 通数 / day: 登録日を0日目とした送信日（10:00配信）
+// addTag: 送信時に付ける状態タグ / skipTags: このタグがある人には送らず次へ進める
+// ※プッシュ1は友だち追加時に即時送信する（あいさつ文）。
+var PUSHES = [
+  {
+    no: 1, day: 0, addTag: '', skipTags: [],
+    text:
+'友だち追加ありがとうございます。\n' +
+'中古車販売店向け販売支援システム「トリプル・ギア・システム」の公式LINEです。\n' +
+'\n' +
+'このLINEでは、\n' +
+'・無料資料の配布\n' +
+'・無料オンラインセミナーのご案内\n' +
+'・販売店経営に役立つ情報\n' +
+'をお届けします。\n' +
+'\n' +
+'▼ 無料資料はこちら\n' +
+'https://triplegearsystem.jp/seminar_lp/materials.html\n' +
+'\n' +
+'▼ 無料オンラインセミナーのご案内・お申込み\n' +
+'https://triplegearsystem.jp/seminar_lp/\n' +
+'（参加費無料・オンライン開催）\n' +
+'\n' +
+'このLINEの読み物は、案内に沿ってキーワードを送ると読み進められる形式です。\n' +
+'数日おきに届く短い案内から、続きをお読みください。\n' +
+'\n' +
+'ご相談は、このトークにそのままご返信ください。'
+  },
+  {
+    no: 2, day: 1, addTag: '', skipTags: [],
+    text:
+'あらためまして、自己紹介をさせてください。\n' +
+'\n' +
+'合同会社アイズ代表の、吉田一平です。\n' +
+'福島県いわき市で中古車販売店「カーメル」を創業し、現場で販売を続けてきました。\n' +
+'\n' +
+'このLINEでは、私が現場で見てきた「売り方の課題」と、その解決のために作った仕組みをお届けします。\n' +
+'\n' +
+'まずは、なぜこの仕組みを作ったのか。\n' +
+'第1章「原点」をお読みください。\n' +
+'\n' +
+'▼ このトークに「原点」と送ってください'
+  },
+  {
+    no: 3, day: 3, addTag: '', skipTags: [],
+    text:
+'今日は、現場でよく聞く6つの悩みをお送りします。\n' +
+'ご自身のお店に当てはまるものが、いくつあるか数えてみてください。\n' +
+'\n' +
+'① ローン審査で商談が止まる\n' +
+'② 在庫が動かず、資金が重い\n' +
+'③ 広告費だけが増えていく\n' +
+'④ 追客に手が回らない\n' +
+'⑤ 車両販売以外の収益の柱がない\n' +
+'⑥ 経営者がすべてを抱えている\n' +
+'\n' +
+'いくつ当てはまりましたか？\n' +
+'\n' +
+'ひとつでも当てはまるなら、それは頑張りが足りないのではなく、「売り方の仕組み」の問題かもしれません。\n' +
+'\n' +
+'この先の読み物で、ひとつずつ取り上げていきます。\n' +
+'まずは一番多い悩みから。第2章「損失」です。\n' +
+'\n' +
+'▼ このトークに「損失」と送ってください'
+  },
+  {
+    no: 4, day: 5, addTag: '', skipTags: [],
+    text:
+'6つの悩みの中で、いちばん多く聞くのがこれです。\n' +
+'\n' +
+'「どこのローンも通らないと思います」\n' +
+'\n' +
+'来店したお客様にそう言われて、そのままお帰ししたことはありませんか？\n' +
+'\n' +
+'審査に不安なお客様は、「売れないお客様」ではありません。\n' +
+'買う気で来たお客様を、何も提案できないまま帰してしまうこと。\n' +
+'それが販売店にとって一番の損失です。\n' +
+'\n' +
+'詳しくは第2章「損失」で取り上げています。\n' +
+'\n' +
+'▼ このトークに「損失」と送ってください\n' +
+'\n' +
+'読み終わったら、次は在庫の話です。\n' +
+'第3章は「在庫」と送ってください。'
+  },
+  {
+    no: 5, day: 7, addTag: 'セミナー案内済み', skipTags: [],
+    text:
+'無料セミナーのご案内です。\n' +
+'\n' +
+'トリプル・ギア・システムの全体像を、現場経験をもとに解説する無料セミナーを行っています。\n' +
+'\n' +
+'・3つのギア（信用回復ローン／自社リース／集客・販売支援）の仕組み\n' +
+'・導入までの6つのステップ\n' +
+'・質疑応答\n' +
+'\n' +
+'参加費無料・オンライン開催です。\n' +
+'日程は、お申込み後にご案内します。\n' +
+'\n' +
+'▼ お申込みはこちら\n' +
+'https://triplegearsystem.jp/seminar_lp/#apply\n' +
+'\n' +
+'このトークで「セミナー」と送っていただいても、ご案内をお送りします。\n' +
+'\n' +
+'読み物の続きは、第4章「資金」です。\n' +
+'▼ このトークに「資金」と送ってください'
+  },
+  {
+    no: 6, day: 14, addTag: '', skipTags: ['購入済み'],
+    text:
+'今日から、解決策の話に入ります。\n' +
+'\n' +
+'トリプル・ギア・システムは、3つの仕組みの組み合わせです。\n' +
+'\n' +
+'信用回復ローン\n' +
+'審査に通りにくいお客様にも、段階を踏んで提案できる進め方\n' +
+'\n' +
+'自社リース\n' +
+'車両販売だけに依存しない、継続的な収益と顧客関係の柱\n' +
+'\n' +
+'集客・販売支援\n' +
+'在庫掲載から問い合わせ、追客までをひとつの流れに整える仕組み\n' +
+'\n' +
+'どれか1つではなく、3つを組み合わせることで「売り方」そのものが増えていきます。\n' +
+'\n' +
+'各ギアの詳しい話は、読み物で順に取り上げています。\n' +
+'次は第5章「集客」です。\n' +
+'\n' +
+'▼ このトークに「集客」と送ってください'
+  },
+  {
+    no: 7, day: 21, addTag: '', skipTags: ['購入済み'],
+    text:
+'読み物は、ギア編の核心に入ります。\n' +
+'\n' +
+'第6章「ローン」は、信用回復ローンの考え方と、明日から現場で使える進め方です。\n' +
+'「通らない」で終わらせないための章です。\n' +
+'\n' +
+'第7章「リース」は、自社リースの話です。\n' +
+'売って終わりにしない、継続的な収益と顧客関係の作り方を取り上げます。\n' +
+'\n' +
+'▼ このトークに「ローン」と送ってください\n' +
+'読み終わったら、「リース」と送ってください'
+  },
+  {
+    no: 8, day: 30, addTag: '', skipTags: ['購入済み'],
+    text:
+'仕組みの全体像が見えてきたところで、導入までの流れをお伝えします。\n' +
+'\n' +
+'導入前に考えるべきことは、6つのステップに整理できます。\n' +
+'\n' +
+'ステップ1　商談の選択肢を増やす\n' +
+'ステップ2　リースを理解する\n' +
+'ステップ3　在庫をより広く届ける\n' +
+'ステップ4　問い合わせを商談につなぐ\n' +
+'ステップ5　店舗業務を仕組み化する\n' +
+'ステップ6　改善を続ける\n' +
+'\n' +
+'いきなり全部を変える必要はありません。\n' +
+'自店の現状に合わせて、どこから始めるかを決めることが大切です。\n' +
+'\n' +
+'詳しくは第8章「導入」で解説しています。\n' +
+'\n' +
+'▼ このトークに「導入」と送ってください'
+  },
+  {
+    no: 9, day: 45, addTag: '', skipTags: ['購入済み'],
+    text:
+'今日は、この仕組みについて、よくある誤解を先に解いておきます。\n' +
+'\n' +
+'■ 誤解1「参加したら、必ず導入しないといけない」\n' +
+'いいえ。まず仕組みを理解し、ご自身の店舗に合うかをご検討ください。\n' +
+'導入の判断は、セミナーの後にできます。\n' +
+'\n' +
+'■ 誤解2「ローンは誰でも通るようになる」\n' +
+'いいえ。審査や利用には各サービス所定の条件があり、承認を保証するものではありません。\n' +
+'変わるのは、審査の「進め方」と「選択肢」です。\n' +
+'\n' +
+'■ 誤解3「大きな店でないと使えない」\n' +
+'対象は、現在中古車販売店を経営・運営している方です。\n' +
+'規模よりも、「売り方を変えたい」という現場の課題があるかどうかが大切です。\n' +
+'\n' +
+'読み物の終盤、第9章「物語」と第10章「判断」も公開しています。\n' +
+'\n' +
+'▼ このトークに「物語」と送ってください\n' +
+'読み終わったら、「判断」と送ってください'
+  },
+  {
+    no: 10, day: 60, addTag: '', skipTags: ['購入済み', 'セミナー申込'],
+    text:
+'無料オンラインセミナーの、新しい日程のご案内です。\n' +
+'\n' +
+'以前ご案内したときは、タイミングが合わなかった方もいらっしゃるかと思います。\n' +
+'セミナーは定期的に開催していますので、ご都合の合う日程でご参加ください。\n' +
+'\n' +
+'・3つのギア（信用回復ローン／自社リース／集客・販売支援）の仕組み\n' +
+'・導入までの6つのステップ\n' +
+'・質疑応答\n' +
+'\n' +
+'参加費無料・オンライン開催です。\n' +
+'参加だけでシステム導入が決まることはありません。\n' +
+'\n' +
+'▼ お申込みはこちら\n' +
+'https://triplegearsystem.jp/seminar_lp/#apply\n' +
+'\n' +
+'「自店の場合はどうか」を当てはめて考えたい方には、個別相談もご案内しています。\n' +
+'▼ このトークで「個別相談」と送ってください\n' +
+'\n' +
+'読み物の読み直しは、「もくじ」と送っていただければ全章の一覧をお送りします。'
+  }
+];
+
+// あいさつ文（プッシュ1と同一。follow イベントで返信する）
+var GREETING_TEXT = PUSHES[0].text;
+
+// キーワードに一致しない自由文への定型返信（AI返信は入れない）
+var FALLBACK_TEXT =
+'メッセージありがとうございます。\n' +
+'担当に取り次ぎますので、返信まで少しお待ちください。\n' +
+'\n' +
+'読み物の続きが気になる方は、このトークに「もくじ」と送ってください。\n' +
+'全章の一覧をお送りします。';
+
+// キーワード応答（動画＋コメント版）
+// 各キーワード: intro（導入）→ [動画] → comment（補足）→ body（本文の続き）
+// commentWithVideo: 動画あり版 / commentNoVideo: 動画なし版
+// 動画が無い間は commentNoVideo を使う。もくじ・判断は動画なし運用。
+var CHAPTERS = {
+
+'もくじ': {
+  videoScript: '',
+  intro:
+`トリプル・ギア・システム読み物のもくじです。
+読みたい章のキーワードを、このトークに送ってください。
+
+第1章「原点」……なぜこの仕組みを作ったか
+第2章「損失」……見送ったお客様は、なぜ損失なのか
+第3章「在庫」……在庫が眠る店の共通点
+第4章「資金」……資金繰りを、仕組みで解く
+第5章「集客」……広告費だけが増えていく理由と、集客・販売支援
+第6章「ローン」……信用回復ローンの考え方と実践
+第7章「リース」……自社リースという収益の柱
+第8章「導入」……導入の6ステップ
+第9章「物語」……エピソード集（第5話・最終話・番外編）
+第10章「判断」……費用と条件、導入判断のチェック項目`,
+  commentWithVideo: '',
+  commentNoVideo:
+`読み方のおすすめは、第1章「原点」から順に読むことです。
+仕組みを作った理由から、現場の課題、解決策の順に並んでいます。
+
+気になるテーマがある方は、途中から読んでも構いません。
+各章の終わりで、次の章のキーワードをご案内しています。`,
+  body:
+`▼ 無料資料はこちら
+https://triplegearsystem.jp/seminar_lp/materials.html`
+},
+
+'原点': {
+  videoScript: '台本1「自己紹介」',
+  intro:
+`（※実話をもとにした再構成です）
+
+第1章「原点」
+なぜこの仕組みを作ったか
+
+きっかけは、自分の店での悔しい経験でした。
+
+車を気に入ってくれたお客様がいる。
+買う気持ちも伝わってくる。
+それなのに、ローン審査の結果ひとつで、商談が終わってしまう。
+
+ある日の夕方、家族で乗れる車を探しているお客様が来店されました。
+展示車を気に入り、見積もりまで進んだ、良い商談でした。
+最後に残ったのは、ローンの審査です。
+結果は、承認されませんでした。`,
+  commentWithVideo:
+`動画で自己紹介をさせていただきました、吉田一平です。
+
+私がこの仕組みを作った理由は、シンプルです。
+売る力が足りないのではない。
+支払い方法の選択肢が足りないだけなのではないか。
+そう気づいたことが、すべての始まりでした。
+
+この後の本文では、そのきっかけになった場面の続きをお話しします。`,
+  commentNoVideo:
+`この章では、なぜこの仕組みを作ったのか、その原点をお話しします。
+
+きっかけは、自分の店での悔しい経験でした。
+買う気持ちのあるお客様を、ローン審査の結果ひとつで帰してしまったこと。
+足りなかったのは、審査が通らなかった「次」の手でした。
+
+その出来事を、本文でお話しします。`,
+  body:
+`その場で出せた言葉は、「申し訳ありません」だけ。
+別の進め方を提案することもできず、お客様は静かに帰られました。
+
+車の問題でも、価格の問題でもなかった。
+足りなかったのは、審査が通らなかった「次」の手でした。
+
+売る力が足りないのではない。
+支払い方法の選択肢が足りないだけなのではないか。
+
+そう考えるようになってから、審査の進め方、リースという売り方、集客から追客までの流れを、一つずつ仕組みとして組み立て直しました。
+
+それが、トリプル・ギア・システムです。
+
+▼ 次は第2章「損失」です
+このトークに「損失」と送ってください`
+},
+
+'損失': {
+  videoScript: '新規台本「損失」（未撮影）',
+  intro:
+`第2章「損失」
+見送ったお客様は、なぜ損失なのか
+
+「どこのローンも通らないと思います」
+来店したお客様にそう言われて、そのままお帰ししたことはありませんか？
+
+審査に不安なお客様は、「売れないお客様」ではありません。
+買う気で来たお客様を、何も提案できないまま帰してしまうこと。
+それが販売店にとって一番の損失です。`,
+  commentWithVideo:
+`動画でもお話しした通り、見送ったお客様の損失は目に見えにくいものです。
+
+来店も商談も、お金と時間をかけて得た機会です。
+それを「審査が通らない」で終わらせることの重さを、本文で3つに分けて説明します。
+
+在庫の値下げを考える前に、見直したいのは「商談の出口」です。`,
+  commentNoVideo:
+`この章のポイントはひとつです。
+
+見送ったお客様の損失は、記録に残らないからこそ見落とされがちだということ。
+売れなかった在庫は目に見えますが、「買えずに帰ったお客様」は数字に残りません。
+
+本文では、その損失の中身を3つに分けて説明します。`,
+  body:
+`見送ったお客様の損失は、目に見えにくいものです。
+売れなかった在庫は目に見えますが、「買う気で来て、買えずに帰ったお客様」は、記録に残らないからです。
+
+・来店は、広告や紹介でお金をかけて得た機会です
+・商談まで進んだお客様は、購入意欲が高い状態です
+・その機会を「審査が通らない」で終わらせると、かけた費用も時間も戻りません
+
+在庫の値下げを考える前に、まず見直したいのは「商談の出口」です。
+大切なのは、車を探す前に、審査の見通しと申込の進め方を決めておくこと。
+それだけで、対応できる商談の幅は変わります。
+
+▼ 次は第3章「在庫」です
+このトークに「在庫」と送ってください`
+},
+
+'在庫': {
+  videoScript: '新規台本「在庫」（未撮影）',
+  intro:
+`（※実話をもとにした再構成です）
+
+第3章「在庫」
+在庫が眠る店の共通点
+
+在庫がなかなか動かないお店には、共通点があります。
+
+① 在庫は在庫表、お客様の情報は担当者の記憶の中にある
+② 希望に合う車が入っても、誰に提案すればいいか分からない
+③ 売れた後の点検・車検・乗り換えにつながらない
+
+情報がつながっていないと、売れるはずの1台がそのまま滞留します。`,
+  commentWithVideo:
+`動画の通り、在庫が眠る原因は「車」ではなく「情報のつながり」にあります。
+
+希望に合う車が入っても、提案する相手がその場で分からなければ、タイミングを逃してしまいます。
+本文では、実際にそうなった場面と、逆に流れで見られるようになると何が変わるかをお話しします。`,
+  commentNoVideo:
+`「あのお客様、結局どうなったっけ？」
+
+現場でこの一言が出るとき、たいてい情報はバラバラです。
+希望を聞いたのは担当者だけ。在庫表には車の情報しかない。
+お客様の予算も、買いたい時期も、頭の中にしか残っていません。
+
+本文では、実際にタイミングを逃した場面からお話しします。`,
+  body:
+`「あのお客様、結局どうなったっけ？」
+現場でこの一言が出るとき、たいてい情報はバラバラです。
+希望を聞いたのは担当者だけ。在庫表には車の情報しかない。
+お客様の予算も、買いたい時期も、頭の中にしか残っていません。
+
+あるとき、希望に合う車が入庫しました。
+でも、誰に提案すべきか、その場で思い出せない。
+数日たって思い出したときには、もうタイミングを逃していました。
+
+逆に言えば、在庫・顧客・回収を1つの流れで見られるようになると、仕入れの判断も、提案の速さも変わります。
+
+「管理が回れば、在庫は眠らない」
+これが、私たちが現場でたどり着いた考え方です。
+
+▼ 次は第4章「資金」です
+このトークに「資金」と送ってください`
+},
+
+'資金': {
+  videoScript: '台本3「資金調達」',
+  intro:
+`第4章「資金」
+資金繰りを、仕組みで解く
+
+苦しくなるお店には、共通点があります。
+
+① 仕入れた瞬間から、売れるまで資金が寝る
+② 在庫を増やすほど、次の仕入れが細る
+③ 値下げしてでも現金化したくなる
+④ 経費や支払いのタイミングで、運転資金まで細る
+
+車は売れているのに、お店の体力だけが削られていく。
+原因は、在庫と運転資金を含めた「資金の流れ」を設計していないことです。`,
+  commentWithVideo:
+`動画でもお伝えした通り、仕入れは「車を見る前に、資金から設計する」ものです。
+
+この後の本文では、資金の流れを変える具体的な考え方を4つにまとめています。
+在庫の立て替えだけでなく、運転資金まで含めて考えるのがポイントです。
+
+なお、この仕組みには審査があり、対象は利用条件を満たす店舗のみです。その点も本文の最後に明記しています。`,
+  commentNoVideo:
+`この章では、車は売れているのにお店の体力が削られていく理由を扱います。
+
+原因は、在庫資金と運転資金を含めた「資金の流れ」を設計していないことです。
+本文では、その流れを変える考え方を4つにまとめています。
+
+なお、資金調達の仕組みには審査があり、対象は利用条件を満たす店舗のみです。`,
+  body:
+`資金繰りの仕組みは、この流れを変えることです。
+
+・仕入れにかかった費用を立て替える仕組みで、仕入れを止めない
+・在庫資金だけでなく、運転資金の調達まで含めて考える
+・売れる1台だけを仕入れる受注販売と組み合わせ、資金を寝かせない
+・ローン（出口）と管理（流れ）が決まっているから、仕入れの判断が速くなる
+
+仕入れは、車を見る前に「資金から設計する」ものです。
+
+※ 資金調達の仕組みは、どなたでも使えるものではありません。審査があり、利用条件を満たす店舗のみが対象です。詳細はセミナーまたは個別相談でご確認ください。
+
+▼ 次は第5章「集客」です
+このトークに「集客」と送ってください`
+},
+
+'集客': {
+  videoScript: '新規台本「集客」（未撮影）',
+  intro:
+`第5章「集客」
+集客・販売支援（ギア3）
+
+広告費は増えているのに、成約が増えない。
+その原因は、広告そのものではなく、「問い合わせの後」にあることが多いのです。
+
+・問い合わせへの返信が遅れる
+・商談にならなかった理由が記録されていない
+・一度断られたお客様への追客が止まる
+
+問い合わせを獲得しても、商談や成約までつながらなければ、広告費だけが積み上がります。`,
+  commentWithVideo:
+`動画でもお話しした通り、成約が増えない原因は広告そのものではなく、「問い合わせの後」にあることが多いのです。
+
+返信の速さ、理由の記録、追客の継続。
+この後の本文では、流れを整える3つの取り組みを順に紹介します。`,
+  commentNoVideo:
+`この章のポイントは、集客は「集める」ことと「つなぐ」ことがセットだということです。
+
+問い合わせを取ること自体は、ゴールではありません。
+受けた後の流れが整っていないと、せっかくの問い合わせが商談に変わらないまま終わります。
+
+本文では、その流れを整える3つの取り組みを紹介します。`,
+  body:
+`3つ目のギア「集客・販売支援」は、この流れを整える仕組みです。
+
+① 在庫をより広く届ける
+店舗の在庫情報を届ける導線を見直し、販売機会を検討します
+
+② 問い合わせを商談につなぐ
+LINEや顧客管理を活用し、受付から追客までの流れを整えます
+
+③ 店舗業務を仕組み化する
+審査、車両選定、契約、納車までの業務フローを整理します
+
+集客は「集める」ことと「つなぐ」ことがセットです。
+問い合わせは、受けた瞬間から商談です。
+
+▼ 次は第6章「ローン」です
+このトークに「ローン」と送ってください`
+}
+,
+
+'ローン': {
+  videoScript: '新規台本「ローン」（未撮影）',
+  intro:
+`（※実話をもとにした再構成です）
+
+第6章「ローン」
+信用回復ローン（ギア1）
+
+「どこのローンも通らないと思います」
+来店したお客様にそう言われて、そのままお帰ししたことはありませんか？
+
+買う気で来たお客様を、何も提案できないまま帰してしまうこと。
+それが販売店にとって一番の損失です。
+
+信用回復ローンは、提携先の審査条件に応じた購入方法を提案する仕組みです。
+車を探す前に、審査の見通しと申込の進め方を決める。
+それだけで、対応できる商談の幅が変わります。`,
+  commentWithVideo:
+`動画でもお話しした3つのポイントを、この後の本文で詳しく説明します。
+
+進め方を見直した現場では、以前なら終わっていた商談でも、その場で次の手を示せるようになりました。
+その場面も、本文の後半で紹介しています。
+
+※ ローンには審査があり、結果を保証するものではありません。その点は本文の最後にも明記しています。`,
+  commentNoVideo:
+`この章でお伝えしたいのは、変わるのは審査の結果そのものではなく、「進め方」と「選択肢」だということです。
+
+車より先に審査の見通しを立てること。
+申込先を1社に絞らないこと。
+続けられる支払いを一緒に組み立てること。
+
+本文では、進め方の具体例と、明日から現場でできる3つのことを紹介します。`,
+  body:
+`■ ローンの進め方で変えること
+① 車より先に、審査の見通しを立てる
+② 申込先を1社に絞らない（通らなかった理由に合わせて、次の手を変えます）
+③ 生活と支払いの話から聞く（続けられる支払いを一緒に組み立てます）
+
+■ 明日からできる3つのこと
+① 「審査が不安な方も相談OK」と最初に伝える
+② 通らなかった場合の次の手を、その場で示す
+③ お客様の審査状況は、外に出さない
+
+進め方を見直してから、しばらくした頃のことです。
+また、審査が思うように進まない商談がありました。
+以前なら、ここで終わっていた場面です。
+でもその日は、通らなかった理由を確認し、支払いの形を組み直して、別の進め方をその場で示すことができた。
+お客様は帰らず、話は前に進みました。
+
+「何もできないまま帰す」ことがなくなった。
+その変化が、現場の空気を変えていきました。
+
+※ ローンのご利用には審査があり、条件を満たさない場合はご利用いただけません。結果を保証するものではありません。
+
+▼ 次は第7章「リース」です
+このトークに「リース」と送ってください`
+},
+
+'リース': {
+  videoScript: '新規台本「リース」（未撮影）',
+  intro:
+`（※実話をもとにした再構成です）
+
+第7章「リース」
+自社リース（ギア2）
+
+車両販売は、売れたら終わり。
+でも、リースなら契約期間中ずっとお客様との関係が続きます。
+
+自社リースは、販売に加えて継続的な収益と顧客関係を作る販売手法です。
+
+・車両販売だけに依存しない収益の柱になる
+・契約期間中、点検や車検のタイミングで接点が続く
+・乗り換えの相談も、自然な流れで受けられる`,
+  commentWithVideo:
+`動画でもお話しした通り、リースで変わるのは「売った後」です。
+
+納車が終われば接点が途切れがちだった現場が、点検・車検・乗り換えの相談まで自然につながるようになります。
+この後の本文では、そのための契約・管理の体制づくりを3つに分けて説明します。`,
+  commentNoVideo:
+`この章のポイントは、リースは「始めること」より「回し続けること」が難しい、という点です。
+
+だからこそ、契約と管理の体制まで含めて仕組みとして設計する必要があります。
+本文では、検討するときに大切な3つの体制づくりを紹介します。
+
+売った後の接点がどう変わるかも、実感としてお話しします。`,
+  body:
+`検討するときに大切なのは、契約と管理の体制です。
+
+① 契約と管理の体制を整える（基本的な仕組みと、必要な体制を学びます）
+② 店舗業務の流れとつなげる（審査、車両選定、契約、納車までのフローを整理します）
+③ 売った後も接点を持つ（点検・車検・乗り換えのタイミングで声をかけられる関係を考えます）
+
+リースは「始めること」より「回し続けること」が難しい販売方法です。
+だからこそ、契約・管理まで含めた仕組みとして設計しています。
+
+以前の現場では、納車が終われば接点は途切れがちでした。
+リースの販売を取り入れて変わったのは、この「売った後」です。
+売った後こそ、記録と接点が効いてくる。それを実感しました。
+
+※ リースのご利用には契約条件があります。詳細はセミナーでご確認ください。
+
+▼ 次は第8章「導入」です
+このトークに「導入」と送ってください`
+},
+
+'導入': {
+  videoScript: '新規台本「導入」（未撮影）',
+  intro:
+`第8章「導入」
+導入の6ステップ
+
+3つのギアは、バラバラの道具ではありません。
+
+・ギア1（信用回復ローン）で、商談の出口が広がる
+・ギア2（自社リース）で、売った後の関係と収益が続く
+・ギア3（集客・販売支援）で、問い合わせから追客までの流れが整う
+
+出口があるから、集客に力を入れられます。
+流れが整っているから、仕入れの判断が速くなります。
+関係が続くから、次の販売につながります。`,
+  commentWithVideo:
+`動画でもお話しした通り、導入は「全部を一度に変える」ものではありません。
+
+この後の本文では、6つのステップをひとつずつ説明します。
+読みながら、自店はどこから始めるのが合っているかを当てはめてみてください。`,
+  commentNoVideo:
+`この章では、仕組みを自店に取り入れるまでの流れを、6つのステップに整理してお伝えします。
+
+大切なのは、いきなり全部を変えないことです。
+自店の現状に合わせて、どこから始めるかを決める。
+その判断の材料として、ステップごとに内容を説明します。
+
+6ステップの全体像は、無料セミナーでも順を追って解説しています。`,
+  body:
+`この仕組みを自店に取り入れるまでの流れが、導入の6ステップです。
+
+■ ステップ1　商談の選択肢を増やす
+お客様の条件に応じて、利用可能なローン・支払方法を整理します。
+まずは「今の自店に、どんな選択肢があるか」の棚卸しからです。
+
+■ ステップ2　リースを理解する
+自社リースの基本的な仕組みと、契約・管理に必要な体制を学びます。
+
+■ ステップ3　在庫をより広く届ける
+店舗の在庫情報を届ける導線を見直し、販売機会を検討します。
+
+■ ステップ4　問い合わせを商談につなぐ
+LINEや顧客管理を活用し、受付から追客までの流れを整えます。
+「誰が・いつ・何を対応したか」が見える状態を作ります。
+
+■ ステップ5　店舗業務を仕組み化する
+審査、車両選定、契約、納車までの業務フローを整理します。
+経営者がすべてを抱える状態から、流れで回る状態へ移します。
+
+■ ステップ6　改善を続ける
+在庫回転や商談の状況を確認し、運用を継続的に見直します。
+仕組みは、入れて終わりではなく、回しながら育てるものです。
+
+いきなり全部を変える必要はありません。
+自店の現状に合わせて、どこから始めるかを決めることが大切です。
+
+6ステップの全体像は、無料セミナーでも順を追って解説しています。
+
+▼ 次は第9章「物語」です
+このトークに「物語」と送ってください`
+},
+
+'物語': {
+  videoScript: '新規台本「物語」（未撮影）',
+  intro:
+`（※実話をもとにした再構成です）
+
+第9章「物語」
+エピソード集
+
+■ 第5話「導入を決めた理由」
+
+仕組みを組み立てていく過程で、何度も迷いました。
+新しいやり方を取り入れるのは、手間も時間もかかります。
+今のやり方のままでも、店は回っている。それも事実でした。
+
+それでも前に進めた理由は、シンプルです。
+「買う気で来たお客様を、提案できないまま帰す」
+あの悔しさを、もう繰り返したくなかったからです。
+
+仕組みは、立派な理想のためにあるのではありません。
+現場の「もう繰り返したくない」をなくすためにあります。`,
+  commentWithVideo:
+`動画でもお話しした通り、仕組みづくりは順調なことばかりではありませんでした。
+
+この後の本文では、最終話「その後の現場」と、番外編「失敗から学んだこと」をお届けします。
+失敗から学んだのは、「立派な仕組みより、現場で続く仕組み」ということです。`,
+  commentNoVideo:
+`この章は、エピソード集です。
+
+第5話に続いて、最終話「その後の現場」と、番外編「失敗から学んだこと」を収録しています。
+劇的な変化の話ではありません。
+仕組みを回し始めて、日々の小さな場面がどう変わったか。
+そして、失敗から学んだ「現場で続く仕組み」の考え方です。
+
+この後の本文でお読みください。`,
+  body:
+`■ 最終話「その後の現場」
+
+仕組みを回し始めて、しばらくたった頃のことです。
+劇的に何かが変わったわけではありません。
+変わったのは、日々の小さな場面です。
+
+審査に不安のあるお客様にも、最初から「相談できます」と言える。
+希望に合う車が入れば、提案する相手がすぐに分かる。
+売った後のお客様にも、案内の連絡ができる。
+
+ひとつひとつは小さい。
+でも、その積み重ねが「売り方を増やす」ということなのだと思います。
+
+■ 番外編「失敗から学んだこと」
+
+仕組みづくりは、順調なことばかりではありませんでした。
+新しい進め方を試しては、現場で合わずに戻す。
+記録の仕方を決めても、忙しい日には続かない。
+そんな失敗を、何度も繰り返しました。
+
+失敗から学んだのは、「立派な仕組みより、現場で続く仕組み」ということです。
+
+・入力する項目は、少なく
+・判断に迷う場所は、決めておく
+・続かなかったら、仕組みのほうを直す
+
+仕組み化とは、完璧を目指すことではなく、現場に合わせて直し続けることです。
+
+▼ 次は最終章、第10章「判断」です
+このトークに「判断」と送ってください`
+},
+
+'判断': {
+  videoScript: '',
+  intro:
+`第10章「判断」
+費用と条件、導入判断のチェック項目
+
+読み物の最終章です。
+セミナーの前に、よくあるご質問と誤解をまとめてお答えします。
+
+■ 参加すると必ずシステムを導入する必要がありますか？
+いいえ。まず仕組みを理解し、ご自身の店舗に合うかをご検討ください。
+導入の判断は、セミナーの後にできます。
+
+■ セミナー参加は本当に無料ですか？
+セミナー参加は無料です。
+システムの導入・利用に関する費用や条件は、セミナーおよび個別相談で別途ご案内します。
+
+■ ローンは誰でも利用できますか？
+いいえ。審査や利用には各サービス所定の条件があり、承認を保証するものではありません。
+変わるのは、審査の「進め方」と「選択肢」です。
+
+■ どのような販売店が対象ですか？
+現在、中古車販売店を経営・運営している方を主な対象としています。
+未経験者向けの独立支援とは別のご案内です。
+
+■ 大きな店でないと使えませんか？
+規模よりも、「売り方を変えたい」という現場の課題があるかどうかが大切です。`,
+  commentWithVideo: '',
+  commentNoVideo:
+`最後に、導入判断のチェック項目をご用意しました。
+
+当てはまるものが多いほど、この仕組みが合いやすい状態です。
+逆に、今は現場を変える余裕がない時期であれば、無理に進める必要はありません。
+
+費用の詳細は、金額だけを見ても判断できないものです。
+自店に当てはめた場合の条件は、個別相談で具体的にお伝えします。`,
+  body:
+`■ 導入判断のチェック項目
+□ ローン審査で止まる商談が、月に何件かある
+□ 車両販売以外の収益の柱を持ちたい
+□ 在庫と顧客の情報を、流れで管理したい
+□ 問い合わせから追客までの流れを整えたい
+□ 経営者が抱えている業務を、仕組みに移したい
+□ 導入後も、改善を続けていく意思がある
+
+当てはまるものが多いほど、この仕組みが合いやすい状態です。
+逆に、「今は現場を変える余裕がない」という時期であれば、無理に進める必要はありません。
+
+費用の詳細は、金額だけを見ても判断できないものです。
+自店に当てはめた場合の条件を、個別相談で具体的にお伝えします。
+
+▼ 無料セミナーのお申込み
+https://triplegearsystem.jp/seminar_lp/#apply
+（このトークで「セミナー」と送っていただいてもご案内します）
+
+▼ 個別相談のご希望は、このトークで「個別相談」と送ってください
+
+読み直しは「もくじ」と送ってください。
+全章の一覧をお送りします。`
+},
+
+'セミナー': {
+  videoScript: '台本5「セミナー予約の案内」',
+  intro:
+`無料オンラインセミナーのご案内です。
+
+トリプル・ギア・システムの全体像と、導入までの6つのステップを解説します。
+参加費は無料、オンライン開催です。`,
+  commentWithVideo:
+`動画でもお伝えした通り、参加したからといって、システムの導入が決まることはありません。
+
+セミナーは、「今の店舗で何を見直すべきか」「どこから始めるべきか」を、ご自身で判断するための材料を持ち帰っていただく場です。
+
+内容の確認とお申込みは、この後のリンクからどうぞ。`,
+  commentNoVideo:
+`セミナーでは、ローン活用の考え方、自社リースの基礎、在庫回転の見直し、問い合わせ対応の流れ、店舗業務の仕組み化、導入判断のチェック項目まで、全体像を順に解説します。
+
+参加費は無料です。
+参加したからといって、システムの導入が決まることはありません。
+まずは話を聞いてから考える、それで構いません。`,
+  body:
+`▼ 内容の確認・お申込みはこちら
+https://triplegearsystem.jp/seminar_lp/`
+},
+
+'個別相談': {
+  videoScript: '台本4「個別相談で分かること」',
+  intro:
+`個別相談のご案内です。
+
+個別相談は、セミナーの内容を自店の状況に当てはめて、どこから始めるべきかを一緒に整理する時間です。
+売り込みの場ではありません。`,
+  commentWithVideo:
+`動画でもお話しした通り、相談したからといって、導入をお願いするものではありません。
+
+「合わない」という判断でも、「今は時期ではない」という結論でも構いません。
+まずは、自店のいちばんの課題がどこにあるのかを整理するところから始めます。`,
+  commentNoVideo:
+`個別相談では、まず自店のいちばんの課題がどこにあるのかを一緒に整理します。
+ローンなのか、リースなのか、集客なのか。
+そして、3つのギアのうち、どこから始めるのが合っているのかをお伝えします。
+
+相談したからといって、導入をお願いするものではありません。
+無理な勧誘はしません。`,
+  body:
+`ご希望の方は、このトークにそのままご返信ください。
+ご都合のよい進め方をご案内します。
+
+ご質問だけの返信でも構いません。`
+},
+
+'資料': {
+  videoScript: '台本2「3つのギア全体像」を流用',
+  intro:
+`無料資料をお送りします。
+
+▼ 無料資料はこちら
+https://triplegearsystem.jp/seminar_lp/materials.html
+
+中古車販売店の「売り方を増やす」3つの仕組み（信用回復ローン／自社リース／集客・販売支援）をまとめた資料です。`,
+  commentWithVideo:
+`動画でお話しした3つのギアが、資料の中心テーマです。
+
+ローン（出口）、リース（続く関係）、集客・販売支援（整った流れ）。
+この3つがかみ合うことで、「売り方」そのものが増えていきます。
+
+資料では、その全体像と導入の流れをまとめています。`,
+  commentNoVideo:
+`資料では、3つの仕組みの全体像をまとめています。
+
+1つ目は「信用回復ローン」。「通らない」で商談を終わらせないための進め方です。
+2つ目は「自社リース」。車両販売だけに依存しない、収益の柱を作る考え方です。
+3つ目は「集客・販売支援」。在庫掲載から問い合わせ、追客までをひとつの流れに整える仕組みです。
+
+ポイントは、この3つを組み合わせることです。`,
+  body:
+`仕組みの全体像と導入の流れは、無料オンラインセミナーでも解説しています。
+▼ セミナーのご案内
+https://triplegearsystem.jp/seminar_lp/`
+}
+
+};
+
+// キーワード送信時に付ける状態タグ
+var KEYWORD_TAGS = {
+  '資料': '資料請求',
+  'セミナー': 'セミナー案内済み',
+  '個別相談': '個別相談'
+};
+
+// ===================== Webhook =====================
+
+function doPost(e) {
+  try {
+    var body = (e && e.postData && e.postData.contents) || '';
+
+    // 合言葉（任意）: WEBHOOK_TOKEN を設定している場合は URL の ?token= を照合する
+    var props = PropertiesService.getScriptProperties();
+    var webhookToken = props.getProperty('WEBHOOK_TOKEN');
+    if (webhookToken) {
+      var given = (e && e.parameter && e.parameter.token) || '';
+      if (given !== webhookToken) {
+        return ContentService.createTextOutput('forbidden');
+      }
+    }
+
+    // 署名検証: 署名値を取得できる経路がある場合のみ照合する
+    // （Apps Script の doPost からは x-line-signature ヘッダーを直接取得できない）
+    var signature = (e && e.parameter && e.parameter.signature) || '';
+    if (signature && !verifyLineSignature_(body, signature)) {
+      return ContentService.createTextOutput('bad signature');
+    }
+
+    var payload = JSON.parse(body || '{}');
+    var events = payload.events || [];
+    for (var i = 0; i < events.length; i++) {
+      handleEvent_(events[i]);
+    }
+    return ContentService.createTextOutput('ok');
+  } catch (err) {
+    console.log('doPost error: ' + err);
+    return ContentService.createTextOutput('error');
+  }
+}
+
+function doGet() {
+  return ContentService.createTextOutput('triple-gear line webhook ok');
+}
+
+/**
+ * LINE署名の検証（HMAC-SHA256 → Base64）。
+ * 署名値そのものはヘッダー経由のため、取得できる場合に使う。
+ */
+function verifyLineSignature_(body, signature) {
+  var secret = PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_SECRET');
+  if (!secret || !signature) return false;
+  var mac = Utilities.computeHmacSha256Signature(body, secret);
+  var expected = Utilities.base64Encode(mac);
+  return expected === signature;
+}
+
+function handleEvent_(event) {
+  if (!event || !event.type) return;
+  var userId = (event.source && event.source.userId) || '';
+  switch (event.type) {
+    case 'follow':
+      handleFollow_(event, userId);
+      break;
+    case 'unfollow':
+      if (userId) {
+        upsertFriend_(userId, { active: false });
+        logEvent_(userId, 'unfollow', '');
+      }
+      break;
+    case 'message':
+      handleMessage_(event, userId);
+      break;
+    default:
+      break;
+  }
+}
+
+function handleFollow_(event, userId) {
+  var profile = userId ? getProfile_(userId) : null;
+  var displayName = profile ? profile.displayName : '';
+  if (userId) {
+    upsertFriend_(userId, {
+      displayName: displayName,
+      followedAt: new Date(),
+      lastStep: 1,
+      active: true
+    });
+    logEvent_(userId, 'follow', displayName);
+  }
+  if (event.replyToken) {
+    replyMessages_(event.replyToken, [{ type: 'text', text: GREETING_TEXT }]);
+  }
+}
+
+function handleMessage_(event, userId) {
+  var message = event.message || {};
+  if (message.type !== 'text') {
+    logEvent_(userId, 'message:' + message.type, '');
+    return;
+  }
+  var text = (message.text || '').trim();
+  logEvent_(userId, 'message', text);
+
+  // 友だち台帳に無い userId（テスト送信等）でも応答できるよう、最低限の行を作る
+  if (userId) ensureFriend_(userId);
+
+  if (Object.prototype.hasOwnProperty.call(CHAPTERS, text)) {
+    var messages = buildKeywordMessages_(text);
+    if (event.replyToken) replyMessages_(event.replyToken, messages);
+    var tag = KEYWORD_TAGS[text];
+    if (tag && userId) addTag_(userId, tag);
+    return;
+  }
+
+  // 一致しない場合は定型文（もくじ案内＋取り次ぎ）
+  if (event.replyToken) {
+    replyMessages_(event.replyToken, [{ type: 'text', text: FALLBACK_TEXT }]);
+  }
+}
+
+/**
+ * キーワード応答のメッセージ配列を組み立てる。
+ * 動画URLがある場合: 導入 → 動画 → 動画あり版コメント → 本文
+ * 動画が無い場合:     導入 → 動画なし版コメント → 本文
+ */
+function buildKeywordMessages_(keyword) {
+  var c = CHAPTERS[keyword];
+  var messages = [{ type: 'text', text: c.intro }];
+  var video = VIDEO_URLS[keyword];
+  if (video && video.url) {
+    messages.push({
+      type: 'video',
+      originalContentUrl: video.url,
+      previewImageUrl: video.preview || video.url
+    });
+    if (c.commentWithVideo) messages.push({ type: 'text', text: c.commentWithVideo });
+  } else if (c.commentNoVideo) {
+    messages.push({ type: 'text', text: c.commentNoVideo });
+  }
+  messages.push({ type: 'text', text: c.body });
+  return messages;
+}
+
+// ===================== LINE API =====================
+
+function lineAccessToken_() {
+  var token = PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ACCESS_TOKEN');
+  if (!token) throw new Error('LINE_CHANNEL_ACCESS_TOKEN が未設定です');
+  return token;
+}
+
+function lineFetch_(path, payload) {
+  var res = UrlFetchApp.fetch('https://api.line.me' + path, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + lineAccessToken_() },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  if (code < 200 || code >= 300) {
+    console.log('LINE API error ' + code + ': ' + res.getContentText());
+  }
+  return res;
+}
+
+function replyMessages_(replyToken, messages) {
+  return lineFetch_('/v2/bot/message/reply', {
+    replyToken: replyToken,
+    messages: messages.slice(0, 5) // LINE返信は最大5メッセージ
+  });
+}
+
+function pushMessages_(userId, messages) {
+  return lineFetch_('/v2/bot/message/push', {
+    to: userId,
+    messages: messages.slice(0, 5)
+  });
+}
+
+function getProfile_(userId) {
+  try {
+    var res = UrlFetchApp.fetch('https://api.line.me/v2/bot/profile/' + encodeURIComponent(userId), {
+      method: 'get',
+      headers: { Authorization: 'Bearer ' + lineAccessToken_() },
+      muteHttpExceptions: true
+    });
+    if (res.getResponseCode() !== 200) return null;
+    return JSON.parse(res.getContentText());
+  } catch (err) {
+    console.log('getProfile error: ' + err);
+    return null;
+  }
+}
+
+// ===================== 友だち台帳 =====================
+
+function getSpreadsheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var sheetId = props.getProperty('SHEET_ID');
+  if (sheetId) {
+    try {
+      return SpreadsheetApp.openById(sheetId);
+    } catch (err) {
+      console.log('SHEET_ID で開けませんでした: ' + err);
+    }
+  }
+  var ss = SpreadsheetApp.create('トリプルギア LINE友だち台帳');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
+function getLedgerSheet_() {
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName(LEDGER_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(LEDGER_SHEET_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, LEDGER_HEADERS.length).setValues([LEDGER_HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getLogSheet_() {
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName(LOG_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(LOG_SHEET_NAME);
+    sheet.getRange(1, 1, 1, 4).setValues([['日時', 'userId', '種別', '内容']]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function findFriendRow_(sheet, userId) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+  var ids = sheet.getRange(2, COL.USER_ID, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0] === userId) return i + 2;
+  }
+  return -1;
+}
+
+function ensureFriend_(userId) {
+  var sheet = getLedgerSheet_();
+  if (findFriendRow_(sheet, userId) < 0) {
+    upsertFriend_(userId, { followedAt: new Date(), lastStep: 1, active: true });
+  }
+}
+
+/**
+ * 友だち台帳の登録・更新。
+ * fields: { displayName, followedAt, lastStep, tags（配列）, active }
+ */
+function upsertFriend_(userId, fields) {
+  var sheet = getLedgerSheet_();
+  var now = new Date();
+  var row = findFriendRow_(sheet, userId);
+  if (row < 0) {
+    var tags = fields.tags ? fields.tags.join(',') : '';
+    sheet.appendRow([
+      userId,
+      fields.displayName || '',
+      fields.followedAt || now,
+      fields.lastStep || 0,
+      tags,
+      fields.active === false ? false : true,
+      now
+    ]);
+    return;
+  }
+  if (fields.displayName) sheet.getRange(row, COL.DISPLAY_NAME).setValue(fields.displayName);
+  if (fields.followedAt) sheet.getRange(row, COL.FOLLOWED_AT).setValue(fields.followedAt);
+  if (typeof fields.lastStep === 'number') sheet.getRange(row, COL.LAST_STEP).setValue(fields.lastStep);
+  if (fields.tags) sheet.getRange(row, COL.TAGS).setValue(fields.tags.join(','));
+  if (typeof fields.active === 'boolean') sheet.getRange(row, COL.ACTIVE).setValue(fields.active);
+  sheet.getRange(row, COL.UPDATED_AT).setValue(now);
+}
+
+function getTags_(sheet, row) {
+  var raw = sheet.getRange(row, COL.TAGS).getValue();
+  if (!raw) return [];
+  return String(raw).split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t; });
+}
+
+function addTag_(userId, tag) {
+  var sheet = getLedgerSheet_();
+  var row = findFriendRow_(sheet, userId);
+  if (row < 0) return;
+  var tags = getTags_(sheet, row);
+  if (tags.indexOf(tag) < 0) {
+    tags.push(tag);
+    sheet.getRange(row, COL.TAGS).setValue(tags.join(','));
+    sheet.getRange(row, COL.UPDATED_AT).setValue(new Date());
+  }
+}
+
+function logEvent_(userId, type, content) {
+  try {
+    getLogSheet_().appendRow([new Date(), userId || '', type, content || '']);
+  } catch (err) {
+    console.log('logEvent error: ' + err);
+  }
+}
+
+// ===================== ステップ配信 =====================
+
+/** 登録日（JSTの暦日）を0日目とした経過日数 */
+function elapsedDays_(followedAt, now) {
+  var start = new Date(Utilities.formatDate(followedAt, TZ, 'yyyy/MM/dd'));
+  var today = new Date(Utilities.formatDate(now, TZ, 'yyyy/MM/dd'));
+  return Math.round((today.getTime() - start.getTime()) / 86400000);
+}
+
+/**
+ * ステップ配信の本体。毎日10:00の時間トリガーで実行する想定。
+ * 各友だちにつき1回の実行で最大1通（次に送るべきプッシュ）だけ送る。
+ * 送信条件を満たさない（skipTags該当）プッシュは、送らずにステップだけ進める。
+ */
+function stepTick() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    console.log('stepTick: ロック取得に失敗したためスキップ');
+    return;
+  }
+  try {
+    var sheet = getLedgerSheet_();
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+    var now = new Date();
+    var values = sheet.getRange(2, 1, lastRow - 1, LEDGER_HEADERS.length).getValues();
+
+    for (var i = 0; i < values.length; i++) {
+      var rowNum = i + 2;
+      var userId = values[i][COL.USER_ID - 1];
+      var followedAt = values[i][COL.FOLLOWED_AT - 1];
+      var lastStep = Number(values[i][COL.LAST_STEP - 1]) || 0;
+      var active = values[i][COL.ACTIVE - 1];
+      if (!userId || active === false || !(followedAt instanceof Date)) continue;
+
+      var tags = values[i][COL.TAGS - 1]
+        ? String(values[i][COL.TAGS - 1]).split(',').map(function (t) { return t.trim(); })
+        : [];
+      var days = elapsedDays_(followedAt, now);
+
+      // 次に送るべきプッシュ（未送信の中で番号が最小のもの）を探す
+      var next = null;
+      for (var p = 0; p < PUSHES.length; p++) {
+        if (PUSHES[p].no > lastStep) { next = PUSHES[p]; break; }
+      }
+      if (!next || next.day > days) continue;
+
+      var skipped = next.skipTags.some(function (t) { return tags.indexOf(t) >= 0; });
+      if (!skipped) {
+        pushMessages_(userId, [{ type: 'text', text: next.text }]);
+        logEvent_(userId, 'push', 'プッシュ' + next.no);
+      } else {
+        logEvent_(userId, 'push-skip', 'プッシュ' + next.no);
+      }
+      // 送信・スキップいずれもステップを進める（addTag は送信時のみ）
+      sheet.getRange(rowNum, COL.LAST_STEP).setValue(next.no);
+      if (!skipped && next.addTag && tags.indexOf(next.addTag) < 0) {
+        tags.push(next.addTag);
+        sheet.getRange(rowNum, COL.TAGS).setValue(tags.join(','));
+      }
+      sheet.getRange(rowNum, COL.UPDATED_AT).setValue(now);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ===================== 初期設定 =====================
+
+/**
+ * 初期設定を1回だけ実行する:
+ * - 友だち台帳・ログシートの初期化（SHEET_ID 未設定なら新規作成して保存）
+ * - stepTick の毎日10:00トリガーを作成（既存の stepTick トリガーは作り直す）
+ */
+function setup() {
+  getLedgerSheet_();
+  getLogSheet_();
+
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'stepTick') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger('stepTick')
+    .timeBased()
+    .everyDays(1)
+    .atHour(10)
+    .inTimezone(TZ)
+    .create();
+
+  console.log('setup 完了。SHEET_ID=' + PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+}
