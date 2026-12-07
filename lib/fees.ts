@@ -1,7 +1,7 @@
 import { monthlyPayment } from '@/lib/loan';
 import { PRICING_DEFAULTS, tierFee, type PricingConfig } from '@/lib/pricing-config';
 
-// ── 買い手手数料（エスクロー・取引手数料）：定額制 ──────────────────────────
+// ── エスクロー・取引手数料（売主・買主双方・定額制）────────────────────
 /** 売り手側の手数料：加盟店の車（BUYMOダイレクト）は成約手数料の価格帯、個人はエスクロー手数料。 */
 export function sellerSideFee(price: number, cfg: PricingConfig, isDealerListing: boolean): number {
   return isDealerListing ? tierFee(price, cfg.directSaleFeeTiers) : escrowFee(price, cfg);
