@@ -16,8 +16,8 @@ export const OPERATOR = {
   representative: '吉田 一平',
   /** 公開用メールアドレス */
   email: 'kaitori@buymo.me',
-  /** 電話（番号は非公開・請求により開示の運用） */
-  phone: '請求により遅滞なく開示（お問い合わせはメール・フォームにて受付）',
+  /** 電話（BUYMO受付） */
+  phone: '080-6318-3532',
   /** 営業時間 */
   businessHours: '査定はオンラインで24時間・365日受付',
   /** 定休日 */
