@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { ShieldCheck, Lock, HandCoins, CheckCircle2, UserCheck, FileCheck2, Headphones } from 'lucide-react';
+import { getPricingConfig } from '@/lib/settings';
+import { formatYen } from '@/lib/format';
 
 export const revalidate = 3600;
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
@@ -31,13 +33,22 @@ const FAQ = [
   { q: 'キャンセルはできますか？', a: '受け渡し前で双方の合意がある場合など、状況に応じて対応します。お預かりした代金は条件に従って返金されます。' },
 ];
 
-export default function EscrowPage() {
+export default async function EscrowPage() {
+  const cfg = await getPricingConfig();
+  const tierLabel = (tiers: { max: number | null; fee: number }[], i: number) => {
+    const man = (n: number) => `${n / 10000}万円`;
+    const from = i === 0 ? 0 : (tiers[i - 1].max ?? 0);
+    const to = tiers[i].max;
+    if (to === null) return `${man(from)}以上`;
+    if (from === 0) return `${man(to)}未満`;
+    return `${man(from)}以上 ${man(to)}未満`;
+  };
   return (
     <div className="space-y-12">
       {/* ヒーロー */}
       <section className="relative overflow-hidden rounded-2xl px-6 py-12 text-white">
         <Image src="/hero-escrow.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-br from-navy-800/92 to-navy-600/75" />
+        <div className="absolute inset-0 bg-gradient-to-br from-navy-900/95 to-navy-700/85" />
         <div className="relative">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-mint-200"><ShieldCheck className="h-4 w-4" />安心の決済</p>
           <h1 className="text-3xl font-black sm:text-4xl">エスクロー決済で、はじめての個人間取引も安心</h1>
@@ -88,6 +99,52 @@ export default function EscrowPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* 手数料 */}
+      <section>
+        <h2 className="mb-1 text-xl font-black text-navy-800">エスクロー手数料</h2>
+        <p className="mb-6 text-sm text-slate-500">車両価格に応じた定額制です。個人間取引では、売主・買主の双方に同じ表が適用されます。</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-left text-slate-500">
+                <th className="px-4 py-2.5 font-bold">車両価格</th>
+                <th className="px-4 py-2.5 text-right font-bold">手数料（税込）</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {cfg.escrowTiers.map((t, i) => (
+                <tr key={i} className="text-slate-600">
+                  <td className="px-4 py-2.5 font-bold">{tierLabel(cfg.escrowTiers, i)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(t.fee)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-sm text-slate-500">
+          加盟店の出品では、売主分の手数料は次の表によります（買主分は上の表のとおり）。
+        </p>
+        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-left text-slate-500">
+                <th className="px-4 py-2.5 font-bold">車両価格</th>
+                <th className="px-4 py-2.5 text-right font-bold">売主分の手数料（税込）</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {cfg.directSaleFeeTiers.map((t, i) => (
+                <tr key={i} className="text-slate-600">
+                  <td className="px-4 py-2.5 font-bold">{tierLabel(cfg.directSaleFeeTiers, i)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(t.fee)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-slate-400">※ 名義変更代行・ローンをご利用の場合は別途料金がかかります。通常のチャット取引（エスクローを使わない取引）は手数料0円です。</p>
       </section>
 
       {/* 比較 */}
