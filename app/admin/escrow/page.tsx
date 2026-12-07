@@ -42,6 +42,9 @@ export default async function AdminEscrowPage() {
                       {t.listings?.maker} {t.listings?.model} ・ 合計 {formatYen(total)}
                       {t.payment_method ? ` ・ ${t.payment_method}` : ''}
                     </p>
+                    <p className="text-xs text-slate-500">
+                      車両 {formatYen(t.amount)} ・ エスクロー手数料（買主）{formatYen(t.escrow_fee)} ・ 同（売主）{formatYen((t as any).seller_fee ?? 0)} ・ 売主受取 {formatYen(Math.max(0, t.amount - ((t as any).seller_fee ?? 0)))}
+                    </p>
                     <p className="text-xs text-slate-400">
                       買主 {t.buyer?.display_name ?? '—'} / 売主 {t.seller?.display_name ?? '—'} ・ 更新 {formatDate(t.updated_at)}
                     </p>
