@@ -44,7 +44,7 @@ export interface PricingConfig {
   squareSurchargeRate: number;
   // オークション
   auctionListingFee: number;                          // オークション出品料（1台, 例 10000）
-  dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.05 = 5%）。オークション決算書で算出。
+  dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.03 = 3%）。オークション決算書で算出。
   advanceCommissionRate: number;                       // 本部が立て替えた車の手数料率＝利益に対して（例 0.5 = 50%）
   // 加盟店の車がBUYMOダイレクトで売れたときの成約手数料（売価の価格帯ごと・税別）。利益の5%はかけない。
   directSaleFeeTiers: { max: number | null; fee: number }[];
@@ -94,7 +94,7 @@ export const PRICING_DEFAULTS: PricingConfig = {
   joiningFee: 550000,
   squareSurchargeRate: 0.036,
   auctionListingFee: 10000,
-  dealCommissionRate: 0.05,
+  dealCommissionRate: 0.03,
   advanceCommissionRate: 0.5,
   directSaleFeeTiers: [
     { max: 500_000, fee: 10000 },
