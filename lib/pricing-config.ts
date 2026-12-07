@@ -2,7 +2,7 @@
 // クライアント/サーバー両方から import できるよう、副作用なしのプレーンな定義のみ。
 
 export interface PricingConfig {
-  // エスクロー（買い手・定額）：price が max 未満なら fee。最後は max=null（上限なし）。
+  // エスクロー（売主・買主双方・定額）：price が max 未満なら fee。最後は max=null（上限なし）。
   escrowTiers: { max: number | null; fee: number }[];
   // ローン手数料
   loanRate: number;       // 例 0.036
