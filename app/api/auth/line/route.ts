@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { makeOAuthState } from '@/lib/oauth-state';
+import { isAllowedReturnOrigin, lineCallbackOrigins, lineRelayOrigin } from '@/lib/line-login';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -16,14 +17,26 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const redirectTo = searchParams.get('redirect') ?? '/';
 
+  // プレビュー環境など、LINE に登録していないアドレスから押されたときは、本番の入口に中継してもらう
+  if (!lineCallbackOrigins().includes(SITE_URL)) {
+    const relay = new URL(`${lineRelayOrigin()}/api/auth/line`);
+    relay.searchParams.set('redirect', redirectTo);
+    relay.searchParams.set('return_to', SITE_URL);
+    return NextResponse.redirect(relay.toString());
+  }
+  // 中継で来たときの戻り先（許可したアドレスだけ。署名つきの state に入れて、認証後にそこへ戻す）
+  const rt = (searchParams.get('return_to') ?? '').replace(/\/$/, '');
+  const returnOrigin = rt && rt !== SITE_URL && isAllowedReturnOrigin(rt) ? rt : undefined;
+  const loginPage = `${returnOrigin ?? SITE_URL}/login`;
+
   const channelId = process.env.LINE_CHANNEL_ID;
   if (!channelId) {
-    return NextResponse.redirect(`${SITE_URL}/login?error=line_not_configured`);
+    return NextResponse.redirect(`${loginPage}?error=line_not_configured`);
   }
 
   // 戻り先は state にも署名して入れる（LINEアプリ経由で別のブラウザに戻っても、行き先を失わない）
   const safeRedirect = redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/';
-  const state = makeOAuthState(safeRedirect, process.env.LINE_CHANNEL_SECRET ?? '');
+  const state = makeOAuthState(safeRedirect, process.env.LINE_CHANNEL_SECRET ?? '', Date.now(), returnOrigin);
 
   const lineUrl = new URL('https://access.line.me/oauth2/v2.1/authorize');
   lineUrl.searchParams.set('response_type', 'code');
