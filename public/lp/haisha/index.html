@@ -411,6 +411,10 @@ body{background:#fff}
 .side .chip{flex:1}
 .left{font-size:12px;color:var(--muted);font-weight:700}
 .next-btn{width:100%;margin-top:12px}
+.hs-car{display:block;margin-top:14px;font-size:14px;font-weight:700}
+.hs-car span{font-size:11px;font-weight:500;color:var(--muted);margin-left:6px}
+.hs-car input{display:block;width:100%;margin-top:6px;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:#fff}
+.hs-car small{display:block;font-weight:500;color:var(--muted);margin-top:4px;font-size:12px;line-height:1.6}
 .esc{display:flex;justify-content:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
 .esc a{color:var(--leaf);font-weight:700;text-decoration:none}
 
@@ -572,6 +576,7 @@ body{background:#fff}
               <div class="ai-step">
                 <p class="q"><span>Q6</span>足りない部品はありますか？</p>
                 <div class="chips cols1" id="hsMissing"></div>
+                <label class="hs-car">車名<span>わかれば・任意</span><input id="hsCarName" type="text" maxlength="40" placeholder="例：ハイエース、ランドクルーザー" autocomplete="off" /><small>車種によっては、部品や海外での需要で金額が上がることがあります。</small></label>
                 <button type="button" class="btn btn-cta btn-arrow next-btn" id="hsCalc">金額を見る</button>
               </div>
 
@@ -889,8 +894,9 @@ body{background:#fff}
 
   var RUN_LABEL = {}; RUN.forEach(function(r){ RUN_LABEL[r[0]] = r[1]; });
   function summary(){
-    return RUN_LABEL[st.run] + '／' + (st.dispUnknown ? '大きさ：わからない（1,301〜1,800ccで計算）' : DISP_LABEL[st.dispIdx]) + '／' + st.pref + (SIDE_PREFS.indexOf(st.pref) >= 0 ? '（' + st.side + '）' : '') + '／鍵' + (st.key === 'ok' ? 'あり' : 'なし') + '／' + (st.shakenUnknown ? '車検：わからない（還付金は車検切れとして計算）' : st.shakenMonths ? '車検 残り約' + st.shakenMonths + 'か月' : '車検切れ');
+    return RUN_LABEL[st.run] + '／' + (st.dispUnknown ? '大きさ：わからない（1,301〜1,800ccで計算）' : DISP_LABEL[st.dispIdx]) + '／' + st.pref + (SIDE_PREFS.indexOf(st.pref) >= 0 ? '（' + st.side + '）' : '') + '／鍵' + (st.key === 'ok' ? 'あり' : 'なし') + '／' + (st.shakenUnknown ? '車検：わからない（還付金は車検切れとして計算）' : st.shakenMonths ? '車検 残り約' + st.shakenMonths + 'か月' : '車検切れ') + (carName() ? '／車名：' + carName() : '');
   }
+  function carName(){ return (document.getElementById('hsCarName').value || '').trim().slice(0, 40); }
 
   // 申込欄を、いま見えている結果（金額／個別見積り）の下に出す
   var apply = document.getElementById('hsApply'), done = document.getElementById('hsDone'), redoBtn = document.getElementById('hsRedo');
@@ -918,7 +924,7 @@ body{background:#fff}
     var btn = this; btn.disabled = true; btn.textContent = '計算しています…';
     fetch('/api/haisha/quote', {
       method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing })
+      body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing, carName: carName() || undefined })
     }).then(function(r){ if (!r.ok) throw new Error(); return r.json(); }).then(function(q){
       btn.disabled = false; btn.textContent = '金額を見る';
       if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。このままお申し込みいただけます。'); return; }
@@ -940,6 +946,7 @@ body{background:#fff}
       document.getElementById('hsCheck').classList.remove('show');
       var res = document.getElementById('hsResult'); res.classList.add('show');
       showApply('result');
+      var mf = document.querySelector('#hsForm input[name=model]'); if (mf && !mf.value && carName()) mf.value = carName();
       res.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
     }).catch(function(){
       btn.disabled = false; btn.textContent = '金額を見る';
@@ -957,6 +964,7 @@ body{background:#fff}
     apply.hidden = true; done.hidden = true; redoBtn.hidden = true;
     card.appendChild(apply); card.appendChild(done); card.appendChild(redoBtn);
     document.getElementById('hsForm').reset();
+    document.getElementById('hsCarName').value = '';
     document.getElementById('hsErr').hidden = true;
     var sb0 = document.getElementById('hsSubmit'); sb0.disabled = false; sb0.textContent = '申し込む（無料）';
     document.getElementById('hsWizard').hidden = false;

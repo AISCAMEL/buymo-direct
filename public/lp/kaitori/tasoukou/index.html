@@ -1176,7 +1176,7 @@ var G = window.LP_GENRE || null;
       function confirmCustomModel(){
         if (!pendingCustom) return;
         var v = document.getElementById('aiCustomModelInput').value.trim();
-        sel.model = { label: v || 'その他', base: pendingCustom.base };
+        sel.model = { label: v || 'その他', base: pendingCustom.base, custom: true };
         pendingCustom = null;
         document.getElementById('aiCustomModel').hidden = true;
         refreshProgress();
@@ -1281,13 +1281,15 @@ var G = window.LP_GENRE || null;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             maker: makerKey,
-            model: sel.maker.label === 'その他' ? undefined : sel.model.label,
+            model: sel.maker.label === 'その他' && !sel.model.custom ? undefined : sel.model.label,
             year: sel.year.y,
             mileageKm: sel.mileage.km,
             condition: sel.cond.v,
             accident: sel.repair.v,
             repair: sel.repair.label === 'わからない' ? 'unknown' : sel.repair.v,
             color: sel.color.v,
+            makerLabel: sel.maker.label,
+            modelCustom: !!sel.model.custom,
             channel: 'kaitori_lp'
           })
         }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
