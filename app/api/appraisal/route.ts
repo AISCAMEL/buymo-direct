@@ -193,7 +193,7 @@ export async function POST(req: Request) {
         userId,
         'system',
         '査定のお申し込みを受け付けました',
-        `${maker} ${model}の情報と写真をもとに、本部が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
+        `${maker} ${model}の情報と写真をもとに、担当者が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
         '/dashboard/appraisal',
       );
     } catch { /* 通知失敗は無視 */ }

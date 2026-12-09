@@ -354,8 +354,8 @@ export async function sendAppraisalQuoteEmail(
   const row = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:8px 0;color:#475569;font-size:13px">${label}</td><td style="padding:8px 0;text-align:right;font-size:${strong ? 18 : 14}px;font-weight:${strong ? 900 : 700};color:#0f2a4a">${value}</td></tr>`;
   const html = _wrap(`
-    ${_h('本部の査定結果が届きました')}
-    ${_p(`${_strong(esc(opts.car))} の情報と写真をもとに、本部が金額を見直しました。`)}
+    ${_h('担当者の査定結果が届きました')}
+    ${_p(`${_strong(esc(opts.car))} の情報と写真をもとに、担当者が金額を見直しました。`)}
     <table style="width:100%;border-collapse:collapse;margin:12px 0;border-top:1px solid #e2e8f0">
       ${row('市場の販売相場（参考）', yen(opts.market))}
       ${row('ダイレクト販売の推奨価格', yen(opts.direct), true)}
@@ -364,11 +364,11 @@ export async function sendAppraisalQuoteEmail(
       ${opts.guarantee > 0 ? row('買取保証（30日売れなかったとき）', yen(opts.guarantee)) : ''}
     </table>
     ${opts.initialAi ? _p(`<span style="font-size:12px;color:#64748b">はじめのAI査定：${yen(opts.initialAi.low)} 〜 ${yen(opts.initialAi.high)}</span>`) : ''}
-    ${opts.comment ? `<div style="margin:12px 0;padding:12px 14px;background:#f8fafc;border-radius:8px;font-size:13px;color:#334155;white-space:pre-wrap">本部より：${esc(opts.comment)}</div>` : ''}
+    ${opts.comment ? `<div style="margin:12px 0;padding:12px 14px;background:#f8fafc;border-radius:8px;font-size:13px;color:#334155;white-space:pre-wrap">担当者より：${esc(opts.comment)}</div>` : ''}
     ${_p('マイページで売り方（すぐ買取・直接やりとり・エスクロー）を選んで、そのまま進められます。')}
     ${_btn('マイページで結果を見る', `${_siteUrl()}/dashboard/appraisal`)}
   `);
-  await sendEmail({ to, subject: '【BUYMO】本部の査定結果のお知らせ', html });
+  await sendEmail({ to, subject: '【BUYMO】担当者の査定結果のお知らせ', html });
 }
 
 /** 廃車買取 新規申込メール（運営向け＋申込者の受付確認）。 */

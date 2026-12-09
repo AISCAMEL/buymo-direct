@@ -188,8 +188,8 @@ export async function markAppraisalInReview(formData: FormData): Promise<void> {
   const a = data as { user_id: string | null; maker: string; model: string; year: number } | null;
   if (a?.user_id) {
     try {
-      await createNotification(a.user_id, 'system', '本部で査定中です',
-        `${carName(a)}の情報と写真を、本部で確認しています。金額が決まりしだいお知らせします。`, '/dashboard/appraisal');
+      await createNotification(a.user_id, 'system', '担当者が査定中です',
+        `${carName(a)}の情報と写真を、担当者が確認しています。金額が決まりしだいお知らせします。`, '/dashboard/appraisal');
     } catch { /* 通知失敗は無視 */ }
   }
   revalidatePath('/admin/appraisals');
@@ -234,7 +234,7 @@ export async function quoteAppraisal(formData: FormData): Promise<void> {
     const car = carName(a);
     if (a.user_id) {
       try {
-        await createNotification(a.user_id, 'system', '本部の査定結果が届きました', quoteSummary(car, q), '/dashboard/appraisal');
+        await createNotification(a.user_id, 'system', '担当者の査定結果が届きました', quoteSummary(car, q), '/dashboard/appraisal');
       } catch { /* 通知失敗は無視 */ }
     }
     if (a.contact_email) {

@@ -432,7 +432,7 @@ export default function ValuationPage() {
           <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
             <p className="text-sm font-black text-amber-900">AI査定は、あくまで目安です</p>
             <p className="mt-1 text-xs leading-relaxed text-amber-900">
-              実際の金額は、車の情報と写真をいただいたあと、<b>BUYMO本部のプライシング</b>で決めてご提示します。
+              実際の金額は、車の情報と写真をいただいたあと、<b>BUYMOの担当者</b>が決めてご提示します。
               キズ・修復歴・装備・地域の需要などで、上の目安から上下することがあります。
             </p>
           </div>
@@ -483,7 +483,7 @@ export default function ValuationPage() {
             <ol className="mt-3 space-y-2 text-sm">
               {[
                 ['写真と車の情報を送る', 'スマホで撮った写真と、車検証の情報を入れます。上のAI査定の内容は引き継がれます。'],
-                ['本部が価格を決めてご提示', '本部のプライシング担当が確認し、買取・ダイレクト販売それぞれの価格をご案内します。結果はマイページとLINEに届きます。'],
+                ['担当者が価格を決めてご提示', '担当者が確認し、買取・ダイレクト販売それぞれの価格をご案内します。結果はマイページとLINEに届きます。'],
                 ['売り方を選んで契約', 'すぐ買取／ダイレクト販売（直接やりとり・エスクロー）から選べます。契約もオンラインで。'],
                 ['引き取り・入金', '書類は郵送やオンラインでやりとり。車の引き取りと確認のあと、お振り込みします。'],
               ].map(([t, d], i) => (
@@ -517,7 +517,7 @@ export default function ValuationPage() {
           </div>
 
           <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
-            ※ 表示している金額は、AIと相場データによる目安です。実際の買取額・販売価格は、車の情報と写真をもとに本部が決めます。手数料は現在の料金表にもとづく目安です。
+            ※ 表示している金額は、AIと相場データによる目安です。実際の買取額・販売価格は、車の情報と写真をもとに担当者が決めます。手数料は現在の料金表にもとづく目安です。
           </div>
 
           <a href={`/listings?maker=${encodeURIComponent(maker)}&year_min=${year - 1}&year_max=${year + 1}`}

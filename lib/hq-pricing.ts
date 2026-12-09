@@ -79,13 +79,13 @@ export function quoteDefaults(r: AppraisalPricingRow): { market: number; direct:
 /** LINE・お知らせ用の短い文面。 */
 export function quoteSummary(car: string, q: HqQuote): string {
   const lines = [
-    `${car}の査定結果です（本部が詳しい情報をもとに見直しました）。`,
+    `${car}の査定結果です（担当者が詳しい情報をもとに見直しました）。`,
     `・ダイレクト販売の推奨価格：${formatYen(q.direct)}`,
     `　（エスクロー利用時の受け取り目安：${formatYen(q.escrowNet)}）`,
     `・すぐ買取：${formatYen(q.buyLower)}〜${formatYen(q.buyUpper)}`,
   ];
   if (q.guarantee > 0) lines.push(`・買取保証：${formatYen(q.guarantee)}`);
-  if (q.comment) lines.push('', `本部より：${q.comment}`);
+  if (q.comment) lines.push('', `担当者より：${q.comment}`);
   lines.push('', 'マイページで売り方を選んで、そのまま進められます。');
   return lines.join('\n');
 }

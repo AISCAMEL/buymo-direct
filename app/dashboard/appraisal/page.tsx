@@ -52,7 +52,7 @@ export default async function AppraisalPage() {
           {[
             { step: '1', label: '情報入力', desc: '車両情報・状態を入力' },
             { step: '2', label: 'AI査定', desc: '相場データで自動算出' },
-            { step: '3', label: '本部が見直して提示', desc: 'LINE・マイページ・メールでお知らせ' },
+            { step: '3', label: '担当者が見直して提示', desc: 'LINE・マイページ・メールでお知らせ' },
           ].map(({ step, label, desc }) => (
             <div key={step} className="space-y-1">
               <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-navy-600 text-sm font-black text-white">{step}</div>
@@ -125,7 +125,7 @@ export default async function AppraisalPage() {
                       const sell = (deal: 'direct' | 'escrow') => `/sell?fromAppraisal=${r.id}&deal=${deal}`;
                       return (
                         <div className="mt-3 space-y-3 rounded-xl border border-navy-100 bg-navy-50/50 p-4">
-                          <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Building2 className="h-4 w-4 text-navy-500" />本部の査定結果（詳しい情報と写真で見直しました）</p>
+                          <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Building2 className="h-4 w-4 text-navy-500" />担当者の査定結果（詳しい情報と写真で見直しました）</p>
                           <dl className="space-y-1.5 text-sm tabular-nums">
                             <div className="flex justify-between gap-2"><dt className="text-slate-500">市場の販売相場（参考）</dt><dd>{formatYen(q.market)}</dd></div>
                             <div className="flex justify-between gap-2"><dt className="font-bold text-navy-800">ダイレクト販売の推奨価格</dt><dd className="text-lg font-black text-gold-600">{formatYen(q.direct)}</dd></div>
@@ -135,7 +135,7 @@ export default async function AppraisalPage() {
                           {first && (
                             <p className="text-xs text-slate-500">はじめのAI査定：すぐ買取 {formatYen(first.aiLower)}〜{formatYen(first.aiUpper)}／ダイレクト {formatYen(first.direct)}</p>
                           )}
-                          {q.comment && <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-700">本部より：{q.comment}</p>}
+                          {q.comment && <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-700">担当者より：{q.comment}</p>}
 
                           {!r.listing_id && (
                             <div className="grid gap-2 sm:grid-cols-3">
@@ -171,7 +171,7 @@ export default async function AppraisalPage() {
                     if (r.status !== 'completed') {
                       return (
                         <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
-                          {r.status === 'in_review' ? '本部で情報と写真を確認しています。' : 'お申し込みを受け付けました。'}
+                          {r.status === 'in_review' ? '担当者が情報と写真を確認しています。' : 'お申し込みを受け付けました。'}
                           金額が決まりしだい、LINE・このページ・メールでお知らせします。
                           {first && <> （はじめのAI査定：すぐ買取 {formatYen(first.aiLower)}〜{formatYen(first.aiUpper)}）</>}
                         </p>
