@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const legacy = (process.env.LEGACY_SITE_URL ?? 'https://buymo-legacy-ais-projects-32d56b50.vercel.app').replace(/\/$/, '');
     return {
-      beforeFiles: [],
+      beforeFiles: [
+        // 廃車買取LP（静的ページ public/lp/haisha/index.html）。haisha.buymo.me のトップで表示する
+        { source: '/', has: [{ type: 'host', value: 'haisha.buymo.me' }], destination: '/lp/haisha/index.html' },
+        { source: '/lp/haisha', destination: '/lp/haisha/index.html' },
+      ],
       afterFiles: [],
       // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
       // それ以外の見つからないURLは、新サイトの「ページが見つかりません」を出す。

@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>BUYMO 廃車買取｜動かない車も、その場で金額がわかる</title>
+<meta name="description" content="BUYMO（バイモ）の廃車買取。動かない車・事故車・車検切れの車も、選ぶだけで買取額と還付金の目安がその場で分かります。引取り・廃車手続きは無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ" />
+<link rel="canonical" href="https://haisha.buymo.me/" />
+<meta name="theme-color" content="#0A2C34" />
+<link rel="icon" href="/icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
+<link rel="preload" as="image" href="/lp/haisha/img/hero.webp" />
+<style>
+/* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
+:root{
+  --ink:#0A2C34; --ink-2:#36525a; --muted:#61777e; --line:#dde7e6;
+  --bg:#ffffff; --bg-soft:#f3f8f7; --bg-tint:#e6f2ef;
+  --teal:#0F766E; --teal-d:#0B5A54; --deep:#0A2C34; --deep-2:#071E24;
+  --mint:#14B8A6; --mint-50:#e6faf6;
+  --cta:#F5B82E; --cta-d:#E0A21A; --cta-ink:#3a2a00;
+  --line-green:#06C755; --coral:#D65038;
+  --r:18px; --r-sm:12px;
+  --shadow:0 10px 30px -12px rgba(10,44,52,.28);
+  --shadow-sm:0 4px 14px -6px rgba(10,44,52,.22);
+  --bar-h:68px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:68px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,system-ui,sans-serif;font-size:16px;line-height:1.8;letter-spacing:.02em;padding-bottom:calc(var(--bar-h) + env(safe-area-inset-bottom))}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px;border-radius:6px}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ── ヘッダー ── */
+.hd{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.hd-in{max-width:1080px;margin:0 auto;height:60px;padding:0 12px 0 8px;display:flex;align-items:center;gap:6px}
+.burger{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.logo{display:flex;align-items:baseline;gap:8px;text-decoration:none;margin-right:auto}
+.logo b{font-size:22px;font-weight:900;letter-spacing:.06em;color:var(--deep)}
+.logo span{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.1em;white-space:nowrap}
+.logo b{white-space:nowrap}
+.hd-tel{display:flex;align-items:center;gap:7px;text-decoration:none;padding:5px 12px 5px 5px;border-radius:999px;background:var(--bg-tint);flex:none}
+.hd-tel i{width:30px;height:30px;border-radius:50%;background:var(--teal);display:grid;place-items:center;flex:none}
+.hd-tel span{display:flex;flex-direction:column;line-height:1.2}
+.hd-tel small{font-size:10px;font-weight:700;color:var(--teal)}
+.hd-tel strong{font-size:14px;font-weight:900;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:430px){.hd-tel small{display:none}.logo b{font-size:20px}}
+@media (max-width:350px){.logo span{display:none}}
+
+/* ── ファーストビュー ── */
+.fv{position:relative}
+.fv-img{width:100%;max-width:760px;margin:0 auto;background:#0c58ad}
+.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover}
+.fv-card-wrap{position:relative;margin-top:-64px;z-index:2}
+@media (min-width:960px){
+  .fv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 55%,#0c4a52)}
+  .fv-grid{max-width:1080px;margin:0 auto;padding:40px 20px 56px;display:grid;grid-template-columns:1fr 520px;gap:40px;align-items:start}
+  .fv-img{border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+  .fv-card-wrap{margin-top:0}
+  .fv-card-wrap .wrap{padding:0}
+}
+
+/* ── かんたん査定カード ── */
+.satei{background:#fff;border-radius:22px;box-shadow:0 18px 44px -18px rgba(7,30,36,.45);padding:16px 16px 16px;border:1px solid rgba(15,118,110,.14)}
+.satei-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:2px}
+.satei-top .satei-label{display:flex;margin-bottom:2px}
+.satei-badges{flex-direction:column;align-items:flex-end}
+.satei-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--teal);letter-spacing:.08em}
+.satei-badges{display:flex;gap:6px}
+.badge{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--mint-50);color:var(--teal-d);white-space:nowrap}
+.badge.gold{background:#fff4d6;color:#8a5a00}
+.satei h1{margin:0 0 2px;font-size:24px;line-height:1.35;font-weight:900;letter-spacing:.01em;text-wrap:balance}
+.satei h1 em{font-style:normal;color:var(--teal);background:linear-gradient(transparent 62%,#ffe08a 62%)}
+.satei-lead{margin:0 0 10px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.satei-lead b{color:var(--ink)}
+.meta{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.meta #aiStepLabel{color:var(--teal);font-size:13px;font-weight:900}
+.progress{height:8px;border-radius:999px;background:#e8efee;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;width:14%;background:linear-gradient(90deg,var(--mint),var(--teal));border-radius:inherit;transition:width .35s ease}
+.ai-step{display:none}
+.ai-step.active{display:block;animation:stepIn .28s ease both}
+#aiCard[data-dir="back"] .ai-step.active{animation-name:stepBack}
+@keyframes stepIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes stepBack{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.q{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:900;margin:0 0 10px;line-height:1.4}
+.q-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.q-row .q{margin:0}
+.q-row .ai-origin{margin:0}
+.q span{flex:none;font-size:12px;font-weight:900;color:#fff;background:var(--teal);border-radius:8px;padding:3px 8px;letter-spacing:.04em}
+.ai-origin{display:inline-flex;background:#eef4f3;border-radius:12px;padding:4px;margin-bottom:12px}
+.ai-origin button{border:0;background:transparent;padding:6px 12px;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;min-height:40px}
+.ai-origin button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips[data-group="maker"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip{min-height:52px;padding:10px 8px;border:1.5px solid #d3e0de;background:#fff;border-radius:12px;font-size:15px;font-weight:700;line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s,transform .1s;text-align:center}
+.chip:hover{border-color:var(--mint)}
+.chip:active{transform:scale(.98)}
+.chip[aria-pressed="true"]{border-color:var(--teal);background:var(--mint-50);color:var(--teal-d);box-shadow:inset 0 0 0 1px var(--teal)}
+.chips.pop .chip{animation:chipIn .26s ease both}
+@keyframes chipIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ai-custom{display:flex;gap:8px;margin-top:10px}
+.ai-custom input{flex:1;min-width:0;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:0 12px;font-size:16px}
+.ai-custom-go{border:0;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;padding:0 14px;cursor:pointer;white-space:nowrap}
+.step-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+.wiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px;min-height:40px}
+.ai-back{border:0;background:transparent;color:var(--teal);font-weight:700;font-size:14px;cursor:pointer;padding:8px 4px}
+.wiz-hint{font-size:12px;color:var(--muted);margin-left:auto}
+.satei-safe{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.satei-safe span{display:inline-flex;align-items:center;gap:5px}
+.ai-note{font-size:11.5px;color:var(--muted);line-height:1.65;margin:10px 0 0}
+
+/* 結果 */
+.ai-result,.ai-check{display:none;margin-top:4px}
+.ai-result.show,.ai-check.show{display:block;animation:stepIn .3s ease both}
+.res-cap{font-size:13px;font-weight:900;color:var(--teal);letter-spacing:.08em;margin-bottom:6px}
+.range{display:flex;align-items:flex-end;justify-content:center;gap:10px;background:linear-gradient(135deg,var(--deep),#0d4a52);color:#fff;border-radius:18px;padding:18px 12px 14px;text-align:center}
+.range .end{flex:1}
+.range .num{font-size:44px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.range .num small{font-size:16px;margin-left:2px}
+.range .cap{font-size:11px;color:#bfe4de;margin-top:6px;line-height:1.5}
+.range .tilde{font-size:26px;font-weight:900;color:var(--cta);padding-bottom:20px}
+.summary{font-size:12.5px;color:var(--ink-2);background:var(--bg-soft);border-radius:10px;padding:9px 12px;margin:10px 0}
+.breakdown{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.breakdown h3{font-size:13px;margin:0 0 4px;color:var(--ink-2)}
+.bd-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.bd-row:last-child{border-bottom:0}
+.bd-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-row.total{font-weight:900;color:var(--teal-d)}
+.fix{font-size:13px;color:var(--ink-2);line-height:1.75;margin:0 0 12px}
+.ai-check h3{font-size:19px;line-height:1.45;margin:0 0 8px}
+.ai-check p{font-size:14px;color:var(--ink-2);margin:0 0 12px}
+.redo{width:100%;margin-top:10px;border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:46px;font-weight:700;color:var(--teal);cursor:pointer}
+
+/* ── ボタン ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 18px;border-radius:14px;font-weight:900;font-size:16px;text-decoration:none;border:0;cursor:pointer;text-align:center;line-height:1.3;transition:transform .12s,box-shadow .15s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn small{display:block;font-size:11px;font-weight:700;opacity:.85}
+.btn-cta{background:var(--cta);color:var(--cta-ink);box-shadow:0 5px 0 var(--cta-d),0 10px 24px -10px rgba(224,162,26,.8)}
+.btn-cta:hover{background:#ffc53e}
+.btn-line{background:var(--line-green);color:#fff;box-shadow:0 4px 0 #04a446}
+.btn-tel{background:#fff;color:var(--teal-d);border:2px solid var(--teal)}
+.btn-chat{background:var(--bg-tint);color:var(--teal-d)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-arrow::after{content:"";width:8px;height:8px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(-45deg);margin-left:4px}
+
+/* ── 安心ポイント ── */
+.trust{padding:26px 0 8px}
+.trust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.trust-item{display:flex;align-items:center;gap:10px;background:var(--bg-soft);border-radius:14px;padding:12px}
+.trust-item i{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--shadow-sm)}
+.trust-item b{font-size:14px;line-height:1.35}
+.trust-item small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+@media (max-width:719px){.trust-item{padding:10px}.trust-item i{width:32px;height:32px}.trust-item b{font-size:13px}.trust-item small{display:none}}
+@media (min-width:720px){.trust-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* ── セクション共通 ── */
+.sec{padding:56px 0}
+.sec.soft{background:var(--bg-soft)}
+.sec.deep{background:linear-gradient(180deg,var(--deep),#0c3d45);color:#fff}
+.kicker{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.16em;color:var(--teal);margin:0 0 6px}
+.deep .kicker{color:var(--mint)}
+.h2{font-size:26px;line-height:1.4;font-weight:900;margin:0 0 10px;text-wrap:balance}
+.h2 em{font-style:normal;color:var(--teal)}
+.deep .h2 em{color:var(--cta)}
+.lead{font-size:15px;color:var(--ink-2);margin:0 0 24px;line-height:1.85}
+.deep .lead{color:#cfe7e3}
+.sec-cta{margin-top:26px}
+.sec-cta .btn{width:100%}
+.sec-cta p{text-align:center;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.deep .sec-cta p{color:#a9cfc9}
+.sample{display:inline-block;white-space:nowrap;vertical-align:middle;font-size:11px;font-weight:900;color:#fff;background:var(--coral);border-radius:999px;padding:2px 9px;margin-left:8px;letter-spacing:.02em}
+.sample-note{font-size:12px;color:var(--coral);font-weight:700;margin:-12px 0 18px}
+.deep .sample-note{color:#ffb7a8}
+
+/* 理由 */
+.reasons{display:grid;gap:14px}
+.reason{display:grid;grid-template-columns:1fr;gap:12px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow-sm)}
+.reason img{width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;border-radius:12px;background:#eef3f6}
+.reason .no{display:inline-block;font-size:12px;font-weight:900;background:var(--cta);color:var(--cta-ink);border-radius:999px;padding:1px 10px;margin-bottom:4px}
+.reason h3{font-size:17px;line-height:1.45;margin:0 0 4px}
+.reason p{font-size:13.5px;color:var(--ink-2);margin:0;line-height:1.75}
+@media (min-width:720px){.reason{grid-template-columns:200px 1fr;padding:18px}.reason img{width:200px;height:140px}}
+
+/* 査定のポイント */
+.points-photo{border-radius:var(--r);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.points-photo img{width:100%;aspect-ratio:1320/600;object-fit:cover}
+@media (min-width:720px){.points-photo img{aspect-ratio:1320/460;object-position:center 40%}}
+.points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.point{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px}
+.point i{width:40px;height:40px;border-radius:12px;background:var(--mint-50);display:grid;place-items:center;margin-bottom:8px}
+.point h3{font-size:16px;margin:0 0 2px}
+.point p{font-size:13px;color:var(--ink-2);margin:0;line-height:1.65}
+.points-foot{display:flex;gap:10px;align-items:center;background:#fff8e3;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;font-weight:700}
+@media (min-width:720px){.points{grid-template-columns:repeat(4,1fr)}}
+
+/* 買取事例 */
+.deals{display:grid;gap:14px}
+.deal{background:#fff;color:var(--ink);border-radius:var(--r);overflow:hidden;box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
+.deal-img{background:linear-gradient(180deg,#f4f7f9,#e9eff3);position:relative}
+.deal-img img{width:100%;aspect-ratio:540/290;object-fit:contain}
+.deal-img .tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:900;background:var(--deep);color:#fff;border-radius:8px;padding:3px 9px}
+.deal-body{padding:14px 16px 16px}
+.deal-name{font-size:18px;font-weight:900;margin:0}
+.deal-spec{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin:2px 0 10px}
+.deal-price{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.deal-price span{font-size:13px;font-weight:700;color:var(--teal-d)}
+.deal-price b{font-size:34px;font-weight:900;color:var(--coral);line-height:1;font-variant-numeric:tabular-nums}
+.deal-price b small{font-size:15px;color:var(--ink);margin-left:2px}
+.deal-who{font-size:12px;color:var(--muted);margin-top:6px}
+@media (min-width:720px){.deals{grid-template-columns:repeat(3,1fr)}}
+
+/* お客様の声 */
+.voices{display:grid;gap:14px}
+.voice{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
+.voice img{width:100%;aspect-ratio:468/236;object-fit:cover}
+.voice-body{padding:14px 16px 16px}
+.voice-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
+.voice-who b{font-size:16px}
+.voice-who span{font-size:12.5px;color:var(--muted)}
+.voice p{position:relative;margin:0;font-size:14.5px;line-height:1.85;padding-left:14px;border-left:3px solid var(--mint)}
+.img-note{font-size:11.5px;color:var(--muted);text-align:right;margin:8px 0 0}
+@media (min-width:720px){.voices{grid-template-columns:repeat(3,1fr)}}
+
+/* 流れ */
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:f}
+.flow li{position:relative;display:grid;grid-template-columns:1fr 104px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow-sm)}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:28px;bottom:-11px;width:16px;height:16px;margin-left:0;background:var(--teal);clip-path:polygon(0 0,100% 0,50% 100%);z-index:1}
+.flow .st{font-size:12px;font-weight:900;color:var(--cta-ink);background:var(--cta);border-radius:999px;padding:1px 10px;display:inline-block}
+.flow h3{font-size:17px;margin:6px 0 2px;line-height:1.4}
+.flow p{font-size:13px;color:var(--ink-2);margin:0;line-height:1.7}
+.flow img{width:104px;height:84px;object-fit:cover;border-radius:12px}
+@media (min-width:720px){.flow li{grid-template-columns:1fr 200px}.flow img{width:200px;height:120px}}
+.flow-line{display:flex;gap:10px;align-items:flex-start;background:var(--mint-50);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13.5px;color:var(--ink-2)}
+
+/* 必要書類ツール */
+.doc-tool{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 16px;box-shadow:var(--shadow-sm)}
+.doc-step+.doc-step{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.doc-q{font-size:16px;font-weight:900;margin:0 0 8px}
+.doc-q span{font-size:11px;color:#fff;background:var(--teal);border-radius:6px;padding:2px 7px;margin-right:8px;vertical-align:2px}
+.doc-sub{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 6px}
+.doc-tool .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+#docFlags{grid-template-columns:1fr}
+#docFlags .chip{text-align:left;min-height:46px;font-size:14px;padding:10px 12px}
+.doc-result{margin-top:16px;background:var(--bg-soft);border-radius:14px;padding:14px}
+.doc-result h3{font-size:16px;margin:0 0 8px}
+.doc-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.doc-list li{background:#fff;border-radius:10px;padding:10px 12px 10px 36px;position:relative}
+.doc-list li::before{content:"";position:absolute;left:12px;top:15px;width:14px;height:14px;border-radius:4px;border:2px solid var(--teal)}
+.doc-name{font-weight:900;font-size:14.5px}
+.doc-list p{margin:2px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.65}
+.doc-dl{width:100%;margin-top:12px;min-height:46px;border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);font-weight:700;border-radius:12px;cursor:pointer}
+.doc-note{margin-top:14px;font-size:13.5px;line-height:1.8;color:var(--ink-2)}
+
+/* 廃車 */
+.haisha{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow-sm)}
+.haisha img{width:104px;height:84px;object-fit:cover;border-radius:12px}
+.haisha b{display:flex;align-items:center;gap:4px;font-size:16px;color:var(--teal-d)}
+.haisha p{margin:2px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+
+/* コラム */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.col{text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.col img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#eef3f6}
+.col div{padding:10px 12px 12px}
+.col small{font-size:11px;color:var(--teal);font-weight:700}
+.col h3{font-size:13.5px;line-height:1.55;margin:2px 0 0}
+@media (min-width:720px){.cols{grid-template-columns:repeat(4,1fr)}}
+
+/* FAQ */
+.faq{display:grid;gap:10px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.faq summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px 1fr 18px;gap:10px;align-items:center;padding:14px 14px;font-weight:900;font-size:15px;line-height:1.5}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"Q";width:30px;height:30px;border-radius:50%;background:var(--cta);color:var(--cta-ink);display:grid;place-items:center;font-size:14px}
+.faq summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--teal);border-bottom:2.5px solid var(--teal);transform:rotate(45deg);justify-self:center;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(-135deg)}
+.faq details p{margin:0;padding:0 16px 16px 54px;font-size:14px;color:var(--ink-2);line-height:1.85}
+
+/* 最後のCTA */
+.final{background:linear-gradient(160deg,var(--deep-2),var(--deep) 60%,#0d4a52);color:#fff;border-radius:24px;padding:28px 20px;text-align:center}
+.final h2{font-size:24px;line-height:1.45;margin:0 0 8px}
+.final p{font-size:14px;color:#cfe7e3;margin:0 0 18px}
+.final .btn{width:100%}
+.final .btn-row{margin-top:10px}
+.final .tel-big{display:block;margin-top:16px;text-decoration:none;font-size:30px;font-weight:900;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.final .tel-big small{display:block;font-size:12px;font-weight:700;color:#9fd4cb;letter-spacing:.1em}
+.final .chat-link{margin-top:12px;background:transparent;border:0;color:#9fe6da;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* キャンペーン */
+.campaign{display:flex;gap:12px;align-items:flex-start;background:#fff8e3;border:1px dashed #f0c766;border-radius:16px;padding:14px 16px}
+.campaign b{font-size:15px}
+.campaign p{margin:2px 0 0;font-size:13px;color:var(--ink-2);line-height:1.7}
+
+/* フッター */
+.ft{background:var(--deep-2);color:#a9c5c0;font-size:12.5px;line-height:1.9;padding:32px 0 28px;margin-top:56px}
+.ft b{color:#fff;font-size:15px}
+.ft a{color:#d8efeb}
+.ft nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
+
+/* 固定CTA（スマホ下部） */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px;box-shadow:0 -8px 24px -16px rgba(10,44,52,.5)}
+.bar .btn{min-height:50px;font-size:15px;border-radius:12px;box-shadow:none}
+.bar .btn-tel{border-width:2px}
+.bar .btn-line{box-shadow:0 3px 0 #04a446}
+@media (min-width:960px){.bar{left:auto;right:20px;bottom:20px;width:440px;border-radius:18px;border:1px solid var(--line);padding:10px}}
+
+/* チャット */
+.chat-fab{opacity:0;pointer-events:none;transition:opacity .25s;}
+.chat-fab.on{opacity:1;pointer-events:auto}
+.chat-fab{position:fixed;right:14px;bottom:calc(var(--bar-h) + 16px + env(safe-area-inset-bottom));z-index:61;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--teal);color:#fff;font-weight:900;font-size:14px;padding:12px 16px;box-shadow:var(--shadow);cursor:pointer}
+@media (min-width:960px){.chat-fab{bottom:110px;right:20px}}
+.chat-panel{position:fixed;right:12px;left:12px;bottom:calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));z-index:70;max-width:420px;margin-left:auto;background:#fff;border-radius:20px;box-shadow:0 20px 50px -14px rgba(7,30,36,.55);display:none;flex-direction:column;max-height:min(72vh,620px);overflow:hidden}
+.chat-panel.open{display:flex}
+.chat-head{display:flex;justify-content:space-between;align-items:center;background:var(--deep);color:#fff;padding:12px 14px}
+.chat-head b{font-size:15px}
+.chat-head small{display:block;font-size:11px;color:#a9cfc9}
+.chat-close{border:0;background:rgba(255,255,255,.15);color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer}
+.chat-body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg-soft)}
+.msg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.7;white-space:pre-wrap}
+.msg.staff{background:#fff;border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.msg.me{background:var(--teal);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.doc-chat-list ol{margin:4px 0 0;padding-left:18px}
+.chat-choices{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start}
+.chat-choices button{border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
+.chat-choices button[aria-pressed="true"]{background:var(--mint-50)}
+.chat-choices .done{background:var(--teal);color:#fff}
+.chat-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+.chat-quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;min-height:34px}
+.chat-form{display:flex;gap:6px;padding:8px 12px}
+.chat-form input{flex:1;min-width:0;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px}
+.chat-form button{border:0;background:var(--teal);color:#fff;border-radius:12px;padding:0 16px;font-weight:700;cursor:pointer}
+.chat-note{font-size:11.5px;color:var(--muted);padding:0 12px 10px;margin:0}
+
+/* メニュー */
+.drawer-overlay{position:fixed;inset:0;background:rgba(7,30,36,.45);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer-overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(84vw,320px);background:#fff;z-index:81;transform:translateX(-100%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:900}
+.drawer-close{border:0;background:var(--bg-soft);width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer}
+.drawer nav{flex:1;overflow:auto;padding:6px 0}
+.drawer nav a{display:flex;justify-content:space-between;padding:14px 20px;text-decoration:none;font-weight:700;border-bottom:1px solid #eef3f2}
+.drawer nav a::after{content:"›";color:var(--teal)}
+.drawer-foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px}
+
+/* 表示アニメーション */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.ai-step.active,.ai-result.show,.ai-check.show,.chips.pop .chip{animation:none}}
+@media (min-width:720px){.h2{font-size:30px}.sec{padding:72px 0}.wrap{max-width:960px}.final{padding:40px}.final .btn-row{max-width:520px;margin-left:auto;margin-right:auto}.final .btn-cta{max-width:520px;margin:0 auto}}
+</style>
+<style>
+/* 廃車買取LP 追加分（買取LPと同じトークン・部品を使う） */
+.fv-img img{aspect-ratio:1320/743}
+@media (min-width:960px){.fv-img img{aspect-ratio:1320/900}}
+.region{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
+.region::-webkit-scrollbar{display:none}
+.region button{flex:none;border:1.5px solid #d3e0de;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
+.region button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff}
+.chips.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips.cols1{grid-template-columns:1fr}
+.chips.cols1 .chip{text-align:left;padding:10px 14px}
+.chip small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+.next-btn{width:100%;margin-top:12px}
+.side{display:flex;gap:8px;margin-top:10px}
+.side[hidden]{display:none}
+.side .chip{flex:1}
+.res-grid{display:grid;gap:10px}
+.res-box{border-radius:16px;padding:14px 16px}
+.res-box .lbl{font-size:12.5px;font-weight:900;letter-spacing:.04em}
+.res-box .val{font-size:38px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.res-box .val small{font-size:16px;margin-left:2px}
+.res-box.offer{background:linear-gradient(135deg,var(--deep),#0d4a52);color:#fff}
+.res-box.offer .lbl{color:#9fe6da}
+.res-box.refund{background:#fff8e3;border:1.5px solid #f0d27a}
+.res-box.refund .lbl{color:#8a5a00}
+.res-box.refund .val{color:#8a5a00;font-size:30px}
+.res-box.total{background:var(--mint-50);border:1.5px solid #a7e4db;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.res-box.total .val{font-size:26px;color:var(--teal-d)}
+.res-sub{font-size:12px;color:#bfe4de;margin-top:4px}
+.res-box.refund .res-sub{color:#8a6b1f}
+.warn{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;background:#fff3f0;color:#9a3412;border:1px solid #fcd2c6}
+.form{display:grid;gap:12px;margin-top:6px}
+.form label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.form label span.req{color:var(--coral);font-size:11px;margin-left:4px}
+.form input,.form select,.form textarea{width:100%;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff}
+.form textarea{min-height:80px}
+.form .err{color:var(--coral);font-size:13px;font-weight:700}
+.done{text-align:center;padding:10px 0}
+.done h3{font-size:20px;margin:6px 0}
+.targets{display:flex;flex-wrap:wrap;gap:8px}
+.targets span{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700}
+.reason.icon{grid-template-columns:56px 1fr}
+.reason.icon i{width:56px;height:56px;border-radius:16px;background:var(--mint-50);display:grid;place-items:center}
+@media (min-width:720px){.reason.icon{grid-template-columns:64px 1fr;padding:18px}}
+.notes{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.85;color:var(--ink-2)}
+.notes li{margin-left:1.1em}
+.kaitori-link{display:flex;gap:12px;align-items:center;text-decoration:none;background:var(--mint-50);border-radius:16px;padding:14px 16px}
+.kaitori-link b{display:block;color:var(--teal-d);font-size:16px}
+.kaitori-link span{font-size:12.5px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></symbol>
+  <symbol id="i-yen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 4l6 8 6-8M12 12v8M8 13h8M8 16.5h8"/></symbol>
+</svg>
+
+<header class="hd">
+  <div class="hd-in">
+    <a class="logo" href="#top" aria-label="BUYMO 廃車買取 ページの先頭へ" style="padding-left:8px"><b>BUYMO</b><span>廃車買取</span></a>
+    <a class="hd-tel" href="tel:+815017215674" aria-label="電話で相談する 050-1721-5674 24時間受付">
+      <i><svg width="16" height="16" style="color:#fff"><use href="#i-tel"/></svg></i>
+      <span><small>電話で相談・24時間受付</small><strong>050-1721-5674</strong></span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="fv">
+    <div class="fv-grid">
+      <div class="fv-img">
+        <img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="動かなくなった車をレッカー車で引き取る様子" fetchpriority="high" />
+      </div>
+      <div class="fv-card-wrap" id="satei">
+        <div class="wrap">
+          <div class="satei" id="hsCard">
+            <div class="satei-top">
+              <h1><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>廃車・不動車のかんたん査定</span>動かない車も、<br /><em>いくらになる？</em></h1>
+              <span class="satei-badges"><span class="badge gold">約1分</span><span class="badge">無料</span></span>
+            </div>
+            <p class="satei-lead">選ぶだけで<b>その場で買取額</b>と<b>還付金の目安</b>が分かります</p>
+
+            <div id="hsWizard">
+              <div class="meta"><span id="hsStepLabel">ステップ 1 / 6</span><span>お名前の入力は最後だけ</span></div>
+              <div class="progress"><i id="hsBar"></i></div>
+
+              <div class="ai-step active" data-step="0">
+                <p class="q"><span>Q1</span>お車のある都道府県は？</p>
+                <div class="region" id="hsRegion"></div>
+                <div class="chips cols3" id="hsPref"></div>
+                <div class="side" id="hsSide" hidden>
+                  <button type="button" class="chip" data-side="太平洋側">太平洋側</button>
+                  <button type="button" class="chip" data-side="日本海側">日本海側</button>
+                </div>
+              </div>
+              <div class="ai-step" data-step="1">
+                <p class="q"><span>Q2</span>車の大きさ（排気量）は？</p>
+                <div class="chips" id="hsDisp"></div>
+                <p class="step-note">車検証の「総排気量」で選んでください。分からなければ近いものでOKです。</p>
+              </div>
+              <div class="ai-step" data-step="2">
+                <p class="q"><span>Q3</span>いまの車の状態は？</p>
+                <div class="chips cols1" id="hsRun"></div>
+              </div>
+              <div class="ai-step" data-step="3">
+                <p class="q"><span>Q4</span>車の鍵はありますか？</p>
+                <div class="chips" id="hsKey"></div>
+              </div>
+              <div class="ai-step" data-step="4">
+                <p class="q"><span>Q5</span>車検の残りは？</p>
+                <div class="chips cols3" id="hsShaken"></div>
+                <p class="step-note">車検が残っていると、重量税・自賠責の還付金が戻ります。</p>
+              </div>
+              <div class="ai-step" data-step="5">
+                <p class="q"><span>Q6</span>足りないものはありますか？（複数可）</p>
+                <div class="chips cols1" id="hsMissing"></div>
+                <button type="button" class="btn btn-cta next-btn" id="hsCalc">この内容で金額を見る</button>
+              </div>
+
+              <div class="wiz-nav">
+                <button type="button" class="ai-back" id="hsBack" hidden>← ひとつ前へ</button>
+                <span class="wiz-hint">選ぶと自動で次へ進みます</span>
+              </div>
+              <div class="satei-safe">
+                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>引取り無料</span>
+                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>廃車手続き無料</span>
+                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>還付金もお戻し</span>
+              </div>
+            </div>
+
+            <div class="ai-result" id="hsResult" aria-live="polite">
+              <div class="res-cap">その場でご提示する金額</div>
+              <div class="res-grid">
+                <div class="res-box offer"><div class="lbl" id="hsOfferLbl">買取額</div><div class="val" id="hsOffer">—</div><div class="res-sub" id="hsSummary"></div></div>
+                <div class="res-box refund"><div class="lbl">還付金（買取額とは別にお戻し・目安）</div><div class="val" id="hsRefund">—</div><div class="res-sub" id="hsRefundSub"></div></div>
+                <div class="res-box total"><div class="lbl" style="color:var(--teal-d)">お受け取りの目安（合計）</div><div class="val" id="hsTotal">—</div></div>
+              </div>
+              <div class="breakdown" id="hsDedWrap" style="margin-top:10px"><h3>状態による減額</h3><div id="hsDed"></div></div>
+              <div id="hsWarn" style="display:grid;gap:8px;margin:10px 0"></div>
+              <p class="fix">金額は概算です。お車を確認したうえで確定します。お申し込み後、担当から無料引取りの日程と必要書類をご案内します。</p>
+              <button type="button" class="btn btn-cta btn-arrow" id="hsApplyOpen" style="width:100%">この金額で申し込む（無料引取り）</button>
+              <div class="btn-row" style="margin-top:10px">
+                <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談<small>24時間受付</small></span></a>
+                <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg>LINEで相談</a>
+              </div>
+
+              <form class="form" id="hsForm" hidden novalidate>
+                <h3 style="margin:16px 0 0;font-size:17px">お申し込み（無料引取りの手配）</h3>
+                <label>お名前<span class="req">必須</span><input name="name" autocomplete="name" required /></label>
+                <label>電話番号<span class="req">必須</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required /></label>
+                <label>メールアドレス（任意）<input name="email" type="email" autocomplete="email" /></label>
+                <label>車名（任意）<input name="model" placeholder="例：アクア" /></label>
+                <label>車検証の名義
+                  <select name="owner">
+                    <option value="self">ご本人</option>
+                    <option value="user">ご本人（使用者・所有者は別）</option>
+                    <option value="lien">ローン会社・ディーラー名義（所有権留保）</option>
+                    <option value="deceased">名義人が亡くなった（相続）</option>
+                    <option value="other">ご家族・法人名義など</option>
+                  </select>
+                </label>
+                <label>引取りの希望日（任意）<input name="preferredDate" type="date" /></label>
+                <label>ご相談・ご要望（任意）<textarea name="notes" placeholder="例：駐車場が狭いです、平日の夕方希望 など"></textarea></label>
+                <p class="err" id="hsErr" hidden></p>
+                <button type="submit" class="btn btn-cta" id="hsSubmit">申し込む（無料）</button>
+                <p class="ai-note" style="margin:0">送信いただいた情報は、廃車買取のご案内のためだけに使います。</p>
+              </form>
+              <div class="done" id="hsDone" hidden>
+                <svg width="44" height="44" style="color:#0F766E"><use href="#i-check"/></svg>
+                <h3>お申し込みを受け付けました</h3>
+                <p style="font-size:14px;color:var(--ink-2);margin:0">担当から、無料引取りの日程・確定金額・必要書類をご案内します（通常1〜2営業日）。お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。</p>
+              </div>
+              <button type="button" class="redo" id="hsRedo">条件を変えてもう一度計算する</button>
+            </div>
+
+            <div class="ai-check" id="hsCheck" aria-live="polite">
+              <div class="res-cap">かんたん査定の結果</div>
+              <h3 id="hsCheckTitle">このお車は、個別にお見積りします</h3>
+              <p id="hsCheckText">車の状態やエリアによっては、金額をその場でお出しできません。お車の状態を確認して、担当からご案内します。</p>
+              <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg>LINEで相談する（写真を送るだけ）</a>
+              <a class="btn btn-tel" style="margin-top:10px" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談する<small>050-1721-5674・24時間受付</small></span></a>
+              <button type="button" class="redo" id="hsRedo2">条件を変えてもう一度計算する</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust" data-reveal>
+    <div class="wrap">
+      <div class="trust-grid">
+        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-truck"/></svg></i><b>引取り無料<small>動かない車も積載車で</small></b></div>
+        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-doc"/></svg></i><b>廃車手続き無料<small>抹消まで当社で対応</small></b></div>
+        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-yen"/></svg></i><b>還付金もお戻し<small>税金・自賠責の残り分</small></b></div>
+        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-tel"/></svg></i><b>電話 24時間受付<small>050-1721-5674</small></b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="reasons" data-reveal>
+    <div class="wrap">
+      <p class="kicker">REASON</p>
+      <h2 class="h2">BUYMOの廃車買取が<br /><em>選ばれる理由</em></h2>
+      <p class="lead">「動かない車にお金はつくの？」「手続きが面倒そう」――そんな不安をなくす仕組みです。</p>
+      <div class="reasons">
+        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-yen"/></svg></i><div><span class="no">01</span><h3>その場で金額が分かる</h3><p>全国の買取価格表（都道府県 × 排気量）をもとに、買取額をその場でお出しします。査定のために待つ必要はありません。</p></div></article>
+        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-truck"/></svg></i><div><span class="no">02</span><h3>引取りも手続きも無料</h3><p>動かない車は積載車でお引き取りします。廃車（抹消）の手続きも、必要書類をご用意いただければ無料で対応します。</p></div></article>
+        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-doc"/></svg></i><div><span class="no">03</span><h3>還付金もきちんとお戻し</h3><p>自動車税・重量税・自賠責の残り分は、買取額とは別にお戻しします。いくら戻るかも最初にご案内します。</p></div></article>
+      </div>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">1分で金額をチェックする</a><p>お名前の入力は、お申し込みのときだけです</p></div>
+    </div>
+  </section>
+
+  <section class="sec soft" data-reveal>
+    <div class="wrap">
+      <p class="kicker">TARGET</p>
+      <h2 class="h2">こんなお車も<br /><em>買取の対象です</em></h2>
+      <p class="lead">「もう値段はつかない」と思っているお車も、まずはお気軽にご相談ください。</p>
+      <div class="targets">
+        <span>動かない車（不動車）</span><span>エンジンがかからない車</span><span>事故車</span><span>車検切れの車</span><span>古い車・年式の古い車</span><span>走行距離の多い車</span><span>故障したままの車</span><span>軽自動車</span><span>トラック・商用車</span>
+      </div>
+      <p class="ai-note" style="margin-top:12px">※ 水没・火災の車、エンジン・ミッションのない車は、お車を確認して個別にお見積りします。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="flow" data-reveal>
+    <div class="wrap">
+      <p class="kicker">FLOW</p>
+      <h2 class="h2">お申し込みから<br /><em>かんたん4ステップ</em></h2>
+      <p class="lead">最初にお伺いするのは、車の情報と連絡先だけ。あとは担当が順番にご案内します。</p>
+      <ol class="flow">
+        <li><div><span class="st">STEP 1</span><h3>その場で金額をご提示</h3><p>かんたん査定・お電話・LINEから。金額にご納得いただけたらお申し込みへ。</p></div><img src="/lp/haisha/img/staff.webp" width="416" height="216" alt="BUYMOのスタッフ" loading="lazy" /></li>
+        <li><div><span class="st">STEP 2</span><h3>無料でお引取り</h3><p>ご依頼から約4営業日で手配します。動かない車も積載車で伺います。</p></div><img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="レッカー車での引取り" loading="lazy" /></li>
+        <li><div><span class="st">STEP 3</span><h3>廃車（抹消）の手続き</h3><p>当社名義に変更したうえで抹消します。手続きは無料で代行します。</p></div><img src="/lp/haisha/img/docs.webp" width="416" height="216" alt="手続きの書類" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>ご入金・還付金のお戻し</h3><p>買取額をお支払いし、還付金もお戻しします。</p></div><img src="/lp/haisha/img/illust.webp" width="736" height="736" alt="" loading="lazy" /></li>
+      </ol>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で金額をチェック</a></div>
+    </div>
+  </section>
+
+  <section class="sec soft" data-reveal>
+    <div class="wrap">
+      <p class="kicker">NOTE</p>
+      <h2 class="h2">ご確認ください</h2>
+      <ul class="notes">
+        <li>買取額は、リサイクル料金・消費税を含めた金額です。リサイクル料金が未預託の場合は買取額から差し引きます（マイナスになる場合は無料でお引取り）。</li>
+        <li>お引取り日は、ご依頼から約4営業日です。</li>
+        <li>廃車（抹消）の手続きは、必要書類をご用意いただければ無料で対応します（当社名義に変更後に抹消）。</li>
+        <li>バッテリー・マフラーなどの欠品は、減額またはお引取りできない場合があります。</li>
+        <li>一部の地域は、対応できない・減額となる場合があります。</li>
+        <li>表示する買取額・還付金・減額は概算で、お車を確認したうえで確定します。</li>
+      </ul>
+      <a class="kaitori-link" href="https://kaitori.buymo.me" target="_blank" rel="noopener" style="margin-top:16px">
+        <svg width="28" height="28" style="color:#0F766E;flex:none"><use href="#i-check"/></svg>
+        <span><b>まだ走るお車なら、買取がおすすめです →</b><span>年式や状態によっては、廃車より高く売れることがあります。</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" data-reveal>
+    <div class="wrap">
+      <p class="kicker">FAQ</p>
+      <h2 class="h2">よくあるご質問</h2>
+      <div class="faq">
+        <details><summary>費用はかかりますか？</summary><p>お引取り・廃車（抹消）の手続きは無料です。リサイクル料金が未預託の場合のみ、買取額から差し引きます。</p></details>
+        <details><summary>動かない車でも引き取ってもらえますか？</summary><p>はい。積載車でお引き取りします。自走できない場合は、かんたん査定で表示する金額に減額が入ります。</p></details>
+        <details><summary>還付金とは何ですか？</summary><p>廃車にすると、前払いしている自動車税・重量税・自賠責保険の残り分が戻ってきます。買取額とは別にお戻しします（軽自動車の自動車税は戻りません）。</p></details>
+        <details><summary>引取りまで何日かかりますか？</summary><p>ご依頼から約4営業日で手配します。ご希望の日がある場合はお申し込み時にお知らせください。</p></details>
+        <details><summary>ローンが残っている車や、亡くなった家族の車も大丈夫ですか？</summary><p>ご相談いただけます。所有権の解除や相続の書類が必要になるため、別途の手続きをご案内します（相続の場合は手続き代行費を別途いただきます）。</p></details>
+        <details><summary>必要な書類は？</summary><p>お申し込みのあとに、名義などの状況に合わせて必要な書類をご案内します。揃っていなくてもご相談ください。</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="contact" style="padding-top:0" data-reveal>
+    <div class="wrap">
+      <div class="final">
+        <h2>動かない車も、<br />まずは1分で金額チェック</h2>
+        <p>引取り・廃車手続きは無料。還付金もきちんとお戻しします。</p>
+        <a class="btn btn-cta btn-arrow" href="#satei">かんたん査定をはじめる</a>
+        <div class="btn-row">
+          <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg>LINEで相談</a>
+          <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg>電話で相談</a>
+        </div>
+        <a class="tel-big" href="tel:+815017215674"><small>お電話は24時間受付</small>050-1721-5674</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <b>BUYMO（バイモ）廃車買取</b><br />
+    運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番<br />
+    古物商許可：福島県公安委員会 第25121A010859号<br />
+    お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
+    <nav aria-label="会社情報"><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://kaitori.buymo.me" target="_blank" rel="noopener">車買取</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+  </div>
+</footer>
+
+<div class="bar" role="region" aria-label="お問い合わせ">
+  <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談<small>24時間受付</small></span></a>
+  <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg><span>LINEで相談<small>写真を送るだけ</small></span></a>
+</div>
+
+<script>
+(function(){
+  var REGIONS = [
+    ['北海道・東北', ['北海道','青森県','秋田県','岩手県','山形県','宮城県','福島県']],
+    ['関東', ['東京都','埼玉県','千葉県','栃木県','茨城県','神奈川県','群馬県','山梨県']],
+    ['中部', ['新潟県','長野県','静岡県','愛知県','岐阜県','富山県','石川県','福井県']],
+    ['近畿', ['三重県','和歌山県','奈良県','滋賀県','京都府','大阪府','兵庫県']],
+    ['中国・四国', ['鳥取県','島根県','岡山県','広島県','山口県','香川県','愛媛県','高知県','徳島県']],
+    ['九州・沖縄', ['福岡県','佐賀県','大分県','熊本県','長崎県','宮崎県','鹿児島県','沖縄県']]
+  ];
+  var SIDE_PREFS = ['京都府','兵庫県'];
+  var DISP = ['軽自動車','〜1,300cc','1,301〜1,800cc','1,801〜2,000cc','2,001〜2,500cc','2,501〜3,000cc','3,001cc〜'];
+  var RUN = [['run','自走できる'],['idle','エンジンはかかるが動かない'],['nostart','エンジンがかからない'],['accident','事故で大きく壊れている'],['flood','水没・冠水した'],['burn','火災にあった']];
+  var KEY = [['ok','あり'],['nokey','なし']];
+  var SHAKEN = [[0,'車検切れ'],[3,'約3か月'],[6,'約6か月'],[9,'約9か月'],[12,'約1年'],[15,'約1年3か月'],[18,'約1年半'],[21,'約1年9か月'],[24,'約2年']];
+  var MISSING = [['none','特になし'],['battery','バッテリーがない'],['muffler','マフラー・触媒がない'],['tire','タイヤ・ホイールがない'],['ext','外装パーツがない'],['engine','エンジン・ミッションがない'],['doc','車検証がない（再発行が必要）'],['recycle','リサイクル料金を払っていない']];
+
+  var st = { pref:null, side:'太平洋側', dispIdx:null, run:null, key:null, shakenMonths:null, missing:[] };
+  var card = document.getElementById('hsCard');
+  var steps = card.querySelectorAll('.ai-step');
+  var cur = 0, timer = null, lastQuote = null;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function yen(n){ return Math.max(0, Math.round(n)).toLocaleString('ja-JP'); }
+  function go(i, dir){
+    cur = Math.max(0, Math.min(steps.length - 1, i));
+    card.setAttribute('data-dir', dir === 'back' ? 'back' : 'next');
+    steps.forEach(function(el, k){ el.classList.toggle('active', k === cur); });
+    document.getElementById('hsStepLabel').textContent = 'ステップ ' + (cur + 1) + ' / ' + steps.length;
+    document.getElementById('hsBar').style.width = Math.round((cur + 1) / steps.length * 100) + '%';
+    document.getElementById('hsBack').hidden = cur === 0;
+  }
+  function next(){ if (timer) clearTimeout(timer); timer = setTimeout(function(){ timer = null; go(cur + 1, 'next'); }, 260); }
+  function chips(boxId, items, onPick, single){
+    var box = document.getElementById(boxId);
+    box.innerHTML = '';
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+    items.forEach(function(it){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = it[1]; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function(){
+        if (single !== false) box.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+        onPick(it[0], b);
+      });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function press(b){ b.setAttribute('aria-pressed', 'true'); }
+
+  // Q1 都道府県（地域で絞る）
+  var regionBox = document.getElementById('hsRegion');
+  REGIONS.forEach(function(r, i){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = r[0]; b.setAttribute('aria-pressed', String(i === 0));
+    b.addEventListener('click', function(){
+      regionBox.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      renderPrefs(r[1]);
+    });
+    regionBox.appendChild(b);
+  });
+  var sideBox = document.getElementById('hsSide');
+  function renderPrefs(list){
+    chips('hsPref', list.map(function(p){ return [p, p]; }), function(p, b){
+      press(b); st.pref = p;
+      if (SIDE_PREFS.indexOf(p) >= 0){ sideBox.hidden = false; return; }
+      sideBox.hidden = true; next();
+    });
+    if (st.pref) document.querySelectorAll('#hsPref .chip').forEach(function(c){ if (c.textContent === st.pref) press(c); });
+  }
+  sideBox.querySelectorAll('.chip').forEach(function(b){
+    b.addEventListener('click', function(){
+      sideBox.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+      press(b); st.side = b.getAttribute('data-side'); next();
+    });
+  });
+  renderPrefs(REGIONS[0][1]);
+  chips('hsDisp', DISP.map(function(d, i){ return [i, d]; }), function(v, b){ press(b); st.dispIdx = v; next(); });
+  chips('hsRun', RUN, function(v, b){ press(b); st.run = v; next(); });
+  chips('hsKey', KEY, function(v, b){ press(b); st.key = v; next(); });
+  chips('hsShaken', SHAKEN, function(v, b){ press(b); st.shakenMonths = v; next(); });
+  var missBox = chips('hsMissing', MISSING, function(v, b){
+    if (v === 'none'){
+      st.missing = [];
+      missBox.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+      press(b); return;
+    }
+    missBox.querySelector('.chip').setAttribute('aria-pressed', 'false');
+    var on = b.getAttribute('aria-pressed') === 'true';
+    b.setAttribute('aria-pressed', String(!on));
+    st.missing = on ? st.missing.filter(function(x){ return x !== v; }) : st.missing.concat([v]);
+  }, false);
+  press(missBox.querySelector('.chip'));
+
+  document.getElementById('hsBack').addEventListener('click', function(){ if (timer){ clearTimeout(timer); timer = null; } go(cur - 1, 'back'); });
+  go(0, 'next');
+
+  var RUN_LABEL = {}; RUN.forEach(function(r){ RUN_LABEL[r[0]] = r[1]; });
+  function summary(){
+    return st.pref + (SIDE_PREFS.indexOf(st.pref) >= 0 ? '（' + st.side + '）' : '') + '／' + DISP[st.dispIdx] + '／' + RUN_LABEL[st.run] + '／鍵' + (st.key === 'ok' ? 'あり' : 'なし') + '／' + (st.shakenMonths ? '車検 残り約' + st.shakenMonths + 'か月' : '車検切れ');
+  }
+  function showCheck(title, text){
+    document.getElementById('hsWizard').hidden = true;
+    document.getElementById('hsResult').classList.remove('show');
+    if (title) document.getElementById('hsCheckTitle').textContent = title;
+    if (text) document.getElementById('hsCheckText').textContent = text;
+    var c = document.getElementById('hsCheck'); c.classList.add('show');
+    c.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' });
+  }
+  document.getElementById('hsCalc').addEventListener('click', function(){
+    if (st.pref == null || st.dispIdx == null || st.run == null || st.key == null || st.shakenMonths == null){
+      for (var i = 0; i < 5; i++){ if ([st.pref, st.dispIdx, st.run, st.key, st.shakenMonths][i] == null){ go(i, 'back'); return; } }
+    }
+    var btn = this; btn.disabled = true; btn.textContent = '計算しています…';
+    fetch('/api/haisha/quote', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing })
+    }).then(function(r){ if (!r.ok) throw new Error(); return r.json(); }).then(function(q){
+      btn.disabled = false; btn.textContent = 'この内容で金額を見る';
+      lastQuote = q;
+      if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。LINEかお電話でご相談ください。'); return; }
+      if (q.blocked){ showCheck('このお車は、個別にお見積りします', (q.warnings || []).join('／').replace(/ → /g, '：') + '。お車の状態を確認して、担当からご案内します。'); return; }
+      document.getElementById('hsWizard').hidden = true;
+      document.getElementById('hsOfferLbl').textContent = 'その場でご提示する買取額';
+      document.getElementById('hsOffer').innerHTML = q.offer > 0 ? yen(q.offer) + '<small>円</small>' : '0<small>円（無料でお引取り）</small>';
+      document.getElementById('hsSummary').textContent = summary();
+      var rf = q.refund || { total:0 };
+      document.getElementById('hsRefund').innerHTML = yen(rf.total) + '<small>円</small>';
+      document.getElementById('hsRefundSub').textContent = '自動車税 ' + yen(rf.jidosha) + '円／重量税 ' + yen(rf.juryo) + '円／自賠責 ' + yen(rf.jibai) + '円' + (st.dispIdx === 0 ? '（軽自動車は自動車税の還付なし）' : '');
+      document.getElementById('hsTotal').innerHTML = yen((q.offer || 0) + rf.total) + '<small>円</small>';
+      var ded = document.getElementById('hsDed'); ded.innerHTML = '';
+      (q.deductions || []).forEach(function(l){
+        var row = document.createElement('div'); row.className = 'bd-row';
+        var a = document.createElement('span'); a.textContent = l.label;
+        var b = document.createElement('b'); b.textContent = (l.amount < 0 ? '−' : '+') + yen(Math.abs(l.amount)) + '円';
+        row.appendChild(a); row.appendChild(b); ded.appendChild(row);
+      });
+      document.getElementById('hsDedWrap').hidden = !(q.deductions || []).length;
+      var w = document.getElementById('hsWarn'); w.innerHTML = '';
+      (q.warnings || []).forEach(function(t){ var d = document.createElement('div'); d.className = 'warn'; d.textContent = t.replace(/ → /g, '：'); w.appendChild(d); });
+      document.getElementById('hsCheck').classList.remove('show');
+      var res = document.getElementById('hsResult'); res.classList.add('show');
+      res.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' });
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = 'この内容で金額を見る';
+      showCheck('いま金額を計算できませんでした', '通信の状況などで計算できませんでした。お手数ですが、LINEかお電話でご相談ください。');
+    });
+  });
+
+  function redo(){
+    st = { pref:null, side:'太平洋側', dispIdx:null, run:null, key:null, shakenMonths:null, missing:[] };
+    card.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+    press(missBox.querySelector('.chip'));
+    sideBox.hidden = true;
+    document.getElementById('hsResult').classList.remove('show');
+    document.getElementById('hsCheck').classList.remove('show');
+    document.getElementById('hsForm').hidden = true;
+    document.getElementById('hsDone').hidden = true;
+    document.getElementById('hsApplyOpen').hidden = false;
+    document.getElementById('hsWizard').hidden = false;
+    go(0, 'back');
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
+  }
+  document.getElementById('hsRedo').addEventListener('click', redo);
+  document.getElementById('hsRedo2').addEventListener('click', redo);
+
+  // 申し込み
+  var form = document.getElementById('hsForm');
+  document.getElementById('hsApplyOpen').addEventListener('click', function(){
+    form.hidden = false; this.hidden = true;
+    form.querySelector('input[name=name]').focus();
+  });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var err = document.getElementById('hsErr'); err.hidden = true;
+    var fd = new FormData(form);
+    var name = String(fd.get('name') || '').trim(), phone = String(fd.get('phone') || '').trim();
+    if (!name){ err.textContent = 'お名前を入力してください。'; err.hidden = false; return; }
+    if (!phone){ err.textContent = '電話番号を入力してください。'; err.hidden = false; return; }
+    var sb = document.getElementById('hsSubmit'); sb.disabled = true; sb.textContent = '送信しています…';
+    fetch('/api/haisha', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        model: fd.get('model') || '', owner: fd.get('owner') || 'self', matsu: 'eikyu',
+        pref: st.pref, side: SIDE_PREFS.indexOf(st.pref) >= 0 ? st.side : undefined, dispIdx: st.dispIdx,
+        run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing,
+        name: name, phone: phone, email: String(fd.get('email') || '').trim() || undefined,
+        preferredDate: fd.get('preferredDate') || '', notes: '【廃車買取LPから】' + (fd.get('notes') || '')
+      })
+    }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
+      .then(function(){ form.hidden = true; document.getElementById('hsDone').hidden = false; })
+      .catch(function(x){ err.textContent = (x && x.message) || '送信に失敗しました。お電話（050-1721-5674）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
+  });
+
+  // スクロールで表示
+  var targets = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window && !reduce){
+    targets.forEach(function(el){ el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }); }, { threshold:0.06 });
+    targets.forEach(function(el){ io.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
