@@ -1,0 +1,6 @@
+// お客さま向けの連絡先（電話・LINE）。番号を変えるときはここだけ直す。
+// 電話は24時間受付の窓口につながる。お客さま向けの文言では「AI」という言葉を使わない。
+export const PHONE_DISPLAY = '050-1721-5674';
+export const PHONE_TEL = 'tel:+815017215674';
+export const PHONE_HOURS = '24時間受付';
+export const LINE_URL = 'https://lin.ee/XgqhlBu';

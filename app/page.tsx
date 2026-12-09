@@ -8,6 +8,7 @@ import { COLUMNS } from '@/lib/columns';
 import { getCachedFeaturedListings } from '@/lib/cache';
 import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
 import type { ListingWithImages } from '@/lib/types';
+import { PhoneButton } from '@/components/PhoneButton';
 
 export const revalidate = 300; // ISR: home page rebuilds at most once per 5 minutes
 
@@ -90,6 +91,7 @@ export default async function HomePage() {
                 無料で買取査定
               </Link>
             </div>
+            <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />
           </div>
         </section>
 

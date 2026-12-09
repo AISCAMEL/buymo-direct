@@ -11,6 +11,7 @@ import { AREAS, AREA_BY_SLUG, GENRES, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from
 import { AREA_CITIES } from '@/lib/area-cities';
 import { OPERATOR } from '@/lib/operator';
 import type { ListingWithImages } from '@/lib/types';
+import { PhoneButton } from '@/components/PhoneButton';
 
 // エリアページ＝「〇〇県の車買取」（旧サイトの同じURLの内容を引き継ぐ。検索で「〇〇県 車買取」に出るためのページ）
 // 中古車（個人売買）の在庫は、その下に出す。架空の買取実績は載せない。
@@ -158,6 +159,7 @@ export default async function AreaPage({ params }: { params: Params }) {
                 {area.name}の中古車を見る
               </Link>
             </div>
+            <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />
           </div>
         </section>
 
@@ -302,6 +304,7 @@ export default async function AreaPage({ params }: { params: Params }) {
           <Link href="/listings/valuation" className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-gold-500 px-6 py-4 text-base font-black text-navy-900 hover:opacity-90">
             無料で査定する <ChevronRight className="h-4 w-4" />
           </Link>
+          <PhoneButton variant="onDark" className="shrink-0" />
         </section>
       </div>
     </>

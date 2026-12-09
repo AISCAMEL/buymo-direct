@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Recycle, ShieldCheck, Banknote, Truck, FileCheck2 } from 'lucide-react';
 import { HaishaSimulator } from './HaishaSimulator';
+import { PhoneButton } from '@/components/PhoneButton';
 
 export const metadata: Metadata = {
   title: '廃車買取（その場提示）・事故車・不動車の買取｜BUYMO ダイレクト',
@@ -24,6 +25,7 @@ export default function HaishaPage() {
             <span key={t} className="rounded-full bg-white/15 px-3 py-1 ring-1 ring-white/25">{t}</span>
           ))}
         </div>
+        <PhoneButton variant="onDark" className="mt-5 w-full sm:w-auto" />
       </section>
 
       <HaishaSimulator />

@@ -40,7 +40,7 @@ export function CompareBar() {
   if (!onComparePage || ids.length === 0) return null;
 
   return (
-    <div className="fixed bottom-16 left-0 right-0 z-40 bg-navy-500 text-white shadow-lg sm:bottom-0">
+    <div className="fixed bottom-[6.5rem] left-0 right-0 z-40 bg-navy-500 text-white shadow-lg sm:bottom-0">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
         <GitCompare className="h-5 w-5 shrink-0 text-navy-200" />
 

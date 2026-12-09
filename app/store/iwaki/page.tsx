@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { MapPin, Mail, Clock, ShieldCheck, Building2, Camera, Truck, FileCheck2, MessagesSquare, ChevronRight, Store } from 'lucide-react';
+import { Phone, MapPin, Mail, Clock, ShieldCheck, Building2, Camera, Truck, FileCheck2, MessagesSquare, ChevronRight, Store } from 'lucide-react';
 import { OPERATOR } from '@/lib/operator';
+import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SITE_BASE } from '@/lib/seo';
+import { PhoneButton } from '@/components/PhoneButton';
 
 // BUYMO 福島いわき本店のページ（Googleビジネスプロフィールの「ウェブサイト」に設定するURL）。
 // 店名・住所はGoogleの登録と一字一句そろえる（lib/operator.ts）。
@@ -53,6 +55,7 @@ export default function IwakiStorePage() {
     { icon: MapPin, k: '所在地', v: OPERATOR.address },
     { icon: Building2, k: '運営会社', v: OPERATOR.companyName },
     { icon: ShieldCheck, k: '古物商許可', v: OPERATOR.antiqueDealerLicense },
+    { icon: Phone, k: '電話', v: `${PHONE_DISPLAY}（${PHONE_HOURS}）` },
     { icon: Mail, k: 'メール', v: OPERATOR.email },
     { icon: Clock, k: '受付', v: OPERATOR.businessHours },
   ];
@@ -74,6 +77,7 @@ export default function IwakiStorePage() {
             <MessagesSquare className="h-4 w-4" />LINEで相談
           </a>
         </div>
+        <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">

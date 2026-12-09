@@ -12,6 +12,7 @@ import { skillLabel } from '@/lib/cases';
 import { skillCategory } from '@/lib/matching-fee';
 import { formatYen } from '@/lib/format';
 import type { ListingWithImages } from '@/lib/types';
+import { PhoneButton } from '@/components/PhoneButton';
 
 type PartnerSkill = { skill_key: string; price_from: number | null; area: string | null; note: string | null };
 
@@ -270,6 +271,15 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
           </div>
         </div>
       )}
+
+      {/* BUYMOの受付（24時間）への電話 */}
+      <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-black text-navy-800">電話で相談する</p>
+          <p className="mt-0.5 text-sm text-slate-600">車の買取・査定のご相談を、BUYMOの受付が24時間お受けします。</p>
+        </div>
+        <PhoneButton variant="solid" className="shrink-0" />
+      </div>
 
       {/* 直接の相談（手数料なし・チャットで続く） */}
       <DealerConsultForm dealerId={dealer.id} dealerName={dealer.name} phone={dealer.phone ?? null} loggedIn={!!viewerId} />

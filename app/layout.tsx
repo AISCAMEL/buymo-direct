@@ -88,7 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&display=swap" />
       </head>
-      <body className="pb-16 sm:pb-0">
+      <body className="pb-28 sm:pb-0">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
