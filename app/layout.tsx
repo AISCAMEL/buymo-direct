@@ -15,6 +15,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { Announcement } from '@/lib/types';
 import { validateEnv } from '@/lib/env';
 import { OPERATOR } from '@/lib/operator';
+import { PHONE_INTL } from '@/lib/contact';
 
 // Validate required environment variables at server startup.
 // Throws immediately on missing vars so misconfigured deployments fail fast.
@@ -88,7 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&display=swap" />
       </head>
-      <body className="pb-16 sm:pb-0">
+      <body className="pb-28 sm:pb-0">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   legalName: OPERATOR.companyName,
                   url: SITE,
                   email: OPERATOR.email,
+                  telephone: PHONE_INTL,
                   areaServed: 'JP',
                   knowsAbout: [
                     '中古車', '中古車の個人間売買', 'ダイレクト販売', 'エスクロー決済',
@@ -125,6 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   name: OPERATOR.storeName,
                   url: `${SITE}/store/iwaki`,
                   email: OPERATOR.email,
+                  telephone: PHONE_INTL,
                   parentOrganization: { '@id': `${SITE}/#org` },
                   address: {
                     '@type': 'PostalAddress',

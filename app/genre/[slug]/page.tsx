@@ -11,6 +11,7 @@ import { getGenreContent } from '@/lib/genre-content';
 import { applyListingFilters } from '@/lib/listingQuery';
 import { GENRES, GENRE_BY_SLUG, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS, AREA_BY_SLUG } from '@/lib/catalog';
 import type { ListingWithImages } from '@/lib/types';
+import { PhoneButton } from '@/components/PhoneButton';
 
 export const revalidate = 3600;
 
@@ -147,6 +148,7 @@ export default async function GenrePage({ params }: { params: Params }) {
               {!isParts && g.filter && <Link href={listHref} className="btn-accent">出品車を探す（ダイレクト）</Link>}
               {!isParts && !g.buybackOnly && <Link href="/sell" className="inline-flex items-center gap-1 rounded-full border-2 border-white/70 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10">この車を出品する</Link>}
             </div>
+            {!isParts && <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />}
           </div>
         </section>
 

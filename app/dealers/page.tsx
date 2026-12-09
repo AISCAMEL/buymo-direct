@@ -5,6 +5,7 @@ import { MapPin, Phone, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { REGIONS, groupByRegion, regionOf } from '@/lib/dealer-directory';
 import { OPERATOR } from '@/lib/operator';
+import { PhoneButton } from '@/components/PhoneButton';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -47,6 +48,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
         <p className="mt-3 max-w-xl text-sm text-navy-100 sm:text-base">
           車の買取・出張査定・オンライン査定のご相談は、地元のBUYMO加盟店へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
         </p>
+        <PhoneButton variant="onDark" className="mt-5 w-full sm:w-auto" />
         <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
           <li className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5"><MessageCircle className="h-3.5 w-3.5" />チャットで相談</li>
           <li className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5"><Phone className="h-3.5 w-3.5" />電話でも相談できます</li>

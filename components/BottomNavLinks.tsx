@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard } from 'lucide-react';
+import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard, Phone, MessageCircle } from 'lucide-react';
+import { PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
+
+// 電話・LINEの相談バーを出さないページ（管理画面・加盟店の画面・チャット入力・LINEの中）
+const NO_CONTACT_BAR = ['/admin', '/dealer', '/messages', '/line'];
 
 interface Props {
   unreadCount: number;
@@ -22,8 +26,27 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
   const activeClass = 'text-navy-600';
   const idleClass = 'text-slate-500 hover:text-navy-500';
 
+  const showContact = !NO_CONTACT_BAR.some((p) => pathname === p || pathname.startsWith(p + '/'));
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 sm:hidden">
+    {/* 相談バー：電話（24時間受付）と LINE */}
+    {showContact && (
+      <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur">
+        <a href={PHONE_TEL} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-navy-600 text-white active:bg-navy-700" aria-label={`電話で相談する（${PHONE_HOURS}）`}>
+          <Phone className="h-4 w-4 shrink-0" />
+          <span className="flex flex-col leading-none">
+            <span className="text-[13px] font-black">電話で相談</span>
+            <span className="mt-0.5 text-[9px] font-bold text-white/80">{PHONE_HOURS}</span>
+          </span>
+        </a>
+        <a href={LINE_URL} target="_blank" rel="noreferrer" className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#06C755] text-white active:opacity-90">
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          <span className="text-[13px] font-black">LINEで相談</span>
+        </a>
+      </div>
+    )}
+    <nav className="flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
       {/* ホーム */}
       <Link
         href="/"
@@ -77,5 +100,6 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
         <span className="text-[10px] font-bold">マイページ</span>
       </Link>
     </nav>
+    </div>
   );
 }

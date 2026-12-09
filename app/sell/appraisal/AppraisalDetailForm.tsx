@@ -11,6 +11,7 @@ import { DIAGNOSIS_QUESTIONS, SELL_TIMING_OPTIONS } from '@/lib/appraisal-diagno
 import { MILEAGE_OPTIONS, mileageToOption } from '@/lib/mileage';
 import { formatYen } from '@/lib/format';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
+import { PhoneButton } from '@/components/PhoneButton';
 
 const CURRENT_YEAR = new Date().getFullYear();
 function wareki(year: number): string {
@@ -212,6 +213,8 @@ export function AppraisalDetailForm() {
           {aiLow && aiHigh && <>　<span className="font-bold text-navy-700">買取概算：{formatYen(aiLow)}〜{formatYen(aiHigh)}</span></>}
           {retailLow && retailHigh && <>　<span className="font-bold text-gold-700">販売目安：{formatYen(retailLow)}〜{formatYen(retailHigh)}</span></>}
         </p>
+        <p className="mt-2 text-xs text-slate-500">入力が難しいときは、電話でもお受けします。</p>
+        <PhoneButton className="mt-1.5 w-full sm:w-auto" />
       </div>
 
       {/* 査定〜売却までの全体の流れ（現在地＝正式査定） */}

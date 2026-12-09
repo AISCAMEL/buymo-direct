@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Building2, Mail, MapPin, ShieldCheck } from 'lucide-react';
 import { OPERATOR } from '@/lib/operator';
+import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 
 export const metadata = {
   title: '会社概要',
@@ -13,7 +14,7 @@ const ROWS: { label: string; value: string }[] = [
   { label: '代表者', value: OPERATOR.representative },
   { label: '所在地', value: OPERATOR.address },
   { label: '店舗', value: `${OPERATOR.storeName}（所在地と同じ／${OPERATOR.url}/store/iwaki）` },
-  { label: '電話番号', value: OPERATOR.phone },
+  { label: '電話番号', value: `${PHONE_DISPLAY}（お問い合わせ窓口・${PHONE_HOURS}）／${OPERATOR.phone}（担当直通）` },
   { label: 'メールアドレス', value: OPERATOR.email },
   { label: '営業時間', value: OPERATOR.businessHours },
   { label: '定休日', value: OPERATOR.closedDays },
