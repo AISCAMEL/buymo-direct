@@ -12,7 +12,7 @@ const ROWS: { label: string; value: string }[] = [
   ...(OPERATOR.corporateNumber ? [{ label: '法人番号', value: OPERATOR.corporateNumber }] : []),
   { label: '代表者', value: OPERATOR.representative },
   { label: '所在地', value: OPERATOR.address },
-  { label: '買取センター', value: OPERATOR.centerAddress },
+  { label: '店舗', value: `${OPERATOR.storeName}（所在地と同じ／${OPERATOR.url}/store/iwaki）` },
   { label: '電話番号', value: OPERATOR.phone },
   { label: 'メールアドレス', value: OPERATOR.email },
   { label: '営業時間', value: OPERATOR.businessHours },

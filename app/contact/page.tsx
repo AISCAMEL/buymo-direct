@@ -161,7 +161,7 @@ export default function ContactPage() {
             { k: '運営会社', v: OPERATOR.companyName },
             { k: '代表者', v: OPERATOR.representative },
             { k: '所在地', v: OPERATOR.address },
-            { k: '買取センター', v: OPERATOR.centerAddress },
+            { k: '店舗', v: `${OPERATOR.storeName}（所在地と同じ）` },
             { k: '電話番号', v: OPERATOR.phone },
             { k: 'メール', v: OPERATOR.email },
             { k: '古物商許可', v: OPERATOR.antiqueDealerLicense },

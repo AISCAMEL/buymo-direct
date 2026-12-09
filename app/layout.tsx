@@ -96,7 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               '@context': 'https://schema.org',
               '@graph': [
                 {
-                  '@type': ['Organization', 'AutoDealer'],
+                  '@type': 'Organization',
                   '@id': `${SITE}/#org`,
                   name: OPERATOR.brandName,
                   legalName: OPERATOR.companyName,
@@ -110,10 +110,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   address: {
                     '@type': 'PostalAddress',
                     addressCountry: 'JP',
-                    addressRegion: '福島県',
-                    streetAddress: OPERATOR.address,
+                    postalCode: OPERATOR.postalCode,
+                    addressRegion: OPERATOR.addressRegion,
+                    addressLocality: OPERATOR.addressLocality,
+                    streetAddress: OPERATOR.streetAddress,
                   },
                   founder: { '@type': 'Person', name: OPERATOR.representative },
+                  department: { '@id': `${SITE}/#store` },
+                },
+                {
+                  // 実店舗（Googleビジネスプロフィールと同じ店名・住所）
+                  '@type': 'AutoDealer',
+                  '@id': `${SITE}/#store`,
+                  name: OPERATOR.storeName,
+                  url: `${SITE}/store/iwaki`,
+                  email: OPERATOR.email,
+                  parentOrganization: { '@id': `${SITE}/#org` },
+                  address: {
+                    '@type': 'PostalAddress',
+                    addressCountry: 'JP',
+                    postalCode: OPERATOR.postalCode,
+                    addressRegion: OPERATOR.addressRegion,
+                    addressLocality: OPERATOR.addressLocality,
+                    streetAddress: OPERATOR.streetAddress,
+                  },
+                  areaServed: [{ '@type': 'City', name: 'いわき市' }, { '@type': 'State', name: '福島県' }],
                 },
                 {
                   '@type': 'WebSite',

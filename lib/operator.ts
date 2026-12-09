@@ -10,8 +10,13 @@ export const OPERATOR = {
   companyName: '合同会社アイズ',
   /** 運営会社 所在地 */
   address: '〒979-0204 福島県いわき市四倉町細谷字大町1番',
-  /** 買取センター 所在地 */
-  centerAddress: '〒971-8138 福島県いわき市若葉台1丁目31-11',
+  /** 店舗名（Googleビジネスプロフィールと同じ表記にそろえる） */
+  storeName: 'BUYMO 福島いわき本店',
+  /** 所在地の内訳（構造化データ用。address と同じ場所） */
+  postalCode: '979-0204',
+  addressRegion: '福島県',
+  addressLocality: 'いわき市',
+  streetAddress: '四倉町細谷字大町1番',
   /** 代表者 */
   representative: '吉田 一平',
   /** 公開用メールアドレス */

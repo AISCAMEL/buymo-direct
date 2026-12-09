@@ -4,11 +4,12 @@ import Image from 'next/image';
 import { MapPin, Phone, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { REGIONS, groupByRegion, regionOf } from '@/lib/dealer-directory';
+import { OPERATOR } from '@/lib/operator';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: '全国のBUYMO加盟店｜車の買取・出張査定の相談',
-  description: 'お近くのBUYMO加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
+  title: '全国のBUYMO店舗・加盟店｜車の買取・出張査定の相談',
+  description: 'BUYMO本店と、お近くのBUYMO加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
 };
 
 // デモ加盟店（lib/demo.ts の DEMO_PRO）は公開一覧に出さない
@@ -41,7 +42,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <section className="rounded-3xl bg-navy-700 px-6 py-10 text-white sm:px-10">
-        <p className="text-sm font-bold text-accent-300">全国のBUYMO加盟店</p>
+        <p className="text-sm font-bold text-accent-300">全国のBUYMO店舗・加盟店</p>
         <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">お近くのお店に、<br className="sm:hidden" />直接相談できます。</h1>
         <p className="mt-3 max-w-xl text-sm text-navy-100 sm:text-base">
           車の買取・出張査定・オンライン査定のご相談は、地元のBUYMO加盟店へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
@@ -77,6 +78,24 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
           </Link>
         )}
       </nav>
+
+      {/* 本店（全国・東北・福島県のときに表示） */}
+      {(!prefecture && !region) || prefecture === OPERATOR.addressRegion || (!prefecture && region === regionOf(OPERATOR.addressRegion)) ? (
+        <section>
+          <h2 className="mb-3 text-lg font-black text-navy-800">本店</h2>
+          <Link href="/store/iwaki" className="card flex flex-col gap-2 border-navy-200 p-5 transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
+            <span className="flex items-start gap-3">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-white"><Store className="h-7 w-7" /></span>
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-2 font-black text-navy-800">{OPERATOR.storeName}<span className="rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-black text-navy-900">本店</span></span>
+                <span className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3 w-3 shrink-0" />{OPERATOR.address}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">運営：{OPERATOR.companyName}／オンライン査定は全国対応</span>
+              </span>
+            </span>
+            <span className="text-sm font-bold text-accent-600">本店のページを見る →</span>
+          </Link>
+        </section>
+      ) : null}
 
       {filtered.length === 0 ? (
         <div className="card p-8 text-center">

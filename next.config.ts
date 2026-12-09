@@ -78,9 +78,8 @@ const nextConfig: NextConfig = {
       // 旧「店舗」ページ：一覧は全国の加盟店へ、いわき本店は福島県の車買取ページへ
       { source: '/store', destination: '/dealers', permanent: true },
       { source: '/store/index.html', destination: '/dealers', permanent: true },
-      { source: '/store/iwaki', destination: '/area/fukushima', permanent: true },
-      { source: '/store/iwaki/index.html', destination: '/area/fukushima', permanent: true },
-      { source: '/store/:slug*', destination: '/dealers', permanent: true },
+      { source: '/store/iwaki/index.html', destination: '/store/iwaki', permanent: true },
+      { source: '/store/:slug((?!iwaki$).*)', destination: '/dealers', permanent: true },
       { source: '/register', destination: '/signup', permanent: true },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
       { source: '/index.html', destination: '/', permanent: true },
