@@ -95,7 +95,7 @@ export default function PrivacyPage() {
       <LegalSection heading="12. お問い合わせ・苦情相談窓口">
         <p>
           個人情報の取扱いに関するご請求・お問い合わせ・苦情は、下記窓口までご連絡ください。<br />
-          {OPERATOR.companyName}（{OPERATOR.serviceName} 運営）／所在地：{OPERATOR.address}／メール：{OPERATOR.email}／電話：{PHONE_DISPLAY}（{PHONE_HOURS}）／{OPERATOR.phone}
+          {OPERATOR.companyName}（{OPERATOR.serviceName} 運営）／所在地：{OPERATOR.address}／メール：{OPERATOR.email}／電話：{PHONE_DISPLAY}（お問い合わせ窓口・{PHONE_HOURS}）／{OPERATOR.phone}（担当直通）
         </p>
         <p>なお、個人情報の取扱いに関しては、個人情報保護委員会（https://www.ppc.go.jp/）へ相談することもできます。</p>
       </LegalSection>

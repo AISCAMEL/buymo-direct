@@ -22,6 +22,7 @@ export const OPERATOR = {
   /** 公開用メールアドレス */
   email: 'kaitori@buymo.me',
   /** 電話（BUYMO受付） */
+  /** 担当直通の電話（お問い合わせ窓口は lib/contact.ts の 050 番号） */
   phone: '080-6318-3532',
   /** 営業時間 */
   businessHours: '査定はオンラインで24時間・365日受付',

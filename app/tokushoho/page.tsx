@@ -14,7 +14,7 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
   { label: '運営統括責任者', value: OPERATOR.representative },
   { label: '所在地', value: OPERATOR.address },
   { label: '店舗', value: `${OPERATOR.storeName}（所在地と同じ／${OPERATOR.url}/store/iwaki）` },
-  { label: '電話番号', value: `${PHONE_DISPLAY}（${PHONE_HOURS}）／${OPERATOR.phone}（平日 10:00〜17:00）` },
+  { label: '電話番号', value: `${PHONE_DISPLAY}（お問い合わせ窓口・${PHONE_HOURS}）／${OPERATOR.phone}（担当直通・平日 10:00〜17:00）` },
   { label: 'メールアドレス', value: OPERATOR.email },
   { label: '古物商許可番号', value: OPERATOR.antiqueDealerLicense },
   ...(OPERATOR.invoiceNumber ? [{ label: 'インボイス登録番号', value: OPERATOR.invoiceNumber }] : []),

@@ -139,7 +139,7 @@ export default function ContactPage() {
         {[
           { icon: Mail, label: 'メール', value: OPERATOR.email, note: '2営業日以内に返信' },
           { icon: MessageCircle, label: 'チャット', value: 'アプリ内AIチャット', note: '24時間対応（AI）' },
-          { icon: Phone, label: '電話', value: PHONE_DISPLAY, note: PHONE_HOURS, href: PHONE_TEL },
+          { icon: Phone, label: '電話（お問い合わせ窓口）', value: PHONE_DISPLAY, note: PHONE_HOURS, href: PHONE_TEL },
         ].map(({ icon: Icon, label, value, note, href }: { icon: typeof Mail; label: string; value: string; note: string; href?: string }) => (
           <div key={label} className="card flex items-start gap-3 p-4">
             <div className="rounded-lg bg-navy-50 p-2">
@@ -167,7 +167,7 @@ export default function ContactPage() {
             { k: '代表者', v: OPERATOR.representative },
             { k: '所在地', v: OPERATOR.address },
             { k: '店舗', v: `${OPERATOR.storeName}（所在地と同じ）` },
-            { k: '電話番号', v: `${PHONE_DISPLAY}（${PHONE_HOURS}）／${OPERATOR.phone}（平日 10:00〜17:00）` },
+            { k: '電話番号', v: `${PHONE_DISPLAY}（お問い合わせ窓口・${PHONE_HOURS}）／${OPERATOR.phone}（担当直通・平日 10:00〜17:00）` },
             { k: 'メール', v: OPERATOR.email },
             { k: '古物商許可', v: OPERATOR.antiqueDealerLicense },
             { k: '運営サービス', v: `${OPERATOR.brandName}／${OPERATOR.serviceName}` },
