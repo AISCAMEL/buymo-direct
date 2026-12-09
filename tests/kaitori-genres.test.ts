@@ -74,3 +74,29 @@ test('ジャンル名の変換（申込API用）', () => {
   assert.equal(genreLabel(undefined), null);
   assert.equal(new Set(KAITORI_GENRES.map((g) => g.slug)).size, KAITORI_GENRES.length);
 });
+
+test('車種カタログ：重複なし・年の範囲が正しい・価格表の区分がある・LPに埋め込まれている', async () => {
+  const { CAR_CATALOG, yearOptions, priceKeyOf, isCatalogModel, normalizeSearch } = await import('../lib/car-catalog');
+  const names = new Set<string>();
+  for (const mk of CAR_CATALOG) {
+    assert.ok(!names.has(mk.n), `メーカー重複 ${mk.n}`); names.add(mk.n);
+    assert.ok(['トヨタ', 'レクサス', '日産', 'ホンダ', 'マツダ', 'スバル', 'スズキ', 'ダイハツ', '三菱', '輸入車', 'その他'].includes(mk.p), `${mk.n} の価格表の区分`);
+    assert.equal(mk.p === '輸入車', mk.o === 'i', `${mk.n} の国産／輸入と区分`);
+    const seen = new Set<string>();
+    for (const r of mk.m) {
+      assert.ok(!seen.has(r[0]), `${mk.n} ${r[0]} が重複`); seen.add(r[0]);
+      assert.ok(r[1] >= 1950 && (r[2] === 0 || r[2] >= r[1]), `${mk.n} ${r[0]} の年`);
+      assert.match(r[3], /^[kcswmupvte]+$/, `${mk.n} ${r[0]} の種類`);
+    }
+  }
+  assert.equal(priceKeyOf('BMW'), '輸入車');
+  assert.equal(priceKeyOf('いすゞ'), 'その他');
+  assert.ok(isCatalogModel('トヨタ', 'プリウス'));
+  assert.ok(!isCatalogModel('トヨタ', 'スカイライン'));
+  const ys = yearOptions(['C-HR', 2016, 2023, 'u'], 2026);
+  assert.equal(ys[0].y, 2023); assert.equal(ys[ys.length - 1].y, 2016);
+  assert.equal(normalizeSearch('ぷりうす'), normalizeSearch('プリウス'));
+  const html = fs.readFileSync(MASTER, 'utf8');
+  assert.ok(html.includes('window.BUYMO_CARS='), 'マスターに車種カタログ');
+  for (const g of PUBLISHED_GENRES) assert.ok(files[path.resolve(__dirname, `../public/lp/kaitori/${g.slug}/index.html`)].includes('window.BUYMO_CARS='), `${g.slug} に車種カタログ`);
+});

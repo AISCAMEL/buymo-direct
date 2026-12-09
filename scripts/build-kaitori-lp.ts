@@ -8,6 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KAITORI_GENRES, KAITORI_ORIGIN, LP_INDEXABLE, PUBLISHED_GENRES } from '../lib/kaitori-genres';
 import { COMMON_FAQS, GENRE_CONTENT, TOP_META, type GenreContent } from '../lib/kaitori-genres-content';
+import { CAR_CATALOG } from '../lib/car-catalog';
+
+/** かんたん査定の車種カタログ（lib/car-catalog.ts）を埋め込む */
+const CATALOG_SCRIPT = `<script>window.BUYMO_CARS=${JSON.stringify(CAR_CATALOG).replace(/</g, '\\u003c')};</script>`;
 
 const ROOT = path.resolve(__dirname, '..');
 const LP_DIR = path.join(ROOT, 'public/lp/kaitori');
@@ -214,7 +218,8 @@ export function buildGenre(master: string, g: GenreContent): string {
   </section>`);
   h = replaceBlock(h, 'finalh', `        <h2>${g.finalHtml}</h2>`);
   h = replaceBlock(h, 'ftnote', '    ※ 相場の目安・買取事例・キャンペーンは表示サンプルを含みます（実際の内容に差し替え予定）。');
-  h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, makers: g.makers })};</script>`);
+  h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, prefer: g.prefer ?? '' })};</script>`);
+  h = replaceBlock(h, 'catalog', CATALOG_SCRIPT);
   // 見た目のテーマ：ジャンル専用のスタイルを head の最後に足し、body に印を付ける
   const T = path.join(ROOT, 'scripts/kaitori-lp-themes');
   const css = ['_base.css', ...(g.theme.overlay ? ['_overlay.css'] : []), `${g.slug}.css`].map((f) => fs.readFileSync(path.join(T, f), 'utf8')).join('\n');
@@ -232,6 +237,7 @@ export function buildMaster(master: string): string {
     title: TOP_META.title, description: TOP_META.description, url: `${KAITORI_ORIGIN}/`, ogImage: TOP_META.ogImage, preload: TOP_META.heroImage,
     jsonld: [serviceLd('BUYMO 車買取', TOP_META.description, `${KAITORI_ORIGIN}/`)],
   }), true);
+  h = replaceBlock(h, 'catalog', CATALOG_SCRIPT, true);
   h = replaceBlock(h, 'links', PUBLISHED_GENRES.length ? `  <section class="sec" id="genres" data-reveal>
     <div class="wrap">
       <p class="kicker">GENRE</p>

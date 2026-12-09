@@ -25,10 +25,10 @@ export type GenreContent = {
   chips: string[];
   /** 査定カードの見出し（h1 ではなく表示用） */
   cardTitleHtml: string;
-  /** かんたん査定のメーカー・車種（計算の仕組みは買取LPと同じ /api/valuation） */
+  /** かんたん査定：最初に出すメーカー区分・切り替えを隠すか・先に出す車種の種類（lib/car-catalog.ts の種類の文字） */
   origin?: 'domestic' | 'import';
   hideOrigin?: boolean;
-  makers?: GenreMaker[];
+  prefer?: string;
   /** 査定のポイント */
   pointsLead: string;
   points: { title: string; text: string }[];
@@ -79,6 +79,7 @@ export const TOP_META = {
 export const GENRE_CONTENT: Record<string, GenreContent> = {
   kei: {
     slug: 'kei',
+    prefer: 'k',
     updated: '2026-12-09',
     title: '軽自動車の買取｜N-BOX・タント・スペーシアも1分でかんたん査定｜BUYMO',
     description:
@@ -93,17 +94,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     cardTitleHtml: 'あなたの軽、<br /><em>いくらで売れる？</em>',
     origin: 'domestic',
     hideOrigin: true,
-    makers: [
-      { label: 'ホンダ', models: ['N-BOX', 'N-WGN', 'N-ONE', 'N-VAN'] },
-      { label: 'スズキ', models: ['スペーシア', 'ハスラー', 'ワゴンR', 'アルト', 'ジムニー', 'エブリイ', 'キャリイ'] },
-      { label: 'ダイハツ', models: ['タント', 'ムーヴ', 'ムーヴキャンバス', 'ミラ イース', 'タフト', 'ハイゼット'] },
-      { label: '日産', models: ['デイズ', 'ルークス', 'サクラ'] },
-      { label: '三菱', models: ['eKワゴン', 'eKスペース', 'eKクロス', 'デリカミニ'] },
-      { label: 'トヨタ', models: ['ピクシス エポック', 'ピクシス ジョイ'] },
-      { label: 'マツダ', models: ['フレア', 'フレアワゴン', 'キャロル'] },
-      { label: 'スバル', models: ['ステラ', 'シフォン'] },
-      { label: 'その他', models: ['軽自動車'] },
-    ],
     pointsLead:
       '軽自動車の買取額は、年式と走行距離だけで決まるわけではありません。軽ならではの「選ばれる理由」が、そのまま査定のポイントになります。',
     points: [
@@ -170,6 +160,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   minivan: {
     slug: 'minivan',
+    prefer: 'm',
     updated: '2026-12-09',
     title: 'ミニバンの買取｜アルファード・ヴォクシー・セレナも1分でかんたん査定｜BUYMO',
     description:
@@ -184,14 +175,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     cardTitleHtml: 'あなたのミニバン、<br /><em>いくらで売れる？</em>',
     origin: 'domestic',
     hideOrigin: true,
-    makers: [
-      { label: 'トヨタ', models: ['アルファード', 'ヴェルファイア', 'ヴォクシー', 'ノア', 'エスクァイア', 'シエンタ'] },
-      { label: '日産', models: ['セレナ', 'エルグランド', 'キャラバン'] },
-      { label: 'ホンダ', models: ['ステップワゴン', 'フリード', 'オデッセイ'] },
-      { label: '三菱', models: ['デリカD:5'] },
-      { label: 'マツダ', models: ['ビアンテ', 'プレマシー'] },
-      { label: 'その他', models: ['ミニバン'] },
-    ],
     pointsLead:
       'ミニバンは「家族で使いやすいか」が、そのまま中古車としての人気につながります。年式・走行距離に加えて、次のポイントを確認します。',
     points: [
@@ -256,6 +239,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   suv: {
     slug: 'suv',
+    prefer: 'u',
     updated: '2026-12-09',
     title: 'SUVの買取｜ハリアー・ランドクルーザー・CX-5も1分でかんたん査定｜BUYMO',
     description:
@@ -270,24 +254,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     cardTitleHtml: 'あなたのSUV、<br /><em>いくらで売れる？</em>',
     origin: 'domestic',
     hideOrigin: false,
-    makers: [
-      { label: 'トヨタ', models: ['ハリアー', 'RAV4', 'ランドクルーザー', 'ランドクルーザープラド', 'カローラクロス', 'ヤリスクロス', 'C-HR'] },
-      { label: 'レクサス', models: ['RX', 'NX', 'UX', 'LX'] },
-      { label: '日産', models: ['エクストレイル', 'キックス'] },
-      { label: 'ホンダ', models: ['ヴェゼル', 'ZR-V', 'CR-V'] },
-      { label: 'マツダ', models: ['CX-5', 'CX-30', 'CX-60', 'CX-8'] },
-      { label: 'スバル', models: ['フォレスター', 'クロストレック', 'レガシィアウトバック'] },
-      { label: '三菱', models: ['アウトランダー', 'エクリプスクロス', 'RVR'] },
-      { label: 'スズキ', models: ['ジムニー シエラ', 'エスクード'] },
-      { label: 'ダイハツ', models: ['ロッキー'] },
-      { label: 'メルセデス・ベンツ', origin: 'import', models: ['GLC', 'GLA', 'Gクラス'] },
-      { label: 'BMW', origin: 'import', models: ['X1', 'X3', 'X5'] },
-      { label: 'アウディ', origin: 'import', models: ['Q3', 'Q5'] },
-      { label: 'ボルボ', origin: 'import', models: ['XC40', 'XC60', 'XC90'] },
-      { label: 'ジープ', origin: 'import', models: ['ラングラー', 'レネゲード', 'コンパス'] },
-      { label: 'ポルシェ', origin: 'import', models: ['カイエン', 'マカン'] },
-      { label: 'その他', origin: 'both', models: ['SUV'] },
-    ],
     pointsLead:
       'SUVは、街乗りからアウトドア・雪道まで使い方が幅広いぶん、仕様や装備によって評価が変わります。年式・走行距離に加えて、次のポイントを確認します。',
     points: [
@@ -365,19 +331,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     cardTitleHtml: 'あなたの輸入車、<br /><em>いくらで売れる？</em>',
     origin: 'import',
     hideOrigin: true,
-    makers: [
-      { label: 'メルセデス・ベンツ', origin: 'import', models: ['Cクラス', 'Eクラス', 'Aクラス', 'GLC', 'Sクラス', 'Gクラス'] },
-      { label: 'BMW', origin: 'import', models: ['3シリーズ', '5シリーズ', '1シリーズ', 'X1', 'X3', 'X5'] },
-      { label: 'アウディ', origin: 'import', models: ['A3', 'A4', 'Q3', 'Q5'] },
-      { label: 'フォルクスワーゲン', origin: 'import', models: ['ゴルフ', 'ポロ', 'T-Cross', 'ティグアン'] },
-      { label: 'MINI', origin: 'import', models: ['MINI 3ドア', 'MINI 5ドア', 'クロスオーバー', 'クラブマン'] },
-      { label: 'ボルボ', origin: 'import', models: ['XC40', 'XC60', 'V60', 'S60'] },
-      { label: 'ジープ', origin: 'import', models: ['ラングラー', 'レネゲード', 'コンパス'] },
-      { label: 'ポルシェ', origin: 'import', models: ['911', 'カイエン', 'マカン', 'パナメーラ'] },
-      { label: 'プジョー', origin: 'import', models: ['208', '2008', '308', '3008'] },
-      { label: 'テスラ', origin: 'import', models: ['モデル3', 'モデルY'] },
-      { label: 'その他', origin: 'import', models: ['輸入車'] },
-    ],
     pointsLead:
       '輸入車は、同じ車種でも整備の受け方や仕様によって評価が大きく変わります。年式・走行距離に加えて、次のポイントを確認します。',
     points: [
@@ -591,6 +544,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   tasoukou: {
     slug: 'tasoukou',
+    prefer: 'vt',
     updated: '2026-12-09',
     title: '多走行車の買取｜10万km・20万km超えも1分でかんたん査定｜BUYMO',
     description:

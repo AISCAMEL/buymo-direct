@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Calculator, TrendingDown, Loader2, ClipboardCheck, ArrowRight, BarChart3, Sparkles, Camera, X, ScanLine } from 'lucide-react';
-import { VEHICLE_CATALOG, CATALOG_MAKERS } from '@/lib/vehicle-catalog';
+import { VEHICLE_CATALOG } from '@/lib/vehicle-catalog';
+import { CAR_CATALOG, priceKeyOf, isCatalogModel, yearOptions } from '@/lib/car-catalog';
+import { CarPicker } from '@/components/CarPicker';
 import { MILEAGE_OPTIONS } from '@/lib/mileage';
 import { COLORS, PREFECTURES } from '@/lib/constants';
 import { OPTION_KEYS } from '@/lib/valuation';
@@ -139,6 +141,7 @@ export default function ValuationPage() {
   // メーカー選択に応じて車名候補を取得（DB＋実出品＋AIで自動更新されるマスタ）
   useEffect(() => {
     if (!maker) { setModelOptions([]); return; }
+    // 追加の候補（DB・出品から学習した車名）。車種カタログ（lib/car-catalog.ts）にないものだけ後ろに足す
     const fallback = (VEHICLE_CATALOG[maker] ?? []).filter((m) => m !== 'その他');
     setModelOptions(fallback);
     let cancelled = false;
@@ -151,6 +154,10 @@ export default function ValuationPage() {
     return () => { cancelled = true; };
   }, [maker]);
 
+  // 年式の選択肢：車種カタログの販売年の範囲（車種が決まっていなければ 1990年〜）
+  const pickRow = CAR_CATALOG.find((m) => m.n === maker)?.m.find((r) => r[0] === model);
+  const yearsForPick = pickRow ? yearOptions(pickRow, CURRENT_YEAR, 36).map((o) => o.y).filter((y, i, a) => a.indexOf(y) === i) : YEAR_OPTIONS;
+
   async function calc(e: React.FormEvent) {
     e.preventDefault();
     if (!maker || loading) return;
@@ -162,7 +169,10 @@ export default function ValuationPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          maker, model: model.trim() || undefined, year, mileageKm: Number(mileage), condition, shaken, accident,
+          // 価格表の区分（輸入車・その他 など）と、実際のメーカー名・車種をそのまま渡す（相場補正の判定・調査に使う）
+          maker: priceKeyOf(maker), makerLabel: maker, model: model.trim() || undefined,
+          modelCustom: !!model.trim() && (otherModel || !isCatalogModel(maker, model.trim())),
+          year, mileageKm: Number(mileage), condition, shaken, accident,
           grade: grade.trim() || undefined, color: color || undefined,
           options: options.length ? options : undefined, region: region || undefined,
         }),
@@ -196,48 +206,22 @@ export default function ValuationPage() {
         </p>
 
         <form onSubmit={calc} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label">メーカー *</label>
-              <select required className="input" value={maker} onChange={(e) => { setMaker(e.target.value); setModel(''); setOtherModel(false); }}>
-                <option value="">選択してください</option>
-                {CATALOG_MAKERS.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label">車名（車種）</label>
-              <select
-                className="input"
-                value={otherModel ? '__other__' : model}
-                disabled={!maker}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === '__other__') { setOtherModel(true); setModel(''); }
-                  else { setOtherModel(false); setModel(v); }
-                }}
-              >
-                <option value="">{maker ? '選択してください' : '先にメーカーを選択'}</option>
-                {modelOptions.map((m) => <option key={m} value={m}>{m}</option>)}
-                {maker && <option value="__other__">その他（一覧にない）</option>}
-              </select>
-              {otherModel && (
-                <input
-                  type="text"
-                  className="input mt-2"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  placeholder="車名を入力"
-                  autoComplete="off"
-                />
-              )}
-            </div>
-          </div>
+          <CarPicker
+            value={{ maker, model, otherModel }}
+            extraModels={modelOptions}
+            onChange={(v) => {
+              setMaker(v.maker); setModel(v.model); setOtherModel(v.otherModel);
+              // 年式は、その車種が販売されていた年の範囲に合わせる
+              const row = CAR_CATALOG.find((m) => m.n === v.maker)?.m.find((r) => r[0] === v.model);
+              if (row) { const ys = yearOptions(row, CURRENT_YEAR, 36).map((o) => o.y); if (!ys.includes(year)) setYear(ys[Math.min(3, ys.length - 1)]); }
+            }}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">年式</label>
               <select className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-                {YEAR_OPTIONS.map((y) => (
+                {yearsForPick.map((y) => (
                   <option key={y} value={y}>{y}年（{wareki(y)}）</option>
                 ))}
               </select>
@@ -473,7 +457,7 @@ export default function ValuationPage() {
           {result.trend.length >= 2 && <PriceTrend points={result.trend} />}
 
           {/* 実際の掲載相場（BUYMOの現役出品から・AI査定の裏付け） */}
-          <PriceGuide maker={maker} model={otherModel ? undefined : model} year={year} />
+          <PriceGuide maker={priceKeyOf(maker)} model={otherModel ? undefined : model} year={year} />
 
           {/* ここから先もオンラインで完結 */}
           <div className="rounded-xl border-2 border-navy-500 bg-white p-4">
@@ -520,7 +504,7 @@ export default function ValuationPage() {
             ※ 表示している金額は、AIと相場データによる目安です。実際の買取額・販売価格は、車の情報と写真をもとに担当者が決めます。手数料は現在の料金表にもとづく目安です。
           </div>
 
-          <a href={`/listings?maker=${encodeURIComponent(maker)}&year_min=${year - 1}&year_max=${year + 1}`}
+          <a href={`/listings?maker=${encodeURIComponent(priceKeyOf(maker))}&year_min=${year - 1}&year_max=${year + 1}`}
             className="block text-center text-sm font-bold text-accent-600 hover:underline">
             {maker} {year}年の出品を探す →
           </a>

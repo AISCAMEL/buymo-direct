@@ -127,6 +127,15 @@ button{font:inherit;color:inherit}
 .chips.pop .chip{animation:chipIn .26s ease both}
 @keyframes chipIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .ai-custom{display:flex;gap:8px;margin-top:10px}
+.ai-find{margin:0 0 10px}
+.ai-find input{width:100%;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:0 14px 0 40px;font:inherit;font-size:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2361777e' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 13px center}
+.ai-find input:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--mint-50)}
+.find-hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:-2px 0 12px}
+.find-hit{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;border:1.5px solid var(--teal);background:var(--mint-50);border-radius:12px;padding:8px 10px;cursor:pointer;min-height:52px;font:inherit}
+.find-hit small{font-size:11px;color:var(--muted);font-weight:700;line-height:1.3}
+.find-hit b{font-size:15px;color:var(--ink);line-height:1.35}
+.find-empty{grid-column:1/-1;font-size:13px;color:var(--muted);margin:0}
+.more-btn{display:block;width:100%;margin-top:8px;min-height:44px;border:1.5px dashed #c5d6d3;background:#fff;border-radius:12px;font:inherit;font-size:14px;font-weight:700;color:var(--teal-d);cursor:pointer}
 .ai-custom input{flex:1;min-width:0;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:0 12px;font-size:16px}
 .ai-custom-go{border:0;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;padding:0 14px;cursor:pointer;white-space:nowrap}
 .step-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
@@ -582,16 +591,21 @@ body.g-kei .glink[aria-current="page"]{background:#FFF5D6;border-color:var(--sun
                     <button type="button" data-origin="import" aria-pressed="false">輸入</button>
                   </div>
                 </div>
+                <div class="ai-find"><input type="search" id="aiFind" placeholder="車種名・メーカー名で探す（例：プリウス、ベンツ）" autocomplete="off" enterkeyhint="search" aria-label="車種名・メーカー名で探す" /></div>
+                <div class="find-hits" id="aiFindHits" hidden></div>
                 <div class="chips" data-group="maker"></div>
+                <button type="button" class="more-btn" id="aiMakerMore" hidden>ほかのメーカーを見る</button>
               </div>
               <div class="ai-step">
                 <p class="q"><span>Q2</span>車種は？</p>
+                <div class="ai-find" id="aiModelFindWrap" hidden><input type="search" id="aiModelFind" placeholder="車種名で絞り込み" autocomplete="off" aria-label="車種名で絞り込み" /></div>
                 <div class="chips" data-group="model"><span style="font-size:13px;color:#61777e;">先にメーカーを選んでください</span></div>
                 <div class="ai-custom" id="aiCustomModel" hidden>
                   <input type="text" id="aiCustomModelInput" placeholder="車種名を入力（例：スカイライン）" autocomplete="off" aria-label="車種名" />
                   <button type="button" class="ai-custom-go" id="aiCustomModelGo">次へ</button>
                 </div>
-                <p class="step-note">一覧にない車種は「その他（自由入力）」から入力できます。</p>
+                <button type="button" class="more-btn" id="aiModelMore" hidden>ほかの車種を見る</button>
+                <p class="step-note">人気の車種から順に並んでいます。一覧にない車種は「一覧にない車種（自由入力）」から入力できます。</p>
               </div>
               <div class="ai-step"><p class="q"><span>Q3</span>年式は？</p><div class="chips" data-group="year"></div></div>
               <div class="ai-step"><p class="q"><span>Q4</span>走行距離は？</p><div class="chips" data-group="mileage"></div></div>
@@ -933,7 +947,8 @@ body.g-kei .glink[aria-current="page"]{background:#FFF5D6;border-color:var(--sun
   <form class="chat-form" id="chatForm"><input type="text" id="chatInput" placeholder="メッセージを入力" autocomplete="off" aria-label="メッセージ" /><button type="submit">送信</button></form>
   <p class="chat-note">詳しいご相談は <a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">LINE</a> やお電話（<a href="tel:+815017215674">050-1721-5674</a>・24時間受付）でも承っています。</p>
 </div>
-<script>window.LP_GENRE={"slug":"kei","label":"軽自動車","origin":"domestic","hideOrigin":true,"makers":[{"label":"ホンダ","models":["N-BOX","N-WGN","N-ONE","N-VAN"]},{"label":"スズキ","models":["スペーシア","ハスラー","ワゴンR","アルト","ジムニー","エブリイ","キャリイ"]},{"label":"ダイハツ","models":["タント","ムーヴ","ムーヴキャンバス","ミラ イース","タフト","ハイゼット"]},{"label":"日産","models":["デイズ","ルークス","サクラ"]},{"label":"三菱","models":["eKワゴン","eKスペース","eKクロス","デリカミニ"]},{"label":"トヨタ","models":["ピクシス エポック","ピクシス ジョイ"]},{"label":"マツダ","models":["フレア","フレアワゴン","キャロル"]},{"label":"スバル","models":["ステラ","シフォン"]},{"label":"その他","models":["軽自動車"]}]};</script>
+<script>window.BUYMO_CARS=[{"n":"トヨタ","o":"d","p":"トヨタ","a":"toyota","m":[["プリウス",1997,0,"c"],["アクア",2011,0,"c"],["アルファード",2002,0,"m","アル"],["ヴォクシー",2001,0,"m","ボクシー voxy"],["ノア",2001,0,"m","noah"],["シエンタ",2003,0,"m"],["ヤリス",2020,0,"c"],["ヤリスクロス",2020,0,"u"],["カローラクロス",2021,0,"u"],["ハリアー",1997,0,"u"],["RAV4",1994,0,"u","ラブフォー"],["ルーミー",2016,0,"c"],["ランドクルーザー",1990,0,"u","ランクル 300 200"],["ランドクルーザー250",2024,0,"u","ランクル"],["ランドクルーザープラド",1990,2024,"u","ランクル プラド"],["ランドクルーザー70",1990,0,"u","ランクル"],["ハイエース",1990,0,"v","ハイエースバン ハイエースワゴン"],["ヴェルファイア",2008,0,"m","ベルファイア"],["ライズ",2019,0,"u"],["C-HR",2016,2023,"u"],["カローラ",1990,0,"s"],["カローラツーリング",2019,0,"w"],["カローラスポーツ",2018,0,"c"],["カローラフィールダー",2000,2025,"w"],["カローラアクシオ",2006,2025,"s"],["クラウン",1990,0,"s"],["クラウンクロスオーバー",2022,0,"u"],["クラウンスポーツ",2023,0,"u"],["クラウンエステート",2025,0,"w"],["プロボックス",2002,0,"v"],["カムリ",1990,2023,"s"],["ハイラックス",1990,0,"t"],["ピクシス エポック",2012,0,"k"],["ピクシス ジョイ",2016,2023,"k"],["ピクシス メガ",2015,2022,"k"],["ピクシス バン",2011,0,"kv"],["ピクシス トラック",2011,0,"kt"],["GR86",2021,0,"p"],["86",2012,2021,"p","ハチロク"],["スープラ",1990,0,"p"],["GRヤリス",2020,0,"p"],["GRカローラ",2022,0,"p"],["bZ4X",2022,0,"ue"],["MIRAI",2014,0,"se","ミライ"],["プリウスPHV",2012,2022,"c"],["ヴィッツ",1999,2020,"c"],["パッソ",2004,2023,"c"],["タンク",2016,2020,"c"],["エスクァイア",2014,2021,"m"],["エスティマ",1990,2019,"m"],["ウィッシュ",2003,2017,"m"],["アイシス",2004,2017,"m"],["ポルテ",2004,2020,"c"],["スペイド",2012,2020,"c"],["マークX",2004,2019,"s"],["プレミオ",2001,2021,"s"],["アリオン",2001,2021,"s"],["FJクルーザー",2010,2018,"u"],["センチュリー",1990,0,"s"],["タウンエース",2008,0,"vt"],["サクシード",2002,2020,"v"],["bB",2000,2016,"c"],["ダイナ",1990,0,"t"],["トヨエース",1990,0,"t"],["コースター",1990,0,"v"]]},{"n":"ホンダ","o":"d","p":"ホンダ","a":"honda","m":[["N-BOX",2011,0,"k","エヌボックス nbox"],["フリード",2008,0,"m"],["ヴェゼル",2013,0,"u","ベゼル"],["フィット",2001,0,"c"],["ステップワゴン",1996,0,"m"],["N-WGN",2013,0,"k","エヌワゴン"],["N-ONE",2012,0,"k","エヌワン"],["N-VAN",2018,0,"kv","エヌバン"],["シビック",1990,0,"c"],["シビック タイプR",1997,0,"p","タイプアール"],["ZR-V",2023,0,"u"],["WR-V",2024,0,"u"],["オデッセイ",1994,0,"m"],["CR-V",1995,0,"u"],["アコード",1990,0,"s"],["シャトル",2015,2022,"w"],["インサイト",1999,2022,"s"],["S660",2015,2022,"kp"],["N-BOXスラッシュ",2014,2020,"k"],["フリード+",2016,2024,"m","フリードプラス"],["グレイス",2014,2020,"s"],["ジェイド",2015,2020,"w"],["ライフ",1997,2014,"k"],["ゼスト",2006,2012,"k"],["バモス",1999,2018,"kv"],["アクティ",1990,2021,"kt","アクティトラック アクティバン"],["ストリーム",2000,2014,"m"],["エリシオン",2004,2013,"m"],["NSX",1990,2022,"p"],["S2000",1999,2009,"p"],["CR-Z",2010,2017,"p"],["Honda e",2020,2024,"ce","ホンダe"],["レジェンド",1990,2022,"s"],["フィットシャトル",2011,2015,"w"]]},{"n":"日産","o":"d","p":"日産","a":"nissan ニッサン","m":[["ノート",2005,0,"c"],["セレナ",1991,0,"m"],["デイズ",2013,0,"k"],["ルークス",2020,0,"k","デイズルークス"],["エクストレイル",2000,0,"u"],["サクラ",2022,0,"ke"],["キックス",2020,0,"u"],["ノートオーラ",2021,0,"c","オーラ"],["リーフ",2010,0,"ce"],["アリア",2022,0,"ue"],["エルグランド",1997,0,"m"],["キャラバン",1990,0,"v","NV350"],["NV200バネット",2009,0,"v","バネット"],["スカイライン",1990,0,"s"],["フェアレディZ",1990,0,"p"],["GT-R",2007,0,"p","GTR"],["クリッパー",2003,0,"kv","NV100クリッパー クリッパートラック"],["デイズルークス",2014,2020,"k"],["マーチ",1990,2022,"c"],["ジューク",2010,2020,"u"],["キューブ",1998,2019,"c"],["ティーダ",2004,2012,"c"],["モコ",2002,2016,"k"],["AD",1990,0,"v","ADバン"],["シルフィ",2000,2021,"s"],["ティアナ",2003,2020,"s"],["フーガ",2004,2022,"s"],["シーマ",1990,2022,"s"],["ムラーノ",2004,2015,"u"],["デュアリス",2007,2014,"u"],["ラフェスタ",2004,2018,"m"],["ウイングロード",1996,2018,"w"],["シルビア",1990,2002,"p"],["アトラス",1990,0,"t"]]},{"n":"スズキ","o":"d","p":"スズキ","a":"suzuki","m":[["スペーシア",2013,0,"k"],["ハスラー",2014,0,"k"],["ワゴンR",1993,0,"k","ワゴンアール"],["ジムニー",1990,0,"ku"],["ジムニーシエラ",1993,0,"u","シエラ"],["アルト",1990,0,"k"],["エブリイ",1990,0,"kv","エブリィ エブリイワゴン"],["キャリイ",1990,0,"kt","キャリー"],["スイフト",2000,0,"c"],["ソリオ",2005,0,"c"],["クロスビー",2017,0,"u"],["ラパン",2002,0,"k","アルトラパン"],["スイフトスポーツ",2003,0,"p","スイスポ"],["ワゴンRスマイル",2021,0,"k"],["フロンクス",2024,0,"u"],["ジムニーノマド",2025,0,"u"],["エスクード",1990,2024,"u"],["イグニス",2016,2025,"c"],["スペーシアギア",2018,2023,"k"],["MRワゴン",2001,2016,"k"],["パレット",2008,2013,"k"],["SX4",2006,2014,"c"],["ランディ",2007,2022,"m"],["キザシ",2009,2015,"s"]]},{"n":"ダイハツ","o":"d","p":"ダイハツ","a":"daihatsu","m":[["タント",2003,0,"k","タントカスタム"],["ムーヴ",1995,0,"k","ムーブ"],["ムーヴキャンバス",2016,0,"k","キャンバス"],["ミライース",2011,0,"k","ミラ イース"],["タフト",2020,0,"k"],["ロッキー",2019,0,"u"],["トール",2016,0,"c"],["ハイゼットトラック",1990,0,"kt","ハイゼット"],["ハイゼットカーゴ",1990,0,"kv","ハイゼット"],["アトレー",1990,0,"kv"],["コペン",2002,0,"kp"],["ウェイク",2014,2022,"k"],["キャスト",2015,2023,"k"],["ミラ",1990,2018,"k"],["ミラココア",2009,2018,"k"],["ミラトコット",2018,2023,"k","トコット"],["ブーン",2004,2023,"c"],["ムーヴコンテ",2008,2017,"k"],["テリオスキッド",1998,2012,"k"],["グランマックス",2020,0,"vt"]]},{"n":"マツダ","o":"d","p":"マツダ","a":"mazda","m":[["CX-5",2012,0,"u"],["CX-30",2019,0,"u"],["CX-60",2022,0,"u"],["CX-8",2017,2023,"u"],["CX-80",2024,0,"u"],["CX-3",2015,0,"u"],["MAZDA2",2019,0,"c","マツダ2"],["デミオ",1996,2019,"c"],["MAZDA3",2019,0,"c","マツダ3"],["アクセラ",2003,2019,"c"],["ロードスター",1990,0,"p"],["MAZDA6",2019,2024,"s","マツダ6"],["アテンザ",2002,2019,"s"],["MX-30",2020,0,"u"],["フレア",2012,0,"k"],["フレアワゴン",2012,0,"k"],["フレアクロスオーバー",2014,0,"k"],["キャロル",1990,0,"k"],["スクラム",1990,0,"kv"],["ボンゴ",1990,0,"vt"],["ビアンテ",2008,2018,"m"],["プレマシー",1999,2018,"m"],["MPV",1990,2016,"m"],["RX-8",2003,2013,"p"],["RX-7",1990,2002,"p"],["タイタン",1990,0,"t"]]},{"n":"スバル","o":"d","p":"スバル","a":"subaru","m":[["フォレスター",1997,0,"u"],["インプレッサ",1992,0,"c"],["クロストレック",2022,0,"u"],["XV",2012,2022,"u","インプレッサXV"],["レヴォーグ",2014,0,"w","レボーグ"],["レガシィアウトバック",1995,0,"w","アウトバック"],["WRX S4",2014,0,"s"],["WRX STI",1992,2019,"s","インプレッサ STI"],["BRZ",2012,0,"p"],["ソルテラ",2022,0,"ue"],["レイバック",2023,0,"w"],["ステラ",2006,0,"k"],["シフォン",2016,0,"k"],["サンバー",1990,0,"kv","サンバートラック サンバーバン"],["プレオ",1998,2018,"k"],["レックス",2022,0,"u"],["ジャスティ",2016,0,"c"],["レガシィB4",1998,2020,"s"],["レガシィツーリングワゴン",1990,2014,"w"],["エクシーガ",2008,2018,"m"]]},{"n":"レクサス","o":"d","p":"レクサス","a":"lexus","m":[["RX",2009,0,"u"],["NX",2014,0,"u"],["LX",2015,0,"u"],["UX",2018,0,"u"],["LBX",2023,0,"u"],["LM",2023,0,"m"],["GX",2024,0,"u"],["RZ",2023,0,"ue"],["IS",2005,0,"s"],["ES",2018,0,"s"],["LS",2006,0,"s"],["RC",2014,0,"p"],["LC",2017,0,"p"],["CT",2011,2022,"c"],["GS",2005,2020,"s"],["HS",2009,2018,"s"]]},{"n":"三菱","o":"d","p":"三菱","a":"mitsubishi ミツビシ","m":[["デリカD:5",2007,0,"m","デリカ d5"],["デリカミニ",2023,0,"k","デリカ"],["アウトランダー",2005,0,"u","アウトランダーPHEV"],["eKワゴン",2001,0,"k","ekワゴン"],["eKスペース",2014,0,"k","ekスペース"],["eKクロス",2019,0,"k","ekクロス"],["eKクロス EV",2022,0,"ke"],["エクリプスクロス",2018,0,"u"],["トライトン",2024,0,"t"],["ミニキャブ",1990,0,"kv","ミニキャブトラック ミニキャブバン"],["デリカD:2",2011,0,"c"],["RVR",1991,2024,"u"],["パジェロ",1990,2019,"u"],["パジェロミニ",1994,2012,"ku"],["ミラージュ",1990,2023,"c"],["ランサーエボリューション",1992,2016,"p","ランエボ"],["i-MiEV",2009,2021,"ke","アイミーブ"],["コルト",2002,2013,"c"],["デリカスペースギア",1994,2007,"m"]]},{"n":"いすゞ","o":"d","p":"その他","a":"isuzu いすず","m":[["エルフ",1990,0,"t"],["フォワード",1990,0,"t"],["ギガ",1994,0,"t"],["ビッグホーン",1990,2002,"u"]]},{"n":"日野","o":"d","p":"その他","a":"hino","m":[["デュトロ",1999,0,"t"],["レンジャー",1990,0,"t"],["プロフィア",1992,0,"t"],["リエッセ",1995,2011,"v"]]},{"n":"三菱ふそう","o":"d","p":"その他","a":"ふそう fuso","m":[["キャンター",1990,0,"t"],["ファイター",1990,0,"t"],["スーパーグレート",1996,0,"t"],["ローザ",1990,0,"v"]]},{"n":"UDトラックス","o":"d","p":"その他","a":"ud 日産ディーゼル","m":[["コンドル",1990,0,"t"],["クオン",2004,0,"t"]]},{"n":"光岡","o":"d","p":"その他","a":"ミツオカ mitsuoka","m":[["ビュート",1993,0,"c"],["ロックスター",2018,0,"p"],["バディ",2020,0,"u"]]},{"n":"メルセデス・ベンツ","o":"i","p":"輸入車","a":"ベンツ mercedes benz","m":[["Cクラス",1993,0,"s","c200 c180"],["Eクラス",1993,0,"s"],["Aクラス",1997,0,"c"],["GLC",2015,0,"u"],["Gクラス",1990,0,"u","ゲレンデ G63"],["GLA",2014,0,"u"],["GLB",2020,0,"u"],["GLE",2015,0,"u"],["Sクラス",1990,0,"s"],["CLA",2013,0,"s"],["GLS",2016,0,"u"],["Bクラス",2005,0,"c"],["CLS",2004,0,"s"],["Vクラス",1998,0,"m"],["SLクラス",1990,0,"p"],["SLK・SLC",1996,2020,"p","slk slc"],["AMG GT",2014,0,"p"],["EQA",2021,0,"ue"],["EQB",2022,0,"ue"],["EQE",2022,0,"se"],["EQS",2022,0,"se"],["Mクラス",1998,2015,"u","ml"]]},{"n":"BMW","o":"i","p":"輸入車","a":"ビーエム","m":[["3シリーズ",1990,0,"s","320i 318i"],["1シリーズ",2004,0,"c"],["X1",2010,0,"u"],["X3",2004,0,"u"],["5シリーズ",1990,0,"s"],["2シリーズ",2014,0,"c","アクティブツアラー グランクーペ"],["X5",2000,0,"u"],["4シリーズ",2013,0,"p"],["X2",2018,0,"u"],["X4",2014,0,"u"],["X6",2008,0,"u"],["X7",2019,0,"u"],["7シリーズ",1990,0,"s"],["8シリーズ",2018,0,"p"],["Z4",2003,0,"p"],["iX",2021,0,"ue"],["iX1",2023,0,"ue"],["iX3",2021,0,"ue"],["i4",2022,0,"se"],["i3",2014,2022,"ce"],["M3・M4",1990,0,"p","m3 m4"]]},{"n":"アウディ","o":"i","p":"輸入車","a":"audi","m":[["A3",1996,0,"c"],["A4",1995,0,"s","a4アバント"],["Q3",2012,0,"u"],["Q5",2009,0,"u"],["A1",2011,0,"c"],["Q2",2017,0,"u"],["A5",2007,0,"p"],["A6",1995,0,"s"],["Q7",2006,0,"u"],["Q8",2018,0,"u"],["A7",2011,0,"s"],["A8",1995,0,"s"],["TT",1999,2023,"p"],["Q4 e-tron",2022,0,"ue"],["e-tron",2020,0,"ue","q8 e-tron"],["R8",2007,2024,"p"]]},{"n":"フォルクスワーゲン","o":"i","p":"輸入車","a":"vw ワーゲン volkswagen","m":[["ゴルフ",1990,0,"c"],["ポロ",1990,0,"c"],["T-Cross",2019,0,"u","tクロス"],["T-Roc",2020,0,"u","tロック"],["ティグアン",2008,0,"u"],["ゴルフヴァリアント",1993,0,"w","ゴルフバリアント"],["パサート",1990,0,"w"],["ザ・ビートル",1999,2019,"c","ビートル ニュービートル"],["up!",2012,2020,"c","アップ"],["トゥーラン",2004,2022,"m","ゴルフトゥーラン"],["シャラン",2011,2019,"m"],["アルテオン",2017,2024,"s"],["ID.4",2022,0,"ue"]]},{"n":"MINI","o":"i","p":"輸入車","a":"ミニ","m":[["MINI 3ドア",2002,0,"c","ミニクーパー クーパー"],["MINI 5ドア",2014,0,"c"],["クロスオーバー",2011,0,"u","カントリーマン"],["クラブマン",2007,2024,"w"],["コンバーチブル",2004,0,"p"],["エースマン",2024,0,"ue"]]},{"n":"ボルボ","o":"i","p":"輸入車","a":"volvo","m":[["XC40",2018,0,"u"],["XC60",2008,0,"u"],["XC90",2003,0,"u"],["V60",2011,0,"w"],["V40",2013,2019,"c"],["S60",2001,0,"s"],["V90",2017,0,"w"],["EX30",2023,0,"ue"],["C40",2022,0,"ue"],["V70",1997,2016,"w"]]},{"n":"ポルシェ","o":"i","p":"輸入車","a":"porsche","m":[["911",1990,0,"p"],["カイエン",2003,0,"u"],["マカン",2014,0,"u"],["パナメーラ",2009,0,"s"],["タイカン",2020,0,"se"],["ケイマン",2005,0,"p","718"],["ボクスター",1996,0,"p","718"]]},{"n":"ジープ","o":"i","p":"輸入車","a":"jeep","m":[["ラングラー",1990,0,"u"],["レネゲード",2015,0,"u"],["コンパス",2007,0,"u"],["グランドチェロキー",1993,0,"u"],["チェロキー",1990,2024,"u"],["アベンジャー",2024,0,"ue"]]},{"n":"プジョー","o":"i","p":"輸入車","a":"peugeot","m":[["208",2012,0,"c"],["2008",2014,0,"u"],["308",2008,0,"c"],["3008",2009,0,"u"],["5008",2017,0,"u"],["508",2011,0,"s"],["リフター",2019,0,"m"],["207",2006,2013,"c"],["206",1999,2009,"c"]]},{"n":"ルノー","o":"i","p":"輸入車","a":"renault","m":[["カングー",2002,0,"m"],["ルーテシア",1991,0,"c"],["キャプチャー",2014,0,"u"],["アルカナ",2022,0,"u"],["メガーヌ",1996,0,"c"],["トゥインゴ",2016,2024,"c"]]},{"n":"シトロエン","o":"i","p":"輸入車","a":"citroen","m":[["C3",2002,0,"c"],["C3エアクロス",2019,0,"u"],["C4",2005,0,"c"],["C5エアクロス",2019,0,"u"],["ベルランゴ",2019,0,"m"]]},{"n":"フィアット","o":"i","p":"輸入車","a":"fiat","m":[["500",2008,0,"c","チンクエチェント"],["パンダ",2003,0,"c"],["500X",2015,0,"u"],["ドブロ",2023,0,"m"],["600",2024,0,"u"]]},{"n":"アバルト","o":"i","p":"輸入車","a":"abarth","m":[["595",2012,0,"p","695"],["500e",2024,0,"ce"],["124スパイダー",2016,2020,"p"]]},{"n":"アルファロメオ","o":"i","p":"輸入車","a":"alfa romeo","m":[["ジュリア",2017,0,"s"],["ステルヴィオ",2018,0,"u"],["トナーレ",2023,0,"u"],["ジュリエッタ",2012,2020,"c"],["ミト",2009,2018,"c"]]},{"n":"ランドローバー","o":"i","p":"輸入車","a":"land rover レンジローバー","m":[["レンジローバー",1990,0,"u"],["レンジローバースポーツ",2005,0,"u"],["レンジローバーイヴォーク",2012,0,"u","イヴォーク イボーク"],["レンジローバーヴェラール",2017,0,"u","ヴェラール"],["ディフェンダー",1990,0,"u"],["ディスカバリー",1990,0,"u"],["ディスカバリースポーツ",2015,0,"u"]]},{"n":"ジャガー","o":"i","p":"輸入車","a":"jaguar","m":[["F-PACE",2016,0,"u","fペイス"],["E-PACE",2018,0,"u"],["I-PACE",2018,0,"ue"],["XE",2015,2024,"s"],["XF",2008,2024,"s"],["Fタイプ",2013,2024,"p"],["XJ",1990,2019,"s"]]},{"n":"テスラ","o":"i","p":"輸入車","a":"tesla","m":[["モデル3",2019,0,"se","model3"],["モデルY",2022,0,"ue","modely"],["モデルS",2014,0,"se","models"],["モデルX",2016,0,"ue","modelx"]]},{"n":"BYD","o":"i","p":"輸入車","a":"ビーワイディー","m":[["ATTO 3",2023,0,"ue","アット3"],["ドルフィン",2023,0,"ce"],["シール",2024,0,"se"],["シーライオン7",2025,0,"ue"]]},{"n":"ヒョンデ","o":"i","p":"輸入車","a":"hyundai ヒュンダイ","m":[["アイオニック5",2022,0,"ue","ioniq5"],["コナ",2023,0,"ue"],["インスター",2025,0,"ce"]]},{"n":"スマート","o":"i","p":"輸入車","a":"smart","m":[["フォーツー",1998,2019,"c"],["#1",2023,0,"ue"]]},{"n":"シボレー","o":"i","p":"輸入車","a":"chevrolet","m":[["コルベット",1990,0,"p"],["カマロ",1990,2024,"p"],["タホ",1995,0,"u"]]},{"n":"キャデラック","o":"i","p":"輸入車","a":"cadillac","m":[["エスカレード",1999,0,"u"],["XT5",2017,0,"u"],["XT4",2019,0,"u"],["CT5",2020,0,"s"]]},{"n":"フォード","o":"i","p":"輸入車","a":"ford","m":[["マスタング",1990,0,"p"],["エクスプローラー",1990,2016,"u"],["フォーカス",2000,2016,"c"]]},{"n":"ダッジ","o":"i","p":"輸入車","a":"dodge","m":[["チャレンジャー",2008,2023,"p"],["チャージャー",2006,2023,"s"]]},{"n":"マセラティ","o":"i","p":"輸入車","a":"maserati","m":[["ギブリ",2013,2024,"s"],["レヴァンテ",2016,2024,"u"],["グレカーレ",2023,0,"u"],["クアトロポルテ",1990,2024,"s"],["MC20",2021,0,"p"]]},{"n":"フェラーリ","o":"i","p":"輸入車","a":"ferrari","m":[["ローマ",2020,0,"p"],["296",2022,0,"p"],["プロサングエ",2023,0,"u"],["F8トリブート",2019,2023,"p"],["ポルトフィーノ",2018,2023,"p"],["488",2015,2019,"p"],["カリフォルニア",2008,2017,"p"]]},{"n":"ランボルギーニ","o":"i","p":"輸入車","a":"lamborghini","m":[["ウルス",2018,0,"u"],["ウラカン",2014,2024,"p"],["アヴェンタドール",2011,2022,"p"],["レヴエルト",2023,0,"p"]]},{"n":"ベントレー","o":"i","p":"輸入車","a":"bentley","m":[["ベンテイガ",2016,0,"u"],["コンチネンタルGT",2003,0,"p"],["フライングスパー",2005,0,"s"]]},{"n":"ロールス・ロイス","o":"i","p":"輸入車","a":"rolls royce ロールスロイス","m":[["カリナン",2018,0,"u"],["ゴースト",2010,0,"s"],["ファントム",2003,0,"s"],["レイス",2013,2023,"p"]]},{"n":"アストンマーティン","o":"i","p":"輸入車","a":"aston martin","m":[["DBX",2020,0,"u"],["ヴァンテージ",2005,0,"p"],["DB12",2023,0,"p"],["DB11",2016,2023,"p"]]},{"n":"マクラーレン","o":"i","p":"輸入車","a":"mclaren","m":[["750S",2023,0,"p"],["720S",2017,2023,"p"],["アルトゥーラ",2021,0,"p"],["GT",2019,0,"p"]]},{"n":"ロータス","o":"i","p":"輸入車","a":"lotus","m":[["エミーラ",2022,0,"p"],["エリーゼ",1996,2021,"p"],["エキシージ",2000,2021,"p"]]}];</script>
+<script>window.LP_GENRE={"slug":"kei","label":"軽自動車","origin":"domestic","hideOrigin":true,"prefer":"k"};</script>
 <script>
 /* ジャンル別ページの設定（ジャンル別ページでは window.LP_GENRE が入る） */
 var G = window.LP_GENRE || null;
@@ -1028,9 +1043,29 @@ var G = window.LP_GENRE || null;
         ]
       };
       /* ジャンル別ページ：メーカー・車種をそのジャンルの一覧に差し替える（計算の仕組みは同じ） */
-      if (G && G.makers) DATA.maker = G.makers.map(function(m){
-        return { label:m.label, origin:m.origin || 'domestic', otherBase:0, models:m.models.map(function(x){ return { label:x }; }) };
-      });
+      /* 車種カタログ（window.BUYMO_CARS）から、メーカー・車種の一覧を作る。ジャンル別ページはそのジャンルの車種を先に出す */
+      function normS(t){
+        return String(t || '')
+          .replace(/[\u3041-\u3096]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0x60); })
+          .replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+          .toLowerCase()
+          .replace(/[\s・\-ー－―:：.．!！#＃+＋_]/g, '');
+      }
+      var PREFER = (G && G.prefer) || '';
+      if (window.BUYMO_CARS && window.BUYMO_CARS.length){
+        DATA.maker = window.BUYMO_CARS.map(function(mk, mi){
+          var models = mk.m.map(function(r, ri){
+            var pref = PREFER && r[3].split('').some(function(k){ return PREFER.indexOf(k) >= 0; }) ? 1 : 0;
+            return { label: r[0], from: r[1], to: r[2], kind: r[3], order: ri, pref: pref, search: normS(r[0] + ' ' + (r[4] || '')) };
+          });
+          if (PREFER) models.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
+          var np = models.filter(function(x){ return x.pref; }).length;
+          return { label: mk.n, origin: mk.o === 'i' ? 'import' : 'domestic', priceKey: mk.p, order: mi, pref: np, models: models, search: normS(mk.n + ' ' + (mk.a || '')) };
+        });
+        if (PREFER) DATA.maker.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
+        DATA.maker.push({ label:'その他', origin:'both', priceKey:'その他', order: 999, models: [
+          { label:'軽自動車', kind:'k', search: normS('軽自動車') }, { label:'普通車', kind:'', search: normS('普通車') }, { label:'トラック・商用車', kind:'t', search: normS('トラック 商用車') } ] });
+      }
       var sel = { maker:null, model:null, year:null, mileage:null, color:null, repair:null, cond:null };
       var groups = {};
       document.querySelectorAll('.chips').forEach(function(el){ groups[el.getAttribute('data-group')] = el; });
@@ -1046,6 +1081,7 @@ var G = window.LP_GENRE || null;
           b.type = 'button';
           b.className = 'chip';
           b.textContent = item.label;
+          b.setAttribute('data-label', item.label);
           b.setAttribute('aria-pressed', 'false');
           b.addEventListener('click', function(){
             box.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed','false'); });
@@ -1098,6 +1134,9 @@ var G = window.LP_GENRE || null;
           document.getElementById('aiCustomModel').hidden = true;
           document.getElementById('aiCustomModelInput').value = '';
           groups.model.innerHTML = '<span style="font-size:12px;color:#93a5b5;">先にメーカーを選んでください</span>';
+          document.getElementById('aiModelMore').hidden = true;
+          findInput.value = ''; modelFind.value = ''; renderFind();
+          makerOpen = false; modelOpen = false; renderMakers(); renderYears(null);
           document.getElementById('aiResult').classList.remove('show');
           document.getElementById('aiCheck').classList.remove('show');
           if (typeof resetApply === 'function') resetApply();
@@ -1108,57 +1147,162 @@ var G = window.LP_GENRE || null;
         });
       });
 
-      /* メーカーは国産／輸入で絞り込み、車種には「その他（自由入力）」を用意 */
+      /* ── メーカー→車種：車種カタログ（lib/car-catalog.ts から埋め込み）・検索・人気順 ── */
       var makerOrigin = (G && G.origin) || 'domestic';
       var pendingCustom = null;
+      var makerOpen = false, modelOpen = false;
+      var MAKER_SHOW = 11, MODEL_SHOW = 12;
+      var findInput = document.getElementById('aiFind'), findBox = document.getElementById('aiFindHits');
+      var modelFind = document.getElementById('aiModelFind');
+      function pressLabel(group, label){
+        groups[group].querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', String(c.getAttribute('data-label') === label)); });
+      }
+      function yearsFor(m){
+        var now = new Date().getFullYear();
+        var from = m && m.from ? m.from : now - 20;
+        var to = m && m.to ? Math.min(m.to, now) : now;
+        var start = Math.max(from, now - 19, 1980), out = [];
+        for (var y = to; y >= start; y--) out.push({ label: y + '年', y: y });
+        if (from < start) out.push({ label: (start - 1) + '年以前', y: start - 1 });
+        if (!out.length) out.push({ label: to + '年', y: to });
+        return out;
+      }
+      function renderYears(m){
+        var ys = yearsFor(m);
+        if (sel.year && !ys.some(function(x){ return x.y === sel.year.y; })) sel.year = null;
+        renderChips('year', ys, function(item){ sel.year = item; refreshProgress(); advance(2); });
+        if (sel.year) pressLabel('year', sel.year.label);
+      }
+      function hideCustom(){
+        pendingCustom = null;
+        document.getElementById('aiCustomModel').hidden = true;
+      }
       function renderModelChips(maker){
-        var items = maker.models.concat([{ label:'その他（自由入力）', base: maker.otherBase, custom:true }]);
+        var q = normS(modelFind.value);
+        var list = maker.models.filter(function(m){ return !q || (m.search || normS(m.label)).indexOf(q) >= 0; });
+        var more = !q && !modelOpen && list.length > MODEL_SHOW ? list.length - MODEL_SHOW : 0;
+        if (more) list = list.slice(0, MODEL_SHOW);
+        var items = list.concat([{ label:'一覧にない車種（自由入力）', custom:true }]);
         renderChips('model', items, function(m){
           if (m.custom){
             pendingCustom = m;
             sel.model = null;
             document.getElementById('aiCustomModel').hidden = false;
-            document.getElementById('aiCustomModelInput').focus();
+            var ci = document.getElementById('aiCustomModelInput');
+            if (!ci.value && modelFind.value.trim()) ci.value = modelFind.value.trim();
+            ci.focus();
             refreshProgress();
             return;
           }
-          pendingCustom = null;
-          document.getElementById('aiCustomModel').hidden = true;
-          sel.model = m; refreshProgress(); advance(1);
+          hideCustom();
+          sel.model = m; renderYears(m); refreshProgress(); advance(1);
         });
+        var mb = document.getElementById('aiModelMore');
+        mb.hidden = !more;
+        mb.textContent = 'ほかの車種を見る（' + more + '車種）';
+        document.getElementById('aiModelFindWrap').hidden = maker.models.length <= 6;
+        if (sel.model && !sel.model.custom) pressLabel('model', sel.model.label);
+      }
+      function selectMaker(item){
+        if (sel.maker !== item){ sel.model = null; modelOpen = false; modelFind.value = ''; renderYears(null); }
+        sel.maker = item;
+        hideCustom();
+        document.getElementById('aiCustomModelInput').value = '';
+        renderModelChips(item);
+        refreshProgress();
       }
       function renderMakers(){
-        var items = DATA.maker.filter(function(m){ return m.origin === makerOrigin || m.origin === 'both'; });
-        renderChips('maker', items, function(item){
-          sel.maker = item; sel.model = null;
-          pendingCustom = null;
-          document.getElementById('aiCustomModel').hidden = true;
-          document.getElementById('aiCustomModelInput').value = '';
-          renderModelChips(item);
-          refreshProgress();
-          advance(0);
-        });
-        if (sel.maker){
-          groups.maker.querySelectorAll('.chip').forEach(function(c){
-            if (c.textContent === sel.maker.label) c.setAttribute('aria-pressed', 'true');
-          });
+        var all = DATA.maker.filter(function(m){ return m.origin === makerOrigin || m.origin === 'both'; });
+        var list = all, more = 0;
+        if (!makerOpen && all.length > MAKER_SHOW + 1){
+          list = all.filter(function(m){ return m.label !== 'その他'; }).slice(0, MAKER_SHOW).concat(all.filter(function(m){ return m.label === 'その他'; }));
+          more = all.length - list.length;
         }
+        renderChips('maker', list, function(item){ selectMaker(item); advance(0); });
+        var mb = document.getElementById('aiMakerMore');
+        mb.hidden = !more;
+        mb.textContent = 'ほかのメーカーを見る（' + more + '社）';
+        if (sel.maker) pressLabel('maker', sel.maker.label);
+      }
+      function syncOrigin(){
+        document.querySelectorAll('[data-origin]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-origin') === makerOrigin)); });
       }
       document.querySelectorAll('[data-origin]').forEach(function(b){
         b.addEventListener('click', function(){
           makerOrigin = b.getAttribute('data-origin');
-          document.querySelectorAll('[data-origin]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+          makerOpen = false;
+          syncOrigin();
           renderMakers();
         });
       });
-      document.querySelectorAll('[data-origin]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-origin') === makerOrigin)); });
+      syncOrigin();
       if (G && G.hideOrigin) document.querySelectorAll('.ai-origin').forEach(function(x){ x.hidden = true; });
+      document.getElementById('aiMakerMore').addEventListener('click', function(){ makerOpen = true; renderMakers(); });
+      document.getElementById('aiModelMore').addEventListener('click', function(){ modelOpen = true; if (sel.maker) renderModelChips(sel.maker); });
+      modelFind.addEventListener('input', function(){ if (sel.maker) renderModelChips(sel.maker); });
+
+      /* 車種名・メーカー名で探す（どのメーカーの車種でも。選ぶと年式の質問へ） */
+      var findHits = [];
+      function pickHit(h){
+        if (!h) return;
+        findInput.value = ''; renderFind();
+        makerOrigin = h.mk.origin === 'import' ? 'import' : 'domestic';
+        syncOrigin();
+        makerOpen = true;
+        selectMaker(h.mk);
+        renderMakers();
+        if (h.m){
+          sel.model = h.m;
+          renderModelChips(h.mk);
+          renderYears(h.m);
+          refreshProgress();
+          goStep(2, 'next');
+        } else {
+          advance(0);
+        }
+      }
+      function renderFind(){
+        var q = normS(findInput.value);
+        findBox.innerHTML = '';
+        findHits = [];
+        if (!q){ findBox.hidden = true; return; }
+        DATA.maker.forEach(function(mk){
+          if (mk.label === 'その他') return;
+          var mi = (mk.search || '').indexOf(q);
+          if (mi >= 0) findHits.push({ mk: mk, score: mi === 0 ? 0 : 3 });
+          mk.models.forEach(function(m){
+            var i = (m.search || '').indexOf(q);
+            if (i >= 0) findHits.push({ mk: mk, m: m, score: (i === 0 ? 1 : 4) - (m.pref ? 0.5 : 0) + (mk.order || 0) / 1000 + (m.order || 0) / 100000 });
+          });
+        });
+        findHits.sort(function(a, b){ return a.score - b.score; });
+        findHits = findHits.slice(0, 12);
+        findBox.hidden = false;
+        if (!findHits.length){
+          var p = document.createElement('p'); p.className = 'find-empty';
+          p.textContent = '見つかりませんでした。下のメーカーから選ぶか、メーカーの「その他」から入力できます。';
+          findBox.appendChild(p);
+          return;
+        }
+        findHits.forEach(function(h){
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'find-hit';
+          var s1 = document.createElement('small'); s1.textContent = h.mk.label;
+          var s2 = document.createElement('b'); s2.textContent = h.m ? h.m.label : '車種を選ぶ';
+          b.appendChild(s1); b.appendChild(s2);
+          b.addEventListener('click', function(){ pickHit(h); });
+          findBox.appendChild(b);
+        });
+      }
+      findInput.addEventListener('input', renderFind);
+      findInput.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); pickHit(findHits[0]); } });
+
       function confirmCustomModel(){
         if (!pendingCustom) return;
         var v = document.getElementById('aiCustomModelInput').value.trim();
-        sel.model = { label: v || 'その他', base: pendingCustom.base, custom: true };
-        pendingCustom = null;
-        document.getElementById('aiCustomModel').hidden = true;
+        sel.model = { label: v || 'その他', custom: true };
+        hideCustom();
+        renderYears(null);
         refreshProgress();
         advance(1);
       }
@@ -1167,7 +1311,7 @@ var G = window.LP_GENRE || null;
         if (e.key === 'Enter'){ e.preventDefault(); confirmCustomModel(); }
       });
       renderMakers();
-      renderChips('year', DATA.year, function(item){ sel.year = item; refreshProgress(); advance(2); });
+      renderYears(null);
       renderChips('mileage', DATA.mileage, function(item){ sel.mileage = item; refreshProgress(); advance(3); });
       renderChips('color', DATA.color, function(item){ sel.color = item; refreshProgress(); advance(4); });
       renderChips('repair', DATA.repair, function(item){ sel.repair = item; refreshProgress(); advance(5); });
@@ -1247,7 +1391,7 @@ var G = window.LP_GENRE || null;
         }
         chk.classList.remove('show');
         /* BUYMOの査定の仕組みで計算（相場データ＋年式・走行距離・状態など） */
-        var makerKey = sel.maker.origin === 'import' ? '輸入車'
+        var makerKey = sel.maker.priceKey ? sel.maker.priceKey : sel.maker.origin === 'import' ? '輸入車'
           : (['トヨタ','レクサス','日産','ホンダ','マツダ','スバル','スズキ','ダイハツ','三菱'].indexOf(sel.maker.label) >= 0 ? sel.maker.label : 'その他');
         var bd = document.getElementById('aiBreakdown');
         bd.innerHTML = '<div class="bd-row"><span>計算しています…</span><b></b></div>';
