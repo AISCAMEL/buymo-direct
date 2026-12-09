@@ -1,5 +1,6 @@
+import { SITE_BASE } from '@/lib/seo';
 export function GET() {
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const txt = `User-agent: *
 Allow: /
 Disallow: /admin/

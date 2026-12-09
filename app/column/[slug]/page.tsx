@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const c = await loadArticle(slug);
   if (!c) return { title: '見つかりません' };
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   return {
     title: c.title,
     description: c.meta,

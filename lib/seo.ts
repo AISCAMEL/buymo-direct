@@ -1,4 +1,9 @@
-export const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+/**
+ * 検索エンジン・SNS・AIに出す正式なURL（sitemap・robots・llms.txt・canonical・OGP・構造化データ・フィード）。
+ * 環境変数 NEXT_PUBLIC_SITE_URL が buymo-direct.vercel.app などでも、ここは buymo.me に固定する。
+ * （電話・メール・決済などの受け口のURLは、これまでどおり環境変数を使う）
+ */
+export const SITE_BASE = 'https://buymo.me';
 
 export type Crumb = { name: string; url: string };
 

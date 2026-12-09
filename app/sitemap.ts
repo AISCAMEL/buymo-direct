@@ -3,8 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { MAKERS, BODY_TYPES } from '@/lib/constants';
 import { GENRES, AREAS, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import { COLUMNS } from '@/lib/columns';
+import { SITE_BASE } from '@/lib/seo';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createClient(

@@ -3,10 +3,11 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { MapPin, ChevronRight } from 'lucide-react';
 import { AREAS, AREA_REGIONS } from '@/lib/catalog';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: '対応エリア一覧｜全国47都道府県の車買取・無料査定',

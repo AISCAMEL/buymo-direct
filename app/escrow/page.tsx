@@ -4,9 +4,10 @@ import type { Metadata } from 'next';
 import { ShieldCheck, Lock, HandCoins, CheckCircle2, UserCheck, FileCheck2, Headphones } from 'lucide-react';
 import { getPricingConfig } from '@/lib/settings';
 import { formatYen } from '@/lib/format';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: 'エスクロー決済とは｜安心の個人間・ダイレクト取引｜BUYMO ダイレクト',

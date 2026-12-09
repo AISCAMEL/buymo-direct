@@ -2,9 +2,10 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { COLUMNS, COLUMN_CATEGORIES } from '@/lib/columns';
 import { MAKERS } from '@/lib/constants';
 import { AREAS, GENRES } from '@/lib/catalog';
+import { SITE_BASE } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 function url(loc: string, changefreq: string, priority: string, lastmod?: string) {
   return `<url><loc>${BASE}${loc}</loc><changefreq>${changefreq}</changefreq><priority>${priority}</priority>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;

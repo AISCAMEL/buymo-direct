@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const g = GENRE_BY_SLUG[slug];
   if (!g) return { title: '見つかりません' };
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const isParts = g.cat === 'parts';
   const title = isParts ? `${g.label}のオークション出品・入札｜BUYMO` : g.buybackOnly ? `${g.buyback}｜${g.label}` : `${g.buyback}・ダイレクト販売｜${g.label}`;
   return {
@@ -88,7 +88,7 @@ export default async function GenrePage({ params }: { params: Params }) {
 
   const related = GENRES.filter((x) => x.cat === g.cat && x.slug !== g.slug).slice(0, 6);
   const isCross = CROSS_GENRE_SLUGS.includes(g.slug);
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
 
   return (
     <>

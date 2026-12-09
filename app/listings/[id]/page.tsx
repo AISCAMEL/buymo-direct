@@ -43,6 +43,7 @@ import { InsuranceSimulator } from '@/components/InsuranceSimulatorLazy';
 import type { ListingWithImages, MaintenanceRecord } from '@/lib/types';
 import { getListingActivity } from '@/lib/activity';
 import { ListingActivityBanner } from '@/components/ListingActivityBanner';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 300; // ISR: rebuild listing detail at most once per 5 minutes
 
@@ -258,7 +259,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
     { icon: Palette, label: 'カラー', value: listing.color ?? '—' },
   ];
 
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const SITE_URL = SITE_BASE;
 
   function extractYouTubeId(url: string): string {
     const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);

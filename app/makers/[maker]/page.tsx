@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const maker = decodeURIComponent(encodedMaker);
   if (!MAKERS[maker]) return { title: '見つかりません' };
 
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   return {
     title: `${maker}の中古車`,
     description: `${maker}の中古車を個人間で直接売買。BUYMO ダイレクトで${maker}の出品車両を探しましょう。手数料0円・エスクロー決済で安心。`,
@@ -58,7 +58,7 @@ export default async function MakerPage({ params }: { params: Params }) {
   const listings = (data ?? []) as unknown as ListingWithImages[];
   const models = MAKERS[maker] ?? [];
 
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
 
   const crumbs = [
     { name: 'ホーム', url: `${BASE}/` },
