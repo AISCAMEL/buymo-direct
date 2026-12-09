@@ -166,7 +166,7 @@ export function AppraisalDetailForm() {
           oneOwner, hasRecords, nonSmoking,
           diagnosis, sellTiming,
           photos: readyPhotos,
-          aiLow, aiHigh,
+          aiLow, aiHigh, retailLow, retailHigh,
         }),
       });
       const data = await res.json();

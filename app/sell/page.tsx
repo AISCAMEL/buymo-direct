@@ -58,7 +58,8 @@ export default async function SellPage({
           model: a.model === '(未指定)' ? '' : (a.model as string) || '',
           year: a.year as number,
           mileage_km: a.mileage_km as number,
-          price: (a.price_high as number) ?? (a.ai_price_high as number) ?? undefined,
+          // 本部の提示があれば、ダイレクト販売の推奨価格で始める
+          price: (a.hq_direct as number) ?? (a.price_high as number) ?? (a.ai_price_high as number) ?? undefined,
           body_type: (a.body_type as string) ?? null,
           transmission: (a.transmission as string) ?? null,
           fuel: (a.fuel as string) ?? null,
