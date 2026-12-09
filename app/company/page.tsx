@@ -22,6 +22,7 @@ const ROWS: { label: string; value: string }[] = [
   ...(OPERATOR.invoiceNumber ? [{ label: 'インボイス登録番号', value: OPERATOR.invoiceNumber }] : []),
   ...(OPERATOR.established ? [{ label: '設立', value: OPERATOR.established }] : []),
   { label: '事業内容', value: OPERATOR.business },
+  ...(OPERATOR.googleBusiness.profileUrl ? [{ label: 'Googleビジネスプロフィール', value: OPERATOR.googleBusiness.profileUrl }] : []),
   { label: '運営サービス', value: `${OPERATOR.brandName}／${OPERATOR.serviceName}（${OPERATOR.url}）` },
 ];
 

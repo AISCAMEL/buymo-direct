@@ -103,7 +103,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   legalName: OPERATOR.companyName,
                   url: SITE,
                   email: OPERATOR.email,
-                  telephone: PHONE_INTL,
+                  telephone: OPERATOR.phoneIntl,
+                  contactPoint: [{
+                    '@type': 'ContactPoint',
+                    telephone: PHONE_INTL,
+                    contactType: 'customer service',
+                    availableLanguage: 'ja',
+                    hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
+                  }],
                   areaServed: 'JP',
                   knowsAbout: [
                     '中古車', '中古車の個人間売買', 'ダイレクト販売', 'エスクロー決済',
@@ -127,7 +134,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   name: OPERATOR.storeName,
                   url: `${SITE}/store/iwaki`,
                   email: OPERATOR.email,
-                  telephone: PHONE_INTL,
+                  telephone: OPERATOR.phoneIntl,
+                  contactPoint: [{
+                    '@type': 'ContactPoint',
+                    telephone: PHONE_INTL,
+                    contactType: 'customer service',
+                    availableLanguage: 'ja',
+                    hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
+                  }],
+                  ...(OPERATOR.googleBusiness.profileUrl ? { sameAs: [OPERATOR.googleBusiness.profileUrl] } : {}),
                   parentOrganization: { '@id': `${SITE}/#org` },
                   address: {
                     '@type': 'PostalAddress',
