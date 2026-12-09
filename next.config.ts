@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { PUBLISHED_GENRES } from './lib/kaitori-genres';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -52,6 +53,13 @@ const nextConfig: NextConfig = {
         // 新しい買取LP（静的ページ public/lp/kaitori/index.html）。kaitori.buymo.me のトップで表示する
         { source: '/', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/index.html' },
         { source: '/lp/kaitori', destination: '/lp/kaitori/index.html' },
+        // 買取LPのジャンル別ページ（kaitori.buymo.me/kei など。生成：npm run build:kaitori-lp）と、買取LP用のサイトマップ・robots.txt
+        ...(PUBLISHED_GENRES.length ? [
+          { source: `/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, has: [{ type: 'host' as const, value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/:genre/index.html' },
+          { source: `/lp/kaitori/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, destination: '/lp/kaitori/:genre/index.html' },
+        ] : []),
+        { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/sitemap.xml' },
+        { source: '/robots.txt', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/robots.txt' },
         // 廃車買取LP（静的ページ public/lp/haisha/index.html）。haisha.buymo.me のトップで表示する
         { source: '/', has: [{ type: 'host', value: 'haisha.buymo.me' }], destination: '/lp/haisha/index.html' },
         { source: '/lp/haisha', destination: '/lp/haisha/index.html' },

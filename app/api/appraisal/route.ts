@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { sendFormalAppraisalEmails } from '@/lib/email';
 import { forwardLeadToGas } from '@/lib/gas-lead';
 import { createNotification } from '@/lib/notifications';
+import { genreLabel } from '@/lib/kaitori-genres';
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
@@ -26,6 +27,8 @@ export async function POST(req: Request) {
     source?: string;
     valuationId?: string;
     needsCheck?: boolean;
+    /** 買取LPのジャンル別ページ（kei など） */
+    lpPage?: string;
     // 詳細情報
     grade?: string;
     typeCode?: string;
@@ -89,6 +92,8 @@ export async function POST(req: Request) {
   const fromLp = body.source === 'kaitori_lp';
   const valuationId = typeof body.valuationId === 'string' && /^[0-9a-f-]{36}$/i.test(body.valuationId) ? body.valuationId : null;
   const needsCheck = !!body.needsCheck;
+  // ジャンル別ページ（kaitori.buymo.me/kei など）からなら、そのジャンル名
+  const lpGenre = fromLp ? genreLabel(body.lpPage) : null;
   const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   // DB保存（service role・ベストエフォート）
   let appraisalId: string | null = null;
@@ -153,6 +158,7 @@ export async function POST(req: Request) {
       aiHigh: Number.isFinite(Number(body.aiHigh)) ? Number(body.aiHigh) : undefined,
       channel: fromLp ? 'kaitori_lp' : undefined,
       needsCheck,
+      lpGenre: lpGenre ?? undefined,
     });
   } catch (err) {
     console.error('[appraisal] メール送信に失敗:', err instanceof Error ? err.message : err);
@@ -161,12 +167,13 @@ export async function POST(req: Request) {
   // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
   const yen = (v: unknown) => (Number.isFinite(Number(v)) ? `${Number(v).toLocaleString('ja-JP')}円` : '');
   await forwardLeadToGas({
-    source: fromLp ? (needsCheck ? '買取LPの申込（本部確認）' : '買取LPの申込') : '正式査定の申込',
+    source: fromLp ? `買取LPの申込${lpGenre ? `・${lpGenre}` : ''}${needsCheck ? '（本部確認）' : ''}` : '正式査定の申込',
     name,
     phone,
     email,
     car: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
     lines: [
+      lpGenre ? `受付ページ：${lpGenre}の買取` : null,
       prefecture ? `地域：${prefecture}` : null,
       body.aiLow || body.aiHigh ? `${fromLp ? 'かんたん査定の目安' : 'AI概算'}：${yen(body.aiLow)}〜${yen(body.aiHigh)}` : null,
       fromLp && needsCheck ? 'かんたん査定：条件により本部確認' : null,

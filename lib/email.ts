@@ -282,6 +282,8 @@ export async function sendFormalAppraisalEmails(opts: {
   channel?: 'kaitori_lp';
   /** かんたん査定で金額を出せず「本部確認」になった申込 */
   needsCheck?: boolean;
+  /** 買取LPのジャンル別ページから（例：軽自動車） */
+  lpGenre?: string;
 }): Promise<void> {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lp = opts.channel === 'kaitori_lp';
@@ -300,7 +302,7 @@ export async function sendFormalAppraisalEmails(opts: {
   if (ops) {
     await sendEmail({
       to: ops,
-      subject: `【BUYMO】${lp ? `買取LPからの申込${opts.needsCheck ? '（本部確認）' : ''}` : '正式査定の依頼'} — ${opts.name}様（${opts.vehicle}）`,
+      subject: `【BUYMO】${lp ? `買取LPからの申込${opts.lpGenre ? `・${opts.lpGenre}` : ''}${opts.needsCheck ? '（本部確認）' : ''}` : '正式査定の依頼'} — ${opts.name}様（${opts.vehicle}）`,
       html: emailLayout('正式査定の依頼が届きました', body),
     });
   }

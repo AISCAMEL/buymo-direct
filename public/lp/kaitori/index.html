@@ -3,16 +3,28 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<!-- 買取事例・お客様の声がサンプルのあいだは検索に出さない（公開時に外す） -->
+<!--G:head-->
+<!-- 相場・事例が表示サンプルのあいだは検索に出さない（公開時に lib/kaitori-genres.ts の LP_INDEXABLE を true にして再生成） -->
 <meta name="robots" content="noindex" />
 <title>BUYMO 車買取｜あなたの車、いくらで売れる？1分かんたん査定</title>
 <meta name="description" content="BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ" />
+<link rel="canonical" href="https://kaitori.buymo.me/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="BUYMO 車買取" />
+<meta property="og:locale" content="ja_JP" />
+<meta property="og:title" content="BUYMO 車買取｜あなたの車、いくらで売れる？1分かんたん査定" />
+<meta property="og:description" content="BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ" />
+<meta property="og:url" content="https://kaitori.buymo.me/" />
+<meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/hero.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preload" as="image" href="/lp/kaitori/img/hero.webp" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"BUYMO 車買取","serviceType":"自動車買取","description":"BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ","url":"https://kaitori.buymo.me/","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
+<!--/G:head-->
 <meta name="theme-color" content="#0A2C34" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
-<link rel="preload" as="image" href="/lp/kaitori/img/hero.webp" />
 <style>
 /* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
 :root{
@@ -77,8 +89,8 @@ button{font:inherit;color:inherit}
 .satei-badges{display:flex;gap:6px}
 .badge{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--mint-50);color:var(--teal-d);white-space:nowrap}
 .badge.gold{background:#fff4d6;color:#8a5a00}
-.satei h1{margin:0 0 2px;font-size:24px;line-height:1.35;font-weight:900;letter-spacing:.01em;text-wrap:balance}
-.satei h1 em{font-style:normal;color:var(--teal);background:linear-gradient(transparent 62%,#ffe08a 62%)}
+.satei h1,.satei .satei-h1{margin:0 0 2px;font-size:24px;line-height:1.35;font-weight:900;letter-spacing:.01em;text-wrap:balance}
+.satei h1 em,.satei .satei-h1 em{font-style:normal;color:var(--teal);background:linear-gradient(transparent 62%,#ffe08a 62%)}
 .satei-lead{margin:0 0 10px;font-size:13px;color:var(--ink-2);line-height:1.6}
 .satei-lead b{color:var(--ink)}
 .meta{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
@@ -290,6 +302,7 @@ button{font:inherit;color:inherit}
 .final p{font-size:14px;color:#cfe7e3;margin:0 0 18px}
 .final .btn{width:100%}
 .final .btn-row{margin-top:10px}
+.final .btn-row .btn{white-space:nowrap;font-size:15px;padding-left:8px;padding-right:8px}
 .final .tel-big{display:block;margin-top:16px;text-decoration:none;font-size:30px;font-weight:900;letter-spacing:.03em;font-variant-numeric:tabular-nums}
 .final .tel-big small{display:block;font-size:12px;font-weight:700;color:#9fd4cb;letter-spacing:.1em}
 .final .chat-link{margin-top:12px;background:transparent;border:0;color:#9fe6da;font-weight:700;text-decoration:underline;cursor:pointer}
@@ -372,6 +385,77 @@ button{font:inherit;color:inherit}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.ai-step.active,.ai-result.show,.ai-check.show,.chips.pop .chip{animation:none}}
 @media (min-width:720px){.h2{font-size:30px}.sec{padding:72px 0}.wrap{max-width:960px}.final{padding:40px}.final .btn-row{max-width:520px;margin-left:auto;margin-right:auto}.final .btn-cta{max-width:520px;margin:0 auto}}
+/* ── ジャンル別ページ（kaitori.buymo.me/<ジャンル>）共通 ── */
+.gfv{background:linear-gradient(180deg,#e6f2ef 0%,#f3f8f7 62%,#fff 100%)}
+.gfv-copy{padding:18px 20px 0;max-width:640px;margin:0 auto}
+.gfv-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;letter-spacing:.06em;color:var(--teal-d);background:#fff;border:1px solid rgba(15,118,110,.22);border-radius:999px;padding:3px 11px;margin:0 0 8px}
+.gfv h1{margin:0 0 8px;font-size:28px;line-height:1.35;font-weight:900;letter-spacing:.01em;text-wrap:balance}
+.gfv h1 em{font-style:normal;color:var(--teal);background:linear-gradient(transparent 64%,#ffe08a 64%)}
+.gfv-lead{margin:0 0 12px;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.gfv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.gfv-chips li{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.gfv-photo{border-radius:18px;overflow:hidden;background:#eef2f2;box-shadow:var(--shadow-sm)}
+.gfv-photo img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.gfv .fv-card-wrap{margin-top:-34px}
+@media (max-width:959px){.gfv-copy{padding-top:14px}.gfv h1{font-size:26px;margin-bottom:6px}.gfv-lead{font-size:13.5px;margin-bottom:10px}.gfv-chips li:nth-child(n+3){display:none}.gfv-chips{margin-bottom:12px}.gfv-photo img{aspect-ratio:2/1;object-position:center 62%}}
+@media (min-width:960px){
+  .fv.gfv{background:linear-gradient(180deg,#e6f2ef,#f3f8f7 70%,#fff)}
+  .gfv .fv-grid{align-items:center}
+  .gfv-copy{padding:0;max-width:none}
+  .gfv h1{font-size:40px}
+  .gfv-lead{font-size:15.5px}
+  .gfv .fv-card-wrap{margin-top:0}
+}
+/* 査定ポイント（ジャンル別） */
+.gpts{display:grid;gap:10px}
+.gpt{display:grid;grid-template-columns:36px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.gpt i{width:36px;height:36px;border-radius:10px;background:var(--mint-50);display:grid;place-items:center;color:var(--teal)}
+.gpt h3{font-size:16px;margin:0 0 2px;line-height:1.5}
+.gpt p{font-size:13.5px;color:var(--ink-2);margin:0;line-height:1.75}
+@media (min-width:720px){.gpts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 相場の目安（表） */
+.gtable-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid var(--line);border-radius:14px}
+.gtable{width:100%;min-width:300px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.gtable caption{caption-side:bottom;text-align:left;font-size:12px;color:var(--muted);padding:10px 12px}
+.gtable th,.gtable td{padding:10px 8px;border-bottom:1px solid #edf2f1;text-align:right;white-space:nowrap}
+.gtable thead th{background:var(--bg-soft);font-size:12.5px;color:var(--ink-2);font-weight:700}
+@media (max-width:420px){.gtable{font-size:13px}.gtable thead th{white-space:normal;font-size:11.5px}}
+.gtable thead th small{display:block;font-size:10.5px;font-weight:500;color:var(--muted)}
+.gtable tbody th{text-align:left;font-weight:900}
+.gtable tbody th small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.gtable tbody tr:last-child th,.gtable tbody tr:last-child td{border-bottom:0}
+.g-note{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.7}
+/* 買取事例（文字のみ） */
+.gdeals{display:grid;gap:12px}
+.gdeal{background:#fff;color:var(--ink);border-radius:var(--r);padding:14px 16px 16px;box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
+.gdeal .tag{display:inline-block;font-size:11.5px;font-weight:900;background:var(--bg-tint);color:var(--teal-d);border-radius:8px;padding:2px 8px;margin-bottom:6px}
+.gdeal .point-line{font-size:13px;color:var(--ink-2);margin:8px 0 0;line-height:1.7}
+@media (min-width:720px){.gdeals{grid-template-columns:repeat(3,1fr)}}
+/* 本文（読みもの） */
+.garticle{max-width:680px}
+.garticle h3{font-size:18px;line-height:1.5;margin:26px 0 6px;padding-left:12px;border-left:4px solid var(--teal)}
+.garticle h3:first-child{margin-top:0}
+.garticle p{font-size:15px;color:var(--ink-2);margin:0 0 10px;line-height:1.95}
+.garticle ul{margin:0 0 10px;padding-left:1.2em;color:var(--ink-2);font-size:15px;line-height:1.9}
+.garticle a{color:var(--teal-d);font-weight:700}
+.g-box{background:#fff8e3;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.8;color:var(--ink)}
+/* ジャンル間リンク */
+.glinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.glink{display:flex;flex-direction:column;gap:2px;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:72px}
+.glink b{font-size:15px;color:var(--ink);display:flex;justify-content:space-between;gap:6px}
+.glink b::after{content:"›";color:var(--teal)}
+.glink small{font-size:12px;color:var(--muted);line-height:1.5}
+.glink[aria-current="page"]{background:var(--mint-50);border-color:rgba(15,118,110,.3)}
+.glink[aria-current="page"] b::after{content:none}
+.glink.soon{opacity:.55}
+.glink.soon b::after{content:"準備中";font-size:11px;font-weight:700;color:var(--muted)}
+.glinks-sub{display:grid;gap:10px;margin-top:12px}
+@media (min-width:720px){.glinks{grid-template-columns:repeat(4,1fr)}.glinks-sub{grid-template-columns:repeat(3,1fr)}}
+/* パンくず */
+.gcrumb{font-size:12.5px;color:var(--muted);margin:0 0 4px}
+.gcrumb ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+.gcrumb li+li::before{content:"›";margin-right:4px}
+.gcrumb a{color:var(--teal-d)}
 </style>
 </head>
 <body>
@@ -399,6 +483,7 @@ button{font:inherit;color:inherit}
 <div class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer-head"><span>メニュー</span><button type="button" class="drawer-close" id="drawerClose" aria-label="メニューを閉じる">×</button></div>
   <nav aria-label="ページ内メニュー">
+<!--G:nav-->
     <a href="#satei" data-nav>かんたん査定</a>
     <a href="#reasons" data-nav>選ばれる理由</a>
     <a href="#jirei" data-nav>買取事例</a>
@@ -406,6 +491,7 @@ button{font:inherit;color:inherit}
     <a href="#flow" data-nav>売却までの流れ</a>
     <a href="#faq" data-nav>よくあるご質問</a>
     <a href="#contact" data-nav>お問い合わせ</a>
+<!--/G:nav-->
   </nav>
   <div class="drawer-foot">
     <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg>LINEで相談する</a>
@@ -415,16 +501,20 @@ button{font:inherit;color:inherit}
 
 <main id="top">
   <!-- ファーストビュー：画像＋その場で始められるかんたん査定 -->
+<!--G:fvtop-->
   <section class="fv">
     <div class="fv-grid">
       <div class="fv-img">
         <img src="/lp/kaitori/img/hero.webp" width="1320" height="1130" alt="愛車を売るなら高価買取。査定・相談は完全無料。BUYMOのスタッフと白いSUV" fetchpriority="high" />
       </div>
+<!--/G:fvtop-->
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
           <div class="satei" id="aiCard" data-dir="next">
             <div class="satei-top">
+<!--G:cardtitle-->
               <h1><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>かんたん査定</span>あなたの車、<br /><em>いくらで売れる？</em></h1>
+<!--/G:cardtitle-->
               <span class="satei-badges"><span class="badge gold">約1分</span><span class="badge">無料</span></span>
             </div>
             <p class="satei-lead">7つ選ぶだけ。<b>お名前・電話番号は不要</b></p>
@@ -539,6 +629,7 @@ button{font:inherit;color:inherit}
     </div>
   </section>
 
+<!--G:main-->
   <!-- 選ばれる理由 -->
   <section class="sec" id="reasons" data-reveal>
     <div class="wrap">
@@ -653,6 +744,7 @@ button{font:inherit;color:inherit}
   </section>
 
   <!-- 売却までの流れ -->
+<!--/G:main-->
   <section class="sec soft" id="flow" data-reveal>
     <div class="wrap">
       <p class="kicker">FLOW</p>
@@ -719,6 +811,7 @@ button{font:inherit;color:inherit}
   </section>
 
   <!-- コラム -->
+<!--G:faq-->
   <section class="sec" data-reveal>
     <div class="wrap">
       <p class="kicker">COLUMN</p>
@@ -751,12 +844,31 @@ button{font:inherit;color:inherit}
       </div>
     </div>
   </section>
+<!--/G:faq-->
+<!--G:links-->
+  <section class="sec" id="genres" data-reveal>
+    <div class="wrap">
+      <p class="kicker">GENRE</p>
+      <h2 class="h2">車のジャンル別に<em>見る</em></h2>
+      <p class="lead">ジャンルごとの査定のポイント・相場の目安・よくあるご質問をまとめています。</p>
+      <div class="glinks">
+        <a class="glink" href="/kei" data-lp="/kei"><b>軽自動車の買取</b><small>N-BOX・タント・スペーシアなど</small></a>
+      </div>
+      <div class="glinks-sub">
+        <a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>
+        <a class="glink" href="https://buymo.me/store/iwaki" target="_blank" rel="noopener"><b>BUYMO 福島いわき本店</b><small>運営会社・店舗のご案内</small></a>
+      </div>
+    </div>
+  </section>
+<!--/G:links-->
 
   <!-- 最後のCTA -->
   <section class="sec" id="contact" data-reveal>
     <div class="wrap">
       <div class="final">
+<!--G:finalh-->
         <h2>まずは1分、<br />買取額の目安をチェック</h2>
+<!--/G:finalh-->
         <p>査定・相談は無料。確定額は本部が確認してからご案内します。</p>
         <a class="btn btn-cta btn-arrow" href="#satei">かんたん査定をはじめる</a>
         <div class="btn-row">
@@ -777,7 +889,9 @@ button{font:inherit;color:inherit}
     古物商許可：福島県公安委員会 第25121A010859号<br />
     お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
     <nav aria-label="会社情報"><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+<!--G:ftnote-->
     ※ 買取事例・お客様の声・キャンペーン・コラムは表示サンプルを含みます（実際の内容に差し替え予定）。
+<!--/G:ftnote-->
   </div>
 </footer>
 
@@ -800,7 +914,11 @@ button{font:inherit;color:inherit}
   <form class="chat-form" id="chatForm"><input type="text" id="chatInput" placeholder="メッセージを入力" autocomplete="off" aria-label="メッセージ" /><button type="submit">送信</button></form>
   <p class="chat-note">詳しいご相談は <a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">LINE</a> やお電話（<a href="tel:+815017215674">050-1721-5674</a>・24時間受付）でも承っています。</p>
 </div>
+<!--G:config-->
+<!--/G:config-->
 <script>
+/* ジャンル別ページの設定（ジャンル別ページでは window.LP_GENRE が入る） */
+var G = window.LP_GENRE || null;
 /* ---------- かんたん査定（BUYMOの査定の仕組み /api/valuation で計算） ---------- */
       var DATA = {
         maker: [
@@ -891,6 +1009,10 @@ button{font:inherit;color:inherit}
           { label:'故障・不具合あり', v:'fair', hard:true }
         ]
       };
+      /* ジャンル別ページ：メーカー・車種をそのジャンルの一覧に差し替える（計算の仕組みは同じ） */
+      if (G && G.makers) DATA.maker = G.makers.map(function(m){
+        return { label:m.label, origin:m.origin || 'domestic', otherBase:0, models:m.models.map(function(x){ return { label:x }; }) };
+      });
       var sel = { maker:null, model:null, year:null, mileage:null, color:null, repair:null, cond:null };
       var groups = {};
       document.querySelectorAll('.chips').forEach(function(el){ groups[el.getAttribute('data-group')] = el; });
@@ -969,7 +1091,7 @@ button{font:inherit;color:inherit}
       });
 
       /* メーカーは国産／輸入で絞り込み、車種には「その他（自由入力）」を用意 */
-      var makerOrigin = 'domestic';
+      var makerOrigin = (G && G.origin) || 'domestic';
       var pendingCustom = null;
       function renderModelChips(maker){
         var items = maker.models.concat([{ label:'その他（自由入力）', base: maker.otherBase, custom:true }]);
@@ -1011,6 +1133,8 @@ button{font:inherit;color:inherit}
           renderMakers();
         });
       });
+      document.querySelectorAll('[data-origin]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-origin') === makerOrigin)); });
+      if (G && G.hideOrigin) document.querySelectorAll('.ai-origin').forEach(function(x){ x.hidden = true; });
       function confirmCustomModel(){
         if (!pendingCustom) return;
         var v = document.getElementById('aiCustomModelInput').value.trim();
@@ -1067,7 +1191,7 @@ button{font:inherit;color:inherit}
         fetch('/api/appraisal', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            source: 'kaitori_lp', needsCheck: check,
+            source: 'kaitori_lp', needsCheck: check, lpPage: G ? G.slug : undefined,
             valuationId: !check && lastVal ? lastVal.valuationId : undefined,
             maker: sel.maker.label, model: sel.model.label, year: sel.year.y, mileageKm: sel.mileage.km,
             condition: sel.cond.v, color: sel.color.label,
@@ -1075,7 +1199,7 @@ button{font:inherit;color:inherit}
             aiLow: !check && lastVal ? lastVal.lower : undefined, aiHigh: !check && lastVal ? lastVal.upper : undefined,
             retailLow: !check && lastVal ? lastVal.retailLower : undefined, retailHigh: !check && lastVal ? lastVal.retailUpper : undefined,
             name: name, phone: phone, email: email || undefined,
-            notes: '【買取LPから】' + (check ? '【本部確認】' : '') + summaryText
+            notes: (G ? '【買取LP・' + G.label + '】' : '【買取LPから】') + (check ? '【本部確認】' : '') + summaryText
           })
         }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
           .then(function(){ lpForm.hidden = true; lpDone.hidden = false; lpDone.scrollIntoView({ behavior:'smooth', block:'nearest' }); })
@@ -1515,6 +1639,14 @@ button{font:inherit;color:inherit}
         var fab = document.getElementById('chatFab');
         function onS(){ fab.classList.toggle('on', window.scrollY > 520 || chatOpen); }
         window.addEventListener('scroll', onS, { passive:true }); onS();
+      })();
+      /* プレビュー（kaitori.buymo.me 以外）では、ジャンル別ページへのリンクを /lp/kaitori 配下に読み替える */
+      (function(){
+        if (location.hostname === 'kaitori.buymo.me') return;
+        document.querySelectorAll('a[data-lp]').forEach(function(a){
+          var p = a.getAttribute('data-lp');
+          a.setAttribute('href', '/lp/kaitori' + (p === '/' ? '' : p));
+        });
       })();
 </script>
 </body>
