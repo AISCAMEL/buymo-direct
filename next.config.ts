@@ -52,6 +52,9 @@ const nextConfig: NextConfig = {
         // 新しい買取LP（静的ページ public/lp/kaitori/index.html）。kaitori.buymo.me のトップで表示する
         { source: '/', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/index.html' },
         { source: '/lp/kaitori', destination: '/lp/kaitori/index.html' },
+        // 廃車買取LP（静的ページ public/lp/haisha/index.html）。haisha.buymo.me のトップで表示する
+        { source: '/', has: [{ type: 'host', value: 'haisha.buymo.me' }], destination: '/lp/haisha/index.html' },
+        { source: '/lp/haisha', destination: '/lp/haisha/index.html' },
       ],
       afterFiles: [],
       // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
