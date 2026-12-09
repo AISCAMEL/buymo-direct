@@ -181,6 +181,19 @@
         body.innerHTML = '<div class="sub" style="margin:0">受付番号 ' + res.latest.receiptNo + '</div>' +
           '<div class="status">' + res.latest.status + '</div>' +
           '<p class="sub" style="margin-top:8px">希望車両：' + (res.latest.vehicle || '―') + '</p>';
+        if (res.latest.status === '初期申込') {
+          state.receiptNo = res.latest.receiptNo; state.name = res.latest.name || '';
+          state.phone = res.latest.phone || ''; state.vehicle = res.latest.vehicle || '';
+          var btn = document.createElement('button');
+          btn.textContent = '続きの本審査に進む';
+          btn.addEventListener('click', function () {
+            document.getElementById('s-name').value = state.name;
+            document.getElementById('s-phone').value = state.phone;
+            document.getElementById('s-vehicle').value = state.vehicle;
+            show('v-screening');
+          });
+          body.appendChild(btn);
+        }
       } else {
         body.innerHTML = '<p class="sub">まだ申込がありません。</p>';
       }
