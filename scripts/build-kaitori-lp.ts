@@ -113,7 +113,7 @@ export function buildGenre(master: string, g: GenreContent): string {
   let h = master;
   h = replaceBlock(h, 'head', head({ title: g.title, description: g.description, url, ogImage: g.ogImage, preload: g.heroImage, jsonld }));
   h = h.replace('<a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><b>BUYMO</b><span>車買取</span></a>',
-    `<a class="logo" href="#top" aria-label="BUYMO ${esc(meta.label)}の買取 ページの先頭へ"><b>BUYMO</b><span>${esc(meta.label)}の買取</span></a>`);
+    `<a class="logo long" href="#top" aria-label="BUYMO ${esc(meta.label)}の買取 ページの先頭へ"><b>BUYMO</b><span>${esc(meta.label)}の買取</span></a>`);
   h = replaceBlock(h, 'nav', [
     ['#satei', 'かんたん査定'], ['#points', '査定のポイント'], ['#souba', '相場の目安'], ['#jirei', '買取事例'],
     ['#guide', '高く売るために'], ['#flow', '売却までの流れ'], ['#faq', 'よくあるご質問'], ['#genres', 'ほかの車の買取'], ['#contact', 'お問い合わせ'],

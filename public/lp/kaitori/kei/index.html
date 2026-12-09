@@ -66,6 +66,8 @@ button{font:inherit;color:inherit}
 .hd-tel strong{font-size:14px;font-weight:900;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:430px){.hd-tel small{display:none}.logo b{font-size:20px}}
 @media (max-width:350px){.logo span{display:none}}
+/* ジャンル別ページはロゴ横の文字が長いので、スマホでは電話番号を優先して隠す */
+@media (max-width:430px){.logo.long span{display:none}}
 
 /* ── ファーストビュー ── */
 .fv{position:relative}
@@ -321,7 +323,8 @@ button{font:inherit;color:inherit}
 /* 固定CTA（スマホ下部） */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px;box-shadow:0 -8px 24px -16px rgba(10,44,52,.5)}
 .bar .btn{min-height:50px;font-size:15px;border-radius:12px;box-shadow:none}
-.bar .btn-tel{border-width:2px}
+.bar .btn-tel{border-width:2px;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums;padding-left:6px;padding-right:6px}
+@media (max-width:370px){.bar .btn-tel{font-size:14px}}
 .bar .btn-line{box-shadow:0 3px 0 #04a446}
 @media (min-width:960px){.bar{left:auto;right:20px;bottom:20px;width:440px;border-radius:18px;border:1px solid var(--line);padding:10px}}
 
@@ -471,7 +474,7 @@ button{font:inherit;color:inherit}
     <button type="button" class="burger" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0A2C34" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
-    <a class="logo" href="#top" aria-label="BUYMO 軽自動車の買取 ページの先頭へ"><b>BUYMO</b><span>軽自動車の買取</span></a>
+    <a class="logo long" href="#top" aria-label="BUYMO 軽自動車の買取 ページの先頭へ"><b>BUYMO</b><span>軽自動車の買取</span></a>
     <a class="hd-tel" href="tel:+815017215674" aria-label="電話で相談する 050-1721-5674 24時間受付">
       <i><svg width="16" height="16" style="color:#fff"><use href="#i-tel"/></svg></i>
       <span><small>電話で相談・24時間受付</small><strong>050-1721-5674</strong></span>
@@ -859,7 +862,7 @@ button{font:inherit;color:inherit}
 
 <!-- 固定CTA（電話・LINE） -->
 <div class="bar" role="region" aria-label="お問い合わせ">
-  <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談<small>24時間受付</small></span></a>
+  <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a>
   <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg><span>LINEで査定<small>写真を送るだけ</small></span></a>
 </div>
 
