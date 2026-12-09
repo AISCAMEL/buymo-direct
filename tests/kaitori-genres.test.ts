@@ -47,10 +47,11 @@ test('ジャンル別ページの構造化データ（FAQ・パンくず）と�
   }
 });
 
-test('お客さま向けの文面に「AI」がない・電話とLINEが正しい・必要書類は上部に出さない', () => {
+test('お客さま向けの文面に「AI」「本部」がない・電話とLINEが正しい・必要書類は上部に出さない', () => {
   for (const [file, html] of pages) {
     const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
     assert.ok(!/(^|[^A-Za-z])AI([^A-Za-z]|$)/.test(visible), `${file}: 「AI」が含まれています`);
+    assert.ok(!visible.includes('本部'), `${file}: お客さま向けの文面に「本部」が含まれています（「担当者」に）`);
     assert.ok(html.includes('tel:+815017215674') && html.includes('050-1721-5674'), `${file}: 電話番号`);
     assert.ok(html.includes('https://lin.ee/XgqhlBu'), `${file}: LINE`);
     assert.ok(/<section class="sec" id="docs" hidden>/.test(html), `${file}: 必要書類セクションは非表示のまま`);
