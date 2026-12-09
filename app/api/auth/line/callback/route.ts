@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { readOAuthState } from '@/lib/oauth-state';
+import { isAllowedReturnOrigin } from '@/lib/line-login';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -33,8 +34,10 @@ export async function GET(request: Request) {
   let redirectTo = signed?.redirect ?? '/';
   if (!signed && cookieRedirect) { try { redirectTo = decodeURIComponent(cookieRedirect); } catch { redirectTo = cookieRedirect; } }
   if (!redirectTo.startsWith('/') || redirectTo.startsWith('//')) redirectTo = '/';
+  // プレビュー環境から中継してきたときは、ログインの仕上げ（セッションの作成）をそのプレビューで行う
+  const backTo = signed?.returnOrigin && isAllowedReturnOrigin(signed.returnOrigin) ? signed.returnOrigin : SITE_URL;
   // エラーでログイン画面に戻すときも、行き先を引き継ぐ（もう一度押せば目的の画面へ）
-  const fail = (code: string) => `${SITE_URL}/login?error=${code}&redirect=${encodeURIComponent(redirectTo)}`;
+  const fail = (code: string) => `${backTo}/login?error=${code}&redirect=${encodeURIComponent(redirectTo)}`;
 
   const clearCookies = (res: NextResponse) => {
     res.cookies.set('line_oauth_state', '', { maxAge: 0, path: '/' });
@@ -118,6 +121,6 @@ export async function GET(request: Request) {
     return clearCookies(NextResponse.redirect(fail('line_auth')));
   }
 
-  const verifyUrl = `${SITE_URL}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=magiclink&redirect=${encodeURIComponent(redirectTo)}`;
+  const verifyUrl = `${backTo}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=magiclink&redirect=${encodeURIComponent(redirectTo)}`;
   return clearCookies(NextResponse.redirect(verifyUrl));
 }
