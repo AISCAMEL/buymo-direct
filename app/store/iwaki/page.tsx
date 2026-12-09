@@ -46,6 +46,9 @@ export default function IwakiStorePage() {
     },
     areaServed: [{ '@type': 'City', name: 'いわき市' }, { '@type': 'State', name: '福島県' }],
     hasMap: `https://www.google.com/maps/search/?api=1&query=${mapQuery}`,
+    ...(OPERATOR.storeManager.name && OPERATOR.storeManager.photo
+      ? { image: `${SITE_BASE}${OPERATOR.storeManager.photo}`, employee: { '@type': 'Person', name: OPERATOR.storeManager.name, jobTitle: '店長', image: `${SITE_BASE}${OPERATOR.storeManager.photo}` } }
+      : {}),
   };
 
   const ROWS = [
@@ -75,6 +78,19 @@ export default function IwakiStorePage() {
           </a>
         </div>
       </section>
+
+      {/* 店長 */}
+      {OPERATOR.storeManager.name && OPERATOR.storeManager.photo && (
+        <section className="card flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={OPERATOR.storeManager.photo} alt={`店長 ${OPERATOR.storeManager.name}`} className="h-28 w-28 shrink-0 rounded-full object-cover shadow ring-4 ring-white" />
+          <div>
+            <p className="text-xs font-bold text-slate-400">店長</p>
+            <p className="text-xl font-black text-navy-800">{OPERATOR.storeManager.name}</p>
+            {OPERATOR.storeManager.message && <p className="mt-1 text-sm leading-relaxed text-slate-600">{OPERATOR.storeManager.message}</p>}
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <div className="card p-5 sm:p-6">

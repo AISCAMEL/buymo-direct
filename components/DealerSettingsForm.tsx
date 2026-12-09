@@ -55,12 +55,13 @@ export function DealerSettingsForm({ d, isOwner }: { d: (Dealer & Record<string,
 
       {/* 担当者 */}
       <section className="card space-y-4 p-6">
-        <h2 className="font-bold text-slate-700">担当者紹介</h2>
+        <h2 className="font-bold text-slate-700">店長の紹介</h2>
+        <p className="text-xs text-slate-500">店長の顔写真は、お店のページと「全国のBUYMO店舗・加盟店」の一覧に出ます。顔が見えるお店は、相談が入りやすくなります。</p>
         <div className="flex flex-wrap items-start gap-6">
-          <SingleImageUploader name="rep_photo_url" label="担当者の顔写真" initial={val('rep_photo_url')} rounded />
+          <SingleImageUploader name="rep_photo_url" label="店長の顔写真" initial={val('rep_photo_url')} rounded />
           <div className="min-w-[220px] flex-1 space-y-4">
-            <div><label className="label">担当者名</label><input name="rep_name" className="input" defaultValue={val('rep_name')} placeholder="例）代表 山田 太郎" /></div>
-            <div><label className="label">担当者からの一言</label>
+            <div><label className="label">店長の名前</label><input name="rep_name" className="input" defaultValue={val('rep_name')} placeholder="例）山田 太郎" /></div>
+            <div><label className="label">店長からの一言</label>
               <textarea name="rep_message" rows={3} className="input" defaultValue={val('rep_message')} placeholder="例）どんな小さなことでもお気軽にご相談ください。丁寧・迅速に対応します！" /></div>
           </div>
         </div>
