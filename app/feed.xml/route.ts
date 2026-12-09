@@ -10,11 +10,12 @@
 //       初回接続時に大量投稿されないようにする（新着=DBコラムのみがトリガー対象）。
 import { loadDbColumns } from '@/lib/columns-db';
 import { COLUMNS, columnThumb } from '@/lib/columns';
+import { SITE_BASE } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 600;
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+const SITE = SITE_BASE;
 
 function esc(s: string): string {
   return String(s)

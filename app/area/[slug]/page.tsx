@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const area = AREA_BY_SLUG[slug];
   if (!area) return { title: '見つかりません' };
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const cities = cityText(slug);
   const desc = `${area.name}の車買取ならBUYMO。${cities ? `${cities}をはじめ` : ''}${area.name}全域に対応。写真を送るだけの無料査定でネット完結、事故車・不動車・ローン中の車もOK。手数料0円、名義変更などの手続きも代行します。`;
   const title = `${area.name}の車買取・無料査定｜${area.name}全域対応`;
@@ -97,7 +97,7 @@ export default async function AreaPage({ params }: { params: Params }) {
   const siblings = AREAS.filter((a) => a.region === area.region && a.slug !== area.slug);
   const genres = POPULAR_GENRES.map((s) => GENRES.find((g) => g.slug === s)).filter(Boolean) as typeof GENRES;
   const faqs = faqsFor(area.name, cityLead, dealers.length > 0);
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
 
   const REASONS = [
     { icon: Camera, t: '写真を送るだけで査定', d: `来店も訪問も不要。${area.name}のどこからでも、スマホで写真を送れば査定できます。` },

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { FileText, ClipboardCheck, Send, CheckCircle2, Car, UserCheck, Download, ArrowRight } from 'lucide-react';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: '名義変更代行｜面倒な移転登録をおまかせ｜BUYMO ダイレクト',
