@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"事故車・不動車の買取","serviceType":"自動車買取","description":"事故車・不動車の買取ならBUYMO（バイモ）。修復歴のある車、事故で傷んだ車、動かなくなった車も、7つ選ぶだけのかんたん査定で買取額の目安が分かります。状態によっては担当者が確認して確定額をご案内。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/jiko","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"事故車・不動車の買取","item":"https://kaitori.buymo.me/jiko"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"修復歴があると、買取額はどれくらい下がりますか？","acceptedAnswer":{"@type":"Answer","text":"修理した場所や程度、車種によって大きく変わります。かんたん査定で目安を出したあと、担当者が状態を確認して確定額をご案内します。"}},{"@type":"Question","name":"エンジンがかからない車も引き取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"はい。積載車で伺います。置いてある場所の状況（道幅・車庫など）を事前にお知らせください。"}},{"@type":"Question","name":"事故の保険の手続き中でも売れますか？","acceptedAnswer":{"@type":"Answer","text":"保険会社とのやりとり（全損の扱いなど）によって進め方が変わるため、まずはご相談ください。"}},{"@type":"Question","name":"修復歴があるか自分では分かりません","acceptedAnswer":{"@type":"Answer","text":"かんたん査定では「わからない」を選んで大丈夫です。実車の確認で分かることが多いので、分かる範囲で事故や修理のことをお知らせください。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#2B5C99" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,46 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 事故車・不動車：困ったときに頼れる安心感（落ち着いた紺・大きな案内ボタン） */
+body.g-jiko{--teal:#2B5C99;--teal-d:#1F4878;--mint:#6E9FD6;--mint-50:#EAF1FA;--bg-soft:#F2F5F9;--bg-tint:#EAF1FA;--deep:#1B2E48;--deep-2:#122136}
+body.g-jiko .fv.gfv{background:linear-gradient(180deg,#E4ECF6 0%,#F2F5F9 65%,#fff 100%)}
+body.g-jiko .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 64%,#D3E2F4 64%)}
+body.g-jiko .gfv-photo{border-radius:16px}
+body.g-jiko .gfv-help{background:#fff;border:1.5px solid #cddbec;border-radius:18px;padding:14px;margin:0 0 14px}
+body.g-jiko .gfv-help p{margin:0 0 10px;font-size:14.5px;font-weight:900;color:var(--deep)}
+body.g-jiko .gfv-help .btn-row{display:grid;grid-template-columns:1fr;gap:8px}
+body.g-jiko .gfv-help .btn{min-height:60px;font-size:17px;width:100%}
+body.g-jiko .gfv-help .btn small{font-size:11.5px}
+body.g-jiko .sec-cta .btn,body.g-jiko .final .btn-cta{min-height:64px;font-size:18px}
+body.g-jiko .bar .btn{min-height:58px}
+body.g-jiko .gpt{border:1.5px solid #cddbec;border-radius:16px;grid-template-columns:44px 1fr}
+body.g-jiko .gpt i{width:44px;height:44px;border-radius:50%;background:var(--teal);color:#fff}
+body.g-jiko .gpt h3{font-size:17px}
+body.g-jiko .gtable thead th{background:#EAF1FA}
+body.g-jiko .gdeal .tag{background:#EAF1FA;color:var(--teal-d)}
+body.g-jiko .faq details{border:1.5px solid #cddbec}
+body.g-jiko .faq summary{font-size:16px;padding:16px}
+body.g-jiko .faq details p{font-size:15px}
+body.g-jiko .faq details[open]{background:#F7FAFD}
+body.g-jiko .final{background:linear-gradient(160deg,#122136,#2B5C99)}
+@media (min-width:720px){body.g-jiko .gfv-help .btn-row{grid-template-columns:1fr 1fr}}
+@media (min-width:960px){body.g-jiko .gfv h1{font-size:34px}}
+</style>
 </head>
-<body>
+<body class="g g-jiko">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +551,13 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>事故車・不動車の買取</p>
-        <h1>事故車・不動車の買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">修復歴のある車、事故で傷んだ車、動かなくなった車も、まずは目安を。状態によっては、担当者が確認して確定額をご案内します。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>修復歴ありもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>動かない車は積載車で</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>事故車・不動車の買取</p>
+          <h1>事故車・不動車の買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">修復歴のある車、事故で傷んだ車、動かなくなった車も、まずは目安を。状態によっては、担当者が確認して確定額をご案内します。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>修復歴ありもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>動かない車は積載車で</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+          <div class="gfv-help"><p>事故のあと・動かなくて困っているときは、すぐにご相談ください</p><div class="btn-row"><a class="btn btn-tel" href="tel:+815017215674"><svg width="20" height="20"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a><a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg><span>LINEで写真を送る<small>状態を見てご案内します</small></span></a></div></div>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/jiko-hero.webp" width="1280" height="720" alt="動かなくなった車を積載車に載せ、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">
@@ -803,7 +844,7 @@ button{font:inherit;color:inherit}
       <h2 class="h2">事故車・不動車の買取<br /><em>よくあるご質問</em></h2>
       <p class="lead">ほかにも気になることがあれば、チャット・お電話・LINEでお気軽にどうぞ。</p>
       <div class="faq">
-        <details><summary>修復歴があると、買取額はどれくらい下がりますか？</summary><p>修理した場所や程度、車種によって大きく変わります。かんたん査定で目安を出したあと、担当者が状態を確認して確定額をご案内します。</p></details>
+        <details open><summary>修復歴があると、買取額はどれくらい下がりますか？</summary><p>修理した場所や程度、車種によって大きく変わります。かんたん査定で目安を出したあと、担当者が状態を確認して確定額をご案内します。</p></details>
         <details><summary>エンジンがかからない車も引き取ってもらえますか？</summary><p>はい。積載車で伺います。置いてある場所の状況（道幅・車庫など）を事前にお知らせください。</p></details>
         <details><summary>事故の保険の手続き中でも売れますか？</summary><p>保険会社とのやりとり（全損の扱いなど）によって進め方が変わるため、まずはご相談ください。</p></details>
         <details><summary>修復歴があるか自分では分かりません</summary><p>かんたん査定では「わからない」を選んで大丈夫です。実車の確認で分かることが多いので、分かる範囲で事故や修理のことをお知らせください。</p></details>

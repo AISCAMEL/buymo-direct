@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"軽自動車の買取","serviceType":"自動車買取","description":"軽自動車の買取ならBUYMO（バイモ）。N-BOX・タント・スペーシア・ハスラーなど、軽の買取額の目安が7つ選ぶだけで約1分で分かります。走行距離が多い軽、古い軽、軽バン・軽トラもご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。","url":"https://kaitori.buymo.me/kei","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"軽自動車の買取","item":"https://kaitori.buymo.me/kei"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"軽自動車の売却に必要な書類は？","acceptedAnswer":{"@type":"Answer","text":"主に車検証・自賠責保険証明書・認印・リサイクル券です。軽自動車は印鑑証明書や実印は不要です。車検証の住所から引っ越している場合などは住民票が必要になることがあります。お申し込みのあとに、状況に合わせてご案内します。"}},{"@type":"Question","name":"軽自動車税は、売ったら戻ってきますか？","acceptedAnswer":{"@type":"Answer","text":"軽自動車税（種別割）には、年度の途中で手放したときに月割りで戻る仕組みはありません。4月1日時点の持ち主に1年分がかかるため、3月中に名義変更まで終えると翌年度分がかかりません。"}},{"@type":"Question","name":"走行距離が10万kmを超えた軽でも売れますか？","acceptedAnswer":{"@type":"Answer","text":"査定できます。整備の記録や状態によっては買取でご案内します。動かない場合や大きな故障がある場合は、廃車買取としてご案内することもあります。"}},{"@type":"Question","name":"軽バン・軽トラも買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"はい。エブリイ・ハイゼット・N-VAN・キャリイなど、仕事用の軽もご相談ください。荷台の架装や装備も確認します。"}},{"@type":"Question","name":"ローンが残っている軽自動車も売れますか？","acceptedAnswer":{"@type":"Answer","text":"ご相談いただけます。残っている金額の精算や、所有権の解除の手続きもサポートします。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#1E88B8" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,48 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 軽自動車：明るく軽やか（空色＋ひまわりの黄色） */
+body.g-kei{--teal:#1E88B8;--teal-d:#146C93;--mint:#5CC4EA;--mint-50:#E6F6FC;--bg-soft:#F5FAFD;--bg-tint:#E6F6FC;--deep:#1B5574;--deep-2:#123E56;--sun:#FFD54F}
+body.g-kei .fv.gfv{background:linear-gradient(165deg,#FFF5D6 0%,#EAF7FD 55%,#fff 100%)}
+body.g-kei .gfv-kicker{background:var(--sun);border-color:var(--sun);color:#4a3500}
+body.g-kei .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 60%,#FFE58A 60%)}
+body.g-kei .gfv-photo{border-radius:28px;box-shadow:12px 12px 0 var(--sun);margin-right:12px}
+body.g-kei .gfv-chips li{border-color:#cfe9f5}
+body.g-kei .gpt{border:0;border-radius:20px;grid-template-columns:44px 1fr}
+body.g-kei .gpt:nth-child(3n+1){background:#FFF5D6}
+body.g-kei .gpt:nth-child(3n+2){background:#E6F6FC}
+body.g-kei .gpt:nth-child(3n){background:#EAF6EC}
+body.g-kei .gpt i{width:44px;height:44px;border-radius:50%;background:#fff}
+body.g-kei .gtable thead th{background:#FFF5D6}
+body.g-kei .gtable-wrap{border-radius:20px}
+body.g-kei #jirei.sec.deep{background:linear-gradient(180deg,#E6F6FC,#fff);color:var(--ink)}
+body.g-kei #jirei .kicker,body.g-kei #jirei .h2 em{color:var(--teal)}
+body.g-kei #jirei .sample-note{color:var(--coral)}
+body.g-kei .gdeal{border-radius:22px;box-shadow:0 8px 24px -14px rgba(27,85,116,.45);border:2px solid #d6eef8}
+body.g-kei .gdeal .tag{background:var(--sun);color:#4a3500}
+body.g-kei .garticle h3{border-left:0;padding-left:0}
+body.g-kei .garticle h3::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--sun);margin-right:8px;vertical-align:1px}
+body.g-kei .faq details{border:0;background:transparent}
+body.g-kei .faq summary{background:#fff;border:1.5px solid #d6eef8;border-radius:18px 18px 18px 4px}
+body.g-kei .faq details p{background:var(--mint-50);border-radius:18px 18px 4px 18px;margin:8px 0 4px 40px;padding:12px 14px}
+body.g-kei .final{background:linear-gradient(160deg,#1E88B8,#146C93)}
+body.g-kei .glink[aria-current="page"]{background:#FFF5D6;border-color:var(--sun)}
+</style>
 </head>
-<body>
+<body class="g g-kei">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +553,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>軽自動車の買取</p>
-        <h1>軽自動車の買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">N-BOX・タント・スペーシア・ハスラーなど、軽自動車の買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>走行距離が多い軽もOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>軽バン・軽トラも対応</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>軽自動車の買取</p>
+          <h1>軽自動車の買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">N-BOX・タント・スペーシア・ハスラーなど、軽自動車の買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>走行距離が多い軽もOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>軽バン・軽トラも対応</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/kei-hero.webp" width="1280" height="720" alt="ご夫婦とBUYMOのスタッフが、白い軽自動車の前で話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

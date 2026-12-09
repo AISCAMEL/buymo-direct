@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"ミニバンの買取","serviceType":"自動車買取","description":"ミニバンの買取ならBUYMO（バイモ）。アルファード・ヴォクシー・ノア・セレナ・ステップワゴンなど、ミニバンの買取額の目安が7つ選ぶだけで約1分で分かります。家族の人数や使い方が変わったときの乗り換えにも。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/minivan","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"ミニバンの買取","item":"https://kaitori.buymo.me/minivan"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"7人乗りと8人乗りで買取額は変わりますか？","acceptedAnswer":{"@type":"Answer","text":"車種やグレードによって人気の仕様が異なるため、差が出ることがあります。どちらでも査定できます。かんたん査定で目安を出したあと、担当者が仕様も確認して確定額をご案内します。"}},{"@type":"Question","name":"後席モニターや社外のナビは査定に含まれますか？","acceptedAnswer":{"@type":"Answer","text":"装備として確認します。純正品か社外品か、正常に動くかで評価が変わることがあります。取り外した純正品があればお知らせください。"}},{"@type":"Question","name":"チャイルドシートを付けたままでも査定できますか？","acceptedAnswer":{"@type":"Answer","text":"査定は付けたままで大丈夫です。お引き渡しの前に取り外しをお願いします。"}},{"@type":"Question","name":"新しい車が届くまで、今のミニバンに乗っていたいのですが…","acceptedAnswer":{"@type":"Answer","text":"お引き渡しの時期はご相談ください。新しい車の納車の予定に合わせられるよう、担当が日程をご案内します。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#D0632A" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,44 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* ミニバン：家族の温かみ（夕焼けのオレンジ＋砂色） */
+body.g-minivan{--teal:#D0632A;--teal-d:#A94E1E;--mint:#F0A45E;--mint-50:#FDF0E3;--bg-soft:#FBF6F0;--bg-tint:#FDF0E3;--deep:#4B3226;--deep-2:#37241B}
+body.g-minivan .fv.gfv{background:linear-gradient(180deg,#FDEBDA 0%,#FBF6F0 65%,#fff 100%)}
+body.g-minivan .gfv-kicker{background:#fff;border-color:#f3c9a6}
+body.g-minivan .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 62%,#FFD9B8 62%)}
+body.g-minivan .gfv-photo{border-radius:32px;box-shadow:0 18px 40px -22px rgba(75,50,38,.6)}
+body.g-minivan .gfv-chips li{border-color:#f1dccb;background:#fffaf5}
+body.g-minivan #points{background:var(--bg-soft)}
+body.g-minivan .gpt{border:0;border-radius:24px;background:#fff;box-shadow:0 10px 26px -18px rgba(75,50,38,.55)}
+body.g-minivan .gpt i{border-radius:50%;background:var(--mint-50);color:var(--teal)}
+body.g-minivan .gpt h3{color:var(--deep)}
+body.g-minivan .gtable thead th{background:#FDF0E3}
+body.g-minivan .gtable-wrap{border-radius:22px;border-color:#f1dccb}
+body.g-minivan .gdeal{border-radius:26px}
+body.g-minivan .gdeal .tag{background:#FDF0E3;color:var(--teal-d)}
+body.g-minivan .deal-price b{color:var(--teal)}
+body.g-minivan .garticle h3{border-left:0;padding-left:0;color:var(--deep)}
+body.g-minivan .garticle h3::after{content:"";display:block;width:40px;height:3px;border-radius:3px;background:var(--mint);margin-top:6px}
+body.g-minivan .g-box{background:#FDF0E3}
+body.g-minivan .faq details{border-color:#f1dccb;border-radius:20px;background:#fffdfb}
+body.g-minivan .faq summary::before{background:var(--teal);color:#fff}
+body.g-minivan .final{background:linear-gradient(160deg,#4B3226,#7A4A2E 60%,#B8602E)}
+</style>
 </head>
-<body>
+<body class="g g-minivan">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +549,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>ミニバンの買取</p>
-        <h1>ミニバンの買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">アルファード・ヴォクシー・ノア・セレナ・ステップワゴンなど、ミニバンの買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>7人乗り・8人乗りOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>装備もしっかり確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>ミニバンの買取</p>
+          <h1>ミニバンの買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">アルファード・ヴォクシー・ノア・セレナ・ステップワゴンなど、ミニバンの買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>7人乗り・8人乗りOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>装備もしっかり確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/minivan-hero.webp" width="1280" height="720" alt="ご家族とBUYMOのスタッフが、ミニバンのスライドドアの前で話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

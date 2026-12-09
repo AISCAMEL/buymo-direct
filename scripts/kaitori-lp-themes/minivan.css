@@ -1,0 +1,22 @@
+/* ミニバン：家族の温かみ（夕焼けのオレンジ＋砂色） */
+body.g-minivan{--teal:#D0632A;--teal-d:#A94E1E;--mint:#F0A45E;--mint-50:#FDF0E3;--bg-soft:#FBF6F0;--bg-tint:#FDF0E3;--deep:#4B3226;--deep-2:#37241B}
+body.g-minivan .fv.gfv{background:linear-gradient(180deg,#FDEBDA 0%,#FBF6F0 65%,#fff 100%)}
+body.g-minivan .gfv-kicker{background:#fff;border-color:#f3c9a6}
+body.g-minivan .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 62%,#FFD9B8 62%)}
+body.g-minivan .gfv-photo{border-radius:32px;box-shadow:0 18px 40px -22px rgba(75,50,38,.6)}
+body.g-minivan .gfv-chips li{border-color:#f1dccb;background:#fffaf5}
+body.g-minivan #points{background:var(--bg-soft)}
+body.g-minivan .gpt{border:0;border-radius:24px;background:#fff;box-shadow:0 10px 26px -18px rgba(75,50,38,.55)}
+body.g-minivan .gpt i{border-radius:50%;background:var(--mint-50);color:var(--teal)}
+body.g-minivan .gpt h3{color:var(--deep)}
+body.g-minivan .gtable thead th{background:#FDF0E3}
+body.g-minivan .gtable-wrap{border-radius:22px;border-color:#f1dccb}
+body.g-minivan .gdeal{border-radius:26px}
+body.g-minivan .gdeal .tag{background:#FDF0E3;color:var(--teal-d)}
+body.g-minivan .deal-price b{color:var(--teal)}
+body.g-minivan .garticle h3{border-left:0;padding-left:0;color:var(--deep)}
+body.g-minivan .garticle h3::after{content:"";display:block;width:40px;height:3px;border-radius:3px;background:var(--mint);margin-top:6px}
+body.g-minivan .g-box{background:#FDF0E3}
+body.g-minivan .faq details{border-color:#f1dccb;border-radius:20px;background:#fffdfb}
+body.g-minivan .faq summary::before{background:var(--teal);color:#fff}
+body.g-minivan .final{background:linear-gradient(160deg,#4B3226,#7A4A2E 60%,#B8602E)}

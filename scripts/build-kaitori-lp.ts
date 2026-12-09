@@ -88,8 +88,8 @@ function genreLinks(current: string | null): string {
       </div>`;
 }
 
-function faqHtml(list: { q: string; a: string }[]): string {
-  return list.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n        ');
+function faqHtml(list: { q: string; a: string }[], openFirst = false): string {
+  return list.map((f, i) => `<details${openFirst && i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n        ');
 }
 
 export function buildGenre(master: string, g: GenreContent): string {
@@ -121,10 +121,13 @@ export function buildGenre(master: string, g: GenreContent): string {
   h = replaceBlock(h, 'fvtop', `  <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker">${CHECK}${esc(g.kicker)}</p>
-        <h1>${g.h1Html}</h1>
-        <p class="gfv-lead">${esc(g.lead)}</p>
-        <ul class="gfv-chips">${g.chips.map((c) => `<li>${CHECK}${esc(c)}</li>`).join('')}</ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker">${CHECK}${esc(g.kicker)}</p>
+          <h1>${g.h1Html}</h1>
+          <p class="gfv-lead">${esc(g.lead)}</p>
+          <ul class="gfv-chips">${g.chips.map((c) => `<li>${CHECK}${esc(c)}</li>`).join('')}</ul>${g.fvHelp ? `
+          <div class="gfv-help"><p>${esc(g.fvHelp)}</p><div class="btn-row"><a class="btn btn-tel" href="tel:+815017215674"><svg width="20" height="20"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a><a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg><span>LINEで写真を送る<small>状態を見てご案内します</small></span></a></div></div>` : ''}
+        </div>
         <div class="gfv-photo"><img src="${g.heroImage}" width="1280" height="720" alt="${esc(g.heroAlt)}" fetchpriority="high" /></div>
       </div>`);
   h = replaceBlock(h, 'cardtitle', `              <p class="satei-h1"><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>かんたん査定</span>${g.cardTitleHtml}</p>`);
@@ -197,7 +200,7 @@ export function buildGenre(master: string, g: GenreContent): string {
       <h2 class="h2">${esc(meta.label)}の買取<br /><em>よくあるご質問</em></h2>
       <p class="lead">ほかにも気になることがあれば、チャット・お電話・LINEでお気軽にどうぞ。</p>
       <div class="faq">
-        ${faqHtml(faqs)}
+        ${faqHtml(faqs, !!g.faqOpenFirst)}
       </div>
     </div>
   </section>`);
@@ -212,6 +215,12 @@ export function buildGenre(master: string, g: GenreContent): string {
   h = replaceBlock(h, 'finalh', `        <h2>${g.finalHtml}</h2>`);
   h = replaceBlock(h, 'ftnote', '    ※ 相場の目安・買取事例・キャンペーンは表示サンプルを含みます（実際の内容に差し替え予定）。');
   h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, makers: g.makers })};</script>`);
+  // 見た目のテーマ：ジャンル専用のスタイルを head の最後に足し、body に印を付ける
+  const T = path.join(ROOT, 'scripts/kaitori-lp-themes');
+  const css = ['_base.css', ...(g.theme.overlay ? ['_overlay.css'] : []), `${g.slug}.css`].map((f) => fs.readFileSync(path.join(T, f), 'utf8')).join('\n');
+  h = h.replace('<meta name="theme-color" content="#0A2C34" />', `<meta name="theme-color" content="${g.theme.color}" />`);
+  h = h.replace('</head>', `${g.theme.font ? `<link rel="stylesheet" href="${g.theme.font}" />\n` : ''}<style>\n${css}</style>\n</head>`);
+  h = h.replace('<body>', `<body class="g g-${g.slug}${g.theme.overlay ? ' g-over' : ''}">`);
   if (/<!--\/?G:/.test(h)) throw new Error(`${g.slug}: 置き換えていない目印があります`);
   return h;
 }

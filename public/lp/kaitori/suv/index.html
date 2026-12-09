@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"SUVの買取","serviceType":"自動車買取","description":"SUVの買取ならBUYMO（バイモ）。ハリアー・ランドクルーザー・RAV4・CX-5・フォレスターなど、SUVの買取額の目安が7つ選ぶだけで約1分で分かります。4WD・ディーゼル・カスタムしたSUV、輸入SUVもご相談ください。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/suv","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"SUVの買取","item":"https://kaitori.buymo.me/suv"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"リフトアップや社外ホイールに交換したSUVも売れますか？","acceptedAnswer":{"@type":"Answer","text":"査定できます。カスタムの内容は好みが分かれるため、評価が上下することがあります。外した純正部品が残っていればお知らせください。"}},{"@type":"Question","name":"4WDと2WDで買取額は違いますか？","acceptedAnswer":{"@type":"Answer","text":"車種によっては4WDの需要が高く、評価に差が出ることがあります。地域や季節によっても変わります。"}},{"@type":"Question","name":"ディーゼルのSUVで走行距離が多いのですが…","acceptedAnswer":{"@type":"Answer","text":"査定できます。ディーゼル車は長い距離を走る使い方が多く、整備の記録がそろっていると評価につながります。"}},{"@type":"Question","name":"輸入車のSUVも査定できますか？","acceptedAnswer":{"@type":"Answer","text":"できます。かんたん査定で「輸入」に切り替えて、メーカーを選んでください。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#1E2A1B" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,64 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 写真を見出しの背景に敷く型（SUV・輸入車・多走行車） */
+body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;min-height:460px;display:flex;flex-direction:column;justify-content:flex-end}
+body.g-over .gfv-photo{position:absolute;inset:0;border-radius:0;box-shadow:none;background:var(--deep-2)}
+body.g-over .gfv-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 45%}
+body.g-over .gfv-photo::after{content:"";position:absolute;inset:0;background:var(--g-scrim)}
+body.g-over .gfv-text{position:relative;z-index:1;padding:26px 20px 60px;color:#fff}
+body.g-over .gfv-lead{color:rgba(255,255,255,.88)}
+body.g-over .gfv-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv-kicker{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv h1 em{background:none}
+@media (min-width:960px){
+  body.g-over .gfv-copy{min-height:600px;border-radius:24px}
+  body.g-over .gfv-text{padding:40px 36px 40px}
+  body.g-over .gfv .fv-grid{align-items:stretch}
+}
+
+/* SUV：アウトドアの力強さ（森の緑＋琥珀） */
+body.g-suv{--teal:#2F6B36;--teal-d:#245429;--mint:#8DBF6A;--mint-50:#EDF5E6;--bg-soft:#F3F5EF;--bg-tint:#EDF5E6;--deep:#1E2A1B;--deep-2:#121A10;--amber:#F2A93B;--g-scrim:linear-gradient(180deg,rgba(18,26,16,.1) 0%,rgba(18,26,16,.45) 45%,rgba(18,26,16,.94) 100%)}
+body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B 70%,#F3F5EF 70%)}
+body.g-suv .gfv h1{font-size:32px;line-height:1.18;letter-spacing:0;text-shadow:0 3px 18px rgba(0,0,0,.4)}
+body.g-suv .gfv h1 em{color:var(--amber)}
+body.g-suv .gfv-kicker{letter-spacing:.2em}
+body.g-suv .h2{font-size:30px;line-height:1.25}
+body.g-suv .kicker{letter-spacing:.3em}
+body.g-suv #points{background:linear-gradient(180deg,#1E2A1B,#121A10);color:#fff}
+body.g-suv #points .kicker{color:var(--mint)}
+body.g-suv #points .h2 em{color:var(--amber)}
+body.g-suv #points .lead{color:#cfdcc6}
+body.g-suv #points .gpt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px}
+body.g-suv #points .gpt i{background:var(--amber);color:#2a1b00;border-radius:8px}
+body.g-suv #points .gpt p{color:#cfdcc6}
+body.g-suv .gtable thead th{background:#1E2A1B;color:#fff}
+body.g-suv .gtable-wrap{border-radius:10px}
+body.g-suv .gdeal{border-radius:10px}
+body.g-suv .gdeal .tag{background:var(--amber);color:#2a1b00}
+body.g-suv .deal-price b{color:#B5651D}
+body.g-suv #jirei .h2 em{color:var(--amber)}
+body.g-suv .garticle h3{border-left-color:var(--amber);border-left-width:6px}
+body.g-suv .faq details{border-radius:10px;border-width:2px}
+body.g-suv .faq summary::before{background:var(--teal);color:#fff;border-radius:8px}
+body.g-suv .final{background:linear-gradient(160deg,#121A10,#2F4A2B)}
+@media (min-width:960px){body.g-suv .gfv h1{font-size:58px}body.g-suv .h2{font-size:40px}body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B)}}
+</style>
 </head>
-<body>
+<body class="g g-suv g-over">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +569,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>SUVの買取</p>
-        <h1>SUVの買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">ハリアー・ランドクルーザー・RAV4・CX-5など、SUVの買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>4WD・ディーゼルも確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>カスタムしたSUVもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>SUVの買取</p>
+          <h1>SUVの買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">ハリアー・ランドクルーザー・RAV4・CX-5など、SUVの買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>4WD・ディーゼルも確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>カスタムしたSUVもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/suv-hero.webp" width="1280" height="720" alt="白いSUVの前で、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

@@ -1,0 +1,26 @@
+/* SUV：アウトドアの力強さ（森の緑＋琥珀） */
+body.g-suv{--teal:#2F6B36;--teal-d:#245429;--mint:#8DBF6A;--mint-50:#EDF5E6;--bg-soft:#F3F5EF;--bg-tint:#EDF5E6;--deep:#1E2A1B;--deep-2:#121A10;--amber:#F2A93B;--g-scrim:linear-gradient(180deg,rgba(18,26,16,.1) 0%,rgba(18,26,16,.45) 45%,rgba(18,26,16,.94) 100%)}
+body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B 70%,#F3F5EF 70%)}
+body.g-suv .gfv h1{font-size:32px;line-height:1.18;letter-spacing:0;text-shadow:0 3px 18px rgba(0,0,0,.4)}
+body.g-suv .gfv h1 em{color:var(--amber)}
+body.g-suv .gfv-kicker{letter-spacing:.2em}
+body.g-suv .h2{font-size:30px;line-height:1.25}
+body.g-suv .kicker{letter-spacing:.3em}
+body.g-suv #points{background:linear-gradient(180deg,#1E2A1B,#121A10);color:#fff}
+body.g-suv #points .kicker{color:var(--mint)}
+body.g-suv #points .h2 em{color:var(--amber)}
+body.g-suv #points .lead{color:#cfdcc6}
+body.g-suv #points .gpt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px}
+body.g-suv #points .gpt i{background:var(--amber);color:#2a1b00;border-radius:8px}
+body.g-suv #points .gpt p{color:#cfdcc6}
+body.g-suv .gtable thead th{background:#1E2A1B;color:#fff}
+body.g-suv .gtable-wrap{border-radius:10px}
+body.g-suv .gdeal{border-radius:10px}
+body.g-suv .gdeal .tag{background:var(--amber);color:#2a1b00}
+body.g-suv .deal-price b{color:#B5651D}
+body.g-suv #jirei .h2 em{color:var(--amber)}
+body.g-suv .garticle h3{border-left-color:var(--amber);border-left-width:6px}
+body.g-suv .faq details{border-radius:10px;border-width:2px}
+body.g-suv .faq summary::before{background:var(--teal);color:#fff;border-radius:8px}
+body.g-suv .final{background:linear-gradient(160deg,#121A10,#2F4A2B)}
+@media (min-width:960px){body.g-suv .gfv h1{font-size:58px}body.g-suv .h2{font-size:40px}body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B)}}

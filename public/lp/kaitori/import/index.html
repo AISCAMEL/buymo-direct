@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"輸入車の買取","serviceType":"自動車買取","description":"輸入車（外車）の買取ならBUYMO（バイモ）。メルセデス・ベンツ、BMW、アウディ、フォルクスワーゲン、MINI、ボルボなど、輸入車の買取額の目安が7つ選ぶだけで約1分で分かります。並行輸入車もご相談ください。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/import","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"輸入車の買取","item":"https://kaitori.buymo.me/import"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"並行輸入車も買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"査定できます。年式・仕様・整備の記録などを確認して、確定額をご案内します。"}},{"@type":"Question","name":"ディーラーでの点検記録がなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。記録がある場合は評価につながることがあるので、残っているものはお知らせください。"}},{"@type":"Question","name":"メーカー保証が残っている場合は？","acceptedAnswer":{"@type":"Answer","text":"保証の残りは評価のポイントになります。保証書や点検の記録をご用意ください。"}},{"@type":"Question","name":"左ハンドルの車も査定できますか？","acceptedAnswer":{"@type":"Answer","text":"できます。車種によって需要が異なるため、かんたん査定で目安を出したあと、担当者が確認して確定額をご案内します。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#0A0C0F" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,72 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&display=swap" />
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 写真を見出しの背景に敷く型（SUV・輸入車・多走行車） */
+body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;min-height:460px;display:flex;flex-direction:column;justify-content:flex-end}
+body.g-over .gfv-photo{position:absolute;inset:0;border-radius:0;box-shadow:none;background:var(--deep-2)}
+body.g-over .gfv-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 45%}
+body.g-over .gfv-photo::after{content:"";position:absolute;inset:0;background:var(--g-scrim)}
+body.g-over .gfv-text{position:relative;z-index:1;padding:26px 20px 60px;color:#fff}
+body.g-over .gfv-lead{color:rgba(255,255,255,.88)}
+body.g-over .gfv-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv-kicker{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv h1 em{background:none}
+@media (min-width:960px){
+  body.g-over .gfv-copy{min-height:600px;border-radius:24px}
+  body.g-over .gfv-text{padding:40px 36px 40px}
+  body.g-over .gfv .fv-grid{align-items:stretch}
+}
+
+/* 輸入車：濃色ベースのプレミアム感（黒＋金・明朝の見出し・広い余白） */
+body.g-import{--teal:#A9864F;--teal-d:#7F6438;--mint:#CDB383;--mint-50:#F5F0E6;--bg-soft:#F7F6F3;--bg-tint:#F1ECE2;--deep:#15181D;--deep-2:#0A0C0F;--gold:#C9A86A;--g-scrim:linear-gradient(180deg,rgba(10,12,15,.2) 0%,rgba(10,12,15,.5) 45%,rgba(10,12,15,.95) 100%);--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+body.g-import .fv.gfv{background:#0A0C0F}
+body.g-import .gfv h1,body.g-import .h2,body.g-import .final h2,body.g-import .garticle h3{font-family:var(--serif);font-weight:700;letter-spacing:.04em}
+body.g-import .gfv h1{font-size:29px;line-height:1.4}
+body.g-import .gfv h1 em{color:var(--gold)}
+body.g-import .gfv-kicker{letter-spacing:.3em;background:transparent;border-color:rgba(201,168,106,.6);color:var(--gold)}
+body.g-import .gfv-chips li{background:transparent;border-color:rgba(201,168,106,.45)}
+body.g-import .kicker{letter-spacing:.4em;color:var(--teal)}
+body.g-import .h2 em{color:var(--teal)}
+body.g-import .sec{padding:76px 0}
+body.g-import .lead{margin-bottom:34px}
+body.g-import .gpts{gap:0}
+body.g-import .gpt{background:transparent;border:0;border-top:1px solid #ddd3bf;border-radius:0;padding:22px 0}
+body.g-import .gpt i{background:transparent;border:1px solid var(--gold);border-radius:50%;color:var(--teal)}
+body.g-import .gtable-wrap{border:0;border-top:1px solid #ddd3bf;border-bottom:1px solid #ddd3bf;border-radius:0;background:transparent}
+body.g-import .gtable thead th{background:transparent;letter-spacing:.08em}
+body.g-import #jirei .h2 em{color:var(--gold)}
+body.g-import .gdeal{background:#1B1F26;color:#f3efe6;border:1px solid rgba(201,168,106,.3);border-radius:4px;box-shadow:none}
+body.g-import .gdeal .tag{background:transparent;border:1px solid rgba(201,168,106,.5);color:var(--gold)}
+body.g-import .gdeal .deal-spec,body.g-import .gdeal .point-line{color:#b9b3a6}
+body.g-import .gdeal .deal-price{border-top-color:rgba(201,168,106,.25)}
+body.g-import .gdeal .deal-price span{color:var(--gold)}
+body.g-import .gdeal .deal-price b{color:#fff}
+body.g-import .gdeal .deal-price b small{color:#cfc8b8}
+body.g-import .garticle h3{border-left:0;padding-left:0;font-size:20px}
+body.g-import .g-box{background:#F5F0E6}
+body.g-import .faq{gap:0}
+body.g-import .faq details{border:0;border-bottom:1px solid #ddd3bf;border-radius:0;background:transparent}
+body.g-import .faq summary::before{content:"Q.";background:transparent;color:var(--teal);font-family:var(--serif);font-size:18px;width:auto;height:auto}
+body.g-import .final{background:#0A0C0F;border:1px solid rgba(201,168,106,.4);border-radius:6px}
+@media (min-width:720px){body.g-import .sec{padding:110px 0}body.g-import .gpts{column-gap:48px}}
+@media (min-width:960px){body.g-import .gfv h1{font-size:46px}}
+</style>
 </head>
-<body>
+<body class="g g-import g-over">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +577,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>輸入車の買取</p>
-        <h1>輸入車の買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">メルセデス・ベンツ・BMW・アウディ・MINIなど、輸入車の買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>並行輸入車もOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>点検の記録も確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>輸入車の買取</p>
+          <h1>輸入車の買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">メルセデス・ベンツ・BMW・アウディ・MINIなど、輸入車の買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>並行輸入車もOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>点検の記録も確認</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/import-hero.webp" width="1280" height="720" alt="紺色の輸入車のセダンの前で、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

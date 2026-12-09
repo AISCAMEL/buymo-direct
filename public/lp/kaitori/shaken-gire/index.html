@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"車検切れの買取","serviceType":"自動車買取","description":"車検切れの車の買取ならBUYMO（バイモ）。車検が切れて公道を走れない車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。車検を通さず、そのままの状態でご相談ください。積載車での引き取りに対応。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/shaken-gire","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"車検切れの買取","item":"https://kaitori.buymo.me/shaken-gire"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"車検が切れた車を、自分で運転して持ち込んでもいいですか？","acceptedAnswer":{"@type":"Answer","text":"車検が切れた車は公道を走れません。積載車でお引き取りに伺いますので、置いてある場所のままでお待ちください。"}},{"@type":"Question","name":"車検を通してから売ったほうが高くなりますか？","acceptedAnswer":{"@type":"Answer","text":"車検にかかった費用ほど買取額が上がることは少ないため、通さずにそのままご相談いただくのがおすすめです。"}},{"@type":"Question","name":"自賠責保険も切れていますが大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。お引き取りは積載車で行うため、そのままの状態でご相談ください。"}},{"@type":"Question","name":"何年も置いたままで、エンジンがかかるか分かりません","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の「車の状態」で「故障・不具合あり」を選んでください。状態によっては担当者が確認して確定額をご案内します。動かない場合は廃車買取としてご案内することもあります。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#56709F" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,45 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 車検切れ：眠っていた車を起こす、夜明けの穏やかな色合い */
+body.g-shaken-gire{--teal:#56709F;--teal-d:#425A85;--mint:#A2B6D8;--mint-50:#EEF2F9;--bg-soft:#F8F6F5;--bg-tint:#FBEFE7;--deep:#393E5C;--deep-2:#2A2E47;--dawn:#E39A6E}
+body.g-shaken-gire .fv.gfv{background:linear-gradient(180deg,#FBE2D2 0%,#F6EBF0 42%,#EEF2F9 78%,#fff 100%)}
+body.g-shaken-gire .gfv h1{font-weight:700}
+body.g-shaken-gire .gfv h1 em{color:#C46A3E;background:linear-gradient(transparent 64%,#FBDCC8 64%)}
+body.g-shaken-gire .gfv-kicker{background:rgba(255,255,255,.7);border-color:#f0d3c2;color:#9a5a3a}
+body.g-shaken-gire .gfv-photo{border-radius:160px 160px 24px 24px;box-shadow:0 20px 40px -26px rgba(57,62,92,.6)}
+body.g-shaken-gire .gfv-photo img{object-position:center 60%}
+body.g-shaken-gire .gfv-chips li{background:rgba(255,255,255,.75);border-color:#ece3e6}
+body.g-shaken-gire .gpt{border:0;border-radius:22px;background:#fff;box-shadow:0 10px 28px -20px rgba(57,62,92,.5)}
+body.g-shaken-gire .gpt i{border-radius:50%;background:#FBEFE7;color:#C46A3E}
+body.g-shaken-gire #points{background:linear-gradient(180deg,#fff,#F8F6F5)}
+body.g-shaken-gire .gtable thead th{background:#FBEFE7}
+body.g-shaken-gire .gtable-wrap{border-radius:20px}
+body.g-shaken-gire #jirei.sec.deep{background:linear-gradient(180deg,#2A2E47,#4B5280 70%,#7C6E8E)}
+body.g-shaken-gire .gdeal{border-radius:22px}
+body.g-shaken-gire .gdeal .tag{background:#FBEFE7;color:#9a5a3a}
+body.g-shaken-gire .garticle h3{border-left-color:var(--dawn)}
+body.g-shaken-gire .g-box{background:#FBEFE7}
+body.g-shaken-gire .faq details{border:0;border-radius:18px;box-shadow:0 6px 18px -14px rgba(57,62,92,.5)}
+body.g-shaken-gire .faq summary::before{background:#FBDCC8;color:#7a4326}
+body.g-shaken-gire .final{background:linear-gradient(160deg,#2A2E47,#56709F 65%,#C98A6A)}
+@media (max-width:959px){body.g-shaken-gire .gfv-photo{border-radius:120px 120px 20px 20px}}
+</style>
 </head>
-<body>
+<body class="g g-shaken-gire">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +550,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>車検切れの車の買取</p>
-        <h1>車検切れの車の買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">車検を通さなくても大丈夫。車検が切れた車も、そのままの状態で買取額の目安が分かります。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>車検を通さずそのまま</li><li><svg width="14" height="14"><use href="#i-check"/></svg>積載車で引き取り</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>車検切れの車の買取</p>
+          <h1>車検切れの車の買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">車検を通さなくても大丈夫。車検が切れた車も、そのままの状態で買取額の目安が分かります。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>車検を通さずそのまま</li><li><svg width="14" height="14"><use href="#i-check"/></svg>積載車で引き取り</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/shaken-gire-hero.webp" width="1280" height="720" alt="車庫に置いたままの車を、BUYMOのスタッフが確認している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

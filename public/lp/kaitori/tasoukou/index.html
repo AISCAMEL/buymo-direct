@@ -20,7 +20,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"多走行車の買取","serviceType":"自動車買取","description":"走行距離が多い車（多走行車・過走行車）の買取ならBUYMO（バイモ）。10万km・20万kmを超えた車や、仕事で使ったハイエースなどの商用車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。査定無料・電話050-1721-5674（24時間受付）。","url":"https://kaitori.buymo.me/tasoukou","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"多走行車の買取","item":"https://kaitori.buymo.me/tasoukou"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"20万kmを超えた車でも値段はつきますか？","acceptedAnswer":{"@type":"Answer","text":"車種と状態によっては値段がつきます。ハイエースなど丈夫な車種は、走行距離が多くても需要があります。動かない場合などは、廃車買取としてご案内することもあります。"}},{"@type":"Question","name":"メーターを交換している車は？","acceptedAnswer":{"@type":"Answer","text":"交換の記録（記録簿・ステッカーなど）があればお知らせください。実際の走行距離が分からない場合は、担当者が確認してご案内します。"}},{"@type":"Question","name":"会社名義の商用車も売れますか？","acceptedAnswer":{"@type":"Answer","text":"売れます。名義が会社の場合は、手続きに必要な書類が個人と異なるため、お申し込みのあとにご案内します。"}},{"@type":"Question","name":"年式が新しいのに走行距離が多い車は？","acceptedAnswer":{"@type":"Answer","text":"年式の評価があるため、値段がつくことが多いです。かんたん査定で目安を確認してみてください。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
-<meta name="theme-color" content="#0A2C34" />
+<meta name="theme-color" content="#111827" />
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -466,8 +466,70 @@ button{font:inherit;color:inherit}
 .gcrumb li+li::before{content:"›";margin-right:4px}
 .gcrumb a{color:var(--teal-d)}
 </style>
+<style>
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+
+/* 写真を見出しの背景に敷く型（SUV・輸入車・多走行車） */
+body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;min-height:460px;display:flex;flex-direction:column;justify-content:flex-end}
+body.g-over .gfv-photo{position:absolute;inset:0;border-radius:0;box-shadow:none;background:var(--deep-2)}
+body.g-over .gfv-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 45%}
+body.g-over .gfv-photo::after{content:"";position:absolute;inset:0;background:var(--g-scrim)}
+body.g-over .gfv-text{position:relative;z-index:1;padding:26px 20px 60px;color:#fff}
+body.g-over .gfv-lead{color:rgba(255,255,255,.88)}
+body.g-over .gfv-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv-kicker{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv h1 em{background:none}
+@media (min-width:960px){
+  body.g-over .gfv-copy{min-height:600px;border-radius:24px}
+  body.g-over .gfv-text{padding:40px 36px 40px}
+  body.g-over .gfv .fv-grid{align-items:stretch}
+}
+
+/* 多走行車：働く車・事業者向けの実務的な印象（濃いグレー＋安全標識の黄・角を立てた太枠） */
+body.g-tasoukou{--teal:#1F2A37;--teal-d:#111827;--mint:#F5B800;--mint-50:#FFF5D1;--bg-soft:#F3F4F6;--bg-tint:#FFF5D1;--deep:#1F2A37;--deep-2:#111827;--r:8px;--hazard:#F5B800;--g-scrim:linear-gradient(180deg,rgba(17,24,39,.15) 0%,rgba(17,24,39,.55) 45%,rgba(17,24,39,.95) 100%)}
+body.g-tasoukou .fv.gfv{background:#111827}
+body.g-tasoukou .gfv-text::before{content:"";display:block;width:132px;height:10px;margin-bottom:14px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,#111827 10px 20px);border-radius:2px}
+body.g-tasoukou .gfv h1 em{color:#111827;background:var(--hazard);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+body.g-tasoukou .gfv-kicker,body.g-tasoukou .gfv-chips li{border-radius:4px}
+body.g-tasoukou .gfv-kicker{background:var(--hazard);border-color:var(--hazard);color:#111827}
+body.g-tasoukou .satei{border-radius:12px}
+body.g-tasoukou .chip{border-radius:6px}
+body.g-tasoukou .q span{background:#111827}
+body.g-tasoukou .meta #aiStepLabel,body.g-tasoukou .h2 em{color:#111827}
+body.g-tasoukou .h2 em{background:linear-gradient(transparent 62%,#FFE27A 62%)}
+body.g-tasoukou .kicker{color:#111827;background:var(--hazard);padding:1px 8px;border-radius:3px}
+body.g-tasoukou .gpts{gap:0;border:2px solid #111827;border-radius:8px;overflow:hidden}
+body.g-tasoukou .gpt{border:0;border-radius:0;border-bottom:2px solid #111827}
+body.g-tasoukou .gpt:last-child{border-bottom:0}
+body.g-tasoukou .gpt i{background:var(--hazard);color:#111827;border-radius:4px}
+body.g-tasoukou .gtable-wrap{border:2px solid #111827;border-radius:8px}
+body.g-tasoukou .gtable thead th{background:#111827;color:#fff}
+body.g-tasoukou .gtable thead th small{color:#cbd5e1}
+body.g-tasoukou .gtable td{font-weight:700}
+body.g-tasoukou #jirei .kicker{background:var(--hazard)}
+body.g-tasoukou #jirei .h2 em{color:var(--hazard);background:none}
+body.g-tasoukou .gdeal{border-radius:8px;border-top:6px solid var(--hazard)}
+body.g-tasoukou .gdeal .tag{background:#111827;color:var(--hazard);border-radius:3px}
+body.g-tasoukou .garticle h3{border-left:0;padding:6px 10px;background:#F3F4F6;border-radius:4px}
+body.g-tasoukou .g-box{background:#FFF5D1;border:2px solid var(--hazard);border-radius:6px}
+body.g-tasoukou .faq details{border:2px solid #111827;border-radius:6px}
+body.g-tasoukou .faq summary::before{border-radius:4px;background:var(--hazard);color:#111827}
+body.g-tasoukou .final{background:#111827;border-top:10px solid var(--hazard);border-radius:10px}
+body.g-tasoukou .glink{border-radius:6px;border-width:2px}
+@media (min-width:720px){body.g-tasoukou .gpts{grid-template-columns:repeat(2,minmax(0,1fr))}body.g-tasoukou .gpt:nth-child(odd){border-right:2px solid #111827}body.g-tasoukou .gpt:nth-last-child(-n+2){border-bottom:0}}
+</style>
 </head>
-<body>
+<body class="g g-tasoukou g-over">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
@@ -513,10 +575,12 @@ button{font:inherit;color:inherit}
   <section class="fv gfv">
     <div class="fv-grid">
       <div class="gfv-copy">
-        <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>多走行車の買取</p>
-        <h1>多走行車の買取は、<br /><em>1分で目安が分かる。</em></h1>
-        <p class="gfv-lead">10万km・20万kmを超えた車も、まずは目安を。仕事で使ったバン・商用車もご相談ください。お名前・電話番号は不要です。</p>
-        <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>10万km超えもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>商用車・バンも対応</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        <div class="gfv-text">
+          <p class="gfv-kicker"><svg width="14" height="14"><use href="#i-check"/></svg>多走行車の買取</p>
+          <h1>多走行車の買取は、<br /><em>1分で目安が分かる。</em></h1>
+          <p class="gfv-lead">10万km・20万kmを超えた車も、まずは目安を。仕事で使ったバン・商用車もご相談ください。お名前・電話番号は不要です。</p>
+          <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>10万km超えもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>商用車・バンも対応</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
+        </div>
         <div class="gfv-photo"><img src="/lp/kaitori/img/genre/tasoukou-hero.webp" width="1280" height="720" alt="仕事で使ってきた白いバンの前で、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">

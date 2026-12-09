@@ -50,6 +50,12 @@ export type GenreContent = {
   faqs: { q: string; a: string }[];
   /** 最後のCTAの見出し */
   finalHtml: string;
+  /** 見た目のテーマ（scripts/kaitori-lp-themes/<slug>.css）。overlay=写真を見出しの背景に敷く */
+  theme: { color: string; overlay?: boolean; font?: string };
+  /** 1画面目に大きな相談ボタンを出す（その上の一言） */
+  fvHelp?: string;
+  /** FAQの最初の質問を開いておく */
+  faqOpenFirst?: boolean;
 };
 
 /** どのページにも付ける共通FAQ（買取LPトップと同じ内容） */
@@ -159,6 +165,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: 'ローンが残っている軽自動車も売れますか？', a: 'ご相談いただけます。残っている金額の精算や、所有権の解除の手続きもサポートします。' },
     ],
     finalHtml: '軽自動車の買取額、<br />まずは1分でチェック',
+    theme: { color: '#1E88B8' },
   },
 
   minivan: {
@@ -244,6 +251,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '新しい車が届くまで、今のミニバンに乗っていたいのですが…', a: 'お引き渡しの時期はご相談ください。新しい車の納車の予定に合わせられるよう、担当が日程をご案内します。' },
     ],
     finalHtml: 'ミニバンの買取額、<br />まずは1分でチェック',
+    theme: { color: '#D0632A' },
   },
 
   suv: {
@@ -338,6 +346,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '輸入車のSUVも査定できますか？', a: 'できます。かんたん査定で「輸入」に切り替えて、メーカーを選んでください。' },
     ],
     finalHtml: 'SUVの買取額、<br />まずは1分でチェック',
+    theme: { color: '#1E2A1B', overlay: true },
   },
 
   import: {
@@ -428,6 +437,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '左ハンドルの車も査定できますか？', a: 'できます。車種によって需要が異なるため、かんたん査定で目安を出したあと、担当者が確認して確定額をご案内します。' },
     ],
     finalHtml: '輸入車の買取額、<br />まずは1分でチェック',
+    theme: { color: '#0A0C0F', overlay: true, font: 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&display=swap' },
   },
 
   jiko: {
@@ -500,6 +510,9 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '修復歴があるか自分では分かりません', a: 'かんたん査定では「わからない」を選んで大丈夫です。実車の確認で分かることが多いので、分かる範囲で事故や修理のことをお知らせください。' },
     ],
     finalHtml: '事故車・不動車の買取額、<br />まずは1分でチェック',
+    theme: { color: '#2B5C99' },
+    fvHelp: '事故のあと・動かなくて困っているときは、すぐにご相談ください',
+    faqOpenFirst: true,
   },
 
   'shaken-gire': {
@@ -573,6 +586,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '何年も置いたままで、エンジンがかかるか分かりません', a: 'かんたん査定の「車の状態」で「故障・不具合あり」を選んでください。状態によっては担当者が確認して確定額をご案内します。動かない場合は廃車買取としてご案内することもあります。' },
     ],
     finalHtml: '車検切れの車の買取額、<br />まずは1分でチェック',
+    theme: { color: '#56709F' },
   },
 
   tasoukou: {
@@ -650,5 +664,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
       { q: '年式が新しいのに走行距離が多い車は？', a: '年式の評価があるため、値段がつくことが多いです。かんたん査定で目安を確認してみてください。' },
     ],
     finalHtml: '走行距離が多い車の買取額、<br />まずは1分でチェック',
+    theme: { color: '#111827', overlay: true },
   },
 };
