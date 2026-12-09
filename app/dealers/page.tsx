@@ -87,10 +87,16 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
           <h2 className="mb-3 text-lg font-black text-navy-800">本店</h2>
           <Link href="/store/iwaki" className="card flex flex-col gap-2 border-navy-200 p-5 transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-start gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-white"><Store className="h-7 w-7" /></span>
+              {OPERATOR.storeManager.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={OPERATOR.storeManager.photo} alt={`店長 ${OPERATOR.storeManager.name}`} className="h-14 w-14 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-navy-800 text-white"><Store className="h-7 w-7" /></span>
+              )}
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 font-black text-navy-800">{OPERATOR.storeName}<span className="rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-black text-navy-900">本店</span></span>
                 <span className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3 w-3 shrink-0" />{OPERATOR.address}</span>
+                {OPERATOR.storeManager.name && <span className="mt-0.5 block text-xs text-slate-500">店長：{OPERATOR.storeManager.name}</span>}
                 <span className="mt-0.5 block text-xs text-slate-500">運営：{OPERATOR.companyName}／オンライン査定は全国対応</span>
               </span>
             </span>
@@ -116,7 +122,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
               {g.items.map((d) => (
                 <li key={d.id} className="card flex flex-col p-4">
                   <Link href={`/dealers/${d.id}`} className="flex items-start gap-3">
-                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-slate-100">
                       {(d.rep_photo_url || d.logo_url) ? (
                         <Image src={(d.rep_photo_url || d.logo_url)!} alt="" fill sizes="56px" className="object-cover" />
                       ) : (
@@ -128,7 +134,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
                       <span className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                         <MapPin className="h-3 w-3 shrink-0" />{d.service_area || d.prefecture || '地域未設定'}
                       </span>
-                      {d.rep_name && <span className="mt-0.5 block text-xs text-slate-500">担当：{d.rep_name}</span>}
+                      {d.rep_name && <span className="mt-0.5 block text-xs text-slate-500">店長：{d.rep_name}</span>}
                     </span>
                   </Link>
                   {(d.tagline || d.description) && (

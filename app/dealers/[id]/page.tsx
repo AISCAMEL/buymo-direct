@@ -228,16 +228,16 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
-      {/* 担当者紹介 */}
+      {/* 店長 */}
       {(dealer.rep_name || dealer.rep_photo_url || dealer.rep_message) && (
         <div className="card flex items-start gap-4 p-6">
           {dealer.rep_photo_url ? (
-            <img src={dealer.rep_photo_url} alt={dealer.rep_name ?? '担当者'} className="h-20 w-20 shrink-0 rounded-full object-cover" />
+            <img src={dealer.rep_photo_url} alt={dealer.rep_name ? `店長 ${dealer.rep_name}` : '店長'} className="h-24 w-24 shrink-0 rounded-full object-cover ring-4 ring-white shadow" />
           ) : (
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-navy-100 text-2xl">🧑‍🔧</div>
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-navy-100 text-2xl font-black text-navy-500">{(dealer.rep_name ?? dealer.name).slice(0, 1)}</div>
           )}
           <div>
-            <p className="text-xs font-bold text-slate-400">担当者</p>
+            <p className="text-xs font-bold text-slate-400">店長</p>
             {dealer.rep_name && <p className="text-lg font-black text-navy-800">{dealer.rep_name}</p>}
             {dealer.rep_message && <p className="mt-1 text-sm text-slate-600">{dealer.rep_message}</p>}
           </div>

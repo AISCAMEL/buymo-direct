@@ -17,6 +17,8 @@ export const OPERATOR = {
   addressRegion: '福島県',
   addressLocality: 'いわき市',
   streetAddress: '四倉町細谷字大町1番',
+  /** 本店の店長（写真は public/ に置いたパス。名前と写真がそろうと本店ページ・店舗一覧に出る） */
+  storeManager: { name: '吉田 一平', photo: '/staff/iwaki-manager.jpg', message: '' } as { name: string; photo: string; message: string },
   /** 代表者 */
   representative: '吉田 一平',
   /** 公開用メールアドレス */
