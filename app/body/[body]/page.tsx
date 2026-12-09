@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { BODY_TYPES, MAKERS } from '@/lib/constants';
 import type { ListingWithImages } from '@/lib/types';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const body = decodeURIComponent(encodedBody);
   if (!BODY_TYPES.includes(body)) return { title: '見つかりません' };
 
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const desc = BODY_DESC[body] ?? `${body}の中古車を個人間で直接売買。`;
   return {
     title: `${body}の中古車`,
@@ -79,7 +80,7 @@ export default async function BodyTypePage({ params }: { params: Params }) {
 
   const listings = (data ?? []) as unknown as ListingWithImages[];
 
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
 
   return (
     <>

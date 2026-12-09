@@ -7,6 +7,7 @@ import { ListingGrid } from '@/components/ListingGrid';
 import { applyListingFilters } from '@/lib/listingQuery';
 import { GENRE_BY_SLUG, AREA_BY_SLUG, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import type { ListingWithImages } from '@/lib/types';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const g = GENRE_BY_SLUG[slug];
   const a = AREA_BY_SLUG[pref];
   if (!g || !a) return { title: '見つかりません' };
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const desc = `${a.name}の${g.buyback}・ダイレクト販売。${g.desc} 手数料0円・買取保証つき・エスクロー決済のBUYMO ダイレクト。`;
   return {
     title: `${a.name}の${g.buyback}｜${g.label}`,
@@ -58,7 +59,7 @@ export default async function GenreAreaPage({ params }: { params: Params }) {
     count = c ?? 0;
   }
 
-  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const BASE = SITE_BASE;
   const otherAreas = CROSS_AREA_SLUGS.filter((s) => s !== pref).map((s) => AREA_BY_SLUG[s]).filter(Boolean);
 
   return (

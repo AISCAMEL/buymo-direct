@@ -3,10 +3,11 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { Tag } from 'lucide-react';
 import { GENRES, GENRE_CATEGORIES } from '@/lib/catalog';
+import { SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: '買取ジャンル一覧｜廃車・事故車・不動車・人気車種の車買取',

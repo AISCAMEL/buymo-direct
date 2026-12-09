@@ -16,6 +16,7 @@ import type { Announcement } from '@/lib/types';
 import { validateEnv } from '@/lib/env';
 import { OPERATOR } from '@/lib/operator';
 import { PHONE_INTL } from '@/lib/contact';
+import { SITE_BASE } from '@/lib/seo';
 
 // Validate required environment variables at server startup.
 // Throws immediately on missing vars so misconfigured deployments fail fast.
@@ -33,7 +34,7 @@ const noto = Noto_Sans_JP({
 // ブラウザ側で Google Fonts から読み込む（<head> の link）。--font-serif は globals.css で定義。
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me'),
+  metadataBase: new URL(SITE_BASE),
   title: {
     default: 'BUYMO ダイレクト | 買取保証つき 中古車ダイレクト販売',
     template: '%s | BUYMO',
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     .limit(1)
     .maybeSingle();
   const ann = banner as Pick<Announcement, 'id' | 'title' | 'level'> | null;
-  const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? OPERATOR.url;
+  const SITE = SITE_BASE;
 
   const {
     data: { user: navUser },

@@ -10,8 +10,9 @@ import { loadDbColumns } from '@/lib/columns-db';
 import { COLUMNS, columnThumb } from '@/lib/columns';
 import { postColumnToZapier } from '@/lib/social-webhook';
 import { getImageStyle, getImageRef, getImagePeople, composeImagePrompt } from '@/lib/settings';
+import { SITE_BASE } from '@/lib/seo';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const SITE = SITE_BASE;
 
 export const COLUMN_CATS = ['相場', '事故車', '書類', 'タイミング', '名義変更', '買取の流れ', 'ダイレクト販売', 'メンテナンス', '税金・制度', 'その他'] as const;
 

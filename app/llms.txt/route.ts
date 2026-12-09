@@ -1,7 +1,8 @@
+import { SITE_BASE } from '@/lib/seo';
 // AI・LLM 向けのサイト概要（llms.txt 準拠）。生成AI検索での理解・引用を助ける。
 export const dynamic = 'force-static';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 export function GET() {
   const body = `# BUYMO ダイレクト（バイモ）

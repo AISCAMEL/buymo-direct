@@ -13,6 +13,7 @@ import { skillCategory } from '@/lib/matching-fee';
 import { formatYen } from '@/lib/format';
 import type { ListingWithImages } from '@/lib/types';
 import { PhoneButton } from '@/components/PhoneButton';
+import { SITE_BASE } from '@/lib/seo';
 
 type PartnerSkill = { skill_key: string; price_from: number | null; area: string | null; note: string | null };
 
@@ -136,14 +137,14 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
     '@context': 'https://schema.org',
     '@type': 'AutoDealer',
     name: dealer.name,
-    url: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me'}/dealers/${dealer.id}`,
+    url: `${SITE_BASE}/dealers/${dealer.id}`,
     ...(dealer.phone ? { telephone: dealer.phone } : {}),
     ...(dealer.logo_url ? { image: dealer.logo_url } : {}),
     ...(dealer.address || dealer.prefecture ? {
       address: { '@type': 'PostalAddress', addressCountry: 'JP', ...(dealer.prefecture ? { addressRegion: dealer.prefecture } : {}), ...(dealer.address ? { streetAddress: dealer.address } : {}) },
     } : {}),
     ...(dealer.service_area ? { areaServed: dealer.service_area } : {}),
-    parentOrganization: { '@type': 'Organization', name: 'BUYMO', url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me' },
+    parentOrganization: { '@type': 'Organization', name: 'BUYMO', url: SITE_BASE },
   };
 
   return (

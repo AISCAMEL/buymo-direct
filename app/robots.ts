@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
+import { SITE_BASE } from '@/lib/seo';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+const BASE = SITE_BASE;
 
 // 非公開・内部用（人間・ボット共通でクロール不要）
 const DISALLOW = ['/dashboard/', '/admin/', '/escrow/', '/api/', '/messages/', '/auth/'];
