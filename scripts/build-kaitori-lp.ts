@@ -125,7 +125,7 @@ export function buildGenre(master: string, g: GenreContent): string {
         <h1>${g.h1Html}</h1>
         <p class="gfv-lead">${esc(g.lead)}</p>
         <ul class="gfv-chips">${g.chips.map((c) => `<li>${CHECK}${esc(c)}</li>`).join('')}</ul>
-        <div class="gfv-photo"><img src="${g.heroImage}" width="1280" height="714" alt="${esc(g.heroAlt)}" fetchpriority="high" /></div>
+        <div class="gfv-photo"><img src="${g.heroImage}" width="1280" height="720" alt="${esc(g.heroAlt)}" fetchpriority="high" /></div>
       </div>`);
   h = replaceBlock(h, 'cardtitle', `              <p class="satei-h1"><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>かんたん査定</span>${g.cardTitleHtml}</p>`);
 

@@ -15,7 +15,7 @@
 <meta property="og:title" content="BUYMO 車買取｜あなたの車、いくらで売れる？1分かんたん査定" />
 <meta property="og:description" content="BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ" />
 <meta property="og:url" content="https://kaitori.buymo.me/" />
-<meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/hero.webp" />
+<meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/og-top.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="preload" as="image" href="/lp/kaitori/img/hero.webp" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"BUYMO 車買取","serviceType":"自動車買取","description":"BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ","url":"https://kaitori.buymo.me/","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
@@ -72,7 +72,13 @@ button{font:inherit;color:inherit}
 /* ── ファーストビュー ── */
 .fv{position:relative}
 .fv-img{width:100%;max-width:760px;margin:0 auto;background:#0c58ad}
-.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover}
+.fv-img{position:relative}
+.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover;object-position:62% center}
+.fv-cap{position:absolute;left:0;right:0;top:0;margin:0;padding:18px 20px 70px;background:linear-gradient(180deg,rgba(7,30,36,.78) 0%,rgba(7,30,36,.45) 55%,rgba(7,30,36,0) 100%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fv-cap-h{font-size:30px;line-height:1.3;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.fv-cap-h em{font-style:normal;color:#FFD66B}
+.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:4px 10px}
+@media (min-width:960px){.fv-cap{padding:26px 28px 90px}.fv-cap-h{font-size:40px}}
 .fv-card-wrap{position:relative;margin-top:-64px;z-index:2}
 @media (min-width:960px){
   .fv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 55%,#0c4a52)}
@@ -219,7 +225,7 @@ button{font:inherit;color:inherit}
 .deals{display:grid;gap:14px}
 .deal{background:#fff;color:var(--ink);border-radius:var(--r);overflow:hidden;box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
 .deal-img{background:linear-gradient(180deg,#f4f7f9,#e9eff3);position:relative}
-.deal-img img{width:100%;aspect-ratio:540/290;object-fit:contain}
+.deal-img img{width:100%;aspect-ratio:540/290;object-fit:cover}
 .deal-img .tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:900;background:var(--deep);color:#fff;border-radius:8px;padding:3px 9px}
 .deal-body{padding:14px 16px 16px}
 .deal-name{font-size:18px;font-weight:900;margin:0}
@@ -234,7 +240,7 @@ button{font:inherit;color:inherit}
 /* お客様の声 */
 .voices{display:grid;gap:14px}
 .voice{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
-.voice img{width:100%;aspect-ratio:468/236;object-fit:cover}
+.voice img{width:100%;aspect-ratio:468/236;object-fit:cover;object-position:center 30%}
 .voice-body{padding:14px 16px 16px}
 .voice-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
 .voice-who b{font-size:16px}
@@ -508,7 +514,8 @@ button{font:inherit;color:inherit}
   <section class="fv">
     <div class="fv-grid">
       <div class="fv-img">
-        <img src="/lp/kaitori/img/hero.webp" width="1320" height="1130" alt="愛車を売るなら高価買取。査定・相談は完全無料。BUYMOのスタッフと白いSUV" fetchpriority="high" />
+        <img src="/lp/kaitori/img/hero.webp" width="1320" height="743" alt="BUYMOのスタッフとお客様が、白いSUVの前で握手している様子" fetchpriority="high" />
+        <p class="fv-cap"><span class="fv-cap-h">愛車を売るなら<br /><em>高価買取。</em></span><span class="fv-cap-b"><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 完全無料</span></p>
       </div>
 <!--/G:fvtop-->
       <div class="fv-card-wrap" id="satei">
@@ -663,7 +670,7 @@ button{font:inherit;color:inherit}
       <p class="kicker">POINT</p>
       <h2 class="h2">あなたの愛車を、<br /><em>適正価格で査定</em></h2>
       <p class="lead">査定額は、主にこの4つのポイントで決まります。かんたん査定でも、同じ考え方で目安を計算しています。</p>
-      <div class="points-photo"><img src="/lp/kaitori/img/points-photo.webp" width="1320" height="600" alt="スタッフが白いSUVの状態を確認している様子" loading="lazy" /></div>
+      <div class="points-photo"><img src="/lp/kaitori/img/points-photo.webp" width="1320" height="743" alt="BUYMOのスタッフが車のエンジンルームを確認している様子" loading="lazy" /></div>
       <div class="points">
         <div class="point"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 5v4H3z"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></i><h3>車両の状態</h3><p>外装・内装のきれいさ、修復歴、装備</p></div>
         <div class="point"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></i><h3>走行距離</h3><p>年式に対して、どれだけ走っているか</p></div>
@@ -682,7 +689,7 @@ button{font:inherit;color:inherit}
       <p class="sample-note">※ 掲載内容は表示サンプルです。実際の買取事例に差し替えます。</p>
       <div class="deals">
         <article class="deal">
-          <div class="deal-img"><span class="tag">SUV</span><img src="/lp/kaitori/img/deal1.webp" width="540" height="290" alt="白いSUV（トヨタ ハリアー）" loading="lazy" /></div>
+          <div class="deal-img"><span class="tag">SUV</span><img src="/lp/kaitori/img/deal1.webp" width="720" height="405" alt="白いSUV（トヨタ ハリアー）" loading="lazy" /></div>
           <div class="deal-body">
             <p class="deal-name">トヨタ ハリアー</p>
             <div class="deal-spec"><span>2020年式</span><span>走行 42,000km</span></div>
@@ -691,7 +698,7 @@ button{font:inherit;color:inherit}
           </div>
         </article>
         <article class="deal">
-          <div class="deal-img"><span class="tag">ミニバン</span><img src="/lp/kaitori/img/deal2.webp" width="540" height="290" alt="黒いミニバン（トヨタ ヴォクシー）" loading="lazy" /></div>
+          <div class="deal-img"><span class="tag">ミニバン</span><img src="/lp/kaitori/img/deal2.webp" width="720" height="405" alt="グレーのミニバン（トヨタ ヴォクシー）" loading="lazy" /></div>
           <div class="deal-body">
             <p class="deal-name">トヨタ ヴォクシー</p>
             <div class="deal-spec"><span>2019年式</span><span>走行 56,000km</span></div>
@@ -700,12 +707,12 @@ button{font:inherit;color:inherit}
           </div>
         </article>
         <article class="deal">
-          <div class="deal-img"><span class="tag">軽自動車</span><img src="/lp/kaitori/img/deal3.webp" width="540" height="290" alt="シルバーの軽自動車（ダイハツ ミライース）" loading="lazy" /></div>
+          <div class="deal-img"><span class="tag">コンパクト</span><img src="/lp/kaitori/img/deal3.webp" width="720" height="405" alt="赤いコンパクトカー（ホンダ フィット）" loading="lazy" /></div>
           <div class="deal-body">
-            <p class="deal-name">ダイハツ ミライース</p>
-            <div class="deal-spec"><span>2021年式</span><span>走行 29,000km</span></div>
-            <div class="deal-price"><span>買取価格</span><b>49<small>万円</small></b></div>
-            <div class="deal-who">郡山市・30代女性｜他店下取り 38万円</div>
+            <p class="deal-name">ホンダ フィット</p>
+            <div class="deal-spec"><span>2018年式</span><span>走行 48,000km</span></div>
+            <div class="deal-price"><span>買取価格</span><b>78<small>万円</small></b></div>
+            <div class="deal-who">郡山市・30代女性｜他店下取り 64万円</div>
           </div>
         </article>
       </div>
@@ -721,21 +728,21 @@ button{font:inherit;color:inherit}
       <p class="sample-note">※ 掲載内容は表示サンプルです。実際にいただいた声に差し替えます。</p>
       <div class="voices">
         <article class="voice">
-          <img src="/lp/kaitori/img/voice1.webp" width="468" height="236" alt="スタッフとお客様が握手している様子" loading="lazy" />
+          <img src="/lp/kaitori/img/voice1.webp" width="720" height="405" alt="車の前で笑顔のお客様（40代男性）" loading="lazy" />
           <div class="voice-body">
             <div class="voice-who"><b>T.K 様</b><span>いわき市・40代男性｜ヴォクシーを売却</span></div>
             <p>他店の下取りより17万円も高く買い取ってもらえました。査定の説明も丁寧で、安心してお任せできました。</p>
           </div>
         </article>
         <article class="voice">
-          <img src="/lp/kaitori/img/voice2.webp" width="468" height="236" alt="スタッフがお客様に車の鍵を受け取っている様子" loading="lazy" />
+          <img src="/lp/kaitori/img/voice2.webp" width="720" height="405" alt="シルバーの車の前に立つお客様（50代男性）" loading="lazy" />
           <div class="voice-body">
             <div class="voice-who"><b>S.M 様</b><span>福島市・50代男性｜ハリアーを売却</span></div>
             <p>長く乗った愛車でしたが、状態をきちんと見て金額に反映してもらえました。手続きもお任せできて助かりました。</p>
           </div>
         </article>
         <article class="voice">
-          <img src="/lp/kaitori/img/voice3.webp" width="468" height="236" alt="車の前で笑顔の女性" loading="lazy" />
+          <img src="/lp/kaitori/img/voice3.webp" width="720" height="405" alt="白い車の前で笑顔のお客様（30代女性）" loading="lazy" />
           <div class="voice-body">
             <div class="voice-who"><b>A.Y 様</b><span>郡山市・30代女性｜フィットを売却</span></div>
             <p>初めての売却で不安でしたが、LINEで写真を送るだけで簡単でした。下取りより高くなって大満足です。</p>
@@ -757,7 +764,7 @@ button{font:inherit;color:inherit}
         <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="418" height="208" alt="スマホで査定を申し込む様子" loading="lazy" /></li>
         <li><div><span class="st">STEP 2</span><h3>本部が確認して確定額をご案内</h3><p>写真・装備・状態を本部が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="418" height="172" alt="スタッフが車を確認する様子" loading="lazy" /></li>
         <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="418" height="172" alt="契約の手続きをする様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="418" height="172" alt="車の鍵を受け渡す様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="640" height="360" alt="ご自宅の前で、車の鍵と書類を受け渡す様子" loading="lazy" /></li>
       </ol>
       <div class="flow-line"><svg width="22" height="22" style="color:#06C755;flex:none"><use href="#i-line"/></svg><span>LINEにご登録いただくと、確定額の確認や必要書類、引き取り日程の調整などを、メッセージで順番にお届けします。</span></div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で目安をチェック</a></div>
@@ -856,6 +863,12 @@ button{font:inherit;color:inherit}
       <p class="lead">ジャンルごとの査定のポイント・相場の目安・よくあるご質問をまとめています。</p>
       <div class="glinks">
         <a class="glink" href="/kei" data-lp="/kei"><b>軽自動車の買取</b><small>N-BOX・タント・スペーシアなど</small></a>
+        <a class="glink" href="/minivan" data-lp="/minivan"><b>ミニバンの買取</b><small>アルファード・セレナ・ステップワゴンなど</small></a>
+        <a class="glink" href="/suv" data-lp="/suv"><b>SUVの買取</b><small>ハリアー・CX-5・ランドクルーザーなど</small></a>
+        <a class="glink" href="/import" data-lp="/import"><b>輸入車の買取</b><small>ベンツ・BMW・アウディ・MINIなど</small></a>
+        <a class="glink" href="/jiko" data-lp="/jiko"><b>事故車・不動車の買取</b><small>修復歴あり・動かない車も</small></a>
+        <a class="glink" href="/shaken-gire" data-lp="/shaken-gire"><b>車検切れの買取</b><small>車検が切れた車も引き取りに伺います</small></a>
+        <a class="glink" href="/tasoukou" data-lp="/tasoukou"><b>多走行車の買取</b><small>10万km・20万kmを超えた車も</small></a>
       </div>
       <div class="glinks-sub">
         <a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>

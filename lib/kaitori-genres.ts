@@ -24,12 +24,12 @@ export type KaitoriGenreMeta = {
 
 export const KAITORI_GENRES: KaitoriGenreMeta[] = [
   { slug: 'kei', label: '軽自動車', short: 'N-BOX・タント・スペーシアなど', published: true },
-  { slug: 'minivan', label: 'ミニバン', short: 'アルファード・セレナ・ステップワゴンなど', published: false },
-  { slug: 'suv', label: 'SUV', short: 'ハリアー・CX-5・ランドクルーザーなど', published: false },
-  { slug: 'import', label: '輸入車', short: 'ベンツ・BMW・アウディ・MINIなど', published: false },
-  { slug: 'jiko', label: '事故車・不動車', short: '修復歴あり・動かない車も', published: false },
-  { slug: 'shaken-gire', label: '車検切れ', short: '車検が切れた車も引き取りに伺います', published: false },
-  { slug: 'tasoukou', label: '多走行車', short: '10万km・20万kmを超えた車も', published: false },
+  { slug: 'minivan', label: 'ミニバン', short: 'アルファード・セレナ・ステップワゴンなど', published: true },
+  { slug: 'suv', label: 'SUV', short: 'ハリアー・CX-5・ランドクルーザーなど', published: true },
+  { slug: 'import', label: '輸入車', short: 'ベンツ・BMW・アウディ・MINIなど', published: true },
+  { slug: 'jiko', label: '事故車・不動車', short: '修復歴あり・動かない車も', published: true },
+  { slug: 'shaken-gire', label: '車検切れ', short: '車検が切れた車も引き取りに伺います', published: true },
+  { slug: 'tasoukou', label: '多走行車', short: '10万km・20万kmを超えた車も', published: true },
 ];
 
 export const PUBLISHED_GENRES = KAITORI_GENRES.filter((g) => g.published);

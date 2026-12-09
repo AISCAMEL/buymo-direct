@@ -72,7 +72,13 @@ button{font:inherit;color:inherit}
 /* ── ファーストビュー ── */
 .fv{position:relative}
 .fv-img{width:100%;max-width:760px;margin:0 auto;background:#0c58ad}
-.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover}
+.fv-img{position:relative}
+.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover;object-position:62% center}
+.fv-cap{position:absolute;left:0;right:0;top:0;margin:0;padding:18px 20px 70px;background:linear-gradient(180deg,rgba(7,30,36,.78) 0%,rgba(7,30,36,.45) 55%,rgba(7,30,36,0) 100%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fv-cap-h{font-size:30px;line-height:1.3;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.fv-cap-h em{font-style:normal;color:#FFD66B}
+.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:4px 10px}
+@media (min-width:960px){.fv-cap{padding:26px 28px 90px}.fv-cap-h{font-size:40px}}
 .fv-card-wrap{position:relative;margin-top:-64px;z-index:2}
 @media (min-width:960px){
   .fv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 55%,#0c4a52)}
@@ -219,7 +225,7 @@ button{font:inherit;color:inherit}
 .deals{display:grid;gap:14px}
 .deal{background:#fff;color:var(--ink);border-radius:var(--r);overflow:hidden;box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
 .deal-img{background:linear-gradient(180deg,#f4f7f9,#e9eff3);position:relative}
-.deal-img img{width:100%;aspect-ratio:540/290;object-fit:contain}
+.deal-img img{width:100%;aspect-ratio:540/290;object-fit:cover}
 .deal-img .tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:900;background:var(--deep);color:#fff;border-radius:8px;padding:3px 9px}
 .deal-body{padding:14px 16px 16px}
 .deal-name{font-size:18px;font-weight:900;margin:0}
@@ -234,7 +240,7 @@ button{font:inherit;color:inherit}
 /* お客様の声 */
 .voices{display:grid;gap:14px}
 .voice{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm)}
-.voice img{width:100%;aspect-ratio:468/236;object-fit:cover}
+.voice img{width:100%;aspect-ratio:468/236;object-fit:cover;object-position:center 30%}
 .voice-body{padding:14px 16px 16px}
 .voice-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
 .voice-who b{font-size:16px}
@@ -511,7 +517,7 @@ button{font:inherit;color:inherit}
         <h1>軽自動車の買取は、<br /><em>1分で目安が分かる。</em></h1>
         <p class="gfv-lead">N-BOX・タント・スペーシア・ハスラーなど、軽自動車の買取額の目安がその場で分かります。お名前・電話番号は不要です。</p>
         <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>走行距離が多い軽もOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>軽バン・軽トラも対応</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
-        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/kei-hero.webp" width="1280" height="714" alt="買取査定の対象になる、イエローの軽ハイトワゴン" fetchpriority="high" /></div>
+        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/kei-hero.webp" width="1280" height="720" alt="ご夫婦とBUYMOのスタッフが、白い軽自動車の前で話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
@@ -727,7 +733,7 @@ button{font:inherit;color:inherit}
 </ul>
 <p>どれも無理のない範囲で大丈夫です。そろっていなくても査定はできます。</p>
 <h3>走行距離が多い軽・古い軽も、まずは目安を</h3>
-<p>10万kmを超えた軽や、10年以上乗った軽でも、状態によっては買取でご案内できます。動かない・車検が切れているなどの場合は、多走行車の買取・車検切れの車の買取や、<a href="https://haisha.buymo.me" target="_blank" rel="noopener">廃車買取</a>のページもご覧ください。</p>
+<p>10万kmを超えた軽や、10年以上乗った軽でも、状態によっては買取でご案内できます。動かない・車検が切れているなどの場合は、<a href="/tasoukou" data-lp="/tasoukou">多走行車の買取</a>・<a href="/shaken-gire" data-lp="/shaken-gire">車検切れの車の買取</a>や、<a href="https://haisha.buymo.me" target="_blank" rel="noopener">廃車買取</a>のページもご覧ください。</p>
       </div>
     </div>
   </section>
@@ -740,7 +746,7 @@ button{font:inherit;color:inherit}
         <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="418" height="208" alt="スマホで査定を申し込む様子" loading="lazy" /></li>
         <li><div><span class="st">STEP 2</span><h3>本部が確認して確定額をご案内</h3><p>写真・装備・状態を本部が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="418" height="172" alt="スタッフが車を確認する様子" loading="lazy" /></li>
         <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="418" height="172" alt="契約の手続きをする様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="418" height="172" alt="車の鍵を受け渡す様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="640" height="360" alt="ご自宅の前で、車の鍵と書類を受け渡す様子" loading="lazy" /></li>
       </ol>
       <div class="flow-line"><svg width="22" height="22" style="color:#06C755;flex:none"><use href="#i-line"/></svg><span>LINEにご登録いただくと、確定額の確認や必要書類、引き取り日程の調整などを、メッセージで順番にお届けします。</span></div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で目安をチェック</a></div>
@@ -821,6 +827,12 @@ button{font:inherit;color:inherit}
       <h2 class="h2">ほかの車の買取</h2>
       <div class="glinks">
         <a class="glink" href="/kei" data-lp="/kei" aria-current="page"><b>軽自動車の買取</b><small>N-BOX・タント・スペーシアなど</small></a>
+        <a class="glink" href="/minivan" data-lp="/minivan"><b>ミニバンの買取</b><small>アルファード・セレナ・ステップワゴンなど</small></a>
+        <a class="glink" href="/suv" data-lp="/suv"><b>SUVの買取</b><small>ハリアー・CX-5・ランドクルーザーなど</small></a>
+        <a class="glink" href="/import" data-lp="/import"><b>輸入車の買取</b><small>ベンツ・BMW・アウディ・MINIなど</small></a>
+        <a class="glink" href="/jiko" data-lp="/jiko"><b>事故車・不動車の買取</b><small>修復歴あり・動かない車も</small></a>
+        <a class="glink" href="/shaken-gire" data-lp="/shaken-gire"><b>車検切れの買取</b><small>車検が切れた車も引き取りに伺います</small></a>
+        <a class="glink" href="/tasoukou" data-lp="/tasoukou"><b>多走行車の買取</b><small>10万km・20万kmを超えた車も</small></a>
       </div>
       <div class="glinks-sub">
         <a class="glink" href="/" data-lp="/"><b>すべての車の買取</b><small>車種を問わず、かんたん査定はこちら</small></a>
