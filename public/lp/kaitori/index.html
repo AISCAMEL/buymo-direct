@@ -388,7 +388,6 @@ button{font:inherit;color:inherit}
     <a href="#jirei" data-nav>買取事例</a>
     <a href="#voice" data-nav>お客様の声</a>
     <a href="#flow" data-nav>売却までの流れ</a>
-    <a href="#docs" data-nav>必要書類</a>
     <a href="#faq" data-nav>よくあるご質問</a>
     <a href="#contact" data-nav>お問い合わせ</a>
   </nav>
@@ -632,11 +631,15 @@ button{font:inherit;color:inherit}
       </ol>
       <div class="flow-line"><svg width="22" height="22" style="color:#06C755;flex:none"><use href="#i-line"/></svg><span>LINEにご登録いただくと、確定額の確認や必要書類、引き取り日程の調整などを、メッセージで順番にお届けします。</span></div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で目安をチェック</a></div>
+      <a class="haisha" href="https://buymo.me/haisha" target="_blank" rel="noopener" style="margin-top:18px">
+        <img src="/lp/kaitori/img/e0ce60a0.webp" width="1320" height="743" alt="動かなくなった車をレッカー車で引き取る様子" loading="lazy" />
+        <span><b>廃車・不動車の買取はこちら →</b><p>動かない車・車検切れ・事故車は、廃車買取のページでご案内しています。</p></span>
+      </a>
     </div>
   </section>
 
-  <!-- 必要書類 -->
-  <section class="sec" id="docs" data-reveal>
+  <!-- 必要書類：このLPでは出さない（申込後の案内などで使う想定のため hidden で残す） -->
+  <section class="sec" id="docs" hidden>
     <div class="wrap">
       <p class="kicker">DOCUMENTS</p>
       <h2 class="h2">買取に必要な書類が<br /><em>選ぶだけで分かる</em></h2>
@@ -676,15 +679,12 @@ button{font:inherit;color:inherit}
         </div>
       </div>
       <p class="doc-note"><b>書類が揃っていなくても、まずはご相談ください。</b>なくした書類の再発行の進め方なども、状況に合わせてご案内します。</p>
-      <a class="haisha" href="https://buymo.me/haisha" target="_blank" rel="noopener" style="margin-top:18px">
-        <img src="/lp/kaitori/img/e0ce60a0.webp" width="1320" height="743" alt="動かなくなった車をレッカー車で引き取る様子" loading="lazy" />
-        <span><b>廃車・不動車の買取はこちら →</b><p>動かない車・車検切れ・事故車は、廃車買取のページでご案内しています。</p></span>
-      </a>
+
     </div>
   </section>
 
   <!-- コラム -->
-  <section class="sec soft" data-reveal>
+  <section class="sec" data-reveal>
     <div class="wrap">
       <p class="kicker">COLUMN</p>
       <h2 class="h2">お役立ちコラム<span class="sample">表示イメージ</span></h2>
@@ -699,7 +699,7 @@ button{font:inherit;color:inherit}
   </section>
 
   <!-- よくあるご質問 -->
-  <section class="sec" id="faq" data-reveal>
+  <section class="sec soft" id="faq" data-reveal>
     <div class="wrap">
       <p class="kicker">FAQ</p>
       <h2 class="h2">よくあるご質問</h2>
@@ -711,14 +711,14 @@ button{font:inherit;color:inherit}
         <details><summary>ローンが残っている車も相談できますか？</summary><p>ご相談いただけます。残っている金額の精算や、所有権の解除の手続きもサポートします。</p></details>
         <details><summary>古い車や走行距離が多い車も査定できますか？</summary><p>査定できます。事故車・動かない車・車検切れの車もご相談ください。状態によっては廃車買取としてご案内します。</p></details>
         <details><summary>車を持ち込むのが難しいのですが…</summary><p>出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。</p></details>
-        <details><summary>売却にはどんな書類が必要ですか？</summary><p>普通車は車検証・自賠責保険証明書・印鑑証明書・実印など、軽自動車は車検証・自賠責保険証明書・認印などです。上の「必要書類」で、あなたの状況に合わせたリストを確認できます。揃っていなくてもご相談ください。</p></details>
+        <details><summary>売却にはどんな書類が必要ですか？</summary><p>普通車は車検証・自賠責保険証明書・印鑑証明書・実印など、軽自動車は車検証・自賠責保険証明書・認印などです。お申し込みのあとに、あなたの状況に合わせて必要な書類をご案内します。揃っていなくてもご相談ください。</p></details>
         <details><summary>申し込みのあとは、どうやって案内が届きますか？</summary><p>LINEにご登録いただくと、確定額の確認方法・必要書類・引き取り日程の調整などを、メッセージで順番にお届けします。お電話でのご案内もできます。</p></details>
       </div>
     </div>
   </section>
 
   <!-- 最後のCTA -->
-  <section class="sec" id="contact" style="padding-top:0" data-reveal>
+  <section class="sec" id="contact" data-reveal>
     <div class="wrap">
       <div class="final">
         <h2>まずは1分、<br />買取額の目安をチェック</h2>
@@ -758,7 +758,6 @@ button{font:inherit;color:inherit}
   <div class="chat-head"><div><b>チャットで相談</b><small>車の買取について、その場で質問できます</small></div><button type="button" class="chat-close" id="chatClose" aria-label="チャットを閉じる">×</button></div>
   <div class="chat-body" id="chatBody"><div class="msg staff">こんにちは。車の買取についてのご相談を承っています。査定のこと、必要書類のことなど、気になることをお気軽にどうぞ。</div></div>
   <div class="chat-quick">
-    <button type="button" data-q="docflow">必要書類を調べる</button>
     <button type="button" data-q="docs">必要な書類は？</button>
     <button type="button" data-q="price">査定額はどう決まる？</button>
     <button type="button" data-q="visit">出張査定はできる？</button>
