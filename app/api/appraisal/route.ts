@@ -23,6 +23,9 @@ export async function POST(req: Request) {
     aiHigh?: number;
     retailLow?: number;
     retailHigh?: number;
+    source?: string;
+    valuationId?: string;
+    needsCheck?: boolean;
     // 詳細情報
     grade?: string;
     typeCode?: string;
@@ -82,6 +85,10 @@ export async function POST(req: Request) {
         .map((p) => ({ url: String(p.url), caption: p.caption ? String(p.caption).slice(0, 40) : null }))
     : [];
 
+  // 買取LP（kaitori.buymo.me）からのお申し込みか
+  const fromLp = body.source === 'kaitori_lp';
+  const valuationId = typeof body.valuationId === 'string' && /^[0-9a-f-]{36}$/i.test(body.valuationId) ? body.valuationId : null;
+  const needsCheck = !!body.needsCheck;
   const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   // DB保存（service role・ベストエフォート）
   let appraisalId: string | null = null;
@@ -119,13 +126,14 @@ export async function POST(req: Request) {
       diagnosis: body.diagnosis && typeof body.diagnosis === 'object' ? body.diagnosis : {},
       sell_timing: str(body.sellTiming, 20),
       photos,
-      source: 'valuation',
+      source: fromLp ? 'kaitori_lp' : 'valuation',
       status: 'pending',
     };
     // 初回AIの販売相場（本部プライシングの比較用）。列が未作成なら外して保存し直す。
     const retail = { ai_retail_low: num(body.retailLow), ai_retail_high: num(body.retailHigh) };
-    let res = await service.from('appraisal_requests').insert({ ...row, ...retail }).select('id').maybeSingle();
-    if (res.error && /ai_retail/.test(res.error.message)) {
+    const link = valuationId ? { valuation_id: valuationId } : {};
+    let res = await service.from('appraisal_requests').insert({ ...row, ...retail, ...link }).select('id').maybeSingle();
+    if (res.error && /ai_retail|valuation_id/.test(res.error.message)) {
       res = await service.from('appraisal_requests').insert(row).select('id').maybeSingle();
     }
     if (res.error) throw new Error(res.error.message);
@@ -143,6 +151,8 @@ export async function POST(req: Request) {
       vehicle: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
       aiLow: Number.isFinite(Number(body.aiLow)) ? Number(body.aiLow) : undefined,
       aiHigh: Number.isFinite(Number(body.aiHigh)) ? Number(body.aiHigh) : undefined,
+      channel: fromLp ? 'kaitori_lp' : undefined,
+      needsCheck,
     });
   } catch (err) {
     console.error('[appraisal] メール送信に失敗:', err instanceof Error ? err.message : err);
@@ -151,14 +161,17 @@ export async function POST(req: Request) {
   // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
   const yen = (v: unknown) => (Number.isFinite(Number(v)) ? `${Number(v).toLocaleString('ja-JP')}円` : '');
   await forwardLeadToGas({
-    source: '正式査定の申込',
+    source: fromLp ? (needsCheck ? '買取LPの申込（本部確認）' : '買取LPの申込') : '正式査定の申込',
     name,
     phone,
     email,
     car: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
     lines: [
       prefecture ? `地域：${prefecture}` : null,
-      body.aiLow || body.aiHigh ? `AI概算：${yen(body.aiLow)}〜${yen(body.aiHigh)}` : null,
+      body.aiLow || body.aiHigh ? `${fromLp ? 'かんたん査定の目安' : 'AI概算'}：${yen(body.aiLow)}〜${yen(body.aiHigh)}` : null,
+      fromLp && needsCheck ? 'かんたん査定：条件により本部確認' : null,
+      body.color ? `色：${String(body.color).slice(0, 40)}` : null,
+      body.repairDetail ? `修復歴：${String(body.repairDetail).slice(0, 40)}` : null,
       body.preferredContact ? `連絡方法：${String(body.preferredContact).slice(0, 40)}` : null,
       body.sellTiming ? `売却時期：${String(body.sellTiming).slice(0, 20)}` : null,
       body.notes ? `備考：${String(body.notes).slice(0, 500)}` : null,
