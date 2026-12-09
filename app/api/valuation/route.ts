@@ -12,6 +12,7 @@ export async function POST(req: Request) {
     condition?: string;
     shaken?: string;
     accident?: string;
+    color?: string;
   };
 
   const maker = String(body.maker ?? '').trim();
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     condition,
     shaken,
     accident,
+    color: body.color ? String(body.color).trim().slice(0, 20) : undefined,
   };
   const result = await valuate(input);
 

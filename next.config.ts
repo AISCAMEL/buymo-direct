@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const legacy = (process.env.LEGACY_SITE_URL ?? 'https://buymo-legacy-ais-projects-32d56b50.vercel.app').replace(/\/$/, '');
     return {
-      beforeFiles: [],
+      beforeFiles: [
+        // 新しい買取LP（静的ページ public/lp/kaitori/index.html）。kaitori.buymo.me のトップで表示する
+        { source: '/', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/index.html' },
+        { source: '/lp/kaitori', destination: '/lp/kaitori/index.html' },
+      ],
       afterFiles: [],
       // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
       // それ以外の見つからないURLは、新サイトの「ページが見つかりません」を出す。
