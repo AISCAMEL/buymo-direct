@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カーメル かんたん申込</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif; margin: 0; background: #f6f6f4; color: #222; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 18px; line-height: 1.6; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  label .req { color: #c0392b; font-size: 12px; margin-left: 4px; }
+  input, select, textarea { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+  textarea { min-height: 76px; }
+  button { width: 100%; padding: 15px; font-size: 16px; font-weight: 700; border: none; border-radius: 10px; background: #06c755; color: #fff; margin-top: 24px; }
+  button.secondary { background: #fff; color: #222; border: 1px solid #bbb; }
+  button:disabled { opacity: .5; }
+  .card { background: #fff; border-radius: 12px; padding: 18px; margin-top: 16px; }
+  .receipt { font-size: 22px; font-weight: 800; letter-spacing: .04em; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .note { font-size: 12px; color: #777; line-height: 1.7; margin-top: 14px; }
+  .status { font-size: 17px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ① かんたん申込 -->
+  <section id="v-apply" class="view active">
+    <h1>かんたん申込</h1>
+    <p class="sub">まずはこの4つだけ。送信すると受付番号が出て、続きの本審査では入力が引き継がれます。</p>
+    <label>お名前<span class="req">必須</span></label>
+    <input id="f-name" type="text" autocomplete="name" placeholder="例）山田 太郎">
+    <label>電話番号<span class="req">必須</span></label>
+    <input id="f-phone" type="tel" autocomplete="tel" placeholder="例）09012345678">
+    <label>相談内容</label>
+    <select id="f-consult">
+      <option value="ローン審査の相談">ローン審査の相談</option>
+      <option value="車両の購入相談">車両の購入相談</option>
+      <option value="買取の相談">買取の相談</option>
+      <option value="その他">その他</option>
+    </select>
+    <label>希望の車両</label>
+    <input id="f-vehicle" type="text" placeholder="例）プリウス、軽自動車 など">
+    <button id="btn-apply">送信する</button>
+    <p class="note">送信いただいた情報は、ご相談への対応のためにのみ使用します。</p>
+  </section>
+
+  <!-- ② 完了 -->
+  <section id="v-done" class="view">
+    <h1>受け付けました</h1>
+    <div class="card">
+      <div class="sub" style="margin:0">受付番号</div>
+      <div class="receipt" id="receipt-no">-</div>
+      <p class="sub" style="margin-top:10px">この番号で進捗を確認できます。続けて本審査に進むと、審査がスムーズです。</p>
+    </div>
+    <button id="btn-to-screening">本審査に進む（入力は引き継がれます）</button>
+    <button class="secondary" id="btn-to-progress">進捗を確認する</button>
+  </section>
+
+  <!-- ③ 本審査 -->
+  <section id="v-screening" class="view">
+    <h1>本審査フォーム</h1>
+    <p class="sub">かんたん申込の内容は入力済みです。残りの項目をご入力ください。</p>
+    <label>お名前</label><input id="s-name" type="text">
+    <label>電話番号</label><input id="s-phone" type="tel">
+    <label>住所</label><input id="s-address" type="text" placeholder="都道府県から">
+    <label>生年月日</label><input id="s-birth" type="date">
+    <label>ご職業</label>
+    <select id="s-job">
+      <option value="会社員">会社員</option><option value="公務員">公務員</option>
+      <option value="自営業">自営業</option><option value="パート・アルバイト">パート・アルバイト</option>
+      <option value="その他">その他</option>
+    </select>
+    <label>勤務先</label><input id="s-employer" type="text">
+    <label>勤続年数</label><input id="s-years" type="text" placeholder="例）3年">
+    <label>年収（税込）</label><input id="s-income" type="text" placeholder="例）350万円">
+    <label>希望の車両</label><input id="s-vehicle" type="text">
+    <label>希望購入金額</label><input id="s-amount" type="text" placeholder="例）80万円">
+    <label>頭金</label><input id="s-down" type="text" placeholder="例）10万円／なし">
+    <label>他社ローンの利用</label>
+    <select id="s-other"><option value="なし">なし</option><option value="あり">あり</option></select>
+    <label>備考</label><textarea id="s-note"></textarea>
+    <button id="btn-screening">本審査を送信する</button>
+  </section>
+
+  <!-- ④ 進捗 -->
+  <section id="v-progress" class="view">
+    <h1>進捗の確認</h1>
+    <div class="card" id="progress-body"><p class="sub">読み込み中…</p></div>
+    <button class="secondary" id="btn-back">戻る</button>
+  </section>
+
+</div>
+<script>
+  var LIFF_ID = 'YOUR_LIFF_ID';
+  var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyCfZwlr5OYvHPP8grsA78V8_BMiu3q31A6PxffNM-TZ6vgcGw--a84dDIr_WmeNCHn2A/exec';
+
+  var state = { userId: '', source: 'direct', receiptNo: '', name: '', phone: '', vehicle: '' };
+
+  function qs(name) {
+    var m = new URLSearchParams(location.search).get(name);
+    return m || '';
+  }
+  function show(id) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+  function post(body) {
+    return fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    state.source = qs('src') || 'direct';
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (liff.isLoggedIn()) {
+        var profile = await liff.getProfile();
+        state.userId = profile.userId;
+      }
+    } catch (e) { /* LINE外ブラウザでは userId なしで続行 */ }
+
+    if (qs('view') === 'progress') { openProgress(); }
+
+    document.getElementById('btn-apply').addEventListener('click', async function () {
+      var name = document.getElementById('f-name').value.trim();
+      var phone = document.getElementById('f-phone').value.trim();
+      if (!name || !phone) { alert('お名前と電話番号をご入力ください。'); return; }
+      this.disabled = true;
+      try {
+        var res = await post({ action: 'apply', userId: state.userId, name: name, phone: phone,
+          consult: document.getElementById('f-consult').value,
+          vehicle: document.getElementById('f-vehicle').value.trim(), source: state.source });
+        if (!res.ok) throw new Error(res.error || 'error');
+        state.receiptNo = res.receiptNo; state.name = name; state.phone = phone;
+        state.vehicle = document.getElementById('f-vehicle').value.trim();
+        document.getElementById('receipt-no').textContent = res.receiptNo;
+        show('v-done');
+      } catch (e) { alert('送信できませんでした。電波の良い場所でもう一度お試しください。'); this.disabled = false; }
+    });
+
+    document.getElementById('btn-to-screening').addEventListener('click', function () {
+      document.getElementById('s-name').value = state.name;
+      document.getElementById('s-phone').value = state.phone;
+      document.getElementById('s-vehicle').value = state.vehicle;
+      show('v-screening');
+    });
+    document.getElementById('btn-to-progress').addEventListener('click', openProgress);
+    document.getElementById('btn-back').addEventListener('click', function () { show('v-apply'); });
+
+    document.getElementById('btn-screening').addEventListener('click', async function () {
+      this.disabled = true;
+      try {
+        var res = await post({ action: 'screening', receiptNo: state.receiptNo,
+          name: document.getElementById('s-name').value, phone: document.getElementById('s-phone').value,
+          address: document.getElementById('s-address').value, birth: document.getElementById('s-birth').value,
+          job: document.getElementById('s-job').value, employer: document.getElementById('s-employer').value,
+          years: document.getElementById('s-years').value, income: document.getElementById('s-income').value,
+          vehicle: document.getElementById('s-vehicle').value, amount: document.getElementById('s-amount').value,
+          down: document.getElementById('s-down').value, otherLoan: document.getElementById('s-other').value,
+          note: document.getElementById('s-note').value });
+        if (!res.ok) throw new Error(res.error || 'error');
+        alert('本審査を送信しました。担当よりご連絡いたします。');
+        openProgress();
+      } catch (e) { alert('送信できませんでした。もう一度お試しください。'); this.disabled = false; }
+    });
+  });
+
+  async function openProgress() {
+    show('v-progress');
+    var body = document.getElementById('progress-body');
+    if (!state.userId) { body.innerHTML = '<p class="sub">LINEアプリから開くと進捗を確認できます。</p>'; return; }
+    try {
+      var res = await fetch(GAS_API_URL + '?action=progress&userId=' + encodeURIComponent(state.userId)).then(function (r) { return r.json(); });
+      if (res.latest) {
+        body.innerHTML = '<div class="sub" style="margin:0">受付番号 ' + res.latest.receiptNo + '</div>' +
+          '<div class="status">' + res.latest.status + '</div>' +
+          '<p class="sub" style="margin-top:8px">希望車両：' + (res.latest.vehicle || '―') + '</p>';
+      } else {
+        body.innerHTML = '<p class="sub">まだ申込がありません。</p>';
+      }
+    } catch (e) { body.innerHTML = '<p class="sub">取得できませんでした。</p>'; }
+  }
+</script>
+</body>
+</html>
