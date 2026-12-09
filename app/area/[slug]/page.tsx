@@ -9,6 +9,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
 import { AREAS, AREA_BY_SLUG, GENRES, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import { AREA_CITIES } from '@/lib/area-cities';
+import { OPERATOR } from '@/lib/operator';
 import type { ListingWithImages } from '@/lib/types';
 
 // エリアページ＝「〇〇県の車買取」（旧サイトの同じURLの内容を引き継ぐ。検索で「〇〇県 車買取」に出るためのページ）
@@ -180,6 +181,28 @@ export default async function AreaPage({ params }: { params: Params }) {
               ))}
             </ul>
             <p className="mt-2 text-sm text-slate-500">上記以外の{area.name}内の地域も対応しています。記載のない市区町村もお問い合わせください。</p>
+          </section>
+        )}
+
+        {/* 本店（福島県のページだけ） */}
+        {area.slug === 'fukushima' && (
+          <section className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-6 w-6 shrink-0 text-navy-500" />
+              <div>
+                <h2 className="text-xl font-black text-navy-800">{OPERATOR.storeName}</h2>
+                <p className="mt-1 text-sm text-slate-700">{OPERATOR.address}</p>
+                <p className="mt-1 text-xs text-slate-500">運営：{OPERATOR.companyName}／{OPERATOR.antiqueDealerLicense}。査定はオンラインで24時間受付。来店なしで進められます。</p>
+              </div>
+            </div>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${OPERATOR.storeName} ${OPERATOR.address}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-outline shrink-0 justify-center"
+            >
+              Googleマップで見る
+            </a>
           </section>
         )}
 
