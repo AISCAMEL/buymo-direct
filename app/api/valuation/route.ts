@@ -13,6 +13,8 @@ export async function POST(req: Request) {
     shaken?: string;
     accident?: string;
     color?: string;
+    repair?: string;
+    channel?: string;
   };
 
   const maker = String(body.maker ?? '').trim();
@@ -49,7 +51,10 @@ export async function POST(req: Request) {
   } catch {
     /* 未ログインでも可 */
   }
-  await logValuation(input, result, userId);
+  // どこから来た査定か（決まった値だけ受け付ける）と、修復歴の回答（わからない も残す）
+  const channel = body.channel === 'kaitori_lp' ? 'kaitori_lp' : null;
+  const accidentLog = body.repair === 'unknown' ? 'unknown' : accident ?? null;
+  const valuationId = await logValuation(input, result, userId, { accident: accidentLog, channel });
 
-  return NextResponse.json(result);
+  return NextResponse.json({ ...result, valuationId });
 }
