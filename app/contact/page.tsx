@@ -167,7 +167,7 @@ export default function ContactPage() {
             { k: '代表者', v: OPERATOR.representative },
             { k: '所在地', v: OPERATOR.address },
             { k: '店舗', v: `${OPERATOR.storeName}（所在地と同じ）` },
-            { k: '電話番号', v: `${PHONE_DISPLAY}（お問い合わせ窓口・${PHONE_HOURS}）／${OPERATOR.phone}（担当直通・平日 10:00〜17:00）` },
+            { k: '電話番号', v: `${PHONE_DISPLAY}（お問い合わせ窓口・${PHONE_HOURS}）／${OPERATOR.phone}（担当直通）` },
             { k: 'メール', v: OPERATOR.email },
             { k: '古物商許可', v: OPERATOR.antiqueDealerLicense },
             { k: '運営サービス', v: `${OPERATOR.brandName}／${OPERATOR.serviceName}` },
