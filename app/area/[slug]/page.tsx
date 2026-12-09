@@ -190,19 +190,12 @@ export default async function AreaPage({ params }: { params: Params }) {
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-6 w-6 shrink-0 text-navy-500" />
               <div>
-                <h2 className="text-xl font-black text-navy-800">{OPERATOR.storeName}</h2>
+                <h2 className="text-xl font-black text-navy-800"><Link href="/store/iwaki" className="hover:underline">{OPERATOR.storeName}</Link></h2>
                 <p className="mt-1 text-sm text-slate-700">{OPERATOR.address}</p>
                 <p className="mt-1 text-xs text-slate-500">運営：{OPERATOR.companyName}／{OPERATOR.antiqueDealerLicense}。査定はオンラインで24時間受付。来店なしで進められます。</p>
               </div>
             </div>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${OPERATOR.storeName} ${OPERATOR.address}`)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-outline shrink-0 justify-center"
-            >
-              Googleマップで見る
-            </a>
+            <Link href="/store/iwaki" className="btn-outline shrink-0 justify-center">本店のページを見る</Link>
           </section>
         )}
 

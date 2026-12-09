@@ -130,8 +130,24 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
 
   const gallery: string[] = Array.isArray(dealer.gallery) ? dealer.gallery : [];
 
+  // 加盟店の店舗情報（構造化データ）。店名・住所は加盟店の登録内容そのまま
+  const storeLd = {
+    '@context': 'https://schema.org',
+    '@type': 'AutoDealer',
+    name: dealer.name,
+    url: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me'}/dealers/${dealer.id}`,
+    ...(dealer.phone ? { telephone: dealer.phone } : {}),
+    ...(dealer.logo_url ? { image: dealer.logo_url } : {}),
+    ...(dealer.address || dealer.prefecture ? {
+      address: { '@type': 'PostalAddress', addressCountry: 'JP', ...(dealer.prefecture ? { addressRegion: dealer.prefecture } : {}), ...(dealer.address ? { streetAddress: dealer.address } : {}) },
+    } : {}),
+    ...(dealer.service_area ? { areaServed: dealer.service_area } : {}),
+    parentOrganization: { '@type': 'Organization', name: 'BUYMO', url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me' },
+  };
+
   return (
     <div className="space-y-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(storeLd).replace(/</g, '\\u003c') }} />
       {/* Cover */}
       {dealer.cover_url && (
         <div className="-mx-4 -mt-6 aspect-[3/1] max-h-64 w-[calc(100%+2rem)] overflow-hidden sm:mx-0 sm:w-full sm:rounded-2xl">

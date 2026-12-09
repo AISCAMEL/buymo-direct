@@ -123,7 +123,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   '@type': 'AutoDealer',
                   '@id': `${SITE}/#store`,
                   name: OPERATOR.storeName,
-                  url: SITE,
+                  url: `${SITE}/store/iwaki`,
                   email: OPERATOR.email,
                   parentOrganization: { '@id': `${SITE}/#org` },
                   address: {
