@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>BUYMO 廃車買取｜動かない車も、その場で金額がわかる</title>
+<title>BUYMO 廃車買取｜動かない車、費用0円で手放せます</title>
 <meta name="description" content="BUYMO（バイモ）の廃車買取。動かない車・事故車・車検切れの車も、選ぶだけで買取額と還付金の目安がその場で分かります。引取り・廃車手続きは無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ" />
 <link rel="canonical" href="https://haisha.buymo.me/" />
 <meta name="theme-color" content="#0A2C34" />
@@ -357,55 +357,139 @@ button{font:inherit;color:inherit}
 @media (min-width:720px){.h2{font-size:30px}.sec{padding:72px 0}.wrap{max-width:960px}.final{padding:40px}.final .btn-row{max-width:520px;margin-left:auto;margin-right:auto}.final .btn-cta{max-width:520px;margin:0 auto}}
 </style>
 <style>
-/* 廃車買取LP 追加分（買取LPと同じトークン・部品を使う） */
-.fv-img img{aspect-ratio:1320/743}
-@media (min-width:960px){.fv-img img{aspect-ratio:1320/900}}
+/* ── 廃車買取LP：買取LPと同じ部品・同じCTA（ゴールド）に、廃車の色「リーフ」を差し色に ── */
+:root{--leaf:#3F8056;--leaf-500:#4E9A6B;--leaf-50:#E7F3EC;--leaf-100:#CDE7D6;--paper:#F6F8F5}
+body{background:#fff}
+.hd-tel{background:var(--leaf-50)}
+.hd-tel i{background:var(--leaf)}
+.hd-tel small,.logo span{color:var(--leaf)}
+
+/* 1画面目：写真の上に見出し（不安を消す一言） */
+.hfv{position:relative;background:var(--deep-2);color:#fff;overflow:hidden}
+.hfv-photo{position:relative;aspect-ratio:3/2;max-height:62vh;width:100%}
+.hfv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.hfv-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,30,36,.05) 30%,rgba(7,30,36,.82) 100%)}
+.hfv-copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 20px 18px}
+.hfv-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;letter-spacing:.06em;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.hfv h1{margin:0;font-size:29px;line-height:1.32;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 12px rgba(0,0,0,.35);text-wrap:balance}
+.hfv h1 em{font-style:normal;color:#FFD66B}
+.hfv-sub{margin:6px 0 0;font-size:14px;line-height:1.65;color:#e8f3ee;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.zero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--deep);border-top:1px solid rgba(255,255,255,.08)}
+.zero div{padding:10px 4px 12px;text-align:center;border-right:1px solid rgba(255,255,255,.08)}
+.zero div:last-child{border-right:0}
+.zero b{display:block;font-size:17px;font-weight:900;color:#FFD66B;line-height:1.2}
+.zero span{display:block;font-size:10.5px;color:#cfe3da;font-weight:700;line-height:1.35;margin-top:2px}
+.license{background:var(--deep);color:#9fbfb4;font-size:10.5px;text-align:center;padding:0 12px 10px}
+@media (max-width:959px){.license{display:none}.hcard-wrap{background:linear-gradient(180deg,var(--deep) 0 30px,var(--paper) 30px)}.hcard-wrap .wrap{padding-top:10px}}
+.apply .btn-row .btn{font-size:15px;padding:8px 6px}
+
+/* 査定カード（1画面目のすぐ下から始まる） */
+.hcard-wrap{background:linear-gradient(180deg,var(--deep) 0 46px,var(--paper) 46px)}
+.hcard-wrap .wrap{padding-top:0}
+.hcard{color:var(--ink);background:#fff;border-radius:22px;box-shadow:0 18px 44px -18px rgba(7,30,36,.45);padding:18px 16px 16px;border:1px solid rgba(63,128,86,.18);position:relative;top:0}
+.hcard-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hcard-head b{font-size:16px;font-weight:900}
+.hcard-head b em{font-style:normal;color:var(--leaf)}
+.hcard .badge{background:var(--leaf-50);color:var(--leaf)}
+.hcard .progress i{background:linear-gradient(90deg,var(--leaf-500),var(--leaf))}
+.hcard .meta #hsStepLabel{color:var(--leaf)}
+.hcard .q span{background:var(--leaf)}
+.hcard .chip[aria-pressed="true"]{border-color:var(--leaf);background:var(--leaf-50);color:var(--leaf);box-shadow:inset 0 0 0 1px var(--leaf)}
+.hcard .chip:hover{border-color:var(--leaf-500)}
+.hcard .ai-back{color:var(--leaf)}
+.chips.cols1{grid-template-columns:1fr}
+.chips.cols1 .chip{text-align:left;padding:10px 14px}
+.chips.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chip small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:1px}
+.chip[aria-pressed="true"] small{color:var(--leaf)}
 .region{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
 .region::-webkit-scrollbar{display:none}
 .region button{flex:none;border:1.5px solid #d3e0de;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
-.region button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff}
-.chips.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.chips.cols1{grid-template-columns:1fr}
-.chips.cols1 .chip{text-align:left;padding:10px 14px}
-.chip small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
-.next-btn{width:100%;margin-top:12px}
+.region button[aria-pressed="true"]{border-color:var(--leaf);background:var(--leaf);color:#fff}
 .side{display:flex;gap:8px;margin-top:10px}
 .side[hidden]{display:none}
 .side .chip{flex:1}
-.res-grid{display:grid;gap:10px}
-.res-box{border-radius:16px;padding:14px 16px}
-.res-box .lbl{font-size:12.5px;font-weight:900;letter-spacing:.04em}
-.res-box .val{font-size:38px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
-.res-box .val small{font-size:16px;margin-left:2px}
-.res-box.offer{background:linear-gradient(135deg,var(--deep),#0d4a52);color:#fff}
-.res-box.offer .lbl{color:#9fe6da}
-.res-box.refund{background:#fff8e3;border:1.5px solid #f0d27a}
-.res-box.refund .lbl{color:#8a5a00}
-.res-box.refund .val{color:#8a5a00;font-size:30px}
-.res-box.total{background:var(--mint-50);border:1.5px solid #a7e4db;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.res-box.total .val{font-size:26px;color:var(--teal-d)}
-.res-sub{font-size:12px;color:#bfe4de;margin-top:4px}
-.res-box.refund .res-sub{color:#8a6b1f}
-.warn{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;background:#fff3f0;color:#9a3412;border:1px solid #fcd2c6}
-.form{display:grid;gap:12px;margin-top:6px}
-.form label{display:grid;gap:4px;font-size:13px;font-weight:700}
-.form label span.req{color:var(--coral);font-size:11px;margin-left:4px}
-.form input,.form select,.form textarea{width:100%;min-height:48px;border:1.5px solid #d3e0de;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff}
-.form textarea{min-height:80px}
-.form .err{color:var(--coral);font-size:13px;font-weight:700}
-.done{text-align:center;padding:10px 0}
-.done h3{font-size:20px;margin:6px 0}
-.targets{display:flex;flex-wrap:wrap;gap:8px}
-.targets span{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700}
-.reason.icon{grid-template-columns:56px 1fr}
-.reason.icon i{width:56px;height:56px;border-radius:16px;background:var(--mint-50);display:grid;place-items:center}
-@media (min-width:720px){.reason.icon{grid-template-columns:64px 1fr;padding:18px}}
-.notes{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.85;color:var(--ink-2)}
-.notes li{margin-left:1.1em}
-.kaitori-link{display:flex;gap:12px;align-items:center;text-decoration:none;background:var(--mint-50);border-radius:16px;padding:14px 16px}
+.left{font-size:12px;color:var(--muted);font-weight:700}
+.next-btn{width:100%;margin-top:12px}
+.esc{display:flex;justify-content:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.esc a{color:var(--leaf);font-weight:700;text-decoration:none}
+
+/* 結果：合計を一番大きく → 内訳 → その場で申込 */
+.res-total{background:linear-gradient(135deg,var(--deep),#12443f);color:#fff;border-radius:18px;padding:16px;text-align:center}
+.res-total .lbl{font-size:13px;font-weight:900;color:#bfe6d3;letter-spacing:.06em}
+.res-total .val{font-size:46px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:2px}
+.res-total .val small{font-size:18px;margin-left:2px}
+.res-total .sum{font-size:12px;color:#cfe3da;margin-top:6px}
+.res-parts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:10px}
+.res-part{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.res-part .lbl{font-size:11.5px;font-weight:900;color:var(--ink-2)}
+.res-part .val{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.res-part .val small{font-size:12px}
+.res-part.refund{background:#fff8e3;border-color:#f0d27a}
+.res-part.refund .val{color:#8a5a00}
+.res-plus{font-size:22px;font-weight:900;color:var(--muted)}
+.res-detail{margin-top:10px;font-size:12.5px;color:var(--ink-2)}
+.res-detail summary{cursor:pointer;font-weight:700;color:var(--leaf)}
+.res-detail .bd-row{font-size:13px}
+.warn{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;background:#fff3f0;color:#9a3412;border:1px solid #fcd2c6;margin-top:10px}
+.apply{margin-top:14px;background:var(--paper);border:1.5px solid var(--leaf-100);border-radius:18px;padding:16px}
+.apply h3{margin:0 0 2px;font-size:18px}
+.apply .lead2{margin:0 0 12px;font-size:12.5px;color:var(--ink-2);line-height:1.65}
+.form{display:grid;gap:12px}
+.form label{display:block;font-size:13px;font-weight:700}
+.form label .req{color:var(--coral);font-size:11px;margin-left:4px}
+.form label .opt{color:var(--muted);font-size:11px;margin-left:4px;font-weight:500}
+.form input,.form select,.form textarea{display:block;margin-top:5px;width:100%;min-height:50px;border:1.5px solid #d3e0de;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff}
+.form textarea{min-height:76px}
+.form details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.form details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--leaf)}
+.form details[open] summary{margin-bottom:8px}
+.form details label+label{margin-top:10px}
+.form .err{color:var(--coral);font-size:13px;font-weight:700;margin:0}
+.form .note{font-size:11.5px;color:var(--muted);margin:0;line-height:1.6}
+.or{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:14px 0 10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.done{text-align:center;background:var(--leaf-50);border-radius:16px;padding:18px 14px}
+.done h3{font-size:19px;margin:6px 0}
+.done p{font-size:13.5px;color:var(--ink-2);margin:0;line-height:1.75}
+
+/* 中盤 */
+.sec.paper{background:var(--paper)}
+.h2 em{color:var(--leaf)}
+.kicker{color:var(--leaf)}
+.zero-table{display:grid;gap:8px}
+.zero-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:700}
+.zero-row b{font-size:22px;font-weight:900;color:var(--leaf)}
+.zero-row small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.targets div{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-weight:900;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.targets div svg{flex:none;color:var(--leaf)}
+.refund-x{background:#fff;border:1.5px solid #f0d27a;border-radius:18px;padding:16px}
+.refund-x ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.refund-x li{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.refund-x li:last-child{border-bottom:0}
+.refund-x li span{color:var(--muted);font-size:12.5px}
+.flow .st{background:var(--leaf);color:#fff}
+.flow li:not(:last-child)::after{background:var(--leaf);left:28px;margin-left:0}
+.faq summary::after{border-color:var(--leaf)}
+.kaitori-link{display:flex;gap:12px;align-items:center;text-decoration:none;background:var(--mint-50);border-radius:16px;padding:14px 16px;margin-top:16px}
 .kaitori-link b{display:block;color:var(--teal-d);font-size:16px}
 .kaitori-link span{font-size:12.5px;color:var(--ink-2)}
+.notes{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 32px;font-size:13px;line-height:1.85;color:var(--ink-2);margin:0}
+.final{background:linear-gradient(160deg,var(--deep-2),var(--deep) 60%,#163f35)}
 .final .btn-row .btn{font-size:15px;padding:10px 8px}
+.bar .btn-tel{border-color:var(--leaf);color:var(--leaf)}
+
+@media (min-width:960px){
+  .hfv-grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 500px;gap:36px;padding:36px 20px 44px;align-items:start}
+  .hfv-photo{border-radius:22px;overflow:hidden;max-height:none;aspect-ratio:4/3}
+  .hfv h1{font-size:38px}
+  .zero{border-radius:16px;overflow:hidden;margin-top:12px}
+  .license{background:transparent;text-align:left;padding:8px 0 0}
+  .hcard-wrap{background:transparent}
+  .hcard-wrap .wrap{padding:0}
+  .hfv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 60%,#163f35)}
+}
 </style>
 </head>
 <body>
@@ -413,9 +497,7 @@ button{font:inherit;color:inherit}
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5 5L20 6.5"/></symbol>
-  <symbol id="i-truck" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17.5" r="1.8" fill="#fff" stroke="currentColor" stroke-width="2"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></symbol>
-  <symbol id="i-yen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 4l6 8 6-8M12 12v8M8 13h8M8 16.5h8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
 </svg>
 
 <header class="hd">
@@ -429,26 +511,46 @@ button{font:inherit;color:inherit}
 </header>
 
 <main id="top">
-  <section class="fv">
-    <div class="fv-grid">
-      <div class="fv-img">
-        <img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="動かなくなった車をレッカー車で引き取る様子" fetchpriority="high" />
+  <!-- 1画面目：写真＋不安を消す見出し＋0円の4点 → すぐ下で査定が始まる -->
+  <section class="hfv">
+    <div class="hfv-grid">
+      <div>
+        <div class="hfv-photo">
+          <img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="長く置いたままの軽自動車を、積載車で引き取る様子" fetchpriority="high" />
+          <div class="hfv-copy">
+            <span class="hfv-kicker"><svg width="13" height="13"><use href="#i-check"/></svg>動かない車・車検切れ・事故車・放置車</span>
+            <h1>動かない車、<br /><em>費用0円</em>で手放せます。</h1>
+            <p class="hfv-sub">引取り・廃車手続きはこちらで。<br />買取額と戻ってくるお金が、その場で分かります。</p>
+          </div>
+        </div>
+        <div class="zero" aria-label="費用について">
+          <div><b>0円</b><span>引取り<br />（動かない車も）</span></div>
+          <div><b>0円</b><span>廃車<br />手続き</span></div>
+          <div><b>お戻し</b><span>税金・自賠責<br />の残り</span></div>
+          <div><b>約4日</b><span>で引取り<br />（営業日）</span></div>
+        </div>
+        <p class="license">運営：合同会社アイズ／古物商許可 福島県公安委員会 第25121A010859号</p>
       </div>
-      <div class="fv-card-wrap" id="satei">
-        <div class="wrap">
-          <div class="satei" id="hsCard">
-            <div class="satei-top">
-              <h1><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>廃車・不動車のかんたん査定</span>動かない車も、<br /><em>いくらになる？</em></h1>
-              <span class="satei-badges"><span class="badge gold">約1分</span><span class="badge">無料</span></span>
-            </div>
-            <p class="satei-lead">選ぶだけで<b>その場で買取額</b>と<b>還付金の目安</b>が分かります</p>
 
+      <div class="hcard-wrap" id="satei">
+        <div class="wrap">
+          <div class="hcard" id="hsCard">
+            <div class="hcard-head"><b>いくらになるか、<em>1分で確認</em></b><span class="badge">無料・入力は選ぶだけ</span></div>
             <div id="hsWizard">
-              <div class="meta"><span id="hsStepLabel">ステップ 1 / 6</span><span>お名前の入力は最後だけ</span></div>
+              <div class="meta"><span id="hsStepLabel">ステップ 1 / 6</span><span class="left" id="hsLeft">あと6問</span></div>
               <div class="progress"><i id="hsBar"></i></div>
 
-              <div class="ai-step active" data-step="0">
-                <p class="q"><span>Q1</span>お車のある都道府県は？</p>
+              <div class="ai-step active">
+                <p class="q"><span>Q1</span>いまの車の状態は？</p>
+                <div class="chips cols1" id="hsRun"></div>
+              </div>
+              <div class="ai-step">
+                <p class="q"><span>Q2</span>車の大きさは？</p>
+                <div class="chips cols1" id="hsDisp"></div>
+                <p class="step-note">車検証の「総排気量」が目安です。分からなければ「わからない」でOKです。</p>
+              </div>
+              <div class="ai-step">
+                <p class="q"><span>Q3</span>車のある都道府県は？</p>
                 <div class="region" id="hsRegion"></div>
                 <div class="chips cols3" id="hsPref"></div>
                 <div class="side" id="hsSide" hidden>
@@ -456,192 +558,206 @@ button{font:inherit;color:inherit}
                   <button type="button" class="chip" data-side="日本海側">日本海側</button>
                 </div>
               </div>
-              <div class="ai-step" data-step="1">
-                <p class="q"><span>Q2</span>車の大きさ（排気量）は？</p>
-                <div class="chips" id="hsDisp"></div>
-                <p class="step-note">車検証の「総排気量」で選んでください。分からなければ近いものでOKです。</p>
-              </div>
-              <div class="ai-step" data-step="2">
-                <p class="q"><span>Q3</span>いまの車の状態は？</p>
-                <div class="chips cols1" id="hsRun"></div>
-              </div>
-              <div class="ai-step" data-step="3">
+              <div class="ai-step">
                 <p class="q"><span>Q4</span>車の鍵はありますか？</p>
                 <div class="chips" id="hsKey"></div>
               </div>
-              <div class="ai-step" data-step="4">
-                <p class="q"><span>Q5</span>車検の残りは？</p>
+              <div class="ai-step">
+                <p class="q"><span>Q5</span>車検は残っていますか？</p>
                 <div class="chips cols3" id="hsShaken"></div>
-                <p class="step-note">車検が残っていると、重量税・自賠責の還付金が戻ります。</p>
+                <p class="step-note">車検が残っていると、重量税・自賠責の残り分が戻ってきます。</p>
               </div>
-              <div class="ai-step" data-step="5">
-                <p class="q"><span>Q6</span>足りないものはありますか？（複数可）</p>
+              <div class="ai-step">
+                <p class="q"><span>Q6</span>足りない部品はありますか？</p>
                 <div class="chips cols1" id="hsMissing"></div>
-                <button type="button" class="btn btn-cta next-btn" id="hsCalc">この内容で金額を見る</button>
+                <button type="button" class="btn btn-cta btn-arrow next-btn" id="hsCalc">金額を見る</button>
               </div>
 
               <div class="wiz-nav">
                 <button type="button" class="ai-back" id="hsBack" hidden>← ひとつ前へ</button>
                 <span class="wiz-hint">選ぶと自動で次へ進みます</span>
               </div>
-              <div class="satei-safe">
-                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>引取り無料</span>
-                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>廃車手続き無料</span>
-                <span><svg width="14" height="14" style="color:#0F766E"><use href="#i-check"/></svg>還付金もお戻し</span>
-              </div>
+              <p class="ai-note" style="text-align:center;margin:10px 0 0">運営：合同会社アイズ／古物商許可 福島県公安委員会 第25121A010859号</p>
+              <div class="esc">選ぶのが難しいときは <a href="tel:+815017215674">電話で聞く</a><a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">LINEで写真を送る</a></div>
             </div>
 
+            <!-- 結果 -->
             <div class="ai-result" id="hsResult" aria-live="polite">
-              <div class="res-cap">その場でご提示する金額</div>
-              <div class="res-grid">
-                <div class="res-box offer"><div class="lbl" id="hsOfferLbl">買取額</div><div class="val" id="hsOffer">—</div><div class="res-sub" id="hsSummary"></div></div>
-                <div class="res-box refund"><div class="lbl">還付金（買取額とは別にお戻し・目安）</div><div class="val" id="hsRefund">—</div><div class="res-sub" id="hsRefundSub"></div></div>
-                <div class="res-box total"><div class="lbl" style="color:var(--teal-d)">お受け取りの目安（合計）</div><div class="val" id="hsTotal">—</div></div>
+              <div class="res-total">
+                <div class="lbl">お受け取りの目安（合計）</div>
+                <div class="val" id="hsTotal">—</div>
+                <div class="sum" id="hsSummary"></div>
               </div>
-              <div class="breakdown" id="hsDedWrap" style="margin-top:10px"><h3>状態による減額</h3><div id="hsDed"></div></div>
-              <div id="hsWarn" style="display:grid;gap:8px;margin:10px 0"></div>
-              <p class="fix">金額は概算です。お車を確認したうえで確定します。お申し込み後、担当から無料引取りの日程と必要書類をご案内します。</p>
-              <button type="button" class="btn btn-cta btn-arrow" id="hsApplyOpen" style="width:100%"><span>この金額で申し込む<small>引取り・廃車手続きは無料</small></span></button>
-              <div class="btn-row" style="margin-top:10px">
-                <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談<small>24時間受付</small></span></a>
-                <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg>LINEで相談</a>
+              <div class="res-parts">
+                <div class="res-part"><div class="lbl">買取額</div><div class="val" id="hsOffer">—</div></div>
+                <div class="res-plus">＋</div>
+                <div class="res-part refund"><div class="lbl">還付金（目安）</div><div class="val" id="hsRefund">—</div></div>
               </div>
+              <details class="res-detail" id="hsDetail">
+                <summary>金額の内訳を見る</summary>
+                <div id="hsDed"></div>
+                <p id="hsRefundSub" style="margin:8px 0 0"></p>
+              </details>
+              <div id="hsWarn"></div>
+              <div class="apply-slot" data-slot="result"></div>
+            </div>
 
-              <form class="form" id="hsForm" hidden novalidate>
-                <h3 style="margin:16px 0 0;font-size:17px">お申し込み（無料引取りの手配）</h3>
+            <!-- 個別見積り（金額をその場で出せないお車も、そのまま申し込める） -->
+            <div class="ai-check" id="hsCheck" aria-live="polite">
+              <div class="res-cap" style="color:var(--leaf)">かんたん査定の結果</div>
+              <h3 id="hsCheckTitle">このお車は、個別にお見積りします</h3>
+              <div class="summary" id="hsCheckSummary"></div>
+              <p id="hsCheckText">お車の状態や地域によっては、金額をその場でお出しできません。担当がお車を確認して、金額と引取りをご案内します。</p>
+              <div class="apply-slot" data-slot="check"></div>
+            </div>
+
+            <!-- 申込フォーム（結果・個別見積りのどちらにも出す） -->
+            <div class="apply" id="hsApply" hidden>
+              <h3 id="hsApplyTitle">この金額で、無料引取りを申し込む</h3>
+              <p class="lead2">お名前と電話番号だけで申し込めます。担当から引取り日と確定金額をご連絡します（通常1〜2営業日）。</p>
+              <form class="form" id="hsForm" novalidate>
                 <label>お名前<span class="req">必須</span><input name="name" autocomplete="name" required /></label>
-                <label>電話番号<span class="req">必須</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required /></label>
-                <label>メールアドレス（任意）<input name="email" type="email" autocomplete="email" /></label>
-                <label>車名（任意）<input name="model" placeholder="例：アクア" /></label>
-                <label>車検証の名義
-                  <select name="owner">
-                    <option value="self">ご本人</option>
-                    <option value="user">ご本人（使用者・所有者は別）</option>
-                    <option value="lien">ローン会社・ディーラー名義（所有権留保）</option>
-                    <option value="deceased">名義人が亡くなった（相続）</option>
-                    <option value="other">ご家族・法人名義など</option>
-                  </select>
-                </label>
-                <label>引取りの希望日（任意）<input name="preferredDate" type="date" /></label>
-                <label>ご相談・ご要望（任意）<textarea name="notes" placeholder="例：駐車場が狭いです、平日の夕方希望 など"></textarea></label>
+                <label>電話番号<span class="req">必須</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required /></label>
+                <label>メールアドレス<span class="opt">任意・受付のお知らせをお送りします</span><input name="email" type="email" inputmode="email" autocomplete="email" /></label>
+                <details>
+                  <summary>引取りの希望日・車名・名義を入れる（任意）</summary>
+                  <label>引取りの希望日<input name="preferredDate" type="date" /></label>
+                  <label>車名<input name="model" placeholder="例：ワゴンR" /></label>
+                  <label>車検証の名義
+                    <select name="owner">
+                      <option value="self">ご本人</option>
+                      <option value="user">ご本人（使用者・所有者は別）</option>
+                      <option value="lien">ローン会社・ディーラー名義</option>
+                      <option value="deceased">名義人が亡くなった（相続）</option>
+                      <option value="other">ご家族・法人名義など</option>
+                    </select>
+                  </label>
+                  <label>ご要望<textarea name="notes" placeholder="例：駐車場が狭い、平日の夕方希望 など"></textarea></label>
+                </details>
                 <p class="err" id="hsErr" hidden></p>
                 <button type="submit" class="btn btn-cta" id="hsSubmit">申し込む（無料）</button>
-                <p class="ai-note" style="margin:0">送信いただいた情報は、廃車買取のご案内のためだけに使います。</p>
+                <p class="note">金額は、お車を確認したうえで確定します。送信いただいた情報は、廃車買取のご案内のためだけに使います。</p>
               </form>
-              <div class="done" id="hsDone" hidden>
-                <svg width="44" height="44" style="color:#0F766E"><use href="#i-check"/></svg>
-                <h3>お申し込みを受け付けました</h3>
-                <p style="font-size:14px;color:var(--ink-2);margin:0">担当から、無料引取りの日程・確定金額・必要書類をご案内します（通常1〜2営業日）。お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。</p>
+              <div class="or">または</div>
+              <div class="btn-row">
+                <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で申込<small>24時間受付</small></span></a>
+                <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg><span>LINEで相談<small>写真を送る</small></span></a>
               </div>
-              <button type="button" class="redo" id="hsRedo">条件を変えてもう一度計算する</button>
             </div>
-
-            <div class="ai-check" id="hsCheck" aria-live="polite">
-              <div class="res-cap">かんたん査定の結果</div>
-              <h3 id="hsCheckTitle">このお車は、個別にお見積りします</h3>
-              <p id="hsCheckText">車の状態やエリアによっては、金額をその場でお出しできません。お車の状態を確認して、担当からご案内します。</p>
-              <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg>LINEで相談する（写真を送るだけ）</a>
-              <a class="btn btn-tel" style="margin-top:10px" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg><span>電話で相談する<small>050-1721-5674・24時間受付</small></span></a>
-              <button type="button" class="redo" id="hsRedo2">条件を変えてもう一度計算する</button>
+            <div class="done" id="hsDone" hidden>
+              <svg width="40" height="40" style="color:#3F8056"><use href="#i-check"/></svg>
+              <h3>お申し込みを受け付けました</h3>
+              <p>担当から、引取りの日程・確定金額・必要書類をご案内します（通常1〜2営業日）。お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。</p>
             </div>
+            <button type="button" class="redo" id="hsRedo" hidden>条件を変えてもう一度計算する</button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="trust" data-reveal>
+  <!-- 費用の不安をなくす -->
+  <section class="sec" data-reveal>
     <div class="wrap">
-      <div class="trust-grid">
-        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-truck"/></svg></i><b>引取り無料<small>動かない車も積載車で</small></b></div>
-        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-doc"/></svg></i><b>廃車手続き無料<small>抹消まで当社で対応</small></b></div>
-        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-yen"/></svg></i><b>還付金もお戻し<small>税金・自賠責の残り分</small></b></div>
-        <div class="trust-item"><i><svg width="20" height="20" style="color:#0F766E"><use href="#i-tel"/></svg></i><b>電話 24時間受付<small>050-1721-5674</small></b></div>
+      <p class="kicker">COST</p>
+      <h2 class="h2">お客さまのご負担は<br /><em>0円</em>です</h2>
+      <p class="lead">動かない車の引取りも、廃車の手続きも、こちらで行います。引取り・手続きの費用はいただきません（相続など特別な手続きが必要な場合を除く）。</p>
+      <div class="zero-table">
+        <div class="zero-row"><span>引取り<small>動かない車は積載車で伺います</small></span><b>0円</b></div>
+        <div class="zero-row"><span>廃車（抹消）の手続き<small>当社名義に変えたうえで抹消します</small></span><b>0円</b></div>
+        <div class="zero-row"><span>買取額がつかないお車<small>リサイクル料金を差し引いてマイナスでも</small></span><b>0円で引取り</b></div>
       </div>
+      <p class="ai-note" style="margin-top:10px">※ 廃車手続きは、必要書類をご用意いただける場合に無料で対応します。必要な書類は、お申し込みのあとにご案内します。</p>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">いくらになるか確認する</a></div>
     </div>
   </section>
 
-  <section class="sec" id="reasons" data-reveal>
-    <div class="wrap">
-      <p class="kicker">REASON</p>
-      <h2 class="h2">BUYMOの廃車買取が<br /><em>選ばれる理由</em></h2>
-      <p class="lead">「動かない車にお金はつくの？」「手続きが面倒そう」――そんな不安をなくす仕組みです。</p>
-      <div class="reasons">
-        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-yen"/></svg></i><div><span class="no">01</span><h3>その場で金額が分かる</h3><p>全国の買取価格表（都道府県 × 排気量）をもとに、買取額をその場でお出しします。査定のために待つ必要はありません。</p></div></article>
-        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-truck"/></svg></i><div><span class="no">02</span><h3>引取りも手続きも無料</h3><p>動かない車は積載車でお引き取りします。廃車（抹消）の手続きも、必要書類をご用意いただければ無料で対応します。</p></div></article>
-        <article class="reason icon"><i><svg width="28" height="28" style="color:#0F766E"><use href="#i-doc"/></svg></i><div><span class="no">03</span><h3>還付金もきちんとお戻し</h3><p>自動車税・重量税・自賠責の残り分は、買取額とは別にお戻しします。いくら戻るかも最初にご案内します。</p></div></article>
-      </div>
-      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">1分で金額をチェックする</a><p>お名前の入力は、お申し込みのときだけです</p></div>
-    </div>
-  </section>
-
-  <section class="sec soft" data-reveal>
+  <!-- 対象のお車 -->
+  <section class="sec paper" data-reveal>
     <div class="wrap">
       <p class="kicker">TARGET</p>
-      <h2 class="h2">こんなお車も<br /><em>買取の対象です</em></h2>
-      <p class="lead">「もう値段はつかない」と思っているお車も、まずはお気軽にご相談ください。</p>
+      <h2 class="h2">「もう値段はつかない」<br />と思っていませんか？</h2>
+      <p class="lead">こんなお車も、買取の対象です。そのままの状態でご相談ください。</p>
       <div class="targets">
-        <span>動かない車（不動車）</span><span>エンジンがかからない車</span><span>事故車</span><span>車検切れの車</span><span>古い車・年式の古い車</span><span>走行距離の多い車</span><span>故障したままの車</span><span>軽自動車</span><span>トラック・商用車</span>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>動かない・不動車</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>エンジンがかからない</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>車検切れ</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>事故車・故障車</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>長年置いたまま</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>年式が古い・過走行</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>軽自動車</div>
+        <div><svg width="18" height="18"><use href="#i-check"/></svg>トラック・商用車</div>
       </div>
-      <p class="ai-note" style="margin-top:12px">※ 水没・火災の車、エンジン・ミッションのない車は、お車を確認して個別にお見積りします。</p>
+      <p class="ai-note" style="margin-top:12px">※ 水没・火災のお車、エンジン・ミッションのないお車は、お車を確認して個別にお見積りします（そのままお申し込みいただけます）。</p>
     </div>
   </section>
 
-  <section class="sec" id="flow" data-reveal>
+  <!-- 還付金 -->
+  <section class="sec" data-reveal>
+    <div class="wrap">
+      <p class="kicker">REFUND</p>
+      <h2 class="h2">廃車にすると、<br /><em>戻ってくるお金</em>があります</h2>
+      <p class="lead">前払いしている税金・保険の残り分は、買取額とは別にお戻しします。かんたん査定で、あなたの車の分も計算します。</p>
+      <div class="refund-x">
+        <b>還付金の内訳</b>
+        <ul>
+          <li><b>自動車税</b><span>抹消した月の翌月から3月までの分（軽自動車は戻りません）</span></li>
+          <li><b>自動車重量税</b><span>車検の残り期間の分（解体して抹消する場合）</span></li>
+          <li><b>自賠責保険</b><span>車検の残り期間の分</span></li>
+        </ul>
+      </div>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">還付金もあわせて計算する</a></div>
+    </div>
+  </section>
+
+  <!-- 流れ -->
+  <section class="sec paper" id="flow" data-reveal>
     <div class="wrap">
       <p class="kicker">FLOW</p>
-      <h2 class="h2">お申し込みから<br /><em>かんたん4ステップ</em></h2>
-      <p class="lead">最初にお伺いするのは、車の情報と連絡先だけ。あとは担当が順番にご案内します。</p>
+      <h2 class="h2">申し込みから入金まで<br /><em>4ステップ</em></h2>
+      <p class="lead">最初にお伺いするのは、車の状態と連絡先だけ。あとは担当が順番にご案内します。</p>
       <ol class="flow">
-        <li><div><span class="st">STEP 1</span><h3>その場で金額をご提示</h3><p>かんたん査定・お電話・LINEから。金額にご納得いただけたらお申し込みへ。</p></div><img src="/lp/haisha/img/staff.webp" width="416" height="216" alt="BUYMOのスタッフ" loading="lazy" /></li>
-        <li><div><span class="st">STEP 2</span><h3>無料でお引取り</h3><p>ご依頼から約4営業日で手配します。動かない車も積載車で伺います。</p></div><img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="レッカー車での引取り" loading="lazy" /></li>
-        <li><div><span class="st">STEP 3</span><h3>廃車（抹消）の手続き</h3><p>当社名義に変更したうえで抹消します。手続きは無料で代行します。</p></div><img src="/lp/haisha/img/docs.webp" width="416" height="216" alt="手続きの書類" loading="lazy" /></li>
+        <li><div><span class="st">STEP 1</span><h3>その場で金額を確認・申し込み</h3><p>このページのかんたん査定・お電話・LINEから。</p></div><img src="/lp/haisha/img/staff.webp" width="416" height="216" alt="BUYMOのスタッフ" loading="lazy" /></li>
+        <li><div><span class="st">STEP 2</span><h3>無料でお引取り</h3><p>ご依頼から約4営業日で手配。動かない車も積載車で伺います。</p></div><img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="積載車での引取り" loading="lazy" /></li>
+        <li><div><span class="st">STEP 3</span><h3>廃車の手続きは当社で</h3><p>当社名義に変えたうえで抹消します。必要な書類は、担当がご案内します。</p></div><img src="/lp/haisha/img/docs.webp" width="416" height="216" alt="手続きの書類" loading="lazy" /></li>
         <li><div><span class="st">STEP 4</span><h3>ご入金・還付金のお戻し</h3><p>買取額をお支払いし、還付金もお戻しします。</p></div><img src="/lp/haisha/img/illust.webp" width="736" height="736" alt="" loading="lazy" /></li>
       </ol>
-      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で金額をチェック</a></div>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で金額を確認</a><p>電話・LINEでもお申し込みいただけます</p></div>
     </div>
   </section>
 
-  <section class="sec soft" data-reveal>
+  <!-- FAQ -->
+  <section class="sec" id="faq" data-reveal>
     <div class="wrap">
-      <p class="kicker">NOTE</p>
-      <h2 class="h2">ご確認ください</h2>
-      <ul class="notes">
-        <li>買取額は、リサイクル料金・消費税を含めた金額です。リサイクル料金が未預託の場合は買取額から差し引きます（マイナスになる場合は無料でお引取り）。</li>
-        <li>お引取り日は、ご依頼から約4営業日です。</li>
-        <li>廃車（抹消）の手続きは、必要書類をご用意いただければ無料で対応します（当社名義に変更後に抹消）。</li>
+      <p class="kicker">FAQ</p>
+      <h2 class="h2">よくあるご質問</h2>
+      <div class="faq">
+        <details><summary>本当に費用はかかりませんか？</summary><p>引取り・廃車（抹消）の手続きは無料です。リサイクル料金が未預託の場合は買取額から差し引きますが、マイナスになる場合も無料でお引取りします。</p></details>
+        <details><summary>何年も動かしていない車でも大丈夫ですか？</summary><p>大丈夫です。動かないお車は積載車でお引取りします（かんたん査定の金額に、自走できない分の減額が入ります）。</p></details>
+        <details><summary>還付金はいつ、いくら戻りますか？</summary><p>自動車税・重量税・自賠責の残り分を、買取額とは別にお戻しします。かんたん査定で目安が分かり、確定額は手続きのあとにご案内します。</p></details>
+        <details><summary>引取りまで何日かかりますか？</summary><p>ご依頼から約4営業日で手配します。希望日があればお申し込み時にお知らせください。</p></details>
+        <details><summary>ローン中の車や、亡くなった家族の車は？</summary><p>ご相談いただけます。所有権の解除や相続の書類が必要になるため、別途の手続きをご案内します（相続の場合は手続き代行費を別途いただきます）。</p></details>
+        <details><summary>必要な書類は？</summary><p>お申し込みのあとに、名義などの状況に合わせてご案内します。揃っていなくてもご相談ください。</p></details>
+      </div>
+      <ul class="notes" style="margin-top:18px">
+        <li>買取額は、リサイクル料金・消費税を含めた金額です。</li>
         <li>バッテリー・マフラーなどの欠品は、減額またはお引取りできない場合があります。</li>
         <li>一部の地域は、対応できない・減額となる場合があります。</li>
         <li>表示する買取額・還付金・減額は概算で、お車を確認したうえで確定します。</li>
       </ul>
-      <a class="kaitori-link" href="https://kaitori.buymo.me" target="_blank" rel="noopener" style="margin-top:16px">
+      <a class="kaitori-link" href="https://kaitori.buymo.me" target="_blank" rel="noopener">
         <svg width="28" height="28" style="color:#0F766E;flex:none"><use href="#i-check"/></svg>
         <span><b>まだ走るお車なら、買取がおすすめです →</b><span>年式や状態によっては、廃車より高く売れることがあります。</span></span>
       </a>
     </div>
   </section>
 
-  <section class="sec" id="faq" data-reveal>
-    <div class="wrap">
-      <p class="kicker">FAQ</p>
-      <h2 class="h2">よくあるご質問</h2>
-      <div class="faq">
-        <details><summary>費用はかかりますか？</summary><p>お引取り・廃車（抹消）の手続きは無料です。リサイクル料金が未預託の場合のみ、買取額から差し引きます。</p></details>
-        <details><summary>動かない車でも引き取ってもらえますか？</summary><p>はい。積載車でお引き取りします。自走できない場合は、かんたん査定で表示する金額に減額が入ります。</p></details>
-        <details><summary>還付金とは何ですか？</summary><p>廃車にすると、前払いしている自動車税・重量税・自賠責保険の残り分が戻ってきます。買取額とは別にお戻しします（軽自動車の自動車税は戻りません）。</p></details>
-        <details><summary>引取りまで何日かかりますか？</summary><p>ご依頼から約4営業日で手配します。ご希望の日がある場合はお申し込み時にお知らせください。</p></details>
-        <details><summary>ローンが残っている車や、亡くなった家族の車も大丈夫ですか？</summary><p>ご相談いただけます。所有権の解除や相続の書類が必要になるため、別途の手続きをご案内します（相続の場合は手続き代行費を別途いただきます）。</p></details>
-        <details><summary>必要な書類は？</summary><p>お申し込みのあとに、名義などの状況に合わせて必要な書類をご案内します。揃っていなくてもご相談ください。</p></details>
-      </div>
-    </div>
-  </section>
-
   <section class="sec" id="contact" style="padding-top:0" data-reveal>
     <div class="wrap">
       <div class="final">
-        <h2>動かない車も、<br />まずは1分で金額チェック</h2>
-        <p>引取り・廃車手続きは無料。還付金もきちんとお戻しします。</p>
-        <a class="btn btn-cta btn-arrow" href="#satei">かんたん査定をはじめる</a>
+        <h2>置いたままの車、<br />今月のうちに手放しませんか</h2>
+        <p>引取り・手続きは0円。戻ってくるお金も、その場で分かります。</p>
+        <a class="btn btn-cta btn-arrow" href="#satei">1分で金額を確認する</a>
         <div class="btn-row">
           <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg>LINEで相談</a>
           <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg>電話で相談</a>
@@ -678,37 +794,43 @@ button{font:inherit;color:inherit}
     ['九州・沖縄', ['福岡県','佐賀県','大分県','熊本県','長崎県','宮崎県','鹿児島県','沖縄県']]
   ];
   var SIDE_PREFS = ['京都府','兵庫県'];
-  var DISP = ['軽自動車','〜1,300cc','1,301〜1,800cc','1,801〜2,000cc','2,001〜2,500cc','2,501〜3,000cc','3,001cc〜'];
-  var RUN = [['run','自走できる'],['idle','エンジンはかかるが動かない'],['nostart','エンジンがかからない'],['accident','事故で大きく壊れている'],['flood','水没・冠水した'],['burn','火災にあった']];
-  var KEY = [['ok','あり'],['nokey','なし']];
-  var SHAKEN = [[0,'車検切れ'],[3,'約3か月'],[6,'約6か月'],[9,'約9か月'],[12,'約1年'],[15,'約1年3か月'],[18,'約1年半'],[21,'約1年9か月'],[24,'約2年']];
+  // 状態（入りやすい質問から始める）
+  var RUN = [['nostart','エンジンがかからない'],['idle','エンジンはかかるが動かない'],['run','自走できる（動く）'],['accident','事故で大きく壊れている'],['flood','水没・冠水した'],['burn','火災にあった']];
+  // 大きさ：排気量に車の例を添える。「わからない」は 1,301〜1,800cc として計算（結果に明記）
+  var DISP = [[0,'軽自動車','黄色ナンバー'],[1,'小さめの普通車','〜1,300cc（ヴィッツ・フィットなど）'],[2,'ふつうの乗用車','1,301〜1,800cc（カローラ・プリウスなど）'],[3,'ミニバン・中型','1,801〜2,000cc（ノア・セレナなど）'],[4,'大きめの車','2,001〜2,500cc'],[5,'大型の車','2,501〜3,000cc'],[6,'さらに大型','3,001cc〜'],[-1,'わからない','ふつうの乗用車として計算します']];
+  var DISP_LABEL = ['軽自動車','〜1,300cc','1,301〜1,800cc','1,801〜2,000cc','2,001〜2,500cc','2,501〜3,000cc','3,001cc〜'];
+  var KEY = [['ok','あり'],['nokey','なし・見つからない']];
+  var SHAKEN = [[0,'車検切れ'],[3,'約3か月'],[6,'約6か月'],[9,'約9か月'],[12,'約1年'],[18,'約1年半'],[24,'約2年'],[-1,'わからない']];
   var MISSING = [['none','特になし'],['battery','バッテリーがない'],['muffler','マフラー・触媒がない'],['tire','タイヤ・ホイールがない'],['ext','外装パーツがない'],['engine','エンジン・ミッションがない'],['doc','車検証がない（再発行が必要）'],['recycle','リサイクル料金を払っていない']];
+  var TOTAL = 6;
 
-  var st = { pref:null, side:'太平洋側', dispIdx:null, run:null, key:null, shakenMonths:null, missing:[] };
-  var card = document.getElementById('hsCard');
+  var st, card = document.getElementById('hsCard');
   var steps = card.querySelectorAll('.ai-step');
-  var cur = 0, timer = null, lastQuote = null;
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+  var cur = 0, timer = null, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fresh(){ st = { run:null, dispIdx:null, dispUnknown:false, pref:null, side:'太平洋側', key:null, shakenMonths:null, shakenUnknown:false, missing:[] }; }
+  fresh();
   function yen(n){ return Math.max(0, Math.round(n)).toLocaleString('ja-JP'); }
   function go(i, dir){
-    cur = Math.max(0, Math.min(steps.length - 1, i));
+    cur = Math.max(0, Math.min(TOTAL - 1, i));
     card.setAttribute('data-dir', dir === 'back' ? 'back' : 'next');
     steps.forEach(function(el, k){ el.classList.toggle('active', k === cur); });
-    document.getElementById('hsStepLabel').textContent = 'ステップ ' + (cur + 1) + ' / ' + steps.length;
-    document.getElementById('hsBar').style.width = Math.round((cur + 1) / steps.length * 100) + '%';
+    document.getElementById('hsStepLabel').textContent = 'ステップ ' + (cur + 1) + ' / ' + TOTAL;
+    document.getElementById('hsLeft').textContent = cur === TOTAL - 1 ? 'これで最後です' : 'あと' + (TOTAL - cur) + '問';
+    document.getElementById('hsBar').style.width = Math.round((cur + 1) / TOTAL * 100) + '%';
     document.getElementById('hsBack').hidden = cur === 0;
   }
   function next(){ if (timer) clearTimeout(timer); timer = setTimeout(function(){ timer = null; go(cur + 1, 'next'); }, 260); }
-  function chips(boxId, items, onPick, single){
+  function chips(boxId, items, onPick, multi){
     var box = document.getElementById(boxId);
     box.innerHTML = '';
     box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
     items.forEach(function(it){
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = it[1]; b.setAttribute('aria-pressed', 'false');
+      b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'false');
+      b.appendChild(document.createTextNode(it[1]));
+      if (it[2]){ var sm = document.createElement('small'); sm.textContent = it[2]; b.appendChild(sm); }
       b.addEventListener('click', function(){
-        if (single !== false) box.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
+        if (!multi) box.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
         onPick(it[0], b);
       });
       box.appendChild(b);
@@ -717,8 +839,9 @@ button{font:inherit;color:inherit}
   }
   function press(b){ b.setAttribute('aria-pressed', 'true'); }
 
-  // Q1 都道府県（地域で絞る）
-  var regionBox = document.getElementById('hsRegion');
+  chips('hsRun', RUN, function(v, b){ press(b); st.run = v; next(); });
+  chips('hsDisp', DISP, function(v, b){ press(b); st.dispUnknown = v < 0; st.dispIdx = v < 0 ? 2 : v; next(); });
+  var regionBox = document.getElementById('hsRegion'), sideBox = document.getElementById('hsSide');
   REGIONS.forEach(function(r, i){
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = r[0]; b.setAttribute('aria-pressed', String(i === 0));
@@ -728,7 +851,6 @@ button{font:inherit;color:inherit}
     });
     regionBox.appendChild(b);
   });
-  var sideBox = document.getElementById('hsSide');
   function renderPrefs(list){
     chips('hsPref', list.map(function(p){ return [p, p]; }), function(p, b){
       press(b); st.pref = p;
@@ -744,10 +866,8 @@ button{font:inherit;color:inherit}
     });
   });
   renderPrefs(REGIONS[0][1]);
-  chips('hsDisp', DISP.map(function(d, i){ return [i, d]; }), function(v, b){ press(b); st.dispIdx = v; next(); });
-  chips('hsRun', RUN, function(v, b){ press(b); st.run = v; next(); });
   chips('hsKey', KEY, function(v, b){ press(b); st.key = v; next(); });
-  chips('hsShaken', SHAKEN, function(v, b){ press(b); st.shakenMonths = v; next(); });
+  chips('hsShaken', SHAKEN, function(v, b){ press(b); st.shakenUnknown = v < 0; st.shakenMonths = v < 0 ? 0 : v; next(); });
   var missBox = chips('hsMissing', MISSING, function(v, b){
     if (v === 'none'){
       st.missing = [];
@@ -758,110 +878,114 @@ button{font:inherit;color:inherit}
     var on = b.getAttribute('aria-pressed') === 'true';
     b.setAttribute('aria-pressed', String(!on));
     st.missing = on ? st.missing.filter(function(x){ return x !== v; }) : st.missing.concat([v]);
-  }, false);
+    if (!st.missing.length) press(missBox.querySelector('.chip'));
+  }, true);
   press(missBox.querySelector('.chip'));
-
   document.getElementById('hsBack').addEventListener('click', function(){ if (timer){ clearTimeout(timer); timer = null; } go(cur - 1, 'back'); });
   go(0, 'next');
 
   var RUN_LABEL = {}; RUN.forEach(function(r){ RUN_LABEL[r[0]] = r[1]; });
   function summary(){
-    return st.pref + (SIDE_PREFS.indexOf(st.pref) >= 0 ? '（' + st.side + '）' : '') + '／' + DISP[st.dispIdx] + '／' + RUN_LABEL[st.run] + '／鍵' + (st.key === 'ok' ? 'あり' : 'なし') + '／' + (st.shakenMonths ? '車検 残り約' + st.shakenMonths + 'か月' : '車検切れ');
+    return RUN_LABEL[st.run] + '／' + (st.dispUnknown ? '大きさ：わからない（1,301〜1,800ccで計算）' : DISP_LABEL[st.dispIdx]) + '／' + st.pref + (SIDE_PREFS.indexOf(st.pref) >= 0 ? '（' + st.side + '）' : '') + '／鍵' + (st.key === 'ok' ? 'あり' : 'なし') + '／' + (st.shakenUnknown ? '車検：わからない（還付金は車検切れとして計算）' : st.shakenMonths ? '車検 残り約' + st.shakenMonths + 'か月' : '車検切れ');
+  }
+
+  // 申込欄を、いま見えている結果（金額／個別見積り）の下に出す
+  var apply = document.getElementById('hsApply'), done = document.getElementById('hsDone'), redoBtn = document.getElementById('hsRedo');
+  var mode = null;
+  function showApply(kind){
+    mode = kind;
+    var slot = document.querySelector('.apply-slot[data-slot="' + kind + '"]');
+    slot.appendChild(apply); slot.appendChild(done); slot.appendChild(redoBtn);
+    document.getElementById('hsApplyTitle').textContent = kind === 'check' ? 'このまま、無料で引取りを申し込む' : 'この金額で、無料引取りを申し込む';
+    apply.hidden = false; done.hidden = true; redoBtn.hidden = false;
   }
   function showCheck(title, text){
     document.getElementById('hsWizard').hidden = true;
     document.getElementById('hsResult').classList.remove('show');
-    if (title) document.getElementById('hsCheckTitle').textContent = title;
-    if (text) document.getElementById('hsCheckText').textContent = text;
+    document.getElementById('hsCheckTitle').textContent = title;
+    document.getElementById('hsCheckText').textContent = text;
+    document.getElementById('hsCheckSummary').textContent = summary();
     var c = document.getElementById('hsCheck'); c.classList.add('show');
-    c.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' });
+    showApply('check');
+    c.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
   }
   document.getElementById('hsCalc').addEventListener('click', function(){
-    if (st.pref == null || st.dispIdx == null || st.run == null || st.key == null || st.shakenMonths == null){
-      for (var i = 0; i < 5; i++){ if ([st.pref, st.dispIdx, st.run, st.key, st.shakenMonths][i] == null){ go(i, 'back'); return; } }
-    }
+    var need = [st.run, st.dispIdx, st.pref, st.key, st.shakenMonths];
+    for (var i = 0; i < need.length; i++){ if (need[i] == null){ go(i, 'back'); return; } }
     var btn = this; btn.disabled = true; btn.textContent = '計算しています…';
     fetch('/api/haisha/quote', {
       method:'POST', headers:{ 'Content-Type':'application/json' },
       body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing })
     }).then(function(r){ if (!r.ok) throw new Error(); return r.json(); }).then(function(q){
-      btn.disabled = false; btn.textContent = 'この内容で金額を見る';
-      lastQuote = q;
-      if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。LINEかお電話でご相談ください。'); return; }
-      if (q.blocked){ showCheck('このお車は、個別にお見積りします', (q.warnings || []).join('／').replace(/ → /g, '：') + '。お車の状態を確認して、担当からご案内します。'); return; }
+      btn.disabled = false; btn.textContent = '金額を見る';
+      if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。このままお申し込みいただけます。'); return; }
+      if (q.blocked){ showCheck('このお車は、個別にお見積りします', (q.warnings || []).join('／').replace(/ → /g, '：') + '。担当がお車を確認して、金額と引取りをご案内します。このままお申し込みいただけます。'); return; }
       document.getElementById('hsWizard').hidden = true;
-      document.getElementById('hsOfferLbl').textContent = 'その場でご提示する買取額';
-      document.getElementById('hsOffer').innerHTML = q.offer > 0 ? yen(q.offer) + '<small>円</small>' : '0<small>円（無料でお引取り）</small>';
-      document.getElementById('hsSummary').textContent = summary();
-      var rf = q.refund || { total:0 };
+      var rf = q.refund || { total:0, jidosha:0, juryo:0, jibai:0 };
+      var offer = q.offer || 0;
+      document.getElementById('hsTotal').innerHTML = yen(offer + rf.total) + '<small>円</small>';
+      document.getElementById('hsOffer').innerHTML = offer > 0 ? yen(offer) + '<small>円</small>' : '0<small>円</small>';
       document.getElementById('hsRefund').innerHTML = yen(rf.total) + '<small>円</small>';
-      document.getElementById('hsRefundSub').textContent = '自動車税 ' + yen(rf.jidosha) + '円／重量税 ' + yen(rf.juryo) + '円／自賠責 ' + yen(rf.jibai) + '円' + (st.dispIdx === 0 ? '（軽自動車は自動車税の還付なし）' : '');
-      document.getElementById('hsTotal').innerHTML = yen((q.offer || 0) + rf.total) + '<small>円</small>';
+      document.getElementById('hsSummary').textContent = summary();
       var ded = document.getElementById('hsDed'); ded.innerHTML = '';
-      (q.deductions || []).forEach(function(l){
-        var row = document.createElement('div'); row.className = 'bd-row';
-        var a = document.createElement('span'); a.textContent = l.label;
-        var b = document.createElement('b'); b.textContent = (l.amount < 0 ? '−' : '+') + yen(Math.abs(l.amount)) + '円';
-        row.appendChild(a); row.appendChild(b); ded.appendChild(row);
-      });
-      document.getElementById('hsDedWrap').hidden = !(q.deductions || []).length;
+      var rows = (q.deductions || []).map(function(l){ return [l.label, (l.amount < 0 ? '−' : '+') + yen(Math.abs(l.amount)) + '円']; });
+      if (!rows.length) rows.push(['状態による減額', 'なし']);
+      rows.forEach(function(r){ var row = document.createElement('div'); row.className = 'bd-row'; var a = document.createElement('span'); a.textContent = r[0]; var b = document.createElement('b'); b.textContent = r[1]; row.appendChild(a); row.appendChild(b); ded.appendChild(row); });
+      document.getElementById('hsRefundSub').textContent = '還付金：自動車税 ' + yen(rf.jidosha) + '円／重量税 ' + yen(rf.juryo) + '円／自賠責 ' + yen(rf.jibai) + '円' + (st.dispIdx === 0 ? '（軽自動車は自動車税の還付なし）' : '') + (offer <= 0 ? '。買取額がつかない場合も、引取り・手続きは無料です。' : '');
       var w = document.getElementById('hsWarn'); w.innerHTML = '';
       (q.warnings || []).forEach(function(t){ var d = document.createElement('div'); d.className = 'warn'; d.textContent = t.replace(/ → /g, '：'); w.appendChild(d); });
       document.getElementById('hsCheck').classList.remove('show');
       var res = document.getElementById('hsResult'); res.classList.add('show');
-      res.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' });
+      showApply('result');
+      res.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
     }).catch(function(){
-      btn.disabled = false; btn.textContent = 'この内容で金額を見る';
-      showCheck('いま金額を計算できませんでした', '通信の状況などで計算できませんでした。お手数ですが、LINEかお電話でご相談ください。');
+      btn.disabled = false; btn.textContent = '金額を見る';
+      showCheck('いま金額を計算できませんでした', '通信の状況などで計算できませんでした。このままお申し込みいただくか、お電話・LINEでご相談ください。');
     });
   });
 
-  function redo(){
-    st = { pref:null, side:'太平洋側', dispIdx:null, run:null, key:null, shakenMonths:null, missing:[] };
+  redoBtn.addEventListener('click', function(){
+    fresh();
     card.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'false'); });
     press(missBox.querySelector('.chip'));
     sideBox.hidden = true;
     document.getElementById('hsResult').classList.remove('show');
     document.getElementById('hsCheck').classList.remove('show');
-    document.getElementById('hsForm').hidden = true;
-    document.getElementById('hsDone').hidden = true;
-    document.getElementById('hsApplyOpen').hidden = false;
+    apply.hidden = true; done.hidden = true; redoBtn.hidden = true;
+    card.appendChild(apply); card.appendChild(done); card.appendChild(redoBtn);
+    document.getElementById('hsForm').reset();
+    document.getElementById('hsErr').hidden = true;
+    var sb0 = document.getElementById('hsSubmit'); sb0.disabled = false; sb0.textContent = '申し込む（無料）';
     document.getElementById('hsWizard').hidden = false;
     go(0, 'back');
     card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
-  }
-  document.getElementById('hsRedo').addEventListener('click', redo);
-  document.getElementById('hsRedo2').addEventListener('click', redo);
-
-  // 申し込み
-  var form = document.getElementById('hsForm');
-  document.getElementById('hsApplyOpen').addEventListener('click', function(){
-    form.hidden = false; this.hidden = true;
-    form.querySelector('input[name=name]').focus();
   });
+
+  var form = document.getElementById('hsForm');
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var err = document.getElementById('hsErr'); err.hidden = true;
     var fd = new FormData(form);
-    var name = String(fd.get('name') || '').trim(), phone = String(fd.get('phone') || '').trim();
+    var name = String(fd.get('name') || '').trim(), phone = String(fd.get('phone') || '').trim(), email = String(fd.get('email') || '').trim();
     if (!name){ err.textContent = 'お名前を入力してください。'; err.hidden = false; return; }
-    if (!phone){ err.textContent = '電話番号を入力してください。'; err.hidden = false; return; }
+    if (!/^[0-9０-９+\-ー－() ]{9,}$/.test(phone)){ err.textContent = '電話番号をご確認ください。'; err.hidden = false; return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'メールアドレスをご確認ください。'; err.hidden = false; return; }
     var sb = document.getElementById('hsSubmit'); sb.disabled = true; sb.textContent = '送信しています…';
+    var memo = '【廃車買取LPから】' + (mode === 'check' ? '【個別見積り】' : '') + summary() + (st.missing.length ? '／足りないもの：' + st.missing.map(function(m){ var x = MISSING.filter(function(r){ return r[0] === m; })[0]; return x ? x[1] : m; }).join('・') : '');
     fetch('/api/haisha', {
       method:'POST', headers:{ 'Content-Type':'application/json' },
       body: JSON.stringify({
         model: fd.get('model') || '', owner: fd.get('owner') || 'self', matsu: 'eikyu',
         pref: st.pref, side: SIDE_PREFS.indexOf(st.pref) >= 0 ? st.side : undefined, dispIdx: st.dispIdx,
         run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing,
-        name: name, phone: phone, email: String(fd.get('email') || '').trim() || undefined,
-        preferredDate: fd.get('preferredDate') || '', notes: '【廃車買取LPから】' + (fd.get('notes') || '')
+        name: name, phone: phone, email: email || undefined,
+        preferredDate: fd.get('preferredDate') || '', notes: memo + (fd.get('notes') ? '／' + fd.get('notes') : '')
       })
     }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
-      .then(function(){ form.hidden = true; document.getElementById('hsDone').hidden = false; })
-      .catch(function(x){ err.textContent = (x && x.message) || '送信に失敗しました。お電話（050-1721-5674）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
+      .then(function(){ apply.hidden = true; done.hidden = false; done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' }); })
+      .catch(function(x){ err.textContent = ((x && x.message) || '送信に失敗しました') + '。お電話（050-1721-5674・24時間受付）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
   });
 
-  // スクロールで表示
   var targets = document.querySelectorAll('[data-reveal]');
   if ('IntersectionObserver' in window && !reduce){
     targets.forEach(function(el){ el.classList.add('reveal'); });
