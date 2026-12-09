@@ -15,6 +15,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { Announcement } from '@/lib/types';
 import { validateEnv } from '@/lib/env';
 import { OPERATOR } from '@/lib/operator';
+import { PHONE_INTL } from '@/lib/contact';
 
 // Validate required environment variables at server startup.
 // Throws immediately on missing vars so misconfigured deployments fail fast.
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   legalName: OPERATOR.companyName,
                   url: SITE,
                   email: OPERATOR.email,
+                  telephone: PHONE_INTL,
                   areaServed: 'JP',
                   knowsAbout: [
                     '中古車', '中古車の個人間売買', 'ダイレクト販売', 'エスクロー決済',
@@ -125,6 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   name: OPERATOR.storeName,
                   url: `${SITE}/store/iwaki`,
                   email: OPERATOR.email,
+                  telephone: PHONE_INTL,
                   parentOrganization: { '@id': `${SITE}/#org` },
                   address: {
                     '@type': 'PostalAddress',

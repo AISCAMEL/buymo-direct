@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mail, MessageCircle, Phone, CheckCircle2, Banknote, Tag, Loader2 } from 'lucide-react';
 import { submitContact } from './actions';
 import { OPERATOR } from '@/lib/operator';
+import { PHONE_DISPLAY, PHONE_HOURS, PHONE_TEL } from '@/lib/contact';
 type Category = 'general' | 'buyback' | 'listing' | 'payment' | 'account' | 'dealer' | 'repair' | 'other';
 
 const CATEGORIES: { value: Category; label: string }[] = [
@@ -138,15 +139,19 @@ export default function ContactPage() {
         {[
           { icon: Mail, label: 'メール', value: OPERATOR.email, note: '2営業日以内に返信' },
           { icon: MessageCircle, label: 'チャット', value: 'アプリ内AIチャット', note: '24時間対応（AI）' },
-          { icon: Phone, label: '電話', value: OPERATOR.phone, note: '平日 10:00〜17:00' },
-        ].map(({ icon: Icon, label, value, note }) => (
+          { icon: Phone, label: '電話', value: PHONE_DISPLAY, note: PHONE_HOURS, href: PHONE_TEL },
+        ].map(({ icon: Icon, label, value, note, href }: { icon: typeof Mail; label: string; value: string; note: string; href?: string }) => (
           <div key={label} className="card flex items-start gap-3 p-4">
             <div className="rounded-lg bg-navy-50 p-2">
               <Icon className="h-4 w-4 text-navy-600" />
             </div>
             <div>
               <p className="text-xs font-bold text-slate-500">{label}</p>
-              <p className="font-bold text-slate-800">{value}</p>
+              {href ? (
+                <a href={href} className="font-bold text-navy-700 underline-offset-2 hover:underline">{value}</a>
+              ) : (
+                <p className="font-bold text-slate-800">{value}</p>
+              )}
               <p className="text-xs text-slate-400">{note}</p>
             </div>
           </div>
@@ -162,7 +167,7 @@ export default function ContactPage() {
             { k: '代表者', v: OPERATOR.representative },
             { k: '所在地', v: OPERATOR.address },
             { k: '店舗', v: `${OPERATOR.storeName}（所在地と同じ）` },
-            { k: '電話番号', v: OPERATOR.phone },
+            { k: '電話番号', v: `${PHONE_DISPLAY}（${PHONE_HOURS}）／${OPERATOR.phone}（平日 10:00〜17:00）` },
             { k: 'メール', v: OPERATOR.email },
             { k: '古物商許可', v: OPERATOR.antiqueDealerLicense },
             { k: '運営サービス', v: `${OPERATOR.brandName}／${OPERATOR.serviceName}` },

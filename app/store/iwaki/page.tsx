@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Phone, MapPin, Mail, Clock, ShieldCheck, Building2, Camera, Truck, FileCheck2, MessagesSquare, ChevronRight, Store } from 'lucide-react';
 import { OPERATOR } from '@/lib/operator';
-import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
+import { PHONE_DISPLAY, PHONE_HOURS, PHONE_INTL } from '@/lib/contact';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SITE_BASE } from '@/lib/seo';
 import { PhoneButton } from '@/components/PhoneButton';
@@ -37,6 +37,7 @@ export default function IwakiStorePage() {
     name: OPERATOR.storeName,
     url: `${SITE_BASE}${URL_PATH}`,
     email: OPERATOR.email,
+    telephone: PHONE_INTL,
     parentOrganization: { '@id': `${SITE_BASE}/#org` },
     address: {
       '@type': 'PostalAddress',
