@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { readOAuthState } from '@/lib/oauth-state';
-import { isAllowedReturnOrigin } from '@/lib/line-login';
+import { isAllowedReturnOrigin, lineLoginChannelId, lineLoginChannelSecret, lineLoginSecretSource } from '@/lib/line-login';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -10,6 +10,11 @@ function originOf(request: Request): string {
   const host = h.get('x-forwarded-host') ?? h.get('host');
   const proto = h.get('x-forwarded-proto') ?? 'https';
   return host ? `${proto}://${host}` : new URL(request.url).origin;
+}
+
+// 失敗の理由を Vercel のログに残す（秘密の値は出さない）。今までは黙って /login に戻していたため、原因が追えなかった。
+function logFail(step: string, detail: Record<string, unknown> = {}) {
+  console.warn('[line-login] ' + step + ' ' + JSON.stringify(detail));
 }
 
 function getCookie(cookieHeader: string | null, name: string): string | undefined {
@@ -29,7 +34,7 @@ export async function GET(request: Request) {
 
   const storedState = getCookie(cookieHeader, 'line_oauth_state');
   // Cookie が残っていればそれと照合。LINEアプリ経由で別のブラウザに戻ってCookieが無いときは、state の署名で確かめる。
-  const signed = readOAuthState(state, process.env.LINE_CHANNEL_SECRET ?? '');
+  const signed = readOAuthState(state, lineLoginChannelSecret() ?? '');
   const cookieRedirect = getCookie(cookieHeader, 'line_oauth_redirect');
   let redirectTo = signed?.redirect ?? '/';
   if (!signed && cookieRedirect) { try { redirectTo = decodeURIComponent(cookieRedirect); } catch { redirectTo = cookieRedirect; } }
@@ -45,14 +50,23 @@ export async function GET(request: Request) {
     return res;
   };
 
+  // LINE 側で止まったとき（同意画面でキャンセル・チャネルが「開発中」で使えない人など）は error つきで戻ってくる
+  const lineError = searchParams.get('error');
+  if (lineError) {
+    logFail('line_returned_error', { error: lineError, description: searchParams.get('error_description'), host: SITE_URL });
+    return clearCookies(NextResponse.redirect(fail(lineError === 'access_denied' ? 'line_denied' : 'line_error')));
+  }
+
   const stateOk = !!state && ((!!storedState && state === storedState) || !!signed);
   if (!code || !stateOk) {
+    logFail('state', { hasCode: !!code, hasState: !!state, hasCookie: !!storedState, signed: !!signed, host: SITE_URL });
     return clearCookies(NextResponse.redirect(fail('line_state')));
   }
 
-  const channelId = process.env.LINE_CHANNEL_ID;
-  const channelSecret = process.env.LINE_CHANNEL_SECRET;
+  const channelId = lineLoginChannelId();
+  const channelSecret = lineLoginChannelSecret();
   if (!channelId || !channelSecret) {
+    logFail('config', { hasChannelId: !!channelId, hasChannelSecret: !!channelSecret });
     return clearCookies(NextResponse.redirect(fail('line_config')));
   }
 
@@ -70,11 +84,15 @@ export async function GET(request: Request) {
   });
 
   if (!tokenRes.ok) {
+    // LINE は {"error":"invalid_grant","error_description":"..."} の形で理由を返す（コールバックURLの不一致・チャネルシークレット違いなど）
+    const body = (await tokenRes.text().catch(() => '')).slice(0, 300);
+    logFail('token', { status: tokenRes.status, body, redirectUri: CALLBACK_URL, channelId, secretFrom: lineLoginSecretSource() });
     return clearCookies(NextResponse.redirect(fail('line_token')));
   }
 
   const tokenData = (await tokenRes.json()) as { access_token?: string };
   if (!tokenData.access_token) {
+    logFail('token_empty');
     return clearCookies(NextResponse.redirect(fail('line_token')));
   }
 
@@ -84,6 +102,7 @@ export async function GET(request: Request) {
   });
 
   if (!profileRes.ok) {
+    logFail('profile', { status: profileRes.status });
     return clearCookies(NextResponse.redirect(fail('line_profile')));
   }
 
@@ -99,7 +118,7 @@ export async function GET(request: Request) {
   const service = createServiceClient();
 
   // ユーザーを作成（既存なら無視）
-  await service.auth.admin.createUser({
+  const { error: createError } = await service.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: {
@@ -108,6 +127,11 @@ export async function GET(request: Request) {
       provider: 'line',
     },
   });
+
+  // 既に登録済みなら「すでにある」エラーになるのは正常。それ以外は記録しておく
+  if (createError && !/already|registered|exists/i.test(createError.message)) {
+    logFail('create_user', { message: createError.message, status: createError.status });
+  }
 
   // マジックリンクを生成し、token_hash をサーバー側の /auth/callback で検証する。
   // （action_link を直接ブラウザで開くと PKCE/implicit の不一致でセッション化に失敗するため）
@@ -118,6 +142,7 @@ export async function GET(request: Request) {
 
   const hashedToken = linkData?.properties?.hashed_token;
   if (linkError || !hashedToken) {
+    logFail('generate_link', { message: linkError?.message, status: linkError?.status });
     return clearCookies(NextResponse.redirect(fail('line_auth')));
   }
 

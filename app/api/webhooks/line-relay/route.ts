@@ -6,7 +6,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 // （LINE の Webhook URL は1つしか登録できないため、この中継を挟む）
 //
 // 環境変数（Vercel の buymo-direct プロジェクトに設定）:
-//   LINE_CHANNEL_SECRET  … LINEチャネルシークレット（署名検証用）
+//   LINE_RELAY_CHANNEL_SECRET … 中継するLINEチャネル（Messaging API）のシークレット（署名検証用）
+//                               未設定なら LINE_CHANNEL_SECRET を使う（従来どおり）。
+//   ※ LINEログイン（BUYMOログイン）のシークレットは LINE_LOGIN_CHANNEL_SECRET で別に持つ
 //   GAS_WEBHOOK_URL      … GAS ウェブアプリの URL（/exec）
 //   PROLINE_WEBHOOK_URL  … 任意。未設定時は ProLINE の Webhook URL を使う
 //
@@ -53,7 +55,7 @@ async function forward(url: string, body: string, signature: string | null): Pro
 export async function POST(req: Request) {
   const rawBody = await req.text();
   const signature = req.headers.get('x-line-signature');
-  const secret = process.env.LINE_CHANNEL_SECRET;
+  const secret = (process.env.LINE_RELAY_CHANNEL_SECRET || process.env.LINE_CHANNEL_SECRET)?.trim();
 
   // 署名検証（シークレット未設定の間は検証せず、転送のみ行う）
   if (secret && !isValidSignature(rawBody, signature, secret)) {
