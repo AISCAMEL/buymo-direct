@@ -1,3 +1,4 @@
+-- @verify valuations(color,accident,channel) appraisal_requests(valuation_id)
 -- 買取LP（kaitori.buymo.me）のかんたん査定とお申し込みをひも付けて残す
 alter table public.valuations add column if not exists color    text;   -- 色（かんたん査定の選択）
 alter table public.valuations add column if not exists accident text;   -- 修復歴：none / repaired / unknown
