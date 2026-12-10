@@ -59,12 +59,18 @@ test('お客さま向けの文面に「AI」「本部」がない・電話とLIN
   }
 });
 
-test('サンプル表示の印：相場・事例がサンプルのうちは必ず印が付く', () => {
+test('公開版：サンプルの事例・声・キャンペーン・コラム・相場表を出さない／noindex なし／未公開の廃車LPへリンクしない', () => {
+  for (const [file, html] of pages) {
+    assert.ok(!html.includes('表示サンプル') && !html.includes('表示イメージ'), `${file}: サンプル表記が残っています`);
+    assert.ok(!/<meta name="robots" content="noindex"/.test(html), `${file}: noindex が残っています`);
+    assert.ok(!/id="(voice)"/.test(html) && !html.includes('class="campaign"') && !html.includes('COLUMN'), `${file}: 声・キャンペーン・コラム`);
+    assert.ok(!html.includes('href="https://haisha.buymo.me"'), `${file}: 未公開の廃車LPへのリンク`);
+  }
   for (const g of PUBLISHED_GENRES) {
     const c = GENRE_CONTENT[g.slug];
     const html = files[path.resolve(__dirname, `../public/lp/kaitori/${g.slug}/index.html`)];
-    const n = (html.match(/<span class="sample">表示サンプル<\/span>/g) ?? []).length;
-    assert.ok(n >= (c.market.sample ? 1 : 0) + (c.deals.sample ? 1 : 0), `${g.slug}: 表示サンプルの印が足りません`);
+    assert.equal(html.includes('id="souba"'), !c.market.sample, `${g.slug}: 相場の目安`);
+    assert.equal(html.includes('id="jirei"'), !c.deals.sample, `${g.slug}: 買取事例`);
   }
 });
 

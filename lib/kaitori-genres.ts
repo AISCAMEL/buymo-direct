@@ -6,10 +6,14 @@
 export const KAITORI_ORIGIN = 'https://kaitori.buymo.me';
 
 /**
- * 検索エンジンに載せるか。相場・事例が表示サンプルのあいだは false（noindex）。
- * 公開（本番・実データ差し替え）時に true にして `npm run build:kaitori-lp` で再生成する。
+ * 検索エンジンに載せるか。2026-12-10 本番公開にあわせて true（サンプルの事例・声・キャンペーン・コラム・相場表は外して公開）。
  */
-export const LP_INDEXABLE = false;
+export const LP_INDEXABLE = true;
+
+/**
+ * 廃車買取LP（haisha.buymo.me）を公開しているか。未公開のあいだは、買取LPから廃車LPへのリンクを出さない（文字だけにする）。
+ */
+export const HAISHA_LP_PUBLISHED = false;
 
 export type KaitoriGenreMeta = {
   /** URLのパス（kaitori.buymo.me/<slug>） */

@@ -6,7 +6,7 @@
 // 査定カード・申込フォーム・チャット・送信の仕組み（/api/valuation・/api/appraisal）はマスターのまま共通。
 import fs from 'node:fs';
 import path from 'node:path';
-import { KAITORI_GENRES, KAITORI_ORIGIN, LP_INDEXABLE, PUBLISHED_GENRES } from '../lib/kaitori-genres';
+import { HAISHA_LP_PUBLISHED, KAITORI_GENRES, KAITORI_ORIGIN, LP_INDEXABLE, PUBLISHED_GENRES } from '../lib/kaitori-genres';
 import { COMMON_FAQS, GENRE_CONTENT, TOP_META, type GenreContent } from '../lib/kaitori-genres-content';
 import { CAR_CATALOG } from '../lib/car-catalog';
 
@@ -21,7 +21,6 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 const CHECK = '<svg width="14" height="14"><use href="#i-check"/></svg>';
-const SAMPLE = '<span class="sample">表示サンプル</span>';
 
 /** <!--G:name--> … <!--/G:name--> を置き換える。keep=true なら目印を残す（マスター用）。 */
 export function replaceBlock(html: string, name: string, body: string, keep = false): string {
@@ -30,9 +29,16 @@ export function replaceBlock(html: string, name: string, body: string, keep = fa
   return html.replace(re, () => (keep ? `<!--G:${name}-->\n${body}\n<!--/G:${name}-->` : body));
 }
 
+/** 廃車LPが未公開のあいだは、廃車LPへのリンクを文字だけにする */
+function haishaLinks(html: string): string {
+  return HAISHA_LP_PUBLISHED ? html : html
+    .replace(/<a href="https:\/\/haisha\.buymo\.me"[^>]*>廃車買取<\/a>のページもご覧ください/g, '廃車買取についてもご相談ください')
+    .replace(/<a href="https:\/\/haisha\.buymo\.me"[^>]*>([^<]*)<\/a>/g, '$1');
+}
+
 /** 本文の {{link:/slug|文字}} を、公開中のページならリンク、未公開なら文字にする */
 function links(html: string): string {
-  return html.replace(/\{\{link:(\/[a-z-]*)\|([^}]+)\}\}/g, (_, p: string, text: string) => {
+  return haishaLinks(html).replace(/\{\{link:(\/[a-z-]*)\|([^}]+)\}\}/g, (_, p: string, text: string) => {
     const slug = p.replace(/^\//, '');
     const ok = slug === '' || PUBLISHED_GENRES.some((g) => g.slug === slug);
     return ok ? `<a href="${p}" data-lp="${p}">${text}</a>` : text;
@@ -42,7 +48,7 @@ function links(html: string): string {
 function head(o: { title: string; description: string; url: string; ogImage: string; preload: string; jsonld: unknown[] }): string {
   const robots = LP_INDEXABLE
     ? ''
-    : '<!-- 相場・事例が表示サンプルのあいだは検索に出さない（公開時に lib/kaitori-genres.ts の LP_INDEXABLE を true にして再生成） -->\n<meta name="robots" content="noindex" />\n';
+    : '<!-- 検索に出さない（lib/kaitori-genres.ts の LP_INDEXABLE） -->\n<meta name="robots" content="noindex" />\n';
   return (
     robots +
     `<title>${esc(o.title)}</title>
@@ -81,7 +87,7 @@ function genreLinks(current: string | null): string {
   }).join('\n        ');
   const sub = [
     current ? '<a class="glink" href="/" data-lp="/"><b>すべての車の買取</b><small>車種を問わず、かんたん査定はこちら</small></a>' : '',
-    '<a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>',
+    HAISHA_LP_PUBLISHED ? '<a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>' : '',
     '<a class="glink" href="https://buymo.me/store/iwaki" target="_blank" rel="noopener"><b>BUYMO 福島いわき本店</b><small>運営会社・店舗のご案内</small></a>',
   ].filter(Boolean).join('\n        ');
   return `<div class="glinks">
@@ -118,8 +124,11 @@ export function buildGenre(master: string, g: GenreContent): string {
   h = replaceBlock(h, 'head', head({ title: g.title, description: g.description, url, ogImage: g.ogImage, preload: g.heroImage, jsonld }));
   h = h.replace('<a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><b>BUYMO</b><span>車買取</span></a>',
     `<a class="logo long" href="#top" aria-label="BUYMO ${esc(meta.label)}の買取 ページの先頭へ"><b>BUYMO</b><span>${esc(meta.label)}の買取</span></a>`);
+  // 実データがない（sample: true の）相場の目安・買取事例は、サンプルのまま出さずにセクションごと外す
+  const showMarket = !g.market.sample;
+  const showDeals = !g.deals.sample;
   h = replaceBlock(h, 'nav', [
-    ['#satei', 'かんたん査定'], ['#points', '査定のポイント'], ['#souba', '相場の目安'], ['#jirei', '買取事例'],
+    ['#satei', 'かんたん査定'], ['#points', '査定のポイント'], ...(showMarket ? [['#souba', '相場の目安']] : []), ...(showDeals ? [['#jirei', '買取事例']] : []),
     ['#guide', '高く売るために'], ['#flow', '売却までの流れ'], ['#faq', 'よくあるご質問'], ['#genres', 'ほかの車の買取'], ['#contact', 'お問い合わせ'],
   ].map(([href, t]) => `    <a href="${href}" data-nav>${t}</a>`).join('\n'));
   h = replaceBlock(h, 'fvtop', `  <section class="fv gfv">
@@ -165,30 +174,30 @@ export function buildGenre(master: string, g: GenreContent): string {
     </div>
   </section>
 
-  <!-- 相場の目安 -->
+${showMarket ? `  <!-- 相場の目安 -->
   <section class="sec soft" id="souba" data-reveal>
     <div class="wrap">
       <p class="kicker">PRICE</p>
-      <h2 class="h2">${esc(meta.label)}の<br /><em>買取相場の目安</em>${m.sample ? SAMPLE : ''}</h2>
-      ${m.sample ? '<p class="sample-note">※ 金額は表示サンプルです。実際の買取データに差し替えます。</p>\n      ' : ''}<p class="lead">${esc(m.lead)}</p>
+      <h2 class="h2">${esc(meta.label)}の<br /><em>買取相場の目安</em></h2>
+      <p class="lead">${esc(m.lead)}</p>
       ${table}
       <p class="g-note">あなたの車の目安は、ページ上の<a href="#satei">かんたん査定</a>で年式・走行距離・色・状態から計算できます。</p>
     </div>
   </section>
 
-  <!-- 買取事例 -->
+` : ''}${showDeals ? `  <!-- 買取事例 -->
   <section class="sec deep" id="jirei" data-reveal>
     <div class="wrap">
       <p class="kicker">CASE</p>
-      <h2 class="h2">${esc(meta.label)}の<em>買取事例</em>${g.deals.sample ? SAMPLE : ''}</h2>
-      ${g.deals.sample ? '<p class="sample-note">※ 事例は表示サンプルです。実際の買取事例に差し替えます。</p>\n      ' : ''}<div class="gdeals">
+      <h2 class="h2">${esc(meta.label)}の<em>買取事例</em></h2>
+      <div class="gdeals">
         ${deals}
       </div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">あなたの${esc(meta.label)}も査定する</a></div>
     </div>
   </section>
 
-  <!-- 読みもの -->
+` : ''}  <!-- 読みもの -->
   <section class="sec" id="guide" data-reveal>
     <div class="wrap">
       <p class="kicker">GUIDE</p>
@@ -217,7 +226,7 @@ export function buildGenre(master: string, g: GenreContent): string {
     </div>
   </section>`);
   h = replaceBlock(h, 'finalh', `        <h2>${g.finalHtml}</h2>`);
-  h = replaceBlock(h, 'ftnote', '    ※ 相場の目安・買取事例・キャンペーンは表示サンプルを含みます（実際の内容に差し替え予定）。');
+  h = replaceBlock(h, 'ftnote', '');
   h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, prefer: g.prefer ?? '' })};</script>`);
   h = replaceBlock(h, 'catalog', CATALOG_SCRIPT);
   // 見た目のテーマ：ジャンル専用のスタイルを head の最後に足し、body に印を付ける
@@ -242,7 +251,7 @@ export function buildMaster(master: string): string {
     <div class="wrap">
       <p class="kicker">GENRE</p>
       <h2 class="h2">車のジャンル別に<em>見る</em></h2>
-      <p class="lead">ジャンルごとの査定のポイント・相場の目安・よくあるご質問をまとめています。</p>
+      <p class="lead">ジャンルごとの査定のポイント・高く売るためのコツ・よくあるご質問をまとめています。</p>
       ${genreLinks(null)}
     </div>
   </section>` : '', true);

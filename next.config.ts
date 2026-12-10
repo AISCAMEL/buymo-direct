@@ -60,9 +60,6 @@ const nextConfig: NextConfig = {
         ] : []),
         { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/sitemap.xml' },
         { source: '/robots.txt', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/robots.txt' },
-        // 廃車買取LP（静的ページ public/lp/haisha/index.html）。haisha.buymo.me のトップで表示する
-        { source: '/', has: [{ type: 'host', value: 'haisha.buymo.me' }], destination: '/lp/haisha/index.html' },
-        { source: '/lp/haisha', destination: '/lp/haisha/index.html' },
       ],
       afterFiles: [],
       // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
