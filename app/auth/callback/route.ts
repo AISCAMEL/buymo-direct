@@ -59,6 +59,7 @@ export async function GET(request: Request) {
       await grantWelcomeOnAuth(supabase);
       return NextResponse.redirect(`${origin}${redirect}`);
     }
+    console.warn('[auth-callback] verifyOtp ' + JSON.stringify({ type, message: error.message, status: error.status }));
   } else if (code) {
     // code 方式（メール確認・OAuthのPKCE）
     const { error } = await supabase.auth.exchangeCodeForSession(code);
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
       await grantWelcomeOnAuth(supabase);
       return NextResponse.redirect(`${origin}${redirect}`);
     }
+    console.warn('[auth-callback] exchangeCode ' + JSON.stringify({ message: error.message, status: error.status }));
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth`);
