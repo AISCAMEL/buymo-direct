@@ -36,6 +36,7 @@ export function isAllowedReturnOrigin(origin: string | null | undefined): boolea
 // LINEログインはチャネル「BUYMOログイン」のシークレットでないとトークン交換が invalid_client で失敗するため、
 // ログイン専用の名前（LINE_LOGIN_CHANNEL_ID / LINE_LOGIN_CHANNEL_SECRET）を優先して使う。
 // 値の前後の空白・改行（貼り付け時に入りやすい）は取り除く。
+// 2026-12-10: Vercel（Production）に LINE_LOGIN_CHANNEL_SECRET を追加。反映のための再デプロイ（動作の変更なし）
 
 function envValue(name: string): string | undefined {
   const v = process.env[name]?.trim();
