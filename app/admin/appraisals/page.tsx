@@ -221,6 +221,7 @@ export default async function AdminAppraisalsPage() {
                   {r.contact_phone && <a href={`tel:${r.contact_phone}`} className="inline-flex items-center gap-1 text-navy-700 hover:underline"><Phone className="h-3.5 w-3.5" />{r.contact_phone}</a>}
                   {r.contact_email && <a href={`mailto:${r.contact_email}`} className="inline-flex items-center gap-1 text-accent-600 hover:underline"><Mail className="h-3.5 w-3.5" />{r.contact_email}</a>}
                   {r.user_id && <span className="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-bold text-gold-600">会員</span>}
+                  {r.source === 'kaitori_lp' && <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-bold text-navy-700">買取LPから</span>}
                   {r.ai_price_low && r.ai_price_high && (
                     <span className="text-xs text-slate-500">AI概算: {formatYen(r.ai_price_low)}〜{formatYen(r.ai_price_high)}</span>
                   )}

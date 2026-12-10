@@ -278,11 +278,16 @@ export async function sendFormalAppraisalEmails(opts: {
   vehicle: string;
   aiLow?: number;
   aiHigh?: number;
+  /** 'kaitori_lp'：買取LPからのお申し込み（お客さま向けに「AI」の言葉を使わない） */
+  channel?: 'kaitori_lp';
+  /** かんたん査定で金額を出せず「本部確認」になった申込 */
+  needsCheck?: boolean;
 }): Promise<void> {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lp = opts.channel === 'kaitori_lp';
   const aiRange = opts.aiLow && opts.aiHigh
-    ? `<p style="margin:8px 0;color:#475569;font-size:14px">AI概算: <strong>¥${opts.aiLow.toLocaleString()} 〜 ¥${opts.aiHigh.toLocaleString()}</strong></p>`
-    : '';
+    ? `<p style="margin:8px 0;color:#475569;font-size:14px">${lp ? 'かんたん査定の目安' : 'AI概算'}: <strong>¥${opts.aiLow.toLocaleString()} 〜 ¥${opts.aiHigh.toLocaleString()}</strong></p>`
+    : lp && opts.needsCheck ? '<p style="margin:8px 0;color:#475569;font-size:14px">かんたん査定：条件により、お車を確認して確定額をご案内します</p>' : '';
   const body = `
     ${_p(`お名前: ${_strong(esc(opts.name))}`)}
     ${_p(`電話: ${_strong(esc(opts.phone))}`)}
@@ -295,7 +300,7 @@ export async function sendFormalAppraisalEmails(opts: {
   if (ops) {
     await sendEmail({
       to: ops,
-      subject: `【BUYMO】正式査定の依頼 — ${opts.name}様（${opts.vehicle}）`,
+      subject: `【BUYMO】${lp ? `買取LPからの申込${opts.needsCheck ? '（本部確認）' : ''}` : '正式査定の依頼'} — ${opts.name}様（${opts.vehicle}）`,
       html: emailLayout('正式査定の依頼が届きました', body),
     });
   }
@@ -306,7 +311,7 @@ export async function sendFormalAppraisalEmails(opts: {
       html: emailLayout(
         '正式査定のお申し込みを受け付けました',
         `${_p(`${_strong(esc(opts.name))} 様`)}
-         ${_p('この度は正式査定をお申し込みいただきありがとうございます。担当より確定金額のご案内をご連絡いたします（通常1〜2営業日）。')}
+         ${_p(lp ? 'この度はBUYMOの車買取にお申し込みいただきありがとうございます。担当より確定金額とお引き取りのご案内をご連絡いたします（通常1〜2営業日）。お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。' : 'この度は正式査定をお申し込みいただきありがとうございます。担当より確定金額のご案内をご連絡いたします（通常1〜2営業日）。')}
          ${body}
          ${_supportFooter()}`,
       ),

@@ -19,7 +19,13 @@ type Row = {
   source: string;
   user_id: string | null;
   created_at: string;
+  // 20240805 以降（未適用なら undefined）
+  color?: string | null;
+  accident?: string | null;
+  channel?: string | null;
 };
+
+const ACCIDENT_LABEL: Record<string, string> = { none: 'なし', repaired: 'あり', unknown: 'わからない' };
 
 const COND_LABEL: Record<string, string> = { excellent: '優良', good: '良好', fair: '普通' };
 
@@ -32,7 +38,7 @@ export default async function AdminValuationsPage() {
     const service = createServiceClient();
     const { data, error } = await service
       .from('valuations')
-      .select('id, maker, model, year, mileage_km, condition, price_low, price_high, price_est, source, user_id, created_at')
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(300);
     if (error) tableMissing = true;
@@ -40,6 +46,17 @@ export default async function AdminValuationsPage() {
   } catch {
     tableMissing = true;
   }
+
+  // 買取LPなどからのお申し込みにひも付いた査定（マイグレーション 20240805 未適用なら空）
+  const applied = new Set<string>();
+  try {
+    const ids = rows.map((r) => r.id);
+    if (ids.length) {
+      const service = createServiceClient();
+      const { data, error } = await service.from('appraisal_requests').select('valuation_id').in('valuation_id', ids);
+      if (!error) for (const x of (data ?? []) as { valuation_id: string }[]) applied.add(x.valuation_id);
+    }
+  } catch { /* 未適用時は無視 */ }
 
   const total = rows.length;
   const leads = rows.filter((r) => r.user_id).length; // 会員による査定＝識別可能なリード
@@ -106,6 +123,12 @@ export default async function AdminValuationsPage() {
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">{new Date(r.created_at).toLocaleString('ja-JP')}</td>
                   <td className="px-4 py-3 font-bold text-slate-800">
                     {r.maker}{r.model ? ` ${r.model}` : ''} <span className="font-normal text-slate-400">{r.year}年</span>
+                    <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] font-normal">
+                      {r.channel === 'kaitori_lp' && <span className="rounded-full bg-navy-50 px-2 py-0.5 font-bold text-navy-700">買取LP</span>}
+                      {applied.has(r.id) && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">申込あり</span>}
+                      {r.color && <span className="text-slate-500">色：{r.color}</span>}
+                      {r.accident && <span className="text-slate-500">修復歴：{ACCIDENT_LABEL[r.accident] ?? r.accident}</span>}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-right text-slate-600">{r.mileage_km.toLocaleString('ja-JP')}km</td>
                   <td className="px-4 py-3 text-center text-slate-600">{COND_LABEL[r.condition] ?? r.condition}</td>

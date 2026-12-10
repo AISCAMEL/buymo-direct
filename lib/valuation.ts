@@ -289,10 +289,11 @@ export async function logValuation(
   input: ValuationInput,
   result: ValuationResult,
   userId: string | null,
-): Promise<void> {
+  extra: { accident?: string | null; channel?: string | null } = {},
+): Promise<string | null> {
   try {
     const service = createServiceClient();
-    await service.from('valuations').insert({
+    const row = {
       maker: input.maker,
       model: input.model ?? null,
       year: input.year,
@@ -304,8 +305,17 @@ export async function logValuation(
       source: result.source,
       reasoning: result.reasoning ?? result.marketComment ?? null,
       user_id: userId,
-    });
+    };
+    // 色・修復歴・チャネル（マイグレーション 20240805 未適用なら外して保存し直す）
+    const more = { color: input.color ?? null, accident: extra.accident ?? null, channel: extra.channel ?? null };
+    let res = await service.from('valuations').insert({ ...row, ...more }).select('id').maybeSingle();
+    if (res.error && /color|accident|channel/.test(res.error.message)) {
+      res = await service.from('valuations').insert(row).select('id').maybeSingle();
+    }
+    if (res.error) throw new Error(res.error.message);
+    return (res.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     console.error('[valuation] 履歴保存に失敗:', err instanceof Error ? err.message : err);
+    return null;
   }
 }
