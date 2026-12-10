@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { readOAuthState } from '@/lib/oauth-state';
-import { isAllowedReturnOrigin } from '@/lib/line-login';
+import { isAllowedReturnOrigin, lineLoginChannelId, lineLoginChannelSecret, lineLoginSecretSource } from '@/lib/line-login';
 
 // 戻り先は「いま開いているアドレス」に合わせる（buymo.me / buymo-direct.vercel.app のどちらでも動くように）。
 // 固定のURLにすると、確認用Cookieを保存したアドレスと戻ってくるアドレスがずれてログインに失敗する。
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 
   const storedState = getCookie(cookieHeader, 'line_oauth_state');
   // Cookie が残っていればそれと照合。LINEアプリ経由で別のブラウザに戻ってCookieが無いときは、state の署名で確かめる。
-  const signed = readOAuthState(state, process.env.LINE_CHANNEL_SECRET ?? '');
+  const signed = readOAuthState(state, lineLoginChannelSecret() ?? '');
   const cookieRedirect = getCookie(cookieHeader, 'line_oauth_redirect');
   let redirectTo = signed?.redirect ?? '/';
   if (!signed && cookieRedirect) { try { redirectTo = decodeURIComponent(cookieRedirect); } catch { redirectTo = cookieRedirect; } }
@@ -63,8 +63,8 @@ export async function GET(request: Request) {
     return clearCookies(NextResponse.redirect(fail('line_state')));
   }
 
-  const channelId = process.env.LINE_CHANNEL_ID;
-  const channelSecret = process.env.LINE_CHANNEL_SECRET;
+  const channelId = lineLoginChannelId();
+  const channelSecret = lineLoginChannelSecret();
   if (!channelId || !channelSecret) {
     logFail('config', { hasChannelId: !!channelId, hasChannelSecret: !!channelSecret });
     return clearCookies(NextResponse.redirect(fail('line_config')));
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
   if (!tokenRes.ok) {
     // LINE は {"error":"invalid_grant","error_description":"..."} の形で理由を返す（コールバックURLの不一致・チャネルシークレット違いなど）
     const body = (await tokenRes.text().catch(() => '')).slice(0, 300);
-    logFail('token', { status: tokenRes.status, body, redirectUri: CALLBACK_URL });
+    logFail('token', { status: tokenRes.status, body, redirectUri: CALLBACK_URL, channelId, secretFrom: lineLoginSecretSource() });
     return clearCookies(NextResponse.redirect(fail('line_token')));
   }
 

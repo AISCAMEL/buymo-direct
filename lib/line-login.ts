@@ -29,3 +29,32 @@ export function isAllowedReturnOrigin(origin: string | null | undefined): boolea
   if (process.env.NODE_ENV !== 'production' && /^http:\/\/localhost:\d+$/.test(o)) return true;
   return false;
 }
+
+// ── LINEログイン用のチャネルID・シークレット ──────────────────────────────
+// LINE_CHANNEL_SECRET は、公式LINEの Webhook 中継（/api/webhooks/line-relay の署名検証）でも
+// 使われていて、2026-12-06 に中継側のチャネル（Messaging API）のシークレットが入った。
+// LINEログインはチャネル「BUYMOログイン」のシークレットでないとトークン交換が invalid_client で失敗するため、
+// ログイン専用の名前（LINE_LOGIN_CHANNEL_ID / LINE_LOGIN_CHANNEL_SECRET）を優先して使う。
+// 値の前後の空白・改行（貼り付け時に入りやすい）は取り除く。
+
+function envValue(name: string): string | undefined {
+  const v = process.env[name]?.trim();
+  return v ? v : undefined;
+}
+
+/** LINEログインのチャネルID（LINE_LOGIN_CHANNEL_ID → なければ LINE_CHANNEL_ID）。 */
+export function lineLoginChannelId(): string | undefined {
+  return envValue('LINE_LOGIN_CHANNEL_ID') ?? envValue('LINE_CHANNEL_ID');
+}
+
+/** LINEログインのチャネルシークレット（LINE_LOGIN_CHANNEL_SECRET → なければ LINE_CHANNEL_SECRET）。 */
+export function lineLoginChannelSecret(): string | undefined {
+  return envValue('LINE_LOGIN_CHANNEL_SECRET') ?? envValue('LINE_CHANNEL_SECRET');
+}
+
+/** どの環境変数からシークレットを読んだか（ログ用。値そのものは出さない）。 */
+export function lineLoginSecretSource(): 'LINE_LOGIN_CHANNEL_SECRET' | 'LINE_CHANNEL_SECRET' | 'none' {
+  if (envValue('LINE_LOGIN_CHANNEL_SECRET')) return 'LINE_LOGIN_CHANNEL_SECRET';
+  if (envValue('LINE_CHANNEL_SECRET')) return 'LINE_CHANNEL_SECRET';
+  return 'none';
+}

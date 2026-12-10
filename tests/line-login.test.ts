@@ -31,3 +31,25 @@ test('中継の戻り先は署名つきの state に入り、書きかえると�
   // 戻り先なし（本番から直接）は今までどおり
   assert.deepEqual(readOAuthState(makeOAuthState('/', S), S), { redirect: '/' });
 });
+
+test('LINEログインのシークレット：ログイン専用の名前を優先し、前後の空白を取り除く', async () => {
+  const { lineLoginChannelSecret, lineLoginChannelId, lineLoginSecretSource } = await import('../lib/line-login');
+  const keep = { ...process.env };
+  try {
+    process.env.LINE_CHANNEL_SECRET = 'relay-secret';
+    process.env.LINE_CHANNEL_ID = '111';
+    delete process.env.LINE_LOGIN_CHANNEL_SECRET;
+    delete process.env.LINE_LOGIN_CHANNEL_ID;
+    assert.equal(lineLoginChannelSecret(), 'relay-secret');
+    assert.equal(lineLoginSecretSource(), 'LINE_CHANNEL_SECRET');
+    process.env.LINE_LOGIN_CHANNEL_SECRET = '  login-secret\n';
+    process.env.LINE_LOGIN_CHANNEL_ID = ' 2011748468 ';
+    assert.equal(lineLoginChannelSecret(), 'login-secret');
+    assert.equal(lineLoginChannelId(), '2011748468');
+    assert.equal(lineLoginSecretSource(), 'LINE_LOGIN_CHANNEL_SECRET');
+    process.env.LINE_LOGIN_CHANNEL_SECRET = '   ';
+    assert.equal(lineLoginChannelSecret(), 'relay-secret');
+  } finally {
+    process.env = keep;
+  }
+});
