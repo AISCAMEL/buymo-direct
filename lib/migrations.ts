@@ -229,7 +229,8 @@ async function restClient(): Promise<Rest | null> {
 async function verifyRest(rest: Rest, specs: VerifySpec[]): Promise<{ present: boolean | null; missing: string[] }> {
   const missing: string[] = [];
   for (const s of specs) {
-    const { error } = await rest.from(s.table).select(s.columns.length ? s.columns.join(',') : '*', { head: true, count: 'exact' }).limit(1);
+    // head（本文なし）だとエラーの理由が返らないため、1行だけ取り出して確かめる
+    const { error } = await rest.from(s.table).select(s.columns.length ? s.columns.join(',') : '*').limit(1);
     if (!error) continue;
     // 表・列が無いときのエラー（PostgREST / Postgres）。それ以外（権限・接続など）は「確認できない」
     if (/does not exist|Could not find|schema cache|PGRST20[045]|42P01|42703/i.test(`${error.code ?? ''} ${error.message}`)) missing.push(s.columns.length ? `${s.table}(${s.columns.join(',')})` : s.table);
