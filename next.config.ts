@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { PUBLISHED_GENRES } from './lib/kaitori-genres';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -48,7 +49,18 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const legacy = (process.env.LEGACY_SITE_URL ?? 'https://buymo-legacy-ais-projects-32d56b50.vercel.app').replace(/\/$/, '');
     return {
-      beforeFiles: [],
+      beforeFiles: [
+        // 新しい買取LP（静的ページ public/lp/kaitori/index.html）。kaitori.buymo.me のトップで表示する
+        { source: '/', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/index.html' },
+        { source: '/lp/kaitori', destination: '/lp/kaitori/index.html' },
+        // 買取LPのジャンル別ページ（kaitori.buymo.me/kei など。生成：npm run build:kaitori-lp）と、買取LP用のサイトマップ・robots.txt
+        ...(PUBLISHED_GENRES.length ? [
+          { source: `/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, has: [{ type: 'host' as const, value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/:genre/index.html' },
+          { source: `/lp/kaitori/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, destination: '/lp/kaitori/:genre/index.html' },
+        ] : []),
+        { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/sitemap.xml' },
+        { source: '/robots.txt', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/robots.txt' },
+      ],
       afterFiles: [],
       // 旧サイトに回すのは「旧サイトにあるもの」だけ：ファイル（.html・画像・CSS・JSなど）と旧サイトのフォルダ。
       // それ以外の見つからないURLは、新サイトの「ページが見つかりません」を出す。

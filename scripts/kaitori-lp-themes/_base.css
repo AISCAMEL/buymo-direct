@@ -1,0 +1,11 @@
+/* ジャンル別ページ共通：テーマの色（--teal など）を、マスターで固定色になっている部分にも効かせる */
+body.g .sec.deep{background:linear-gradient(180deg,var(--deep),var(--deep-2))}
+body.g .final{background:linear-gradient(160deg,var(--deep-2),var(--deep))}
+body.g .range{background:linear-gradient(135deg,var(--deep),var(--deep-2))}
+body.g .logo span{color:var(--teal)}
+body.g .hd-tel i{background:var(--teal)}
+body.g .hd-tel small{color:var(--teal)}
+body.g .gfv-kicker{color:var(--teal-d)}
+body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
+body.g .gfv h1 em{white-space:nowrap}
+@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}

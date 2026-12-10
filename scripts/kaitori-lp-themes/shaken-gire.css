@@ -1,0 +1,23 @@
+/* 車検切れ：眠っていた車を起こす、夜明けの穏やかな色合い */
+body.g-shaken-gire{--teal:#56709F;--teal-d:#425A85;--mint:#A2B6D8;--mint-50:#EEF2F9;--bg-soft:#F8F6F5;--bg-tint:#FBEFE7;--deep:#393E5C;--deep-2:#2A2E47;--dawn:#E39A6E}
+body.g-shaken-gire .fv.gfv{background:linear-gradient(180deg,#FBE2D2 0%,#F6EBF0 42%,#EEF2F9 78%,#fff 100%)}
+body.g-shaken-gire .gfv h1{font-weight:700}
+body.g-shaken-gire .gfv h1 em{color:#C46A3E;background:linear-gradient(transparent 64%,#FBDCC8 64%)}
+body.g-shaken-gire .gfv-kicker{background:rgba(255,255,255,.7);border-color:#f0d3c2;color:#9a5a3a}
+body.g-shaken-gire .gfv-photo{border-radius:160px 160px 24px 24px;box-shadow:0 20px 40px -26px rgba(57,62,92,.6)}
+body.g-shaken-gire .gfv-photo img{object-position:center 60%}
+body.g-shaken-gire .gfv-chips li{background:rgba(255,255,255,.75);border-color:#ece3e6}
+body.g-shaken-gire .gpt{border:0;border-radius:22px;background:#fff;box-shadow:0 10px 28px -20px rgba(57,62,92,.5)}
+body.g-shaken-gire .gpt i{border-radius:50%;background:#FBEFE7;color:#C46A3E}
+body.g-shaken-gire #points{background:linear-gradient(180deg,#fff,#F8F6F5)}
+body.g-shaken-gire .gtable thead th{background:#FBEFE7}
+body.g-shaken-gire .gtable-wrap{border-radius:20px}
+body.g-shaken-gire #jirei.sec.deep{background:linear-gradient(180deg,#2A2E47,#4B5280 70%,#7C6E8E)}
+body.g-shaken-gire .gdeal{border-radius:22px}
+body.g-shaken-gire .gdeal .tag{background:#FBEFE7;color:#9a5a3a}
+body.g-shaken-gire .garticle h3{border-left-color:var(--dawn)}
+body.g-shaken-gire .g-box{background:#FBEFE7}
+body.g-shaken-gire .faq details{border:0;border-radius:18px;box-shadow:0 6px 18px -14px rgba(57,62,92,.5)}
+body.g-shaken-gire .faq summary::before{background:#FBDCC8;color:#7a4326}
+body.g-shaken-gire .final{background:linear-gradient(160deg,#2A2E47,#56709F 65%,#C98A6A)}
+@media (max-width:959px){body.g-shaken-gire .gfv-photo{border-radius:120px 120px 20px 20px}}

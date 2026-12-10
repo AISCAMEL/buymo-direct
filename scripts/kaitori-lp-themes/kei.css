@@ -1,0 +1,26 @@
+/* 軽自動車：明るく軽やか（空色＋ひまわりの黄色） */
+body.g-kei{--teal:#1E88B8;--teal-d:#146C93;--mint:#5CC4EA;--mint-50:#E6F6FC;--bg-soft:#F5FAFD;--bg-tint:#E6F6FC;--deep:#1B5574;--deep-2:#123E56;--sun:#FFD54F}
+body.g-kei .fv.gfv{background:linear-gradient(165deg,#FFF5D6 0%,#EAF7FD 55%,#fff 100%)}
+body.g-kei .gfv-kicker{background:var(--sun);border-color:var(--sun);color:#4a3500}
+body.g-kei .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 60%,#FFE58A 60%)}
+body.g-kei .gfv-photo{border-radius:28px;box-shadow:12px 12px 0 var(--sun);margin-right:12px}
+body.g-kei .gfv-chips li{border-color:#cfe9f5}
+body.g-kei .gpt{border:0;border-radius:20px;grid-template-columns:44px 1fr}
+body.g-kei .gpt:nth-child(3n+1){background:#FFF5D6}
+body.g-kei .gpt:nth-child(3n+2){background:#E6F6FC}
+body.g-kei .gpt:nth-child(3n){background:#EAF6EC}
+body.g-kei .gpt i{width:44px;height:44px;border-radius:50%;background:#fff}
+body.g-kei .gtable thead th{background:#FFF5D6}
+body.g-kei .gtable-wrap{border-radius:20px}
+body.g-kei #jirei.sec.deep{background:linear-gradient(180deg,#E6F6FC,#fff);color:var(--ink)}
+body.g-kei #jirei .kicker,body.g-kei #jirei .h2 em{color:var(--teal)}
+body.g-kei #jirei .sample-note{color:var(--coral)}
+body.g-kei .gdeal{border-radius:22px;box-shadow:0 8px 24px -14px rgba(27,85,116,.45);border:2px solid #d6eef8}
+body.g-kei .gdeal .tag{background:var(--sun);color:#4a3500}
+body.g-kei .garticle h3{border-left:0;padding-left:0}
+body.g-kei .garticle h3::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--sun);margin-right:8px;vertical-align:1px}
+body.g-kei .faq details{border:0;background:transparent}
+body.g-kei .faq summary{background:#fff;border:1.5px solid #d6eef8;border-radius:18px 18px 18px 4px}
+body.g-kei .faq details p{background:var(--mint-50);border-radius:18px 18px 4px 18px;margin:8px 0 4px 40px;padding:12px 14px}
+body.g-kei .final{background:linear-gradient(160deg,#1E88B8,#146C93)}
+body.g-kei .glink[aria-current="page"]{background:#FFF5D6;border-color:var(--sun)}

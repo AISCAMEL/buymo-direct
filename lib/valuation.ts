@@ -1,7 +1,10 @@
 // 車両査定ロジック（サーバー側・高機能版）。
 // 1) 実出品データ（同条件の現役出品）で相場を裏付け、2) 計算式で価格要因を分解、
 // 3) ANTHROPIC_API_KEY があればAIでレンジ・コメント・売り方を精緻化。
-import { generateWithClaude, isAiEnabled } from '@/lib/ai';
+import {
+  getValuationAiSettings, shouldCorrect, lookupKaitoriMarket, blendMarket, buybackFromMarket, marketAiAvailable,
+  DEFAULT_VALUATION_AI_SETTINGS, type ValuationAiSettings,
+} from '@/lib/valuation-ai';
 import { createServiceClient } from '@/lib/supabase/service';
 
 export type ValuationInput = {
@@ -68,7 +71,6 @@ const MAKER_BASE_PRICE: Record<string, number> = {
 };
 
 const roundMan = (n: number) => Math.round(n / 10000) * 10000;
-const BUYBACK_RATIO = 0.83; // ダイレクト販売相場に対する買取目安の比率
 
 /** 計算式による相場推定＋価格要因の内訳（ダイレクト販売相場ベース）。 */
 export function estimateByFormula(input: ValuationInput): { retailEst: number; factors: ValuationFactor[] } {
@@ -200,16 +202,17 @@ function recommendOf(input: ValuationInput): 'direct' | 'buyback' | 'either' {
 function buildResult(
   retailEst: number, factors: ValuationFactor[],
   comps: { count: number; median: number; histogram: HistogramBucket[] }, trend: TrendPoint[],
-  source: 'ai' | 'formula', input: ValuationInput, reasoning?: string, marketComment?: string,
+  source: 'ai' | 'formula', input: ValuationInput, settings: ValuationAiSettings, reasoning?: string, marketComment?: string,
   recommend?: 'direct' | 'buyback' | 'either',
 ): ValuationResult {
   const retailLower = roundMan(retailEst * 0.9);
   const retailUpper = roundMan(retailEst * 1.1);
-  const est = roundMan(retailEst * BUYBACK_RATIO);
+  // 表示額 ＝ 相場の推定 × 係数 − 諸費用（係数・諸費用は /admin/valuation-ai で変更）
+  const b = buybackFromMarket(retailEst, settings);
   return {
-    lower: Math.max(50_000, roundMan(est * 0.92)),
-    upper: Math.max(100_000, roundMan(est * 1.08)),
-    est,
+    lower: b.lower,
+    upper: b.upper,
+    est: b.est,
     retailLower: Math.max(80_000, retailLower),
     retailUpper: Math.max(120_000, retailUpper),
     retailEst: Math.round(retailEst),
@@ -225,63 +228,97 @@ function buildResult(
   };
 }
 
-/** 査定（実データ＋計算式＋AI）。サーバー専用。 */
-export async function valuate(input: ValuationInput): Promise<ValuationResult> {
+export type ValuateOptions = {
+  /** 実際のメーカー名（価格表の区分が「その他」「輸入車」のときの検索用） */
+  makerLabel?: string;
+  /** 一覧にない車種（自由入力） */
+  modelCustom?: boolean;
+  /** お客様を待たせる上限（未指定なら設定値） */
+  timeoutMs?: number;
+  /** 保存済みの相場を使わずに調べ直す（管理画面の試算用） */
+  noCache?: boolean;
+  /** 設定を差し替えて試す（管理画面の試算用・保存はしない） */
+  settings?: ValuationAiSettings;
+};
+
+export type Correction = {
+  applied: boolean;
+  /** off=補正しない／hit=調べて反映／cached=保存済みを反映／pending=時間切れで価格表（裏で調査継続）／error=失敗で価格表 */
+  status: 'off' | 'hit' | 'cached' | 'pending' | 'error';
+  reason: string;
+  tableRetail: number;
+  marketMid?: number;
+  confidence?: string;
+  sources?: string[];
+  note?: string;
+  error?: string;
+};
+
+export type ValuateOutcome = { result: ValuationResult; correction: Correction; background?: Promise<unknown> };
+
+/**
+ * 査定（ハイブリッド）。サーバー専用。
+ * 価格表の計算（＋BUYMOの出品データ）を土台に、相場とズレやすい車だけ相場情報で補正する。
+ * 補正が間に合わない・失敗したときは価格表の金額で返す（background を after() で最後まで走らせると次回から反映）。
+ */
+export async function valuateHybrid(input: ValuationInput, opts: ValuateOptions = {}): Promise<ValuateOutcome> {
   const { retailEst: formulaRetail, factors } = estimateByFormula(input);
-  const [comps, trend] = await Promise.all([gatherComparables(input), getValuationTrend(input)]);
+  const [comps, trend, settings] = await Promise.all([
+    gatherComparables(input), getValuationTrend(input),
+    opts.settings ? Promise.resolve(opts.settings) : getValuationAiSettings().catch(() => DEFAULT_VALUATION_AI_SETTINGS),
+  ]);
 
-  // 実出品の中央値があれば、計算式とブレンドして実勢に寄せる
-  let retailEst = formulaRetail;
-  if (comps.count >= 3) retailEst = Math.round(comps.median * 0.6 + formulaRetail * 0.4);
-  else if (comps.count >= 1) retailEst = Math.round(comps.median * 0.35 + formulaRetail * 0.65);
+  // 実出品の中央値があれば、計算式とブレンドして実勢に寄せる（価格表の相場）
+  let tableRetail = formulaRetail;
+  if (comps.count >= 3) tableRetail = Math.round(comps.median * 0.6 + formulaRetail * 0.4);
+  else if (comps.count >= 1) tableRetail = Math.round(comps.median * 0.35 + formulaRetail * 0.65);
 
-  if (isAiEnabled()) {
-    try {
-      const prompt = `あなたは日本の中古車相場に精通した査定士です。次の車両の「ダイレクト販売（個人がより高く売る想定）」の適正価格レンジを提案してください。
-
-車両:
-- メーカー: ${input.maker}${input.model ? ` / ${input.model}` : ''}
-- 年式: ${input.year}年
-- 走行距離: ${Number(input.mileageKm).toLocaleString('ja-JP')}km
-- コンディション: ${input.condition}
-- 車検: ${input.shaken === 'valid' ? 'あり（有効）' : input.shaken === 'none' ? 'なし・切れ' : '不明'}
-- 事故歴: ${input.accident === 'repaired' ? '修復歴あり' : input.accident === 'none' ? 'なし' : '不明'}
-${input.grade ? `- グレード: ${input.grade}\n` : ''}${input.color ? `- 色: ${input.color}\n` : ''}${input.options?.length ? `- 装備: ${input.options.join('・')}\n` : ''}${input.region ? `- 地域: ${input.region}\n` : ''}
-参考データ:
-- 計算式による販売相場: ${formulaRetail.toLocaleString('ja-JP')}円
-- 同条件の現役出品 ${comps.count}件（中央値 ${comps.median ? comps.median.toLocaleString('ja-JP') + '円' : 'データ少'}）
-
-次のJSONのみで返答（説明・コードブロック不要）:
-{"retail_low": 数値, "retail_high": 数値, "reasoning": "査定の根拠(日本語90字以内)", "market_comment": "相場動向や売り時の一言(60字以内)", "recommend": "direct" または "buyback" または "either"}
-retail_low/high は円単位の整数。実データがある場合はそれを重視してください。`;
-
-      const text = await generateWithClaude(prompt, undefined, undefined, 500);
-      const match = text.match(/\{[\s\S]*\}/);
-      if (match) {
-        const p = JSON.parse(match[0]) as { retail_low?: unknown; retail_high?: unknown; reasoning?: unknown; market_comment?: unknown; recommend?: unknown };
-        const low = Number(p.retail_low);
-        const high = Number(p.retail_high);
-        if (Number.isFinite(low) && Number.isFinite(high) && low > 0 && high >= low) {
-          const aiRetail = Math.round((low + high) / 2);
-          const rec = (['direct', 'buyback', 'either'] as const).includes(p.recommend as 'direct')
-            ? (p.recommend as 'direct' | 'buyback' | 'either') : undefined;
-          return buildResult(
-            aiRetail, factors, comps, trend, 'ai', input,
-            typeof p.reasoning === 'string' ? p.reasoning : undefined,
-            typeof p.market_comment === 'string' ? p.market_comment : undefined,
-            rec,
-          );
-        }
-      }
-    } catch {
-      /* AI失敗時はブレンド値にフォールバック */
-    }
-  }
-
-  const comment = comps.count >= 3
+  const tableComment = comps.count >= 3
     ? `同条件の出品${comps.count}件の実勢を反映した相場です。`
     : '出品データが少ないため、計算式ベースの参考値です。';
-  return buildResult(retailEst, factors, comps, trend, 'formula', input, undefined, comment);
+  const tableOutcome = (correction: Correction, background?: Promise<unknown>): ValuateOutcome => ({
+    result: buildResult(tableRetail, factors, comps, trend, 'formula', input, settings, undefined, tableComment),
+    correction, background,
+  });
+
+  const check = shouldCorrect({
+    maker: input.maker, makerLabel: opts.makerLabel, model: input.model, modelCustom: opts.modelCustom,
+    tableRetail, compsCount: comps.count, compsMedian: comps.median,
+  }, settings);
+  if (!check.on || !marketAiAvailable()) {
+    return tableOutcome({ applied: false, status: 'off', reason: check.on ? 'Claude APIキー未設定のため価格表のまま' : check.reason, tableRetail });
+  }
+
+  const look = await lookupKaitoriMarket({
+    maker: input.maker, makerLabel: opts.makerLabel, model: input.model!, year: input.year, mileageKm: input.mileageKm,
+    condition: input.condition, accident: input.accident, color: input.color,
+    compsCount: comps.count, compsMedian: comps.median, tableRetail,
+  }, opts.noCache ? { ...settings, cacheDays: 0 } : settings, opts.timeoutMs ?? settings.timeoutMs);
+
+  if (look.status === 'pending') {
+    return tableOutcome({ applied: false, status: 'pending', reason: check.reason, tableRetail }, look.background);
+  }
+  if (look.status === 'error') {
+    return tableOutcome({ applied: false, status: 'error', reason: check.reason, tableRetail, error: look.error });
+  }
+
+  const m = look.estimate;
+  const retail = blendMarket(tableRetail, m, settings);
+  const adj = roundMan(retail - tableRetail);
+  const outFactors = adj !== 0 ? [...factors, { label: '最近の中古車相場を反映', impact: adj, note: '販売価格の情報から補正' }] : factors;
+  return {
+    result: buildResult(retail, outFactors, comps, trend, 'ai', input, settings, m.note || undefined, '最近の中古車相場の情報を反映した目安です。'),
+    correction: {
+      applied: true, status: look.cached ? 'cached' : 'hit', reason: check.reason, tableRetail,
+      marketMid: m.retailMid, confidence: m.confidence, sources: m.sources, note: m.note,
+    },
+  };
+}
+
+/** 査定（結果だけ）。裏の相場調査はそのまま続ける（同じ車の次回から反映）。 */
+export async function valuate(input: ValuationInput, opts: ValuateOptions = {}): Promise<ValuationResult> {
+  const out = await valuateHybrid(input, opts);
+  return out.result;
 }
 
 /** 査定履歴を保存（service role・ベストエフォート）。既存カラムのみ使用。 */
@@ -289,10 +326,11 @@ export async function logValuation(
   input: ValuationInput,
   result: ValuationResult,
   userId: string | null,
-): Promise<void> {
+  extra: { accident?: string | null; channel?: string | null } = {},
+): Promise<string | null> {
   try {
     const service = createServiceClient();
-    await service.from('valuations').insert({
+    const row = {
       maker: input.maker,
       model: input.model ?? null,
       year: input.year,
@@ -304,8 +342,17 @@ export async function logValuation(
       source: result.source,
       reasoning: result.reasoning ?? result.marketComment ?? null,
       user_id: userId,
-    });
+    };
+    // 色・修復歴・チャネル（マイグレーション 20240805 未適用なら外して保存し直す）
+    const more = { color: input.color ?? null, accident: extra.accident ?? null, channel: extra.channel ?? null };
+    let res = await service.from('valuations').insert({ ...row, ...more }).select('id').maybeSingle();
+    if (res.error && /color|accident|channel/.test(res.error.message)) {
+      res = await service.from('valuations').insert(row).select('id').maybeSingle();
+    }
+    if (res.error) throw new Error(res.error.message);
+    return (res.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     console.error('[valuation] 履歴保存に失敗:', err instanceof Error ? err.message : err);
+    return null;
   }
 }

@@ -1,0 +1,32 @@
+/* 多走行車：働く車・事業者向けの実務的な印象（濃いグレー＋安全標識の黄・角を立てた太枠） */
+body.g-tasoukou{--teal:#1F2A37;--teal-d:#111827;--mint:#F5B800;--mint-50:#FFF5D1;--bg-soft:#F3F4F6;--bg-tint:#FFF5D1;--deep:#1F2A37;--deep-2:#111827;--r:8px;--hazard:#F5B800;--g-scrim:linear-gradient(180deg,rgba(17,24,39,.15) 0%,rgba(17,24,39,.55) 45%,rgba(17,24,39,.95) 100%)}
+body.g-tasoukou .fv.gfv{background:#111827}
+body.g-tasoukou .gfv-text::before{content:"";display:block;width:132px;height:10px;margin-bottom:14px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,#111827 10px 20px);border-radius:2px}
+body.g-tasoukou .gfv h1 em{color:#111827;background:var(--hazard);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+body.g-tasoukou .gfv-kicker,body.g-tasoukou .gfv-chips li{border-radius:4px}
+body.g-tasoukou .gfv-kicker{background:var(--hazard);border-color:var(--hazard);color:#111827}
+body.g-tasoukou .satei{border-radius:12px}
+body.g-tasoukou .chip{border-radius:6px}
+body.g-tasoukou .q span{background:#111827}
+body.g-tasoukou .meta #aiStepLabel,body.g-tasoukou .h2 em{color:#111827}
+body.g-tasoukou .h2 em{background:linear-gradient(transparent 62%,#FFE27A 62%)}
+body.g-tasoukou .kicker{color:#111827;background:var(--hazard);padding:1px 8px;border-radius:3px}
+body.g-tasoukou .gpts{gap:0;border:2px solid #111827;border-radius:8px;overflow:hidden}
+body.g-tasoukou .gpt{border:0;border-radius:0;border-bottom:2px solid #111827}
+body.g-tasoukou .gpt:last-child{border-bottom:0}
+body.g-tasoukou .gpt i{background:var(--hazard);color:#111827;border-radius:4px}
+body.g-tasoukou .gtable-wrap{border:2px solid #111827;border-radius:8px}
+body.g-tasoukou .gtable thead th{background:#111827;color:#fff}
+body.g-tasoukou .gtable thead th small{color:#cbd5e1}
+body.g-tasoukou .gtable td{font-weight:700}
+body.g-tasoukou #jirei .kicker{background:var(--hazard)}
+body.g-tasoukou #jirei .h2 em{color:var(--hazard);background:none}
+body.g-tasoukou .gdeal{border-radius:8px;border-top:6px solid var(--hazard)}
+body.g-tasoukou .gdeal .tag{background:#111827;color:var(--hazard);border-radius:3px}
+body.g-tasoukou .garticle h3{border-left:0;padding:6px 10px;background:#F3F4F6;border-radius:4px}
+body.g-tasoukou .g-box{background:#FFF5D1;border:2px solid var(--hazard);border-radius:6px}
+body.g-tasoukou .faq details{border:2px solid #111827;border-radius:6px}
+body.g-tasoukou .faq summary::before{border-radius:4px;background:var(--hazard);color:#111827}
+body.g-tasoukou .final{background:#111827;border-top:10px solid var(--hazard);border-radius:10px}
+body.g-tasoukou .glink{border-radius:6px;border-width:2px}
+@media (min-width:720px){body.g-tasoukou .gpts{grid-template-columns:repeat(2,minmax(0,1fr))}body.g-tasoukou .gpt:nth-child(odd){border-right:2px solid #111827}body.g-tasoukou .gpt:nth-last-child(-n+2){border-bottom:0}}

@@ -1,0 +1,15 @@
+/* 写真を見出しの背景に敷く型（SUV・輸入車・多走行車） */
+body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;min-height:460px;display:flex;flex-direction:column;justify-content:flex-end}
+body.g-over .gfv-photo{position:absolute;inset:0;border-radius:0;box-shadow:none;background:var(--deep-2)}
+body.g-over .gfv-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 45%}
+body.g-over .gfv-photo::after{content:"";position:absolute;inset:0;background:var(--g-scrim)}
+body.g-over .gfv-text{position:relative;z-index:1;padding:26px 20px 60px;color:#fff}
+body.g-over .gfv-lead{color:rgba(255,255,255,.88)}
+body.g-over .gfv-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv-kicker{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.g-over .gfv h1 em{background:none}
+@media (min-width:960px){
+  body.g-over .gfv-copy{min-height:600px;border-radius:24px}
+  body.g-over .gfv-text{padding:40px 36px 40px}
+  body.g-over .gfv .fv-grid{align-items:stretch}
+}

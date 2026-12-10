@@ -1,0 +1,45 @@
+// 買取LP（kaitori.buymo.me）のジャンル別ページの一覧。
+// URL・ジャンル名・公開状態だけをここに置き、ページの中身は lib/kaitori-genres-content.ts に置く。
+// ルーティング（next.config.ts）・申込API（ジャンル名の表示）・ページ生成スクリプトが共通で使う。
+
+/** 買取LPのドメイン（正規URLの基準） */
+export const KAITORI_ORIGIN = 'https://kaitori.buymo.me';
+
+/**
+ * 検索エンジンに載せるか。2026-12-10 本番公開にあわせて true（サンプルの事例・声・キャンペーン・コラム・相場表は外して公開）。
+ */
+export const LP_INDEXABLE = true;
+
+/**
+ * 廃車買取LP（haisha.buymo.me）を公開しているか。未公開のあいだは、買取LPから廃車LPへのリンクを出さない（文字だけにする）。
+ */
+export const HAISHA_LP_PUBLISHED = false;
+
+export type KaitoriGenreMeta = {
+  /** URLのパス（kaitori.buymo.me/<slug>） */
+  slug: string;
+  /** ジャンル名（申込の備考・案件ボード・リンクに使う） */
+  label: string;
+  /** リンクカードの一言 */
+  short: string;
+  /** ページを生成・公開するか（未公開のジャンルはリンクも出さない） */
+  published: boolean;
+};
+
+export const KAITORI_GENRES: KaitoriGenreMeta[] = [
+  { slug: 'kei', label: '軽自動車', short: 'N-BOX・タント・スペーシアなど', published: true },
+  { slug: 'minivan', label: 'ミニバン', short: 'アルファード・セレナ・ステップワゴンなど', published: true },
+  { slug: 'suv', label: 'SUV', short: 'ハリアー・CX-5・ランドクルーザーなど', published: true },
+  { slug: 'import', label: '輸入車', short: 'ベンツ・BMW・アウディ・MINIなど', published: true },
+  { slug: 'jiko', label: '事故車・不動車', short: '修復歴あり・動かない車も', published: true },
+  { slug: 'shaken-gire', label: '車検切れ', short: '車検が切れた車も引き取りに伺います', published: true },
+  { slug: 'tasoukou', label: '多走行車', short: '10万km・20万kmを超えた車も', published: true },
+];
+
+export const PUBLISHED_GENRES = KAITORI_GENRES.filter((g) => g.published);
+
+/** 申込APIなどで受け取ったページ名（slug）をジャンル名に。知らない値は null。 */
+export function genreLabel(slug: unknown): string | null {
+  if (typeof slug !== 'string') return null;
+  return KAITORI_GENRES.find((g) => g.slug === slug)?.label ?? null;
+}

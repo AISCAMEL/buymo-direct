@@ -1,0 +1,33 @@
+/* 輸入車：濃色ベースのプレミアム感（黒＋金・明朝の見出し・広い余白） */
+body.g-import{--teal:#A9864F;--teal-d:#7F6438;--mint:#CDB383;--mint-50:#F5F0E6;--bg-soft:#F7F6F3;--bg-tint:#F1ECE2;--deep:#15181D;--deep-2:#0A0C0F;--gold:#C9A86A;--g-scrim:linear-gradient(180deg,rgba(10,12,15,.2) 0%,rgba(10,12,15,.5) 45%,rgba(10,12,15,.95) 100%);--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+body.g-import .fv.gfv{background:#0A0C0F}
+body.g-import .gfv h1,body.g-import .h2,body.g-import .final h2,body.g-import .garticle h3{font-family:var(--serif);font-weight:700;letter-spacing:.04em}
+body.g-import .gfv h1{font-size:29px;line-height:1.4}
+body.g-import .gfv h1 em{color:var(--gold)}
+body.g-import .gfv-kicker{letter-spacing:.3em;background:transparent;border-color:rgba(201,168,106,.6);color:var(--gold)}
+body.g-import .gfv-chips li{background:transparent;border-color:rgba(201,168,106,.45)}
+body.g-import .kicker{letter-spacing:.4em;color:var(--teal)}
+body.g-import .h2 em{color:var(--teal)}
+body.g-import .sec{padding:76px 0}
+body.g-import .lead{margin-bottom:34px}
+body.g-import .gpts{gap:0}
+body.g-import .gpt{background:transparent;border:0;border-top:1px solid #ddd3bf;border-radius:0;padding:22px 0}
+body.g-import .gpt i{background:transparent;border:1px solid var(--gold);border-radius:50%;color:var(--teal)}
+body.g-import .gtable-wrap{border:0;border-top:1px solid #ddd3bf;border-bottom:1px solid #ddd3bf;border-radius:0;background:transparent}
+body.g-import .gtable thead th{background:transparent;letter-spacing:.08em}
+body.g-import #jirei .h2 em{color:var(--gold)}
+body.g-import .gdeal{background:#1B1F26;color:#f3efe6;border:1px solid rgba(201,168,106,.3);border-radius:4px;box-shadow:none}
+body.g-import .gdeal .tag{background:transparent;border:1px solid rgba(201,168,106,.5);color:var(--gold)}
+body.g-import .gdeal .deal-spec,body.g-import .gdeal .point-line{color:#b9b3a6}
+body.g-import .gdeal .deal-price{border-top-color:rgba(201,168,106,.25)}
+body.g-import .gdeal .deal-price span{color:var(--gold)}
+body.g-import .gdeal .deal-price b{color:#fff}
+body.g-import .gdeal .deal-price b small{color:#cfc8b8}
+body.g-import .garticle h3{border-left:0;padding-left:0;font-size:20px}
+body.g-import .g-box{background:#F5F0E6}
+body.g-import .faq{gap:0}
+body.g-import .faq details{border:0;border-bottom:1px solid #ddd3bf;border-radius:0;background:transparent}
+body.g-import .faq summary::before{content:"Q.";background:transparent;color:var(--teal);font-family:var(--serif);font-size:18px;width:auto;height:auto}
+body.g-import .final{background:#0A0C0F;border:1px solid rgba(201,168,106,.4);border-radius:6px}
+@media (min-width:720px){body.g-import .sec{padding:110px 0}body.g-import .gpts{column-gap:48px}}
+@media (min-width:960px){body.g-import .gfv h1{font-size:46px}}

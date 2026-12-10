@@ -1,0 +1,24 @@
+/* 事故車・不動車：困ったときに頼れる安心感（落ち着いた紺・大きな案内ボタン） */
+body.g-jiko{--teal:#2B5C99;--teal-d:#1F4878;--mint:#6E9FD6;--mint-50:#EAF1FA;--bg-soft:#F2F5F9;--bg-tint:#EAF1FA;--deep:#1B2E48;--deep-2:#122136}
+body.g-jiko .fv.gfv{background:linear-gradient(180deg,#E4ECF6 0%,#F2F5F9 65%,#fff 100%)}
+body.g-jiko .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 64%,#D3E2F4 64%)}
+body.g-jiko .gfv-photo{border-radius:16px}
+body.g-jiko .gfv-help{background:#fff;border:1.5px solid #cddbec;border-radius:18px;padding:14px;margin:0 0 14px}
+body.g-jiko .gfv-help p{margin:0 0 10px;font-size:14.5px;font-weight:900;color:var(--deep)}
+body.g-jiko .gfv-help .btn-row{display:grid;grid-template-columns:1fr;gap:8px}
+body.g-jiko .gfv-help .btn{min-height:60px;font-size:17px;width:100%}
+body.g-jiko .gfv-help .btn small{font-size:11.5px}
+body.g-jiko .sec-cta .btn,body.g-jiko .final .btn-cta{min-height:64px;font-size:18px}
+body.g-jiko .bar .btn{min-height:58px}
+body.g-jiko .gpt{border:1.5px solid #cddbec;border-radius:16px;grid-template-columns:44px 1fr}
+body.g-jiko .gpt i{width:44px;height:44px;border-radius:50%;background:var(--teal);color:#fff}
+body.g-jiko .gpt h3{font-size:17px}
+body.g-jiko .gtable thead th{background:#EAF1FA}
+body.g-jiko .gdeal .tag{background:#EAF1FA;color:var(--teal-d)}
+body.g-jiko .faq details{border:1.5px solid #cddbec}
+body.g-jiko .faq summary{font-size:16px;padding:16px}
+body.g-jiko .faq details p{font-size:15px}
+body.g-jiko .faq details[open]{background:#F7FAFD}
+body.g-jiko .final{background:linear-gradient(160deg,#122136,#2B5C99)}
+@media (min-width:720px){body.g-jiko .gfv-help .btn-row{grid-template-columns:1fr 1fr}}
+@media (min-width:960px){body.g-jiko .gfv h1{font-size:34px}}
