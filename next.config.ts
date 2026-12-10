@@ -100,6 +100,13 @@ const nextConfig: NextConfig = {
       { source: '/store/:slug((?!iwaki$).*)', destination: '/dealers', permanent: true },
       { source: '/register', destination: '/signup', permanent: true },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
+      // 旧サイトのエリア・ジャンルのページ（/area/<県>/index.html など。正規URLが末尾スラッシュ付きだった）は、
+      // 新しいページ（末尾スラッシュなしが正規）へ転送する。旧ページが裏で表示され続けると、正規URLの指定が食い違う
+      { source: '/area/index.html', destination: '/area', permanent: true },
+      { source: '/area/:slug/index.html', destination: '/area/:slug', permanent: true },
+      { source: '/genre/index.html', destination: '/genre', permanent: true },
+      { source: '/genre/:slug/index.html', destination: '/genre/:slug', permanent: true },
+      { source: '/genre/:slug/:area/index.html', destination: '/genre/:slug/:area', permanent: true },
       { source: '/index.html', destination: '/', permanent: true },
       // コラム：/column/<slug>.html → /column/<slug>
       { source: '/column/soba.html', destination: '/column/soba', permanent: true },
