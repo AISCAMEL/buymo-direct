@@ -1,3 +1,4 @@
+-- @verify market_estimates(key,kind,input,result,created_at)
 -- 概算査定のハイブリッド補正：相場情報の保存（同じ条件の車は保存期間中そのまま使う）
 -- lib/valuation-ai.ts が service role で読み書きする。お客様側からは読めない。
 create table if not exists public.market_estimates (

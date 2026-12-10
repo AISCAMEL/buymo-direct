@@ -30,6 +30,7 @@ const GROUPS: Group[] = [
     { href: '/admin/invoices', label: '請求・入金管理' },
     { href: '/admin/settings', label: '料金設定' },
     { href: '/admin/valuation-ai', label: '概算査定の相場補正' },
+    { href: '/admin/migrations', label: 'データベースの更新' },
     { href: '/admin/columns', label: 'コラム自動生成' },
   ] },
 ];

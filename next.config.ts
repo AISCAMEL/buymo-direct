@@ -3,6 +3,12 @@ import { PUBLISHED_GENRES } from './lib/kaitori-genres';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // マイグレーションの確認・適用（lib/migrations.ts）が実行時に SQL ファイルを読むため、関数に同梱する
+  outputFileTracingIncludes: {
+    '/api/migrations/status': ['./supabase/migrations/**/*.sql'],
+    '/api/admin/migrations': ['./supabase/migrations/**/*.sql'],
+    '/admin/migrations': ['./supabase/migrations/**/*.sql'],
+  },
   compress: true,
   poweredByHeader: false,
 

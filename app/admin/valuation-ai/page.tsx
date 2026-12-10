@@ -39,7 +39,7 @@ export default async function AdminValuationAiPage() {
       {!tableReady && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-          <p>相場情報を保存する表（market_estimates）がまだありません。Supabase で <span className="font-mono">supabase/migrations/20240806_market_estimates.sql</span> を実行してください。実行するまでは毎回調べ直すため、時間切れで価格表の金額になることが増えます。</p>
+          <p>相場情報を保存する表（market_estimates）がまだありません。<a className="font-bold underline" href="/admin/migrations">データベースの更新</a>で未適用の分（20240806_market_estimates.sql）を適用してください。適用するまでは毎回調べ直すため、時間切れで価格表の金額になることが増えます。</p>
         </div>
       )}
       <AdminValuationAI initial={settings} defaults={DEFAULT_VALUATION_AI_SETTINGS} aiOn={aiOn} />
