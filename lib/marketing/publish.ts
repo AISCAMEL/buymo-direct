@@ -7,6 +7,7 @@
 // メモ
 // - 買取コラムは、このサイトの中で公開するだけ（status を published に）。
 // - GBP の Q&A は Google 側で API での投稿ができないため、承認後に管理画面の文面を Googleマップ上で手動で投稿する。
+import { revalidatePath } from 'next/cache';
 import { updateDraft, type Draft, type GbpPostPayload, type InstagramPayload, type ReviewReplyPayload } from '@/lib/marketing/drafts';
 import { ruleViolations } from '@/lib/marketing/content';
 
@@ -132,8 +133,12 @@ export async function publishDraft(d: Draft): Promise<{ status: Draft['status'];
   };
 
   switch (d.channel) {
-    case 'kaitori_column':
-      return done({ url: `https://kaitori.buymo.me/column/${(d.payload as { slug?: string }).slug}` });
+    case 'kaitori_column': {
+      const r = await done({ url: `https://kaitori.buymo.me/column/${(d.payload as { slug?: string }).slug}` });
+      // 一覧・記事・サイトマップにすぐ反映する（通常は10分ごとの更新）
+      try { revalidatePath('/api/kaitori-column'); revalidatePath('/api/kaitori-column/[slug]', 'page'); revalidatePath('/api/kaitori-sitemap'); } catch { /* 定期処理の外では無視 */ }
+      return r;
+    }
     case 'instagram': {
       const r = await publishInstagram(d.payload as unknown as InstagramPayload);
       return r.ok ? done({ id: r.id }) : fail(r.error ?? '投稿に失敗', r.manual);
