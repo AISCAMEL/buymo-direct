@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendFormalAppraisalEmails } from '@/lib/email';
-import { forwardLeadToGas } from '@/lib/gas-lead';
+import { announceKaitoriLead, recordKaitoriLead, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
 
@@ -46,6 +46,13 @@ export async function POST(req: Request) {
     diagnosis?: Record<string, string>;
     sellTiming?: string;
     photos?: { url?: string; caption?: string }[];
+    /** 買取LP：お客様が選んだ「状態」「修復歴」の言葉 */
+    conditionLabel?: string;
+    repairLabel?: string;
+    /** 流入元（買取LP）：申込したページ・最初に開いたページ・参照元 */
+    pageUrl?: string;
+    landingUrl?: string;
+    referrer?: string;
   };
 
   const maker = String(body.maker ?? '').trim();
@@ -147,9 +154,48 @@ export async function POST(req: Request) {
     console.error('[appraisal] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 通知メール（ベストエフォート）
+  // 受付後の動線（台帳 → 自動返信 → Slack）。どれもベストエフォートで、失敗しても申込は受け付ける
+  const COND: Record<string, string> = { excellent: 'とても良い', good: '良い', fair: '傷・へこみあり' };
+  const url = (v: unknown) => { const t = String(v ?? '').trim(); return /^https?:\/\//.test(t) ? t.slice(0, 500) : null; };
+  const pageUrl = url(body.pageUrl);
+  const landingUrl = url(body.landingUrl);
+  const lead: KaitoriLead = {
+    kind: fromLp ? '買取LPの申込' : '正式査定の申込',
+    genre: fromLp ? `車買取（買取LP${lpGenre ? `・${lpGenre}` : ''}）` : '車買取（正式査定）',
+    maker,
+    model: model || '(未指定)',
+    year,
+    mileageKm,
+    condition: str(body.conditionLabel, 40) ?? COND[String(body.condition ?? 'good')] ?? String(body.condition ?? '—'),
+    color: str(body.color, 40),
+    repair: str(body.repairLabel, 40) ?? (body.repairDetail ? String(body.repairDetail).slice(0, 60) : null),
+    prefecture: prefecture || null,
+    estimate: { low: num(body.aiLow), high: num(body.aiHigh) },
+    needsCheck,
+    name,
+    phone,
+    email: email || null,
+    photos: photos.map((p) => p.url),
+    source: {
+      channel: fromLp ? `買取LP${lpGenre ? `（${lpGenre}）` : ''}` : 'サイトの正式査定',
+      page: pageUrl,
+      landing: landingUrl,
+      referrer: url(body.referrer),
+      utm: utmOf(landingUrl) ?? utmOf(pageUrl),
+    },
+    notes: str(body.notes, 1500),
+    appraisalId,
+  };
+  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+  const adminUrl = `${site}/admin/appraisals`;
+
+  // 1) 台帳（案件ボード）に記録して案件IDを受け取る
+  let caseId = await recordKaitoriLead(lead);
+
+  // 2) 自動返信（受付完了＋次の流れ＋LINE誘導）と運営への通知メール
+  let autoReplySent = false;
   try {
-    await sendFormalAppraisalEmails({
+    const r = await sendFormalAppraisalEmails({
       name,
       email: email || undefined,
       phone,
@@ -159,32 +205,20 @@ export async function POST(req: Request) {
       channel: fromLp ? 'kaitori_lp' : undefined,
       needsCheck,
       lpGenre: lpGenre ?? undefined,
+      caseId: caseId ?? undefined,
     });
+    autoReplySent = r.customerSent;
   } catch (err) {
     console.error('[appraisal] メール送信に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
-  const yen = (v: unknown) => (Number.isFinite(Number(v)) ? `${Number(v).toLocaleString('ja-JP')}円` : '');
-  await forwardLeadToGas({
-    source: fromLp ? `買取LPの申込${lpGenre ? `・${lpGenre}` : ''}${needsCheck ? '（本部確認）' : ''}` : '正式査定の申込',
-    name,
-    phone,
-    email,
-    car: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
-    lines: [
-      lpGenre ? `受付ページ：${lpGenre}の買取` : null,
-      prefecture ? `地域：${prefecture}` : null,
-      body.aiLow || body.aiHigh ? `${fromLp ? 'かんたん査定の目安' : 'AI概算'}：${yen(body.aiLow)}〜${yen(body.aiHigh)}` : null,
-      fromLp && needsCheck ? 'かんたん査定：条件により本部確認' : null,
-      body.color ? `色：${String(body.color).slice(0, 40)}` : null,
-      body.repairDetail ? `修復歴：${String(body.repairDetail).slice(0, 40)}` : null,
-      body.preferredContact ? `連絡方法：${String(body.preferredContact).slice(0, 40)}` : null,
-      body.sellTiming ? `売却時期：${String(body.sellTiming).slice(0, 20)}` : null,
-      body.notes ? `備考：${String(body.notes).slice(0, 500)}` : null,
-      photos.length ? `写真：\n${photos.map((p) => p.url).join('\n')}` : null,
-    ],
-  });
+  // 3) Slack #車買取 に全項目入りで通知（Webhook 未設定なら案件ボードの通知）
+  try {
+    const a = await announceKaitoriLead(lead, caseId, adminUrl, autoReplySent);
+    caseId = a.caseId;
+  } catch (err) {
+    console.error('[appraisal] Slack 通知に失敗:', err instanceof Error ? err.message : err);
+  }
 
   // 会員には受付のお知らせ（マイページ・LINE）
   if (userId && appraisalId) {
@@ -199,5 +233,5 @@ export async function POST(req: Request) {
     } catch { /* 通知失敗は無視 */ }
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, caseId });
 }
