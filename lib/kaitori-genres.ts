@@ -12,8 +12,9 @@ export const LP_INDEXABLE = true;
 
 /**
  * 廃車買取LP（haisha.buymo.me）を公開しているか。未公開のあいだは、買取LPから廃車LPへのリンクを出さない（文字だけにする）。
+ * 2026-12-11 公開。
  */
-export const HAISHA_LP_PUBLISHED = false;
+export const HAISHA_LP_PUBLISHED = true;
 
 export type KaitoriGenreMeta = {
   /** URLのパス（kaitori.buymo.me/<slug>） */
