@@ -64,7 +64,13 @@ const nextConfig: NextConfig = {
           { source: `/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, has: [{ type: 'host' as const, value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/:genre/index.html' },
           { source: `/lp/kaitori/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, destination: '/lp/kaitori/:genre/index.html' },
         ] : []),
-        { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/sitemap.xml' },
+        // kaitori.buymo.me のサイトマップは、公開した買取コラムも載る動的なもの（app/api/kaitori-sitemap）
+        { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/api/kaitori-sitemap' },
+        // 買取コラム（kaitori.buymo.me/column・/column/<slug>。承認して公開したものだけ）
+        { source: '/column', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/api/kaitori-column' },
+        { source: '/column/:slug', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/api/kaitori-column/:slug' },
+        { source: '/lp/kaitori/column', destination: '/api/kaitori-column' },
+        { source: '/lp/kaitori/column/:slug', destination: '/api/kaitori-column/:slug' },
         { source: '/robots.txt', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/robots.txt' },
       ],
       afterFiles: [],

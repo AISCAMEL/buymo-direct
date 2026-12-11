@@ -842,7 +842,7 @@ body.g-shaken-gire .final{background:linear-gradient(160deg,#2A2E47,#56709F 65%,
     運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番<br />
     古物商許可：福島県公安委員会 第25121A010859号<br />
     お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
-    <nav aria-label="会社情報"><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+    <nav aria-label="会社情報"><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
 
   </div>
 </footer>
@@ -1283,7 +1283,7 @@ var G = window.LP_GENRE || null;
             notes: (G ? '【買取LP・' + G.label + '】' : '【買取LPから】') + (check ? '【本部確認】' : '') + summaryText
           })
         }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
-          .then(function(){ lpForm.hidden = true; lpDone.hidden = false; lpDone.scrollIntoView({ behavior:'smooth', block:'nearest' }); })
+          .then(function(){ lpForm.hidden = true; lpDone.hidden = false; lpDone.scrollIntoView({ behavior:'smooth', block:'nearest' }); try { window.dispatchEvent(new CustomEvent('buymo:lead', { detail: { genre: G ? G.slug : 'top', check: check } })); } catch(e){} })
           .catch(function(x){ err.textContent = ((x && x.message) || '送信に失敗しました') + '。お電話（050-1721-5674・24時間受付）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
       });
 
@@ -1339,6 +1339,7 @@ var G = window.LP_GENRE || null;
           .then(function(d){
             if (!d || !(d.lower > 0) || !(d.upper > 0)) throw new Error('no result');
             lastVal = d;
+            try { window.dispatchEvent(new CustomEvent('buymo:quote', { detail: { genre: G ? G.slug : 'top' } })); } catch(e){}
             var lo = Math.max(1, Math.round(d.lower / 10000));
             var hi = Math.max(lo, Math.round(d.upper / 10000));
             var center = Math.round((d.lower + d.upper) / 2 / 10000);
@@ -1732,5 +1733,6 @@ var G = window.LP_GENRE || null;
         });
       })();
 </script>
+<script src="/lp/track.js" defer></script>
 </body>
 </html>
