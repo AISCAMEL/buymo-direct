@@ -1,0 +1,33 @@
+import { STAGES, STAGE_TEXT, type StatusCase } from '@/lib/case-status';
+
+const yen = (n: number) => `${Math.round(n).toLocaleString('ja-JP')}円`;
+
+/** 申込1件の進み具合（受付 → 査定中 → 査定額 → … → 完了） */
+export function StatusCard({ c }: { c: StatusCase }) {
+  const steps = c.kind === 'site' ? STAGES.slice(0, 3) : STAGES;
+  return (
+    <div className="card space-y-3 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-lg font-black text-navy-800">{c.title}</p>
+        <p className="text-xs text-slate-500">{c.kind === 'board' ? `受付番号 ${c.id}` : `受付 ${c.id}`}　{c.date}</p>
+      </div>
+      {c.step < 0 ? (
+        <p className="rounded-lg bg-slate-100 p-3 text-sm font-bold text-slate-600">{STAGE_TEXT['見送り']}</p>
+      ) : (
+        <>
+          <ol className="flex flex-wrap gap-1.5" aria-label="進み具合">
+            {steps.map((s, i) => (
+              <li key={s} aria-current={i === c.step ? 'step' : undefined}
+                className={`rounded-full px-2.5 py-1 text-xs font-bold ${i < c.step ? 'bg-accent-100 text-accent-700' : i === c.step ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                {i < c.step ? '✓ ' : ''}{s}
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-slate-700"><b>いまの状況：{c.stage}</b><br />{STAGE_TEXT[c.stage] ?? ''}</p>
+        </>
+      )}
+      {c.amount ? <p className="text-sm">査定額：<b className="text-lg text-navy-800">{yen(c.amount)}</b></p> : null}
+      {c.range ? <p className="text-sm">ご提示した金額：<b className="text-navy-800">{yen(c.range.low)}〜{yen(c.range.high)}</b></p> : null}
+    </div>
+  );
+}
