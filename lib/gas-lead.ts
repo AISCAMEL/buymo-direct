@@ -1,7 +1,7 @@
 // 申込を、今の BUYMO 案件ボード（Google Apps Script）にも届ける。
 // buymo.me を BUYMO ダイレクトに切り替えたあとも、本部はこれまでどおり案件ボードで受け付けられるようにするため。
 // お客様へのメールはこのサイト側で送るので、メールアドレスは email 欄に入れず本文に書く（二重送信を防ぐ）。
-const DEFAULT_GAS_LEAD_URL =
+export const DEFAULT_GAS_LEAD_URL =
   'https://script.google.com/macros/s/AKfycbxO8sl8moAF6lFwliBm-0JQAdJcv17TAcw_gq2KOt-2fPkLqsh1wP3CZE2NJKT62lVBsw/exec';
 
 export async function forwardLeadToGas(lead: {

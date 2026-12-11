@@ -280,17 +280,20 @@ export async function sendFormalAppraisalEmails(opts: {
   aiHigh?: number;
   /** 'kaitori_lp'：買取LPからのお申し込み（お客さま向けに「AI」の言葉を使わない） */
   channel?: 'kaitori_lp';
-  /** かんたん査定で金額を出せず「本部確認」になった申込 */
+  /** かんたん査定で金額を出せず、担当者の確認になった申込 */
   needsCheck?: boolean;
   /** 買取LPのジャンル別ページから（例：軽自動車） */
   lpGenre?: string;
-}): Promise<void> {
+  /** 案件ボードの案件ID（CS-xxxx）。受付番号としてお知らせする */
+  caseId?: string;
+}): Promise<{ customerSent: boolean }> {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lp = opts.channel === 'kaitori_lp';
   const aiRange = opts.aiLow && opts.aiHigh
     ? `<p style="margin:8px 0;color:#475569;font-size:14px">${lp ? 'かんたん査定の目安' : 'AI概算'}: <strong>¥${opts.aiLow.toLocaleString()} 〜 ¥${opts.aiHigh.toLocaleString()}</strong></p>`
     : lp && opts.needsCheck ? '<p style="margin:8px 0;color:#475569;font-size:14px">かんたん査定：条件により、お車を確認して確定額をご案内します</p>' : '';
   const body = `
+    ${opts.caseId ? _p(`受付番号: ${_strong(esc(opts.caseId))}`) : ''}
     ${_p(`お名前: ${_strong(esc(opts.name))}`)}
     ${_p(`電話: ${_strong(esc(opts.phone))}`)}
     ${opts.email ? _p(`メール: ${_strong(esc(opts.email))}`) : ''}
@@ -302,23 +305,44 @@ export async function sendFormalAppraisalEmails(opts: {
   if (ops) {
     await sendEmail({
       to: ops,
-      subject: `【BUYMO】${lp ? `買取LPからの申込${opts.lpGenre ? `・${opts.lpGenre}` : ''}${opts.needsCheck ? '（本部確認）' : ''}` : '正式査定の依頼'} — ${opts.name}様（${opts.vehicle}）`,
+      subject: `【BUYMO】${lp ? `買取LPからの申込${opts.lpGenre ? `・${opts.lpGenre}` : ''}${opts.needsCheck ? '（本部確認）' : ''}` : '正式査定の依頼'}${opts.caseId ? ` ${opts.caseId}` : ''} — ${opts.name}様（${opts.vehicle}）`,
       html: emailLayout('正式査定の依頼が届きました', body),
     });
   }
-  if (opts.email) {
-    await sendEmail({
-      to: opts.email,
-      subject: '【BUYMO】正式査定のお申し込みを受け付けました',
-      html: emailLayout(
-        '正式査定のお申し込みを受け付けました',
-        `${_p(`${_strong(esc(opts.name))} 様`)}
-         ${_p(lp ? 'この度はBUYMOの車買取にお申し込みいただきありがとうございます。担当より確定金額とお引き取りのご案内をご連絡いたします（通常1〜2営業日）。お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。' : 'この度は正式査定をお申し込みいただきありがとうございます。担当より確定金額のご案内をご連絡いたします（通常1〜2営業日）。')}
-         ${body}
-         ${_supportFooter()}`,
-      ),
-    });
-  }
+  if (!opts.email) return { customerSent: false };
+  // 申込者への自動返信：受付完了＋次の流れ＋LINE誘導
+  const step = (n: number, title: string, text: string) =>
+    `<tr><td style="vertical-align:top;padding:6px 10px 6px 0"><span style="display:inline-block;width:22px;height:22px;border-radius:11px;background:#0F766E;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:22px">${n}</span></td><td style="padding:6px 0;color:#475569;font-size:14px;line-height:1.6"><strong style="color:#0C3A44">${title}</strong><br>${text}</td></tr>`;
+  const flow = `
+    <h3 style="margin:20px 0 6px;color:#0C3A44;font-size:15px">この後の流れ</h3>
+    <table style="border-collapse:collapse">
+      ${step(1, 'お申し込み（受付完了）', 'お車の情報とご連絡先を受け付けました。')}
+      ${step(2, '担当者が内容を確認', '1営業日以内に、お電話またはメールでご連絡します。写真があると確定額をより早くご案内できます。')}
+      ${step(3, '確定額のご案内', 'お車の状態を確認して、確定額をお伝えします。ご納得いただけなければ、そのままお断りいただけます（費用はかかりません）。')}
+      ${step(4, 'ご契約・お引き取り', 'ご都合の良い日にお引き取りに伺います。名義変更などの手続きは当社で代行します。')}
+      ${step(5, 'ご入金', '書類とお車の確認後、指定の口座にお振り込みします。')}
+    </table>`;
+  const line = `
+    <div style="margin:20px 0;padding:16px 18px;background:#ecfdf3;border:1px solid #86efac;border-radius:10px">
+      <p style="margin:0 0 6px;font-weight:700;color:#0C3A44;font-size:15px">LINEでのやりとりが便利です</p>
+      <p style="margin:0;color:#475569;font-size:13px;line-height:1.7">BUYMO公式LINEにご登録いただくと、お車の写真を送るだけで確定額の確認が早く進みます。必要書類やお引き取り日程のご案内もLINEでお届けします。登録時に受付番号${opts.caseId ? `（${esc(opts.caseId)}）` : ''}かお名前をお送りください。</p>
+      <a href="https://lin.ee/XgqhlBu" style="display:inline-block;margin-top:12px;padding:12px 24px;background:#06C755;border-radius:8px;color:#fff;text-decoration:none;font-weight:700">LINEで友だち追加する</a>
+    </div>
+    ${_p('お急ぎの場合はお電話でもどうぞ：<strong style="color:#0C3A44">050-1721-5674</strong>（24時間受付）')}`;
+  const r = await sendEmail({
+    to: opts.email,
+    subject: `【BUYMO】お申し込みを受け付けました${opts.caseId ? `（受付番号 ${opts.caseId}）` : ''}`,
+    html: emailLayout(
+      'お申し込みを受け付けました',
+      `${_p(`${_strong(esc(opts.name))} 様`)}
+       ${_p(lp ? 'この度はBUYMOの車買取にお申し込みいただき、ありがとうございます。以下の内容で受け付けました。' : 'この度は正式査定をお申し込みいただき、ありがとうございます。以下の内容で受け付けました。')}
+       ${body}
+       ${flow}
+       ${line}
+       ${lp ? '' : _supportFooter()}`,
+    ),
+  });
+  return { customerSent: r.ok };
 }
 
 /** 車両査定結果メール。 */
