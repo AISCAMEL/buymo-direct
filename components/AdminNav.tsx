@@ -32,6 +32,7 @@ const GROUPS: Group[] = [
     { href: '/admin/valuation-ai', label: '概算査定の相場補正' },
     { href: '/admin/migrations', label: 'データベースの更新' },
     { href: '/admin/columns', label: 'コラム自動生成' },
+    { href: '/admin/marketing', label: '買取集客（承認キュー）' },
   ] },
 ];
 

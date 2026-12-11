@@ -939,6 +939,7 @@ body{background:#fff}
       if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。このままお申し込みいただけます。'); return; }
       if (q.blocked){ showCheck('このお車は、個別にお見積りします', (q.warnings || []).join('／').replace(/ → /g, '：') + '。担当がお車を確認して、金額と引取りをご案内します。このままお申し込みいただけます。'); return; }
       document.getElementById('hsWizard').hidden = true;
+      try { window.dispatchEvent(new CustomEvent('buymo:quote', { detail: { genre: 'haisha' } })); } catch(e){}
       var rf = q.refund || { total:0, jidosha:0, juryo:0, jibai:0 };
       var offer = q.offer || 0;
       document.getElementById('hsTotal').innerHTML = yen(offer + rf.total) + '<small>円</small>';
@@ -1002,7 +1003,7 @@ body{background:#fff}
         preferredDate: fd.get('preferredDate') || '', notes: memo + (fd.get('notes') ? '／' + fd.get('notes') : '')
       })
     }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
-      .then(function(){ apply.hidden = true; done.hidden = false; done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' }); })
+      .then(function(){ apply.hidden = true; done.hidden = false; done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' }); try { window.dispatchEvent(new CustomEvent('buymo:lead', { detail: { genre: 'haisha' } })); } catch(e){} })
       .catch(function(x){ err.textContent = ((x && x.message) || '送信に失敗しました') + '。お電話（050-1721-5674・24時間受付）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
   });
 
@@ -1014,5 +1015,6 @@ body{background:#fff}
   }
 })();
 </script>
+<script src="/lp/track.js" defer></script>
 </body>
 </html>
