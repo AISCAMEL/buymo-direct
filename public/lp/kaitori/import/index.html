@@ -902,6 +902,8 @@ body.g-import .final{background:#0A0C0F;border:1px solid rgba(201,168,106,.4);bo
 <script>
 /* ジャンル別ページの設定（ジャンル別ページでは window.LP_GENRE が入る） */
 var G = window.LP_GENRE || null;
+/* 流入元の記録（最初に開いたページ・参照元。申込のときに一緒に送る） */
+try { if (!sessionStorage.getItem('buymo_src')) sessionStorage.setItem('buymo_src', JSON.stringify({ page: location.href, ref: document.referrer || '' })); } catch(e){}
 /* ---------- かんたん査定（BUYMOの査定の仕組み /api/valuation で計算） ---------- */
       var DATA = {
         maker: [
@@ -1300,10 +1302,14 @@ var G = window.LP_GENRE || null;
         var check = applyKind === 'check';
         var summaryText = document.getElementById(check ? 'aiSummaryCheck' : 'aiSummary').textContent;
         var sb = document.getElementById('lpSubmit'); sb.disabled = true; sb.textContent = '送信しています…';
+        /* 流入元：最初に開いたページと参照元（同じタブの中で引き継ぐ） */
+        var src = {}; try { src = JSON.parse(sessionStorage.getItem('buymo_src') || '{}'); } catch(e){}
         fetch('/api/appraisal', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             source: 'kaitori_lp', needsCheck: check, lpPage: G ? G.slug : undefined,
+            conditionLabel: sel.cond.label, repairLabel: sel.repair.label,
+            landingUrl: src.page || location.href, referrer: src.ref || document.referrer || undefined, pageUrl: location.href,
             valuationId: !check && lastVal ? lastVal.valuationId : undefined,
             maker: sel.maker.label, model: sel.model.label, year: sel.year.y, mileageKm: sel.mileage.km,
             condition: sel.cond.v, color: sel.color.label,

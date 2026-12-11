@@ -1,6 +1,8 @@
 {
   "framework": "nextjs",
-  "regions": ["hnd1"],
+  "regions": [
+    "hnd1"
+  ],
   "buildCommand": "npm run build",
   "installCommand": "npm install --legacy-peer-deps",
   "crons": [
@@ -11,34 +13,70 @@
     {
       "path": "/api/models/refresh",
       "schedule": "0 3 * * 1"
+    },
+    {
+      "path": "/api/cron/kaitori-remind",
+      "schedule": "0 0 * * 1-5"
     }
   ],
   "functions": {
-    "app/api/webhooks/square/route.ts": { "maxDuration": 30 },
-    "app/api/square/webhook/route.ts": { "maxDuration": 30 },
-    "app/api/dealer/webhook/route.ts": { "maxDuration": 30 },
-    "app/api/payment/create-link/route.ts": { "maxDuration": 30 }
+    "app/api/webhooks/square/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/square/webhook/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/dealer/webhook/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/payment/create-link/route.ts": {
+      "maxDuration": 30
+    }
   },
   "headers": [
     {
       "source": "/((?!embed/).*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-XSS-Protection", "value": "1; mode=block" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     },
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
-        { "key": "Service-Worker-Allowed", "value": "/" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
       ]
     }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/robots.txt", "destination": "/api/robots" }
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/robots"
+    }
   ]
 }
