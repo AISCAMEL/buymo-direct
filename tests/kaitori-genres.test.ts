@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildAll } from '../scripts/build-kaitori-lp';
-import { KAITORI_GENRES, PUBLISHED_GENRES, genreLabel } from '../lib/kaitori-genres';
+import { HAISHA_LP_PUBLISHED, KAITORI_GENRES, PUBLISHED_GENRES, genreLabel } from '../lib/kaitori-genres';
 import { GENRE_CONTENT } from '../lib/kaitori-genres-content';
 
 const MASTER = path.resolve(__dirname, '../public/lp/kaitori/index.html');
@@ -64,7 +64,7 @@ test('公開版：サンプルの事例・声・キャンペーン・コラム�
     assert.ok(!html.includes('表示サンプル') && !html.includes('表示イメージ'), `${file}: サンプル表記が残っています`);
     assert.ok(!/<meta name="robots" content="noindex"/.test(html), `${file}: noindex が残っています`);
     assert.ok(!/id="(voice)"/.test(html) && !html.includes('class="campaign"') && !html.includes('COLUMN'), `${file}: 声・キャンペーン・コラム`);
-    assert.ok(!html.includes('href="https://haisha.buymo.me"'), `${file}: 未公開の廃車LPへのリンク`);
+    if (!HAISHA_LP_PUBLISHED) assert.ok(!html.includes('href="https://haisha.buymo.me"'), `${file}: 未公開の廃車LPへのリンク`);
   }
   for (const g of PUBLISHED_GENRES) {
     const c = GENRE_CONTENT[g.slug];
@@ -105,4 +105,14 @@ test('車種カタログ：重複なし・年の範囲が正しい・価格表�
   const html = fs.readFileSync(MASTER, 'utf8');
   assert.ok(html.includes('window.BUYMO_CARS='), 'マスターに車種カタログ');
   for (const g of PUBLISHED_GENRES) assert.ok(files[path.resolve(__dirname, `../public/lp/kaitori/${g.slug}/index.html`)].includes('window.BUYMO_CARS='), `${g.slug} に車種カタログ`);
+});
+
+test('廃車LP（haisha.buymo.me）：サンプル表記・noindex・「AI」「本部」がない／電話・LINE・正規URL・OGP', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../public/lp/haisha/index.html'), 'utf8');
+  const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+  assert.ok(!visible.includes('サンプル') && !/<meta name="robots" content="noindex"/.test(html));
+  assert.ok(!/(^|[^A-Za-z])AI([^A-Za-z]|$)/.test(visible) && !visible.includes('本部'));
+  assert.ok(html.includes('tel:+815017215674') && html.includes('https://lin.ee/XgqhlBu'));
+  assert.ok(html.includes('<link rel="canonical" href="https://haisha.buymo.me/" />') && html.includes('og:image'));
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../public/lp/haisha/img/og.jpg')));
 });
