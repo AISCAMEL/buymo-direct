@@ -45,6 +45,12 @@ export default async function AppraisalPage() {
         <h1 className="text-2xl font-black">無料車両査定</h1>
       </div>
 
+      {/* 申込状況はこちら（LINE の「進み具合を見る」から旧URLで来た方のため、いちばん上に出す） */}
+      <a href="/status" className="card flex items-center justify-between gap-3 border-accent-200 bg-accent-50 p-4 hover:bg-accent-100">
+        <span><b className="text-navy-800">お申し込みの進み具合を見る</b><br /><span className="text-sm text-slate-600">受付・査定中・査定額のお知らせ・ご契約・ご入金の状況</span></span>
+        <span className="text-accent-700" aria-hidden="true">→</span>
+      </a>
+
       {/* How it works */}
       <div className="card p-5">
         <h2 className="mb-4 font-bold text-slate-700">査定の流れ</h2>
