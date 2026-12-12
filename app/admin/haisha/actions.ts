@@ -1,5 +1,6 @@
 'use server';
 
+import { HAISHA_TO_LEAD, syncInquiryStatus } from '@/lib/leads/pipeline';
 import { revalidatePath } from 'next/cache';
 import { adminContext, logAdminAction } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -47,6 +48,7 @@ export async function updateHaishaStatus(formData: FormData): Promise<void> {
   const service = createServiceClient();
   await service.from('haisha_requests').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
   await logAdminAction(ctx, 'haisha_status', 'haisha_request', id, status);
+  if (HAISHA_TO_LEAD[status]) await syncInquiryStatus('haisha_requests', id, HAISHA_TO_LEAD[status]);
 
   const { data } = await service
     .from('haisha_requests')

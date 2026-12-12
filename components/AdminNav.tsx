@@ -10,6 +10,7 @@ const GROUPS: Group[] = [
   // 毎日見るものを上に。めったに使わない画面は下の「その他」にしまう（消してはいない）。
   { title: '毎日見る', items: [
     { href: '/admin', label: 'ダッシュボード（やること）' },
+    { href: '/admin/inquiries', label: '申込の一元管理' },
     { href: '/admin/dealer-support', label: '加盟店サポート' },
     { href: '/admin/listing-checks', label: 'AI出品監視' },
     { href: '/admin/appraisals', label: '査定依頼' },

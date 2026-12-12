@@ -99,7 +99,8 @@ const nextConfig: NextConfig = {
       // 旧サイトのページのうち、新サイトに同じ役割のページがあるものは新しいページへ転送（SEO 301）
       { source: '/buymo.html', destination: '/listings/valuation', permanent: true },
       { source: '/buymo-partner.html', destination: '/recruit', permanent: true },
-      { source: '/member.html', destination: '/dashboard/appraisal', permanent: true },
+      // 旧会員ページ（LINE の「進み具合を見る」ボタンの行き先）→ 申込状況のページ。行き先を変えることがあるので一時転送にする
+      { source: '/member.html', destination: '/status', permanent: false },
       { source: '/portal-login.html', destination: '/login', permanent: true },
       { source: '/documents', destination: '/documents/necessary', permanent: true },
       { source: '/documents/index.html', destination: '/documents/necessary', permanent: true },

@@ -1,0 +1,121 @@
+// 申込の一元管理の保存先。本番は Supabase（leads・lead_outbox）、テストはメモリ。
+import { createServiceClient } from '@/lib/supabase/service';
+import { caseIdFor, DEDUPE_DAYS, OPEN_STATUSES, type Job, type JobKind, type Lead, type LeadStatus } from '@/lib/leads/types';
+
+export interface LeadStore {
+  ready(): Promise<boolean>;
+  /** 同じお客様の、まだ終わっていない案件（電話かメールが一致・期間内） */
+  findOpen(phone: string | null, email: string | null, kind: string, now: Date): Promise<Lead | null>;
+  createLead(l: Omit<Lead, 'id' | 'lead_no' | 'case_id' | 'created_at' | 'updated_at' | 'status_at' | 'entries' | 'followups' | 'status'>, now: Date): Promise<Lead>;
+  updateLead(id: string, patch: Partial<Lead>, now: Date): Promise<void>;
+  getLead(id: string): Promise<Lead | null>;
+  findLeadByRef(table: string, id: string): Promise<Lead | null>;
+  listLeads(statuses: LeadStatus[] | null, limit: number): Promise<Lead[]>;
+  /** dedupe_key が既にあれば作らず null（同じ送信は1回だけ） */
+  enqueue(j: { lead_id: string | null; kind: JobKind; dedupe_key: string; payload: Record<string, unknown> }, now: Date): Promise<Job | null>;
+  updateJob(id: string, patch: Partial<Job>, now: Date): Promise<void>;
+  jobsForLead(leadId: string): Promise<Job[]>;
+  dueJobs(now: Date, limit: number): Promise<Job[]>;
+  listJobs(statuses: string[], limit: number): Promise<Job[]>;
+  getJob(id: string): Promise<Job | null>;
+}
+
+// ── メモリ（テスト用） ────────────────────────────────────────────────
+
+export class MemoryStore implements LeadStore {
+  leads: Lead[] = [];
+  jobs: Job[] = [];
+  private seq = 0;
+  /** assignCaseId=false：サイトの受付番号を振らない（申込テーブルが無いときの一時的な処理用） */
+  constructor(private assignCaseId = true) {}
+  async ready() { return true; }
+  async findOpen(phone: string | null, email: string | null, kind: string, now: Date) {
+    const since = now.getTime() - DEDUPE_DAYS * 86_400_000;
+    return [...this.leads].reverse().find((l) => l.kind === kind && OPEN_STATUSES.includes(l.status) && new Date(l.created_at).getTime() >= since &&
+      ((phone && l.phone_norm === phone) || (email && l.email_norm === email))) ?? null;
+  }
+  async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
+    const no = ++this.seq;
+    const row: Lead = { ...l, id: `lead-${no}`, lead_no: no, case_id: this.assignCaseId ? caseIdFor(no) : null, status: 'new', entries: 1, followups: {}, status_at: now.toISOString(), created_at: now.toISOString(), updated_at: now.toISOString() };
+    this.leads.push(row);
+    return row;
+  }
+  async updateLead(id: string, patch: Partial<Lead>, now: Date) {
+    if (patch.case_id && this.leads.some((x) => x.id !== id && x.case_id === patch.case_id)) throw new Error('duplicate key value violates unique constraint (case_id)');
+    const l = this.leads.find((x) => x.id === id); if (l) Object.assign(l, patch, { updated_at: now.toISOString() });
+  }
+  async getLead(id: string) { return this.leads.find((x) => x.id === id) ?? null; }
+  async findLeadByRef(table: string, id: string) { return this.leads.find((l) => l.refs.some((r) => r.table === table && r.id === id)) ?? null; }
+  async listLeads(statuses: LeadStatus[] | null, limit: number) { return this.leads.filter((l) => !statuses || statuses.includes(l.status)).slice(-limit).reverse(); }
+  async enqueue(j: Parameters<LeadStore['enqueue']>[0], now: Date) {
+    if (this.jobs.some((x) => x.dedupe_key === j.dedupe_key)) return null;
+    const row: Job = { id: `job-${this.jobs.length + 1}`, ...j, status: 'pending', attempts: 0, next_attempt_at: now.toISOString(), last_error: null, sent_at: null, created_at: now.toISOString(), updated_at: now.toISOString() };
+    this.jobs.push(row);
+    return row;
+  }
+  async updateJob(id: string, patch: Partial<Job>, now: Date) { const j = this.jobs.find((x) => x.id === id); if (j) Object.assign(j, patch, { updated_at: now.toISOString() }); }
+  async jobsForLead(leadId: string) { return this.jobs.filter((j) => j.lead_id === leadId); }
+  async dueJobs(now: Date, limit: number) { return this.jobs.filter((j) => (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit); }
+  async listJobs(statuses: string[], limit: number) { return this.jobs.filter((j) => statuses.includes(j.status)).slice(-limit).reverse(); }
+  async getJob(id: string) { return this.jobs.find((j) => j.id === id) ?? null; }
+}
+
+// ── Supabase（本番） ─────────────────────────────────────────────────
+
+export class SupabaseStore implements LeadStore {
+  private db() { return createServiceClient(); }
+  async ready() {
+    try {
+      const [a, b] = await Promise.all([this.db().from('inquiries').select('id').limit(1), this.db().from('inquiry_outbox').select('id').limit(1)]);
+      return !a.error && !b.error;
+    } catch { return false; }
+  }
+  async findOpen(phone: string | null, email: string | null, kind: string, now: Date) {
+    if (!phone && !email) return null;
+    const since = new Date(now.getTime() - DEDUPE_DAYS * 86_400_000).toISOString();
+    const ors = [phone ? `phone_norm.eq.${phone}` : null, email ? `email_norm.eq.${email}` : null].filter(Boolean).join(',');
+    const { data } = await this.db().from('inquiries').select('*').eq('kind', kind).in('status', OPEN_STATUSES).gte('created_at', since).or(ors).order('created_at', { ascending: false }).limit(1);
+    return ((data ?? [])[0] as Lead | undefined) ?? null;
+  }
+  async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
+    const { data, error } = await this.db().from('inquiries').insert({ ...l, status_at: now.toISOString() }).select('*').single();
+    if (error) throw new Error(error.message);
+    const row = data as Lead;
+    const case_id = caseIdFor(row.lead_no);
+    await this.db().from('inquiries').update({ case_id }).eq('id', row.id);
+    return { ...row, case_id };
+  }
+  async updateLead(id: string, patch: Partial<Lead>, now: Date) {
+    const { error } = await this.db().from('inquiries').update({ ...patch, updated_at: now.toISOString() }).eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+  async getLead(id: string) { const { data } = await this.db().from('inquiries').select('*').eq('id', id).maybeSingle(); return (data as Lead | null) ?? null; }
+  async findLeadByRef(table: string, id: string) {
+    const { data } = await this.db().from('inquiries').select('*').contains('refs', [{ table, id }]).order('created_at', { ascending: false }).limit(1);
+    return ((data ?? [])[0] as Lead | undefined) ?? null;
+  }
+  async listLeads(statuses: LeadStatus[] | null, limit: number) {
+    let q = this.db().from('inquiries').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (statuses) q = q.in('status', statuses);
+    const { data } = await q; return (data ?? []) as Lead[];
+  }
+  async enqueue(j: Parameters<LeadStore['enqueue']>[0], now: Date) {
+    const { data, error } = await this.db().from('inquiry_outbox').insert({ ...j, next_attempt_at: now.toISOString() }).select('*').maybeSingle();
+    if (error) { if (/duplicate key|unique/i.test(error.message)) return null; throw new Error(error.message); }
+    return data as Job;
+  }
+  async updateJob(id: string, patch: Partial<Job>, now: Date) {
+    const { error } = await this.db().from('inquiry_outbox').update({ ...patch, updated_at: now.toISOString() }).eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+  async jobsForLead(leadId: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('lead_id', leadId).order('created_at'); return (data ?? []) as Job[]; }
+  async dueJobs(now: Date, limit: number) {
+    const { data } = await this.db().from('inquiry_outbox').select('*').in('status', ['pending', 'failed']).lte('next_attempt_at', now.toISOString()).order('next_attempt_at').limit(limit);
+    return (data ?? []) as Job[];
+  }
+  async listJobs(statuses: string[], limit: number) {
+    const { data } = await this.db().from('inquiry_outbox').select('*').in('status', statuses).order('updated_at', { ascending: false }).limit(limit);
+    return (data ?? []) as Job[];
+  }
+  async getJob(id: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('id', id).maybeSingle(); return (data as Job | null) ?? null; }
+}

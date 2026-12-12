@@ -1,0 +1,333 @@
+// 申込の一元管理：受付 → 重複判定 → 送信（自動返信・社内通知・案件ボード登録）→ 後追い → 対応済みで停止。
+//
+// - 入口（買取LP・サイトの正式査定・マイページの査定依頼・廃車LP・お問い合わせ・すぐ買取の選択）は、すべて intakeLead() を通す。
+// - 同じお客様（電話かメールが一致・同じ種類・30日以内・まだ終わっていない）は1件にまとめる。2回目以降は「再申込」として
+//   社内にだけ知らせ、申込者への自動返信は送らない（自動返信は1件につき1回だけ：dedupe_key = autoreply_email:<lead>）。
+// - 送信はすべて inquiry_outbox に記録する。失敗は間隔を空けて再送（10分→1時間→6時間→1日）、5回失敗で dead（手動確認）。
+// - 申込テーブル（inquiries）が本番DBにまだ無いあいだは、その場で送信し、失敗したものを audit_logs に残す（再送できる）。
+import { MemoryStore, type LeadStore } from '@/lib/leads/store';
+import { liveTransport, type SendResult, type Transport } from '@/lib/leads/transport';
+import {
+  MAX_ATTEMPTS, OPEN_STATUSES, RETRY_MINUTES, normEmail, normPhone,
+  type Job, type JobKind, type Lead, type LeadInput, type LeadStatus,
+} from '@/lib/leads/types';
+import {
+  autoreplyEmail, autoreplyLine, customerSnapshot, digestText, followupEmail, internalSnapshot, opsEmail, slackNew,
+  type CustomerSnapshot, type DigestItem, type InternalSnapshot,
+} from '@/lib/leads/messages';
+import { isBusinessDay, jstParts } from '@/lib/kaitori-lead';
+
+export type AuditSink = {
+  /** 送信の失敗を残す（申込テーブルが無いときの記録先） */
+  failed(job: Job, lead: Lead | null): Promise<void>;
+};
+
+export type Deps = { store: LeadStore; tx: Transport; now: () => Date; audit?: AuditSink };
+
+export type IntakeResult = {
+  leadId: string | null;
+  caseId: string | null;
+  /** 同じお客様の申込にまとめた（再申込） */
+  duplicate: boolean;
+  /** 一元管理（DB）に記録できたか。false＝申込テーブル未作成のため、その場で送信だけした */
+  persistent: boolean;
+  jobs: { kind: JobKind; status: Job['status']; error?: string | null }[];
+};
+
+const DAY = 86_400_000;
+const BOARD_STAGE: Record<LeadStatus, string> = { new: '新規受付', contacted: '査定中', in_review: '査定中', quoted: '商談中', won: '契約', lost: '完了', closed: '完了' };
+
+// ── 受付 ────────────────────────────────────────────────────────────
+
+export async function intakeLead(input: LeadInput, deps: Deps): Promise<IntakeResult> {
+  const now = deps.now();
+  const persistent = await deps.store.ready().catch(() => false);
+  const store = persistent ? deps.store : new MemoryStore(false);
+  const phone = normPhone(input.phone);
+  const email = normEmail(input.email);
+  const refEntry = { table: input.ref.table, id: input.ref.id, source: input.entry, at: now.toISOString() };
+  const payload = { c: customerSnapshot(input), i: internalSnapshot(input), register: input.register };
+
+  // 同じ受付の二重送信（同じ ref）は何もしない
+  if (persistent && input.ref.id) {
+    const same = await store.findLeadByRef(input.ref.table, input.ref.id);
+    if (same) return { leadId: same.id, caseId: same.case_id, duplicate: true, persistent, jobs: [] };
+  }
+
+  const existing = await store.findOpen(phone, email, input.kind, now);
+  const queued: Job[] = [];
+  const add = async (kind: JobKind, key: string, extra: Record<string, unknown> = {}) => {
+    const j = await store.enqueue({ lead_id: lead.id, kind, dedupe_key: key, payload: { ...payload, ...extra } }, now);
+    if (j) queued.push(j);
+  };
+
+  let lead: Lead;
+  if (existing) {
+    const entries = existing.entries + 1;
+    await store.updateLead(existing.id, {
+      refs: [...existing.refs, refEntry], entries,
+      phone_norm: existing.phone_norm ?? phone, email_norm: existing.email_norm ?? email, user_id: existing.user_id ?? input.userId ?? null,
+    }, now);
+    lead = (await store.getLead(existing.id)) ?? existing;
+    // 再申込：社内にだけ知らせる（自動返信は最初の1回だけ）
+    if (input.register) await add('gas_note', `gas_note:${lead.id}:${entries}`, { n: entries });
+    await add('ops_email', `ops_email:${lead.id}:${entries}`, { n: entries });
+    await add('slack', `slack:${lead.id}:${entries}`, { n: entries });
+  } else {
+    lead = await store.createLead({
+      kind: input.kind, name: input.name, phone_norm: phone, email_norm: email, user_id: input.userId ?? null,
+      summary: input.summary.slice(0, 200), refs: [refEntry],
+    }, now);
+    // 案件ボードを先に：受付番号（案件ID）を自動返信・通知に入れるため
+    if (input.register) await add('gas', `gas:${lead.id}`);
+    if (email) await add('autoreply_email', `autoreply_email:${lead.id}`, { to: email });
+    if (input.userId) await add('autoreply_line', `autoreply_line:${lead.id}`);
+    await add('ops_email', `ops_email:${lead.id}:1`, { n: 1 });
+    await add('slack', `slack:${lead.id}:1`, { n: 1 });
+  }
+
+  for (const j of queued) await processJob(j, { ...deps, store });
+  const after = await store.jobsForLead(lead.id);
+  const mine = after.filter((j) => queued.some((q) => q.id === j.id));
+  if (!persistent && deps.audit) {
+    for (const j of mine) if (j.status === 'failed' || j.status === 'dead') await deps.audit.failed(j, await store.getLead(lead.id)).catch(() => {});
+  }
+  const fresh = (await store.getLead(lead.id)) ?? lead;
+  return {
+    leadId: persistent ? fresh.id : null,
+    caseId: fresh.case_id,
+    duplicate: !!existing,
+    persistent,
+    jobs: mine.map((j) => ({ kind: j.kind, status: j.status, error: j.last_error })),
+  };
+}
+
+// ── 送信 ────────────────────────────────────────────────────────────
+
+function boardId(lead: Lead | null): string | null {
+  if (!lead) return null;
+  const b = [...lead.refs].reverse().find((r) => r.table === 'board' && r.id);
+  return b?.id ?? (lead.case_id && !lead.case_id.startsWith('WB-') ? lead.case_id : null);
+}
+
+function autoreplyNote(jobs: Job[], hasEmail: boolean): string {
+  const a = jobs.find((j) => j.kind === 'autoreply_email');
+  if (!a) return hasEmail ? '自動返信なし' : 'メール未入力のため自動返信なし（電話・LINEで連絡）';
+  if (a.status === 'sent') return '申込者へ自動返信メール送信済み';
+  if (a.status === 'skipped') return `自動返信メールは送っていません（${a.last_error ?? '未設定'}）`;
+  return `自動返信メール未送信（${a.status}：再送待ち）`;
+}
+
+async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult> {
+  const { tx, store } = deps;
+  const p = job.payload as { c?: CustomerSnapshot; i?: InternalSnapshot; to?: string; n?: number; step?: 'q2' | 'q5'; text?: string };
+  const site = tx.site();
+  const adminUrl = `${site}/admin/inquiries${lead ? `?id=${lead.id}` : ''}`;
+  const caseId = lead?.case_id ?? null;
+
+  switch (job.kind) {
+    case 'gas': {
+      const i = p.i!;
+      const text = [`受付：${i.entry}`, `受付番号（サイト）：${caseId ?? '—'}`, ...i.lines, i.internalNotes ? `社内メモ：${i.internalNotes}` : null, `流入元：${i.source ?? '—'}`].filter(Boolean).join('\n');
+      // Slack をこのサイトから送るときは「記録だけ」（type case）。送らないときは GAS に Slack 通知まで任せる（buymo_lead）。
+      const body = tx.slackConfigured()
+        ? { type: 'case', name: i.name, phone: i.phone ?? '', tel: i.phone ?? '', email: i.email ?? '', genre: `${i.entry}｜${i.summary}`.slice(0, 200), stage: '新規受付', amount: 0, memo: text.slice(0, 1500) }
+        : {
+          type: 'buymo_lead', source: (i.source ?? i.entry).slice(0, 300),
+          genre: [i.entry, i.summary, i.email ? `メール：${i.email}` : 'メール：未入力'].join('｜').slice(0, 300),
+          // email 欄は空にする（GAS が旧サイトの案内メールを送らないように）。メールはジャンル欄・本文に書く。
+          name: i.name, phone: i.phone ?? '', email: '', car: i.summary, message: text, photos: [],
+        };
+      const r = await tx.gas(body);
+      if (r.ok) {
+        const id = String(r.data?.id ?? r.data?.caseId ?? '');
+        if (lead && /^[A-Z]{2,4}-\d+$/.test(id)) {
+          const refs = [...lead.refs, { table: 'board', id, source: '案件ボード', at: deps.now().toISOString() }];
+          // 案件ボードの案件IDを受付番号にする（他の申込と重なっていたら、サイトの受付番号のまま）
+          try { await store.updateLead(lead.id, { refs, case_id: id }, deps.now()); }
+          catch { await store.updateLead(lead.id, { refs }, deps.now()); }
+        }
+      }
+      return r;
+    }
+    case 'gas_note': {
+      const id = boardId(lead);
+      if (!id) return { ok: false, skipped: true, error: '案件ボードの案件IDがありません' };
+      const i = p.i!;
+      return tx.gas({ type: 'note', id, text: `同じお客様から再申込（${p.n ?? 2}回目）：${i.entry}｜${i.summary}${i.phone ? `｜電話 ${i.phone}` : ''}${i.email ? `｜${i.email}` : ''}`.slice(0, 480) });
+    }
+    case 'autoreply_email': {
+      const to = normEmail(p.to);
+      if (!to) return { ok: false, skipped: true, error: '宛先なし' };
+      const m = autoreplyEmail(p.c!, caseId);
+      return tx.email(to, m.subject, m.html);
+    }
+    case 'autoreply_line': {
+      if (!lead?.user_id) return { ok: false, skipped: true, error: '会員ではない' };
+      return tx.line(lead.user_id, autoreplyLine(p.c!, caseId));
+    }
+    case 'ops_email': {
+      const to = tx.opsEmail();
+      if (!to) return { ok: false, skipped: true, error: 'OPS_EMAIL 未設定' };
+      const m = opsEmail(p.i!, { case_id: caseId, entries: p.n ?? 1 }, adminUrl);
+      return tx.email(to, m.subject, m.html);
+    }
+    case 'slack': {
+      if (!tx.slackConfigured()) return { ok: false, skipped: true, error: 'SLACK_KAITORI_WEBHOOK_URL 未設定（案件ボードの通知で代替）' };
+      const jobs = lead ? await store.jobsForLead(lead.id) : [];
+      return tx.slack(slackNew(p.i!, { case_id: caseId, entries: p.n ?? 1 }, adminUrl, autoreplyNote(jobs, !!p.i?.email)));
+    }
+    case 'followup_email': {
+      // 対応が進んだら（査定額提示の状態でなくなったら）送らない
+      if (!lead || lead.status !== 'quoted') return { ok: false, skipped: true, error: `状態が変わったため送らない（${lead?.status ?? '削除'}）` };
+      const to = normEmail(p.to ?? lead.email_norm);
+      if (!to) return { ok: false, skipped: true, error: '宛先なし' };
+      const m = followupEmail(p.step ?? 'q2', lead.name ?? 'お客', caseId);
+      return tx.email(to, m.subject, m.html);
+    }
+    case 'digest': {
+      const text = p.text ?? '';
+      if (tx.slackConfigured()) { const r = await tx.slack({ text }); if (r.ok) return r; }
+      const ops = tx.opsEmail();
+      if (ops) { const r = await tx.email(ops, '【BUYMO】対応が止まっている申込があります', `<pre style="font-family:sans-serif;white-space:pre-wrap">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`); if (r.ok) return r; }
+      // どちらも無いときは案件ボード（GAS）の対応履歴に書く（GAS が #車買取 に通知する）
+      if (tx.gasConfigured()) return tx.gas({ type: 'note', id: 'BUYMO-REMIND', text: text.slice(0, 480) });
+      return { ok: false, error: '通知先がありません（Slack・OPS_EMAIL・案件ボード）' };
+    }
+  }
+  return { ok: false, error: `unknown job ${job.kind}` };
+}
+
+export async function processJob(job: Job, deps: Deps): Promise<Job['status']> {
+  const now = deps.now();
+  const lead = job.lead_id ? await deps.store.getLead(job.lead_id) : null;
+  let r: SendResult;
+  try { r = await send(job, lead, deps); } catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  const attempts = job.attempts + 1;
+  if (r.ok) {
+    await deps.store.updateJob(job.id, { status: 'sent', attempts, sent_at: now.toISOString(), last_error: null }, now);
+    return 'sent';
+  }
+  if (r.skipped) {
+    await deps.store.updateJob(job.id, { status: 'skipped', attempts, last_error: r.error ?? null }, now);
+    return 'skipped';
+  }
+  const dead = attempts >= MAX_ATTEMPTS;
+  const wait = RETRY_MINUTES[Math.min(attempts - 1, RETRY_MINUTES.length - 1)];
+  await deps.store.updateJob(job.id, {
+    status: dead ? 'dead' : 'failed', attempts, last_error: (r.error ?? 'error').slice(0, 500),
+    next_attempt_at: new Date(now.getTime() + wait * 60_000).toISOString(),
+  }, now);
+  console.error(`[inquiry] ${job.kind} の送信に失敗（${attempts}回目${dead ? '・手動確認へ' : ''}）:`, r.error);
+  return dead ? 'dead' : 'failed';
+}
+
+/** 再送の時刻が来た送信をまとめて処理 */
+export async function processDue(deps: Deps, limit = 30): Promise<{ processed: number; sent: number; failed: number }> {
+  if (!(await deps.store.ready().catch(() => false))) return { processed: 0, sent: 0, failed: 0 };
+  const jobs = await deps.store.dueJobs(deps.now(), limit);
+  let sent = 0; let failed = 0;
+  for (const j of jobs) { const s = await processJob(j, deps); if (s === 'sent') sent++; else if (s === 'failed' || s === 'dead') failed++; }
+  return { processed: jobs.length, sent, failed };
+}
+
+/** 管理画面の「再送」：dead・failed・skipped をもう一度送る */
+export async function resendJob(jobId: string, deps: Deps): Promise<Job['status'] | null> {
+  const j = await deps.store.getJob(jobId);
+  if (!j || j.status === 'sent') return j?.status ?? null;
+  await deps.store.updateJob(j.id, { status: 'pending', next_attempt_at: deps.now().toISOString() }, deps.now());
+  return processJob({ ...j, status: 'pending', attempts: Math.min(j.attempts, MAX_ATTEMPTS - 1) }, deps);
+}
+
+// ── 状態の更新 ───────────────────────────────────────────────────────
+
+const RANK: Record<LeadStatus, number> = { new: 0, contacted: 1, in_review: 2, quoted: 3, won: 4, lost: 4, closed: 4 };
+
+export async function setLeadStatus(leadId: string, status: LeadStatus, deps: Deps): Promise<boolean> {
+  const lead = await deps.store.getLead(leadId);
+  if (!lead || lead.status === status) return false;
+  const now = deps.now();
+  await deps.store.updateLead(leadId, { status, status_at: now.toISOString() }, now);
+  if (!OPEN_STATUSES.includes(status)) {
+    // 対応済み：送っていない後追いは止める
+    for (const j of await deps.store.jobsForLead(leadId)) {
+      if ((j.kind === 'followup_email' || j.kind === 'digest') && (j.status === 'pending' || j.status === 'failed')) {
+        await deps.store.updateJob(j.id, { status: 'skipped', last_error: `対応済み（${status}）のため停止` }, now);
+      }
+    }
+  }
+  // 案件ボードのステージも合わせる（LINE通知の重複が直るまでは既定で止めておく：INQUIRY_BOARD_SYNC=on で有効）
+  const id = boardId(lead);
+  if (id && process.env.INQUIRY_BOARD_SYNC === 'on' && BOARD_STAGE[status] !== BOARD_STAGE[lead.status]) {
+    const r = await deps.tx.gas({ type: 'case', id, stage: BOARD_STAGE[status] }).catch((e) => ({ ok: false, error: String(e) }));
+    if (!r.ok) console.error('[inquiry] 案件ボードのステージ更新に失敗:', r.error);
+  }
+  return true;
+}
+
+/** 元の受付（appraisal_requests など）の状態が変わったとき、一元管理の状態も進める（後戻りはしない。終了は常に反映） */
+export async function syncStatusByRef(table: string, id: string, status: LeadStatus, deps: Deps): Promise<boolean> {
+  if (!(await deps.store.ready().catch(() => false))) return false;
+  const lead = await deps.store.findLeadByRef(table, id);
+  if (!lead) return false;
+  if (RANK[status] < RANK[lead.status] && OPEN_STATUSES.includes(status)) return false;
+  return setLeadStatus(lead.id, status, deps);
+}
+
+// ── 後追い ───────────────────────────────────────────────────────────
+
+/**
+ * 状態に応じた後追い（毎朝の cron から）。
+ * - 未対応（new）のまま前の営業日以前 → 社内へ「未対応」
+ * - 連絡済み・査定中のまま3日 → 社内へ「対応が止まっている」
+ * - 査定額提示（quoted）から2日・5日 → 申込者へ声かけメール（各1回）、7日 → 社内へ「返信待ち」
+ * - 成約・見送り・完了になったら対象外（送っていない後追いも止める）
+ */
+export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest: number; followups: number; due?: Awaited<ReturnType<typeof processDue>> }> {
+  if (!(await deps.store.ready().catch(() => false))) return { ready: false, digest: 0, followups: 0 };
+  const now = deps.now();
+  const { startUtc, date } = jstParts(now);
+  const items: DigestItem[] = [];
+  let followups = 0;
+  for (const l of await deps.store.listLeads(OPEN_STATUSES, 500)) {
+    const since = (now.getTime() - new Date(l.status_at).getTime()) / DAY;
+    const base = { case_id: l.case_id, name: l.name, summary: l.summary, status: l.status, days: Math.floor(since) };
+    if (l.status === 'new' && new Date(l.created_at) < startUtc) items.push({ ...base, reason: '未対応' });
+    else if ((l.status === 'contacted' || l.status === 'in_review') && since >= 3) items.push({ ...base, reason: '対応が止まっている' });
+    else if (l.status === 'quoted') {
+      for (const [step, d] of [['q2', 2], ['q5', 5]] as const) {
+        if (since >= d && l.email_norm) {
+          const j = await deps.store.enqueue({ lead_id: l.id, kind: 'followup_email', dedupe_key: `followup:${step}:${l.id}:${l.status_at}`, payload: { step, to: l.email_norm } }, now);
+          if (j) { followups++; await deps.store.updateLead(l.id, { followups: { ...l.followups, [step]: now.toISOString() } }, now); }
+        }
+      }
+      if (since >= 7) items.push({ ...base, reason: '返信待ち（査定額の提示から7日）' });
+    }
+  }
+  let digest = 0;
+  if (items.length && isBusinessDay(now)) {
+    const j = await deps.store.enqueue({ lead_id: null, kind: 'digest', dedupe_key: `digest:${date}`, payload: { text: digestText(items, `${deps.tx.site()}/admin/inquiries`) } }, now);
+    if (j) digest = items.length;
+  }
+  const due = await processDue(deps, 100);
+  return { ready: true, digest, followups, due };
+}
+
+// ── 本番の依存 ───────────────────────────────────────────────────────
+
+export async function liveDeps(): Promise<Deps> {
+  const { SupabaseStore } = await import('@/lib/leads/store');
+  const { auditSink } = await import('@/lib/leads/audit');
+  return { store: new SupabaseStore(), tx: liveTransport, now: () => new Date(), audit: auditSink };
+}
+
+/** 管理画面の操作から、一元管理の状態を進める（ベストエフォート・失敗しても元の操作は止めない） */
+export async function syncInquiryStatus(table: string, id: string, status: LeadStatus): Promise<void> {
+  try { await syncStatusByRef(table, id, status, await liveDeps()); }
+  catch (e) { console.error('[inquiry] 状態の同期に失敗:', e instanceof Error ? e.message : e); }
+}
+
+/** 廃車買取の状態 → 一元管理の状態 */
+export const HAISHA_TO_LEAD: Record<string, LeadStatus> = {
+  pending: 'new', assessing: 'in_review', arranged: 'won', picked_up: 'won', paid: 'closed', erased: 'closed', refunded: 'closed', cancelled: 'lost',
+};
