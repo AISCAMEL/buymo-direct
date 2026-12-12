@@ -49,7 +49,8 @@ export const liveTransport: Transport = {
       if (!res.ok) return { ok: false, error: `GAS ${res.status}: ${t.slice(0, 160)}` };
       let data: Record<string, unknown>;
       try { data = JSON.parse(t) as Record<string, unknown>; } catch { return { ok: false, error: `GAS の応答が読めません: ${t.slice(0, 120)}` }; }
-      if (data.ok === false) return { ok: false, error: `GAS: ${String(data.error ?? 'ok=false').slice(0, 160)}`, data };
+      // 本番の案件ボード（v7）は失敗を { status: 'error', message } で返す。旧版は { ok: false, error }
+      if (data.ok === false || data.status === 'error') return { ok: false, error: `GAS: ${String(data.error ?? data.message ?? 'error').slice(0, 160)}`, data };
       return { ok: true, data };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? (e.name === 'AbortError' ? 'GAS タイムアウト' : e.message) : String(e) };

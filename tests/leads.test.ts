@@ -254,3 +254,31 @@ test('種類が違う申込（廃車と車買取）は別の案件。完了し�
   assert.equal(r.duplicate, false);
   assert.equal(store.leads.length, 3);
 });
+
+test('案件ボードが { status: "error" } を返したら失敗として記録する（本番の案件ボードの返し方）', async () => {
+  const { liveTransport } = await import('../lib/leads/transport');
+  const orig = globalThis.fetch;
+  process.env.GAS_LEAD_URL = 'https://gas.example.test/exec';
+  globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'error', message: 'case not found' }), { status: 200 })) as typeof fetch;
+  try {
+    const r = await liveTransport.gas({ type: 'note', id: 'CS-1', text: 'x' });
+    assert.equal(r.ok, false);
+    assert.match(r.error!, /case not found/);
+    globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'ok', action: 'created', id: 'CS-7200' }), { status: 200 })) as typeof fetch;
+    const ok = await liveTransport.gas({ type: 'case', name: 'テスト' });
+    assert.equal(ok.ok, true); assert.equal(ok.data?.id, 'CS-7200');
+  } finally { globalThis.fetch = orig; delete process.env.GAS_LEAD_URL; }
+});
+
+test('社内リマインドは Slack か社内メールで送る（どちらも無ければ失敗として残る）', async () => {
+  const store = new MemoryStore();
+  const f = fakeTx({ slack: false, ops: null });
+  const c = clock('2026-12-14T01:00:00Z');
+  const deps: Deps = { store, tx: f.tx, now: c.now };
+  await intakeLead(lp(), deps);
+  c.advance(23); await runFollowups(deps);
+  const d = store.jobs.find((j) => j.kind === 'digest')!;
+  assert.equal(d.status, 'failed');
+  assert.match(d.last_error!, /OPS_EMAIL/);
+  assert.ok(!f.sent.some((s) => s.ch === 'gas' && /BUYMO-REMIND/.test(s.body)));
+});
