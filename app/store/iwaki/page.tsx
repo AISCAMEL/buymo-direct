@@ -29,7 +29,7 @@ const SERVICES = [
 ];
 
 export default function IwakiStorePage() {
-  const mapQuery = encodeURIComponent(`${OPERATOR.storeName} ${OPERATOR.address}`);
+  const mapQuery = encodeURIComponent(OPERATOR.address);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'AutoDealer',
@@ -37,7 +37,15 @@ export default function IwakiStorePage() {
     name: OPERATOR.storeName,
     url: `${SITE_BASE}${URL_PATH}`,
     email: OPERATOR.email,
-    telephone: PHONE_INTL,
+    telephone: OPERATOR.phoneIntl,
+    contactPoint: [{
+      '@type': 'ContactPoint',
+      telephone: PHONE_INTL,
+      contactType: 'customer service',
+      availableLanguage: 'ja',
+      hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
+    }],
+    ...(OPERATOR.googleBusiness.profileUrl ? { sameAs: [OPERATOR.googleBusiness.profileUrl] } : {}),
     parentOrganization: { '@id': `${SITE_BASE}/#org` },
     address: {
       '@type': 'PostalAddress',
@@ -48,7 +56,6 @@ export default function IwakiStorePage() {
       streetAddress: OPERATOR.streetAddress,
     },
     areaServed: [{ '@type': 'City', name: 'いわき市' }, { '@type': 'State', name: '福島県' }],
-    hasMap: `https://www.google.com/maps/search/?api=1&query=${mapQuery}`,
     ...(OPERATOR.storeManager.name && OPERATOR.storeManager.photo
       ? { image: `${SITE_BASE}${OPERATOR.storeManager.photo}`, employee: { '@type': 'Person', name: OPERATOR.storeManager.name, jobTitle: '店長', image: `${SITE_BASE}${OPERATOR.storeManager.photo}` } }
       : {}),
@@ -114,8 +121,18 @@ export default function IwakiStorePage() {
             rel="noreferrer"
             className="btn-outline mt-4 w-full justify-center sm:w-auto"
           >
-            <MapPin className="h-4 w-4" />Googleマップで見る
+            <MapPin className="h-4 w-4" />地図で所在地を見る
           </a>
+          {(OPERATOR.googleBusiness.profileUrl || OPERATOR.googleBusiness.reviewUrl) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {OPERATOR.googleBusiness.profileUrl && (
+                <a href={OPERATOR.googleBusiness.profileUrl} target="_blank" rel="noreferrer" className="btn-outline text-sm">Googleで口コミを見る</a>
+              )}
+              {OPERATOR.googleBusiness.reviewUrl && (
+                <a href={OPERATOR.googleBusiness.reviewUrl} target="_blank" rel="noreferrer" className="btn-outline text-sm">口コミを書く</a>
+              )}
+            </div>
+          )}
         </div>
         <div className="card p-5 sm:p-6">
           <h2 className="mb-3 text-xl font-black text-navy-800">主な対応エリア</h2>
