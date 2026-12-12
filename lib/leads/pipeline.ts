@@ -190,9 +190,7 @@ async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult
       if (tx.slackConfigured()) { const r = await tx.slack({ text }); if (r.ok) return r; }
       const ops = tx.opsEmail();
       if (ops) { const r = await tx.email(ops, '【BUYMO】対応が止まっている申込があります', `<pre style="font-family:sans-serif;white-space:pre-wrap">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`); if (r.ok) return r; }
-      // どちらも無いときは案件ボード（GAS）の対応履歴に書く（GAS が #車買取 に通知する）
-      if (tx.gasConfigured()) return tx.gas({ type: 'note', id: 'BUYMO-REMIND', text: text.slice(0, 480) });
-      return { ok: false, error: '通知先がありません（Slack・OPS_EMAIL・案件ボード）' };
+      return { ok: false, error: '通知先がありません（SLACK_KAITORI_WEBHOOK_URL・OPS_EMAIL）' };
     }
   }
   return { ok: false, error: `unknown job ${job.kind}` };
