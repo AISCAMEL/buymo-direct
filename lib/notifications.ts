@@ -20,7 +20,8 @@ export async function createNotification(
   type: NotificationType,
   title: string,
   body: string,
-  link?: string
+  link?: string,
+  opts: { line?: boolean } = {}
 ): Promise<void> {
   const svc = createServiceClient();
   await svc.from('notifications').insert({
@@ -31,7 +32,8 @@ export async function createNotification(
     link: link ?? null,
   });
   // LINEログインの会員には、公式LINE にも同じお知らせを送る（未設定なら何もしない）
-  await pushLineToUser(userId, { title, body, url: link ?? null });
+  // （申込の受付は一元管理の自動返信で1回だけ送るので、line:false で呼ぶ）
+  if (opts.line !== false) await pushLineToUser(userId, { title, body, url: link ?? null });
 }
 
 /** 指定ユーザーの全通知を既読にする。 */

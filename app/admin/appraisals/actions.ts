@@ -1,5 +1,6 @@
 'use server';
 
+import { syncInquiryStatus } from '@/lib/leads/pipeline';
 import { revalidatePath } from 'next/cache';
 import { isAdminUser } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -192,6 +193,7 @@ export async function markAppraisalInReview(formData: FormData): Promise<void> {
         `${carName(a)}の情報と写真を、担当者が確認しています。金額が決まりしだいお知らせします。`, '/dashboard/appraisal');
     } catch { /* 通知失敗は無視 */ }
   }
+  await syncInquiryStatus('appraisal_requests', id, 'in_review');
   revalidatePath('/admin/appraisals');
 }
 
@@ -228,6 +230,8 @@ export async function quoteAppraisal(formData: FormData): Promise<void> {
     console.error('[quoteAppraisal]', error.message);
     return;
   }
+  // 一元管理：査定額提示（返信待ち）→ 2日・5日後に声かけ、7日で社内リマインド。成約・見送りにすると止まる
+  await syncInquiryStatus('appraisal_requests', id, 'quoted');
   const a = data as (PricingSource & Parameters<typeof hqQuote>[0]) | null;
   const q = a ? hqQuote(a) : null;
   if (a && q) {

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { sendFormalAppraisalEmails } from '@/lib/email';
-import { announceKaitoriLead, recordKaitoriLead, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
+import { carLine, leadText, sourceLine, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
+import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
 
@@ -154,7 +155,6 @@ export async function POST(req: Request) {
     console.error('[appraisal] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 受付後の動線（台帳 → 自動返信 → Slack）。どれもベストエフォートで、失敗しても申込は受け付ける
   const COND: Record<string, string> = { excellent: 'とても良い', good: '良い', fair: '傷・へこみあり' };
   const url = (v: unknown) => { const t = String(v ?? '').trim(); return /^https?:\/\//.test(t) ? t.slice(0, 500) : null; };
   const pageUrl = url(body.pageUrl);
@@ -186,41 +186,33 @@ export async function POST(req: Request) {
     notes: str(body.notes, 1500),
     appraisalId,
   };
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
-  const adminUrl = `${site}/admin/appraisals`;
-
-  // 1) 台帳（案件ボード）に記録して案件IDを受け取る
-  let caseId = await recordKaitoriLead(lead);
-
-  // 2) 自動返信（受付完了＋次の流れ＋LINE誘導）と運営への通知メール
-  let autoReplySent = false;
+  // 受付後の動線は一元管理（lib/leads）に任せる：重複判定 → 案件ボード登録 → 自動返信（1回だけ）→ 社内通知。
+  // 送信の失敗は記録して再送する（申込そのものは必ず受け付ける）。
+  const vehicle = carLine(lead);
+  const est = lead.estimate?.low && lead.estimate?.high
+    ? `かんたん査定の目安：${lead.estimate.low.toLocaleString('ja-JP')}円〜${lead.estimate.high.toLocaleString('ja-JP')}円（お車の確認後に確定します）`
+    : needsCheck ? 'かんたん査定：条件により、お車を確認して確定額をご案内します' : null;
+  let caseId: string | null = null;
   try {
-    const r = await sendFormalAppraisalEmails({
-      name,
-      email: email || undefined,
-      phone,
-      vehicle: `${maker} ${model} ${year}年 / ${mileageKm.toLocaleString('ja-JP')}km`,
-      aiLow: Number.isFinite(Number(body.aiLow)) ? Number(body.aiLow) : undefined,
-      aiHigh: Number.isFinite(Number(body.aiHigh)) ? Number(body.aiHigh) : undefined,
-      channel: fromLp ? 'kaitori_lp' : undefined,
-      needsCheck,
-      lpGenre: lpGenre ?? undefined,
-      caseId: caseId ?? undefined,
-    });
-    autoReplySent = r.customerSent;
+    const r = await intakeLead({
+      kind: 'kaitori',
+      entry: fromLp ? `買取LP${lpGenre ? `（${lpGenre}）` : ''}` : 'サイトの正式査定',
+      name, phone, email: email || null, userId,
+      summary: vehicle,
+      lines: leadText(lead).split('\n').filter((l) => !/^(氏名|電話|メール|流入元|備考|写真)：/.test(l)),
+      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, ...(email ? [`メール：${email}`] : []), `お車：${vehicle}`, `状態：${lead.condition}`, ...(est ? [est] : []), `写真：${photos.length ? `${photos.length}枚` : 'なし'}`],
+      internalNotes: lead.notes ?? null,
+      ref: { table: 'appraisal_requests', id: appraisalId },
+      register: true,
+      source: sourceLine(lead.source),
+      photos: lead.photos,
+    }, await liveDeps());
+    caseId = r.caseId;
   } catch (err) {
-    console.error('[appraisal] メール送信に失敗:', err instanceof Error ? err.message : err);
+    console.error('[appraisal] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 3) Slack #車買取 に全項目入りで通知（Webhook 未設定なら案件ボードの通知）
-  try {
-    const a = await announceKaitoriLead(lead, caseId, adminUrl, autoReplySent);
-    caseId = a.caseId;
-  } catch (err) {
-    console.error('[appraisal] Slack 通知に失敗:', err instanceof Error ? err.message : err);
-  }
-
-  // 会員には受付のお知らせ（マイページ・LINE）
+  // 会員にはマイページのお知らせ（LINE は一元管理の自動返信で1回だけ送る）
   if (userId && appraisalId) {
     try {
       await createNotification(
@@ -229,6 +221,7 @@ export async function POST(req: Request) {
         '査定のお申し込みを受け付けました',
         `${maker} ${model}の情報と写真をもとに、担当者が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
         '/dashboard/appraisal',
+        { line: false },
       );
     } catch { /* 通知失敗は無視 */ }
   }

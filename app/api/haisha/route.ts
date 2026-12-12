@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { calcHaishaPrice, calcHaishaRefund, type HaishaInput } from '@/lib/haisha';
-import { sendHaishaRequestEmails } from '@/lib/email';
+import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
-import { forwardLeadToGas } from '@/lib/gas-lead';
 
 // 廃車買取のお申し込み（未ログインでも可）。金額はサーバー側で再計算して保存する。
 export async function POST(req: Request) {
@@ -52,9 +52,10 @@ export async function POST(req: Request) {
   const str = (v: unknown, max = 100) => { const s = String(v ?? '').trim(); return s ? s.slice(0, max) : null; };
   const numOrNull = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
 
+  let haishaId: string | null = null;
   try {
     const service = createServiceClient();
-    await service.from('haisha_requests').insert({
+    const ins = await service.from('haisha_requests').insert({
       user_id: userId,
       maker: str(body.maker, 40),
       model: str(body.model, 60),
@@ -83,41 +84,36 @@ export async function POST(req: Request) {
       preferred_date: str(body.preferredDate, 20),
       notes: str(body.notes, 1000),
       status: 'pending',
-    });
+    }).select('id').maybeSingle();
+    if (ins.error) throw new Error(ins.error.message);
+    haishaId = (ins.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     console.error('[haisha] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 通知（ベストエフォート：失敗してもレスポンスは成功）
+  // 受付後の動線は一元管理（lib/leads）：重複判定 → 案件ボード登録 → 自動返信（1回だけ）→ 社内通知。失敗は記録して再送
   const vehicle = `${str(body.maker, 40) ?? ''} ${str(body.model, 60) ?? ''}`.trim() || '廃車車両';
+  const car = `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`;
+  const offerTxt = price.outOfTable ? '別途お見積り' : `${price.offer.toLocaleString('ja-JP')}円`;
+  const needs = price.blocked || price.outOfTable;
   try {
-    await sendHaishaRequestEmails({
-      applicantEmail: email || null,
-      name,
-      vehicle: `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`,
-      pref: input.pref,
-      offer: price.outOfTable ? null : price.offer,
-      refund: refund.total,
-      needsAssessment: price.blocked || price.outOfTable,
-    });
+    await intakeLead({
+      kind: 'haisha',
+      entry: '廃車買取LP',
+      name, phone, email: email || null, userId,
+      summary: car,
+      lines: [`車両：${car}`, `地域：${input.pref}`, `提示額：${offerTxt}`, `還付金（概算）：${refund.total.toLocaleString('ja-JP')}円`, needs ? '要別途査定（引取不可・水没・火災・エンジン欠品 等）' : null,
+        body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null].filter(Boolean) as string[],
+      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${offerTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`],
+      internalNotes: str(body.notes, 1000),
+      ref: { table: 'haisha_requests', id: haishaId },
+      register: true,
+      source: '廃車買取LP',
+      photos: [],
+    }, await liveDeps());
   } catch (err) {
-    console.error('[haisha] メール送信に失敗:', err instanceof Error ? err.message : err);
+    console.error('[haisha] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
-  // 本部の案件ボード（GAS）にも届ける（ベストエフォート）
-  await forwardLeadToGas({
-    source: '廃車買取の申込',
-    genre: 'haisha',
-    name,
-    phone,
-    email,
-    car: `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`,
-    lines: [
-      input.pref ? `地域：${input.pref}` : null,
-      price.outOfTable ? '提示額：要査定' : `提示額：${price.offer.toLocaleString('ja-JP')}円`,
-      body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null,
-      body.notes ? `備考：${String(body.notes).slice(0, 500)}` : null,
-    ],
-  });
   if (userId) {
     try {
       await createNotification(
@@ -126,6 +122,7 @@ export async function POST(req: Request) {
         '廃車買取のお申し込みを受け付けました',
         `${vehicle} の買取申込を受け付けました。担当よりご連絡します。`,
         '/dashboard/haisha',
+        { line: false },
       );
     } catch (err) {
       console.error('[haisha] 通知作成に失敗:', err instanceof Error ? err.message : err);

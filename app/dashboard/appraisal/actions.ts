@@ -16,16 +16,43 @@ export async function requestAppraisal(formData: FormData): Promise<void> {
     return;
   }
 
-  await (supabase as any).from('appraisal_requests').insert({
+  const maker = String(formData.get('maker')).trim();
+  const model = String(formData.get('model')).trim();
+  const { data: ins } = await (supabase as any).from('appraisal_requests').insert({
     user_id: user.id,
-    maker: String(formData.get('maker')).trim(),
-    model: String(formData.get('model')).trim(),
+    maker,
+    model,
     year,
     mileage_km,
     prefecture: String(formData.get('prefecture')),
     condition: String(formData.get('condition') ?? 'good'),
     notes: String(formData.get('notes') ?? '').trim() || null,
-  });
+  }).select('id').maybeSingle();
+
+  // 一元管理：これまで通知も自動返信も無かった入口。会員の連絡先（メール・LINE）で受付を知らせ、社内に通知する
+  try {
+    const { intakeLead, liveDeps } = await import('@/lib/leads/pipeline');
+    const { normEmail } = await import('@/lib/leads/types');
+    const meta = (user!.user_metadata ?? {}) as { full_name?: string; name?: string; phone?: string };
+    const car = `${maker} ${model} ${year}年 / ${mileage_km.toLocaleString('ja-JP')}km`;
+    await intakeLead({
+      kind: 'kaitori',
+      entry: 'マイページの査定依頼',
+      name: meta.full_name || meta.name || '会員',
+      phone: meta.phone ?? null,
+      email: normEmail(user!.email),
+      userId: user!.id,
+      summary: car,
+      lines: [`お車：${car}`, `地域：${String(formData.get('prefecture'))}`],
+      customerLines: [`お車：${car}`, `地域：${String(formData.get('prefecture'))}`],
+      internalNotes: String(formData.get('notes') ?? '').trim() || null,
+      ref: { table: 'appraisal_requests', id: (ins as { id: string } | null)?.id ?? null },
+      register: true,
+      source: 'マイページ',
+    }, await liveDeps());
+  } catch (err) {
+    console.error('[appraisal] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
+  }
 
   revalidatePath('/dashboard/appraisal');
 }
@@ -53,20 +80,34 @@ export async function chooseBuyback(formData: FormData): Promise<void> {
 
   await service.from('appraisal_requests').update({ customer_choice: 'buyback', chosen_at: new Date().toISOString() }).eq('id', id);
 
-  const { forwardLeadToGas } = await import('@/lib/gas-lead');
+  // 一元管理：同じお客様の案件にまとめて社内に知らせ（自動返信は最初の受付の1回だけ）、状態を「成約」へ（声かけメールは止まる）
   const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
-  await forwardLeadToGas({
-    source: '本部提示 → すぐ買取の申し込み',
-    name: a.contact_name ?? '会員',
-    phone: a.contact_phone ?? undefined,
-    email: a.contact_email ?? undefined,
-    car: `${a.maker} ${a.model} ${a.year}年 / ${a.mileage_km.toLocaleString('ja-JP')}km`,
-    lines: [a.prefecture ? `地域：${a.prefecture}` : null, `提示額：${yen(a.price_low)}〜${yen(a.price_high)}`, `査定ID：${id}`],
-  });
+  let lineAck = true; // 新しい案件になったときは、一元管理の自動返信（LINE）が届くので二重に送らない
+  try {
+    const { intakeLead, liveDeps, syncStatusByRef } = await import('@/lib/leads/pipeline');
+    const { normEmail } = await import('@/lib/leads/types');
+    const deps = await liveDeps();
+    const car = `${a.maker} ${a.model} ${a.year}年 / ${a.mileage_km.toLocaleString('ja-JP')}km`;
+    const r = await intakeLead({
+      kind: 'kaitori',
+      entry: 'すぐ買取の申し込み（マイページ）',
+      name: a.contact_name ?? '会員', phone: a.contact_phone, email: normEmail(a.contact_email ?? user.email), userId: user.id,
+      summary: `${car}｜すぐ買取を選択`,
+      lines: [`お車：${car}`, a.prefecture ? `地域：${a.prefecture}` : '', `提示額：${yen(a.price_low)}〜${yen(a.price_high)}`, `査定ID：${id}`].filter(Boolean),
+      customerLines: [`お車：${car}`, `すぐ買取の金額：${yen(a.price_low)}〜${yen(a.price_high)}`],
+      ref: { table: 'appraisal_buyback', id },
+      register: true,
+      source: 'マイページ',
+    }, deps);
+    lineAck = r.duplicate;
+    await syncStatusByRef('appraisal_requests', id, 'won', deps);
+  } catch (err) {
+    console.error('[chooseBuyback] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
+  }
   try {
     const { createNotification } = await import('@/lib/notifications');
     await createNotification(user.id, 'system', '買取のお申し込みを受け付けました',
-      `${a.year}年 ${a.maker} ${a.model}の買取を受け付けました。担当者から、引き取りの日程と書類についてご連絡します。`, '/dashboard/appraisal');
+      `${a.year}年 ${a.maker} ${a.model}の買取を受け付けました。担当者から、引き取りの日程と書類についてご連絡します。`, '/dashboard/appraisal', { line: lineAck });
   } catch { /* 通知失敗は無視 */ }
   revalidatePath('/dashboard/appraisal');
 }

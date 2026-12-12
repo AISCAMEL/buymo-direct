@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { sendContactEmails } from '@/lib/email';
+import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
 
 const CATEGORY_LABELS: Record<string, string> = {
   general: '一般的なお問い合わせ',
@@ -46,30 +46,40 @@ export async function submitContact(input: {
   }
 
   // DB保存（service role・ベストエフォート）
+  let contactId: string | null = null;
   try {
     const service = createServiceClient();
-    await service.from('contact_messages').insert({
+    const ins = await service.from('contact_messages').insert({
       name,
       email,
       category,
       message,
       user_id: userId,
-    });
+    }).select('id').maybeSingle();
+    if (ins.error) throw new Error(ins.error.message);
+    contactId = (ins.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     // テーブル未作成やキー未設定でもフォーム自体は失敗させない（メール送信で補完）
     console.error('[contact] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // メール送信（運営通知＋自動返信・ベストエフォート）
+  // 一元管理（lib/leads）：重複判定 → 自動返信（1回だけ）→ 社内通知。買取の相談は案件ボードにも登録し、買取の申込とまとめて追う
+  const buyback = category === 'buyback';
   try {
-    await sendContactEmails({
-      name,
-      email,
-      categoryLabel: CATEGORY_LABELS[category],
-      message,
-    });
+    await intakeLead({
+      kind: buyback ? 'kaitori' : 'contact',
+      replyKind: 'contact',
+      entry: `お問い合わせフォーム（${CATEGORY_LABELS[category]}）`,
+      name, email, userId,
+      summary: `${CATEGORY_LABELS[category]}：${message.replace(/\s+/g, ' ').slice(0, 60)}`,
+      lines: [`種別：${CATEGORY_LABELS[category]}`, `内容：${message.slice(0, 2000)}`],
+      customerLines: [`お名前：${name} 様`, `種別：${CATEGORY_LABELS[category]}`, `お問い合わせ内容：${message.slice(0, 1000)}`],
+      ref: { table: 'contact_messages', id: contactId },
+      register: buyback,
+      source: 'お問い合わせフォーム',
+    }, await liveDeps());
   } catch (err) {
-    console.error('[contact] メール送信に失敗:', err instanceof Error ? err.message : err);
+    console.error('[contact] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
 
   return { ok: true };
