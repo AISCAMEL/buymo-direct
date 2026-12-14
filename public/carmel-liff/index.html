@@ -72,7 +72,7 @@
     <label>頭金</label><input id="s-down" type="text" placeholder="例）10万円／なし">
     <label>他社ローンの利用</label>
     <select id="s-other"><option value="なし">なし</option><option value="あり">あり</option></select>
-    <label>備考</label><textarea id="s-note"></textarea>
+    <label>運転免許証（表）</label><input id="s-license-front" type="file" accept="image/*,application/pdf">     <label>運転免許証（裏）</label><input id="s-license-back" type="file" accept="image/*,application/pdf">     <p class="sub">免許証の写真またはPDFを選択してください（各10MBまで）。</p>     <label>備考</label><textarea id="s-note"></textarea>
     <button id="btn-screening">審査申込を送信する</button>
     <button class="secondary" id="btn-to-progress">進捗を確認する</button>
     <p class="note">送信いただいた情報は、ご相談・審査への対応のためにのみ使用します。</p>
@@ -179,11 +179,11 @@
     }
   });
 
-  async function submitScreening() {
+  function fileToBase64(file) { return new Promise(function (resolve, reject) { var reader = new FileReader(); reader.onload = function () { resolve(String(reader.result).split(',')[1]); }; reader.onerror = reject; reader.readAsDataURL(file); }); } /* 免許証ファイルを読み込む（画像は長辺1600px・JPEGに圧縮） */ async function readLicenseFile(id) { var input = document.getElementById(id); var file = input && input.files && input.files[0]; if (!file) return null; if (file.type.indexOf('image/') === 0 && window.createImageBitmap) { try { var bmp = await createImageBitmap(file); var scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)); var canvas = document.createElement('canvas'); canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale); canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height); return { name: file.name, mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1] }; } catch (e) { /* 圧縮できない形式はそのまま送る */ } } return { name: file.name, mimeType: file.type || 'application/octet-stream', data: await fileToBase64(file) }; } async function submitScreening() {
     var btn = document.getElementById('btn-screening');
     var name = val('s-name');
     var phone = val('s-phone');
-    if (!name || !phone) { alert('お名前と電話番号をご入力ください。'); return; }
+    if (!name || !phone) { alert('お名前と電話番号をご入力ください。'); return; } var licenseFrontFile = document.getElementById('s-license-front').files[0]; var licenseBackFile = document.getElementById('s-license-back').files[0]; if ((licenseFrontFile && licenseFrontFile.size > 10 * 1024 * 1024) || (licenseBackFile && licenseBackFile.size > 10 * 1024 * 1024)) { alert('免許証ファイルは各10MB以下で選択してください。'); return; }
     btn.disabled = true;
     var fields = {
       name: name, phone: phone,
@@ -198,7 +198,7 @@
     };
     try {
       var res;
-      if (state.receiptNo) {
+      fields.licenseFront = await readLicenseFile('s-license-front'); fields.licenseBack = await readLicenseFile('s-license-back'); if (state.receiptNo) {
         // 既存申込の続き：受付番号に紐づけて審査申込だけ送信
         res = await post(Object.assign({ action: 'screening', receiptNo: state.receiptNo }, fields));
         if (!res.ok) throw new Error(res.error || 'error');
