@@ -5,6 +5,7 @@ import { SupabaseJourneyRepo } from '@/lib/seller-journey/live';
 import { journeyConfig } from '@/lib/seller-journey/config';
 import { STAGE_LABEL, deadlines, daysLeft, type Stage } from '@/lib/seller-journey/core';
 import type { JourneyRow } from '@/lib/seller-journey/service';
+import { selfTestAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '査定提示〜出品（チャレンジ提案）' };
@@ -12,8 +13,11 @@ export const metadata = { title: '査定提示〜出品（チャレンジ提案�
 const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' }) : '—');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
-export default async function SellerJourneysPage() {
+export default async function SellerJourneysPage({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
   await requireAdmin();
+  const { test } = await searchParams;
+  let result: { ok: boolean; steps: { step: string; ok: boolean; detail?: string }[] } | null = null;
+  try { result = test ? JSON.parse(Buffer.from(test, 'base64url').toString()) : null; } catch { result = null; }
   const repo = new SupabaseJourneyRepo();
   const ready = await repo.ready();
   const cfg = journeyConfig();
@@ -41,6 +45,18 @@ export default async function SellerJourneysPage() {
       <h1 className="text-xl font-bold">査定提示〜出品（チャレンジ提案）</h1>
       {!ready && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">データベースの表（seller_journeys ほか）がまだありません。Vercel に SUPABASE_DB_URL を登録して再デプロイすると作られます。それまでこの流れは使えません（従来の査定提示は /admin/appraisals から使えます）。</p>}
       <p className="text-xs text-slate-500">機能フラグ SELLER_JOURNEY_MODE={cfg.mode}（off＝使わない／pilot＝担当者が試験運用にした案件だけお客様に表示／on＝全件）。提示は <Link href="/admin/appraisals" className="underline">査定依頼</Link> の各案件の「3つの金額で提示」から。</p>
+      <div className="card space-y-2 p-4">
+        <form action={selfTestAction} className="flex flex-wrap items-center gap-3">
+          <button className="btn-outline text-sm" disabled={!ready}>社内テストを実行（本番DB・あなたのアカウント・送信は偽物の送り先で記録だけ）</button>
+          <span className="text-xs text-slate-500">提示→選択→写真→条件→合意→出品→リマインダー→期限→保証を1件通し、終わったらテスト用の記録を消します。</span>
+        </form>
+        {result && (
+          <div className={`rounded-lg p-3 text-sm ${result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`}>
+            <p className="font-bold">{result.ok ? '社内テスト：すべて成功' : '社内テスト：失敗あり'}</p>
+            <ul className="mt-1 space-y-0.5">{result.steps.map((s, i) => <li key={i}>{s.ok ? '✓' : '✗'} {s.step}{s.detail ? `（${s.detail}）` : ''}</li>)}</ul>
+          </div>
+        )}
+      </div>
       <div className="grid gap-2 text-sm sm:grid-cols-6">
         {[
           ['提示', offered], ['選択済み', `${chose}（${pct(chose, offered)}）`], ['チャレンジ承諾率', pct(challenged, offered)],

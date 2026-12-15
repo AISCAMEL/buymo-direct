@@ -343,12 +343,13 @@ export async function updateCare(c: Ctx, staff: Viewer, appraisalId: string, p: 
 
 // ── 定期処理（期限・リマインダー）──────────────────────────────────────
 
-export async function tick(c: Ctx): Promise<{ expired: number; lapsed: number; reminded: number; skipped: number }> {
+export async function tick(c: Ctx, only?: { appraisalId: string }): Promise<{ expired: number; lapsed: number; reminded: number; skipped: number }> {
   const out = { expired: 0, lapsed: 0, reminded: 0, skipped: 0 };
   if (!(await c.repo.ready())) return out;
   const cfg = cfgOf(c);
   const now = c.now();
   for (let j of await c.repo.activeJourneys(['listing', 'expired'])) {
+    if (only && j.appraisal_id !== only.appraisalId) continue; // 社内テストは自分の案件だけ
     const a = await c.repo.getAppraisal(j.appraisal_id);
     if (!a) continue;
     const sys: Viewer = { id: 'system', isAdmin: true };

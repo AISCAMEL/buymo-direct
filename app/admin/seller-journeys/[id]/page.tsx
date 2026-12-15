@@ -37,6 +37,9 @@ export default async function JourneyAdminPage({ params, searchParams }: { param
   const { data: offers } = ready ? await svc.from('appraisal_offers').select('version, snapshot, presented_by, presented_at, superseded_at').eq('appraisal_id', id).order('version', { ascending: false }) : { data: [] };
   const { data: events } = ready && j ? await svc.from('seller_journey_events').select('type, actor, payload, at').eq('journey_id', j.id).order('at', { ascending: false }).limit(100) : { data: [] };
   const { data: notices } = ready && j ? await svc.from('seller_journey_notices').select('dedupe_key, channel, status, last_error, created_at').eq('journey_id', j.id).order('created_at', { ascending: false }).limit(60) : { data: [] };
+  const presenterIds = [...new Set((offers ?? []).map((x: any) => x.presented_by).filter(Boolean))];
+  const { data: people } = presenterIds.length ? await svc.from('profiles').select('id, display_name').in('id', presenterIds) : { data: [] };
+  const nameOf = (uid: string | null) => (uid ? (people ?? []).find((p: any) => p.id === uid)?.display_name ?? uid.slice(0, 8) : '—');
   const def = quoteDefaults(a);
   const o = j?.offer ?? null;
   const dl = o ? deadlines(o, j!.listing_started_at) : null;
@@ -77,8 +80,8 @@ export default async function JourneyAdminPage({ params, searchParams }: { param
           </div>
         )}
         {(offers ?? []).length > 0 && (
-          <details className="text-xs"><summary className="cursor-pointer text-slate-500">提示の履歴（{offers.length}件）</summary>
-            <ul className="mt-1 space-y-1">{offers.map((x: any) => <li key={x.version}>第{x.version}版 {fmt(x.presented_at)}：買取 {formatYen(x.snapshot.buyPrice)}／出品 {formatYen(x.snapshot.listPrice)}／保証 {formatYen(x.snapshot.guaranteePrice)}{x.superseded_at ? '（無効）' : '（有効）'}</li>)}</ul>
+          <details className="text-xs" open><summary className="cursor-pointer text-slate-500">提示の履歴（{offers.length}件）</summary>
+            <ul className="mt-1 space-y-1">{offers.map((x: any) => <li key={x.version}>第{x.version}版 {fmt(x.presented_at)}（提示・保証額の承認：{nameOf(x.presented_by)}）：買取 {formatYen(x.snapshot.buyPrice)}／出品 {formatYen(x.snapshot.listPrice)}／保証 {formatYen(x.snapshot.guaranteePrice)}{x.superseded_at ? '（無効）' : '（有効）'}</li>)}</ul>
           </details>
         )}
         {j && <p className="text-sm">お客様の選択：<b>{j.choice ?? 'まだ'}</b>{j.choice_at ? `（${fmt(j.choice_at)}）` : ''}</p>}
