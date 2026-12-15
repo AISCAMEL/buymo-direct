@@ -25,6 +25,7 @@ const TASKS = [
   '/api/cron/monitor', // AI監視：キューを点検し最新結果を記録
   '/api/cron/listing-check', // AI出品監視：連絡先の伏せ字・極端な価格の非公開・出品者への確認依頼
   '/api/cron/inquiries', // 申込の一元管理：送信失敗の再送
+  '/api/cron/seller-journey', // 査定提示〜出品：出品期限・保証の選択期限・出品中のリマインダー
   '/api/cron/marketing', // 買取集客：週次の下書き（月曜）・口コミ返信案・承認済みの予約公開/投稿
 ];
 

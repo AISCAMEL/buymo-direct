@@ -108,6 +108,7 @@ function HqPricingPanel({ r }: { r: Row }) {
           <input type="hidden" name="id" value={r.id} />
           <button type="submit" className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-xs font-bold text-navy-700 hover:bg-navy-50">② AI再査定する</button>
         </form>
+        <a href={`/admin/seller-journeys/${r.id}`} className="rounded-lg border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-100">3つの金額で提示（チャレンジ提案）→</a>
         {r.status === 'pending' && (
           <form action={markAppraisalInReview}>
             <input type="hidden" name="id" value={r.id} />

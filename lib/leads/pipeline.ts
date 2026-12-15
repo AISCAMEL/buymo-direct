@@ -126,6 +126,16 @@ async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult
   const caseId = lead?.case_id ?? null;
 
   switch (job.kind) {
+    case 'notify_email': {
+      const q = job.payload as { to?: string; subject?: string; html?: string };
+      if (!q.to) return { ok: false, skipped: true, error: '宛先なし' };
+      return tx.email(q.to, String(q.subject ?? ''), String(q.html ?? ''));
+    }
+    case 'notify_line': {
+      const q = job.payload as { userId?: string; text?: string };
+      if (!q.userId) return { ok: false, skipped: true, error: '会員ではない' };
+      return tx.line(q.userId, String(q.text ?? ''));
+    }
     case 'gas': {
       const i = p.i!;
       const text = [`受付：${i.entry}`, `受付番号（サイト）：${caseId ?? '—'}`, ...i.lines, i.internalNotes ? `社内メモ：${i.internalNotes}` : null, `流入元：${i.source ?? '—'}`].filter(Boolean).join('\n');
