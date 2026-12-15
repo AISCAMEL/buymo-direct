@@ -4,7 +4,8 @@
 // 変更方法：Vercel の環境変数で上書き（無ければ下のデフォルト）。変更は「新しく提示・合意する案件」から反映され、
 // 提示済み・合意済みの案件は、提示時点の条件のスナップショット（appraisal_offers.snapshot / seller_journeys.terms）を使い続ける。
 //
-// ※ 日数・費用・値下げの段取りは仮設定です（事業判断・法務確認のうえ確定してください）。
+// 2026-12-15 事業判断で確定：金額の有効期限7日・出品/保証期間30日・保証を使うか決める期限7日・費用の内訳・14日目に5%値下げ・
+// 出品中の走行距離上限1,000km ほかの保証条件と文言（環境変数での変更はそのまま可能）。法務の最終確認は別途（docs/seller-journey.md）。
 import { GUARANTEE_DAYS } from '@/lib/buyback';
 import { PRICING_DEFAULTS } from '@/lib/pricing-config';
 
@@ -83,7 +84,7 @@ export function journeyConfig(env: Record<string, string | undefined> = process.
     ], Array.isArray),
     priceSteps: json(env.SELLER_JOURNEY_PRICE_STEPS, [{ afterDays: 14, percent: 5 }], Array.isArray),
     reminders: json(env.SELLER_JOURNEY_REMINDERS, DEFAULT_REMINDERS, Array.isArray),
-    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-仮1',
+    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-確定1',
   };
 }
 
@@ -92,7 +93,7 @@ export const FEE_ESCROW = -1;
 export const FEE_TRANSPORT = -2;
 export const ESCROW_TIERS = PRICING_DEFAULTS.escrowTiers;
 
-/** 提示時点で分かるようにする「買取保証の条件」（対象外・金額が変わる条件）。文面の確定は法務確認が必要 */
+/** 提示時点で分かるようにする「買取保証の条件」（対象外・金額が変わる条件）。2026-12-15 確定（法務の最終確認は別途） */
 export const GUARANTEE_CONDITIONS: string[] = [
   '出品期間中の走行距離は、提示時点から{maxKm}kmまでにしてください（超えた場合は保証額を見直します）。',
   '出品中の事故・故障・傷の増加、修復歴や不具合の申告漏れがあった場合は、保証額の見直し、または保証の対象外になります。',

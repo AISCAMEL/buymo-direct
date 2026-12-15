@@ -84,3 +84,12 @@ export async function updateCareAction(f: FormData) {
     assignee: v.id,
   }));
 }
+
+/** 社内テスト（本番DB・偽物の送り先・自分のアカウント）。結果は一覧画面に出す */
+export async function selfTestAction() {
+  const v = await staff(); if (!v) return;
+  const { runSelfTest } = await import('@/lib/seller-journey/selftest');
+  const r = await runSelfTest(v.id);
+  const enc = Buffer.from(JSON.stringify(r)).toString('base64url');
+  redirect(`/admin/seller-journeys?test=${enc}`);
+}
