@@ -27,7 +27,9 @@ export async function GET(req: NextRequest) {
   const deps = await liveDeps();
   if (await deps.store.ready()) {
     const r = req.nextUrl.searchParams.get('followups') === '1' ? await runFollowups(deps) : { ready: true, due: await processDue(deps, 100) };
-    return NextResponse.json({ ok: true, mode: 'inquiries', ...r });
+    // 申込に紐づかない送信（査定提示〜出品のお知らせ）の失敗は audit_logs に残るので、こちらも再送する
+    const audit = await retryAuditFailures(deps);
+    return NextResponse.json({ ok: true, mode: 'inquiries', ...r, audit });
   }
   const r = await retryAuditFailures(deps);
   return NextResponse.json({ ok: true, mode: 'audit_logs', ...r });

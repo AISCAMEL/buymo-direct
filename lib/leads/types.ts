@@ -6,7 +6,9 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   new: '未対応', contacted: '連絡済み', in_review: '査定中', quoted: '査定額提示・返信待ち', won: '成約', lost: '見送り', closed: '完了',
 };
 
-export type JobKind = 'autoreply_email' | 'autoreply_line' | 'ops_email' | 'slack' | 'gas' | 'gas_note' | 'followup_email' | 'digest';
+export type JobKind = 'autoreply_email' | 'autoreply_line' | 'ops_email' | 'slack' | 'gas' | 'gas_note' | 'followup_email' | 'digest'
+  /** 査定提示〜出品のお知らせ（lib/seller-journey）。中身は送る時点の文面をそのまま持つ */
+  | 'notify_email' | 'notify_line';
 export type JobStatus = 'pending' | 'sent' | 'failed' | 'dead' | 'skipped';
 
 /** 受付1件（入口ごとの入力を共通の形に） */

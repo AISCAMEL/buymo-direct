@@ -7,6 +7,9 @@ import { formatYen } from '@/lib/format';
 import { PREFECTURES } from '@/lib/constants';
 import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
 import { requestAppraisal, chooseBuyback } from './actions';
+import { journeyConfig } from '@/lib/seller-journey/config';
+import { visibleToCustomer } from '@/lib/seller-journey/service';
+import { STAGE_LABEL, type Stage } from '@/lib/seller-journey/core';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '無料車両査定' };
@@ -37,6 +40,18 @@ export default async function AppraisalPage() {
     .order('created_at', { ascending: false });
 
   const currentYear = new Date().getFullYear();
+
+  // 査定提示〜出品の新しい流れ（試験運用の案件だけ）。表がまだ無ければ従来どおり
+  const journeys = new Map<string, Stage>();
+  const ids = (requests ?? []).map((r: { id: string }) => r.id);
+  if (ids.length) {
+    try {
+      const { createServiceClient } = await import('@/lib/supabase/service');
+      const { data: js, error } = await (createServiceClient() as any).from('seller_journeys').select('appraisal_id, stage, pilot, offer').in('appraisal_id', ids);
+      const cfg = journeyConfig();
+      if (!error) for (const j of js ?? []) if (j.offer && visibleToCustomer(j, cfg)) journeys.set(j.appraisal_id, j.stage);
+    } catch { /* 従来どおり表示 */ }
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -124,7 +139,11 @@ export default async function AppraisalPage() {
                   <p className="font-bold">{r.maker} {r.model} {r.year}年</p>
                   <p className="text-sm text-slate-500">{r.mileage_km.toLocaleString()}km / {r.prefecture}</p>
                   <p className="text-xs text-slate-400">申請日: {r.created_at?.slice(0, 10)}</p>
-                  {(() => {
+                  {journeys.has(r.id) ? (
+                    <Link href={`/dashboard/appraisal/${r.id}`} className="mt-3 flex items-center justify-between rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm font-bold text-navy-800 hover:bg-gold-100">
+                      <span>査定結果とお手続き（{STAGE_LABEL[journeys.get(r.id)!]}）</span><span aria-hidden="true">→</span>
+                    </Link>
+                  ) : (() => {
                     const q = hqQuote(r);
                     const first = initialLadder(r);
                     if (q) {
@@ -186,7 +205,7 @@ export default async function AppraisalPage() {
                     return null;
                   })()}
                   {/* 買取 → ダイレクトへの切り替え */}
-                  {r.listing_id ? (
+                  {journeys.has(r.id) ? null : r.listing_id ? (
                     <Link href={`/listings/${r.listing_id}`} className="mt-2 inline-block text-xs font-bold text-navy-600 hover:underline">
                       ダイレクト出品を見る →
                     </Link>
