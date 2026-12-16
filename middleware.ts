@@ -1,8 +1,19 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
+import { isLegacyKaitoriHost, legacyGoneHtml } from '@/lib/kaitori-legacy';
 
 export async function middleware(request: NextRequest) {
   const { pathname, hostname } = request.nextUrl;
+
+  // ── 旧・車買取サイト（kaitori.carmelonline.jp）────────────────────────────
+  // 対応する新ページがある旧パスは next.config の redirects（301）で先に転送済み。
+  // ここに来るのは対応ページが無い旧パスなので、トップへまとめて送らず 410（削除済み）を返す。
+  if (isLegacyKaitoriHost(request.headers.get('host') ?? hostname)) {
+    return new NextResponse(legacyGoneHtml(pathname), {
+      status: 410,
+      headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=3600' },
+    });
+  }
 
   // ── www → non-www redirect ────────────────────────────────────────────────
   // Only redirect when NEXT_PUBLIC_SITE_URL is configured without "www."
