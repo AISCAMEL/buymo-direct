@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard, Phone, MessageCircle } from 'lucide-react';
 import { PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
-
-// 電話・LINEの相談バーを出さないページ（管理画面・加盟店の画面・チャット入力・LINEの中）
-const NO_CONTACT_BAR = ['/admin', '/dealer', '/messages', '/line'];
+import { contactBarMode } from '@/lib/contact-bar';
 
 interface Props {
   unreadCount: number;
@@ -26,12 +25,38 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
   const activeClass = 'text-navy-600';
   const idleClass = 'text-slate-500 hover:text-navy-500';
 
-  const showContact = !NO_CONTACT_BAR.some((p) => pathname === p || pathname.startsWith(p + '/'));
+  const contactMode = contactBarMode(pathname);
+
+  // 下部メニューの高さを CSS 変数 --bottom-nav-h に入れる（画面下の固定ボタンがすぐ上に並べるため）
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--bottom-nav-h', `${el.getBoundingClientRect().height}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [contactMode]);
 
   return (
-    <div data-bottom-nav className="fixed inset-x-0 bottom-0 z-40 sm:hidden">
+    <div ref={rootRef} data-bottom-nav data-contact-bar={contactMode} className="fixed inset-x-0 bottom-0 z-40 sm:hidden">
+    {/* 査定ページ：電話・LINE は小さく（主導線はチャット） */}
+    {contactMode === 'compact' && (
+      <div className="flex items-center justify-end gap-1.5 border-t border-slate-200 bg-white/95 px-3 py-1 backdrop-blur">
+        <span className="mr-auto hidden whitespace-nowrap text-[11px] font-bold text-slate-500 min-[360px]:inline">お電話・LINEでも相談できます</span>
+        <a href={PHONE_TEL} data-contact-compact="tel" className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-slate-300 px-2.5 text-[12px] font-bold text-slate-700 active:bg-slate-100" aria-label={`電話で相談する（${PHONE_HOURS}）`}>
+          <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          電話で相談
+        </a>
+        <a href={LINE_URL} target="_blank" rel="noreferrer" data-contact-compact="line" className="inline-flex h-7 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#06C755] px-2.5 text-[12px] font-bold text-[#05a647] active:bg-green-50">
+          <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          LINE
+        </a>
+      </div>
+    )}
     {/* 相談バー：電話（24時間受付）と LINE */}
-    {showContact && (
+    {contactMode === 'full' && (
       <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur">
         <a href={PHONE_TEL} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-navy-600 text-white active:bg-navy-700" aria-label={`電話で相談する（${PHONE_HOURS}）`}>
           <Phone className="h-4 w-4 shrink-0" />
