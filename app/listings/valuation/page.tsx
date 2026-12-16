@@ -15,7 +15,7 @@ import { PriceHistogram, PriceTrend } from '@/components/ValuationCharts';
 import { PriceLadder } from '@/components/PriceLadder';
 import { priceLadder } from '@/lib/price-ladder';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
-import { PhoneButton } from '@/components/PhoneButton';
+import { ValuationChatHelp, ValuationChatBar, SmallPhoneLink } from '@/components/ValuationChatHelp';
 
 type PhotoDiagnosis = { condition: 'excellent' | 'good' | 'fair'; accidentHint: 'none' | 'possible' | 'unknown'; summary: string; points: string[] };
 
@@ -241,6 +241,9 @@ export default function ValuationPage() {
             </div>
           </div>
 
+          {/* 入力が難しい方：チャットで1つずつ答える（主導線）。画面下の固定ボタンもここから出す */}
+          <ValuationChatHelp seed={{ maker, model: otherModel ? '' : model, mileageKm: mileage }} />
+
           <div>
             <label className="label">車両コンディション</label>
             <div className="grid grid-cols-3 gap-2">
@@ -376,7 +379,7 @@ export default function ValuationPage() {
             )}
           </div>
 
-          <button type="submit" disabled={loading} className="btn-accent w-full disabled:opacity-60">
+          <button type="submit" disabled={loading} data-valuation-submit className="btn-accent w-full disabled:opacity-60">
             {loading ? (
               <><Loader2 className="h-4 w-4 animate-spin" /> 査定中...</>
             ) : (
@@ -497,7 +500,7 @@ export default function ValuationPage() {
               写真と車の情報を送る（無料・約5分） <ArrowRight className="h-4 w-4" />
             </Link>
             <p className="mt-2 text-center text-xs text-slate-400">来店は不要です。キャンセルも無料です。</p>
-            <PhoneButton className="mt-3 w-full" label="電話で相談する（入力が難しいとき）" />
+            <p className="mt-2 text-center"><SmallPhoneLink /></p>
           </div>
 
           <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
@@ -510,6 +513,9 @@ export default function ValuationPage() {
           </a>
         </div>
       )}
+
+      {/* 画面下の固定ボタン（入力が難しい方へ・チャット）。本文の最後で止まり、フッターに重ならない */}
+      <ValuationChatBar />
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { getCompareIds, removeFromCompare, clearCompare } from '@/lib/compare-st
 
 // 比較バーを表示するページ（車両カードが並ぶ一覧系のみ）。
 const COMPARE_PATHS = ['/listings', '/genre', '/area', '/dashboard/favorites'];
+// 査定ページは比較バーを出さない（入力用の固定ボタンと重ならないように）
+const NO_COMPARE_PATHS = ['/listings/valuation'];
 
 export function CompareBar() {
   const router = useRouter();
@@ -36,7 +38,8 @@ export function CompareBar() {
   }
 
   // 一覧系ページ以外、または0台のときは完全に非表示（モバイルでのチラ見えも解消）
-  const onComparePage = COMPARE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
+  const onComparePage = COMPARE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
+    && !NO_COMPARE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
   if (!onComparePage || ids.length === 0) return null;
 
   return (
