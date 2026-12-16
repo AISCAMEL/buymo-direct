@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SELLER_CLASS_LABEL, SHOP_CLASS_ORDER } from '../lib/shop-class';
 import { SELLER_KIND_LABEL, sellerKind } from '../lib/listing-kind';
+import { SHOP_TAB_CONTENT, shopTabFrom, shopTabHref } from '../lib/shop-tabs';
 import { LISTING_FLOW, FRANCHISE_FLOW, FRANCHISE_PERKS, CAMPAIGN_PLAN } from '../lib/shop-flows';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -31,10 +32,11 @@ test('募集ページ（掲載店・加盟店）に金額を出さない', () =>
 test('掲載店募集と加盟店募集は入口・文言を分け、お互いは別窓口として案内だけする', () => {
   const shops = read('app/for-shops/page.tsx');
   const fc = read('app/fc/page.tsx');
-  assert.ok(shops.includes('BUYMO Direct 掲載店募集') && !shops.includes('加盟店の特典'));
+  // 加盟店の特典は「BUYMO加盟店」タブだけ。掲載店タブの中身に特典が無いことは種別タブのテストで確認する
+  assert.ok(shops.includes('BUYMO Direct 掲載店募集') && shops.includes('c.perks ?'));
   assert.ok(fc.includes('BUYMO加盟店募集') && !fc.includes('掲載を申し込む'));
-  assert.ok(shops.includes('href="/fc"') && fc.includes('href="/for-shops"'), '相互に別窓口のリンク');
-  assert.ok(shops.includes('href="/for-shops/apply"'));
+  assert.ok(shops.includes('href="/fc"') && fc.includes("shopTabHref('listing')"), '相互に別窓口のリンク');
+  assert.equal(SHOP_TAB_CONTENT.listing.cta.href, '/for-shops/apply');
 });
 
 test('モックは検索に載せず、モックであることを表示し、送信しない', () => {
@@ -104,7 +106,8 @@ test('掲載店・加盟店の流れ：誰が何をするかを分け、加盟�
     const s = read(p);
     assert.ok(!/<form|<input|type="file"|type="submit"/.test(s), `${p} にフォーム・アップロード`);
   }
-  assert.ok(read('app/for-shops/page.tsx').includes('href="/for-shops/flow"'));
+  assert.equal(SHOP_TAB_CONTENT.listing.flowHref, '/for-shops/flow');
+  assert.equal(SHOP_TAB_CONTENT.franchise.flowHref, '/fc/flow');
   assert.ok(read('app/fc/page.tsx').includes('href="/fc/flow"'));
   for (const h of ['/for-shops/flow', '/fc/flow']) assert.ok(read('app/mock/page.tsx').includes(`'${h}'`), `目次に ${h}`);
 });
@@ -120,4 +123,27 @@ test('目次にサイトの役割分担（kaitori.buymo.me と buymo.me）を出
   const m = read('app/mock/page.tsx');
   assert.ok(m.includes('data-role-map'));
   for (const w of ['kaitori.buymo.me', '買取ブログ', '都道府県ページ', 'BUYMO Direct 車両検索', '無料査定', '出品']) assert.ok(m.includes(w), w);
+});
+
+test('種別タブ：初期表示は掲載店、?type=franchise で加盟店。掲載店側に加盟店の特典を出さない', () => {
+  assert.equal(shopTabFrom(undefined), 'listing');
+  assert.equal(shopTabFrom('franchise'), 'franchise');
+  assert.equal(shopTabFrom(['franchise']), 'franchise');
+  assert.equal(shopTabFrom('xxx'), 'listing');
+  assert.equal(shopTabHref('franchise'), '/for-shops?type=franchise#tabs');
+  const l = SHOP_TAB_CONTENT.listing, f = SHOP_TAB_CONTENT.franchise;
+  assert.equal(l.perks, null);
+  assert.doesNotMatch(JSON.stringify(l), /研修|案件|優先表示|バッジ|加盟/, '掲載店の中身に加盟店の特典・加盟の文言');
+  assert.equal(l.cta.href, '/for-shops/apply');
+  assert.deepEqual(f.perks?.map((p) => p.t), ['研修', '買取案件の配分', '優先表示', '加盟店バッジ']);
+  assert.equal(f.cta.href, '/fc#apply');
+  assert.match(f.cta.label, /資料請求・セミナー/);
+  assert.doesNotMatch(JSON.stringify(SHOP_TAB_CONTENT), /[0-9０-９][0-9０-９,，]*\s*(円|万円)|¥|￥|[0-9]+\s*[%％]/);
+  const page = read('app/for-shops/page.tsx');
+  assert.ok(page.includes('role="tablist"') && page.includes('role="tab"') && page.includes('role="tabpanel"'));
+  assert.ok(page.includes('isFc ? FRANCHISE_FLOW : LISTING_FLOW'), '流れはタブごと');
+  assert.ok(page.includes("perkLabel={isFc ?"), '特典の開始位置は加盟店タブだけ');
+  const fc = read('app/fc/page.tsx');
+  assert.ok(fc.includes("shopTabHref('listing')") && fc.includes("shopTabHref('franchise')"), '/fc から両方のタブへ');
+  assert.ok(read('app/mock/page.tsx').includes("'/for-shops?type=franchise'"));
 });

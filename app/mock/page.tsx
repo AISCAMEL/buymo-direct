@@ -15,7 +15,8 @@ const GROUPS: { h: string; items: Item[] }[] = [
   {
     h: '掲載店（外部の販売店・買取店）',
     items: [
-      { href: '/for-shops', t: '掲載店募集ページ', b: '金額は出さず、仕組みの説明まで' },
+      { href: '/for-shops', t: '掲載店募集ページ（種別タブ：初期表示は掲載店）', b: '上部のタブで「BUYMO掲載店（無料会員）」と「BUYMO加盟店」を切り替え。金額は出さない' },
+      { href: '/for-shops?type=franchise', t: '掲載店募集ページ（加盟店タブを開いた状態）', b: 'URL の ?type=franchise で加盟店タブを指定' },
       { href: '/for-shops/flow', t: '掲載までの流れ（誰が何をするか）', b: '店舗側／BUYMO側の分担。メール・アップロードは見た目だけ' },
       { href: '/for-shops/apply', t: '掲載の申込フォーム（見た目だけ）', b: '送信はできません' },
     ],

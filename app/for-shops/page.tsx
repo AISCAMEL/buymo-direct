@@ -1,162 +1,206 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ClipboardList, FileCheck2, MessagesSquare, Store, Upload, ShieldCheck, Phone, MessageCircle, Search } from 'lucide-react';
+import { ArrowRight, Phone, MessageCircle, Check, Sparkles, Minus } from 'lucide-react';
 import { MockNotice } from '@/components/MockNotice';
 import { ShopClassBadge } from '@/components/ShopClassBadge';
+import { ActorLegend, MockFlow, CampaignTimeline } from '@/components/MockFlow';
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
+import { LISTING_FLOW, FRANCHISE_FLOW } from '@/lib/shop-flows';
+import { SHOP_TABS, SHOP_TAB_LABEL, SHOP_TAB_CONTENT, shopTabFrom, shopTabHref, type ShopTab } from '@/lib/shop-tabs';
 
-// BUYMO Direct 掲載店募集（外部の中古車販売店・買取店向け）。第1段階のモック。
-// 金額（問い合わせの単価など）は載せない。仕組み（掲載無料・問い合わせごとの成果課金）の説明まで。
-// 加盟店募集（/fc）とは入口・文言を分ける。
-export const dynamic = 'force-static';
+// BUYMO Direct 掲載店募集（第1段階のモック）。上部の種別タブで「BUYMO掲載店（通常の無料会員）」と「BUYMO加盟店」を切り替える。
+// 種別は ?type=listing（初期表示）／?type=franchise。タブはリンクなので、JavaScript なしでも切り替わり、URL を共有できる。
+// 金額（問い合わせの単価・加盟の費用）は載せない。掲載店側には加盟店の特典を出さない。
 export const metadata = {
   title: 'BUYMO Direct 掲載店募集｜中古車販売店・買取店の方へ',
   description: 'BUYMO Directに在庫を無料で掲載できます。費用がかかるのは、お客様から問い合わせが届いたときだけの成果課金です。中古車販売店・買取店の方の掲載申込を受け付けています。',
   robots: { index: false, follow: false },
 };
 
-const POINTS = [
-  { icon: Upload, title: '在庫を無料で掲載', body: '販売中の車をBUYMO Directに掲載できます。掲載そのものに費用はかかりません。' },
-  { icon: Store, title: 'お店のページを用意', body: 'お店の紹介・所在地・在庫一覧をまとめた店舗ページを公開できます。' },
-  { icon: MessagesSquare, title: '問い合わせはチャットで', body: 'お客様からの見積・購入の相談がチャットで届き、やりとりが記録に残ります。' },
-  { icon: ShieldCheck, title: '代金は安全に', body: '代金を第三者がお預かりするエスクロー決済も使えます。' },
-];
-
-const STEPS = [
-  { icon: ClipboardList, title: '掲載を申し込む', body: 'お店の情報と、古物商許可などの事業者情報を入力します。' },
-  { icon: FileCheck2, title: '審査', body: 'BUYMOの担当者が内容を確認します。必要に応じてご連絡します。' },
-  { icon: Store, title: '店舗ページの開設', body: '承認後、お店の管理画面と店舗ページが使えるようになります。' },
-  { icon: Search, title: '在庫を掲載・問い合わせを受ける', body: '在庫を載せると、お客様から問い合わせが届くようになります。' },
-];
-
-const FAQ = [
+const LISTING_FAQ = [
   { q: '掲載に費用はかかりますか？', a: '掲載は無料です。費用がかかるのは、お客様から問い合わせが届いたときだけです（成果課金）。' },
   { q: '問い合わせ1件あたりの費用は？', a: '単価・請求の方法・対象となる問い合わせの条件は、審査の際に個別にご案内します。' },
   { q: '申し込めるのはどんなお店ですか？', a: '中古車の販売店・買取店など、古物商許可をお持ちの事業者の方です。' },
-  { q: 'BUYMO加盟店とは違うのですか？', a: '違います。掲載店は、お店の在庫をBUYMO Directに載せて問い合わせを受けるサービスです。BUYMOの看板で車の買取を始める「BUYMO加盟店」は、別の窓口でご案内しています。' },
 ];
 
-export default function ForShopsPage() {
+function Tabs({ active }: { active: ShopTab }) {
+  return (
+    <div id="tabs" className="scroll-mt-20 grid grid-cols-2 gap-2" role="tablist" aria-label="お店の種別">
+      {SHOP_TABS.map((t) => {
+        const on = t === active;
+        return (
+          <Link
+            key={t}
+            href={shopTabHref(t)}
+            scroll={false}
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={on}
+            aria-controls={`panel-${t}`}
+            data-tab={t}
+            className={`flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 px-2 py-3 text-center transition-colors ${
+              on ? 'border-navy-700 bg-navy-700 text-white' : 'border-navy-200 bg-white text-navy-800 hover:border-navy-400'
+            }`}
+          >
+            <span className="text-[15px] font-black leading-tight sm:text-lg">{SHOP_TAB_LABEL[t].name}</span>
+            <span className={`text-[11px] font-bold sm:text-xs ${on ? 'text-white/80' : 'text-slate-500'}`}>{SHOP_TAB_LABEL[t].sub}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function H2({ id, children }: { id: string; children: React.ReactNode }) {
+  return <h2 id={id} className="text-2xl font-black text-navy-800 sm:text-3xl">{children}</h2>;
+}
+
+export default async function ForShopsPage({ searchParams }: { searchParams: Promise<{ type?: string | string[] }> }) {
+  const tab = shopTabFrom((await searchParams).type);
+  const c = SHOP_TAB_CONTENT[tab];
+  const isFc = tab === 'franchise';
+  const other: ShopTab = isFc ? 'listing' : 'franchise';
+
   return (
     <div className="-mx-4 -mt-6">
-      <div className="mx-auto max-w-5xl px-4 pt-4">
-        <MockNotice>申込ボタンは見た目の確認用で、送信はできません。費用の単価は、このページには載せない方針です。</MockNotice>
+      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4">
+        <MockNotice>
+          申込ボタンは見た目の確認用で、送信はできません。費用の金額は、このページには載せない方針です。
+          タブは URL で指定できます（<code className="break-all">?type=listing</code>／<code className="break-all">?type=franchise</code>）。指定がないときは「BUYMO掲載店」を表示します。
+        </MockNotice>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-black text-navy-800">BUYMOに参加するお店の方へ｜種別を選んでください</p>
+          <Tabs active={tab} />
+        </div>
       </div>
 
-      {/* ヒーロー */}
-      <section className="relative mt-4 overflow-hidden bg-navy-700 text-white">
-        <Image src="/images/buymo/buy-card.webp" alt="" fill priority className="object-cover opacity-20" sizes="100vw" />
-        <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-5 py-14 sm:py-20">
-          <p className="flex flex-wrap items-center gap-2 text-xs font-black tracking-widest text-accent-300 sm:text-sm">
-            BUYMO Direct 掲載店募集<span className="font-bold tracking-normal text-white/70">｜中古車販売店・買取店の方へ</span>
-          </p>
-          <h1 className="text-3xl font-black leading-tight sm:text-5xl">お店の在庫を、<br />BUYMO Directに無料で。</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
-            BUYMO Directは、車を買いたいお客様と、販売店・買取店・個人のオーナーをつなぐ中古車のマーケットです。
-            掲載は無料。費用がかかるのは、お客様から問い合わせが届いたときだけの<b className="text-white">成果課金</b>です。
-          </p>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href="/for-shops/apply" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 text-base font-black text-[#2E2408] hover:opacity-90">
-              掲載を申し込む <ArrowRight className="h-5 w-5" />
-            </Link>
-            <a href="#price" className="text-center text-sm font-bold text-white/85 underline underline-offset-4 sm:text-left">費用のしくみを見る</a>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} data-panel={tab}>
+        {/* ヒーロー（種別ごと） */}
+        <section className={`relative mt-4 overflow-hidden text-white ${isFc ? 'bg-navy-800' : 'bg-navy-700'}`}>
+          <Image src={isFc ? '/images/buymo/dealer-atmosphere.webp' : '/images/buymo/buy-card.webp'} alt="" fill priority className="object-cover opacity-20" sizes="100vw" />
+          <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-5 py-12 sm:py-16">
+            <p className="flex flex-wrap items-center gap-2 text-xs font-black tracking-widest text-gold-500 sm:text-sm">
+              {isFc ? 'BUYMO加盟店募集' : 'BUYMO Direct 掲載店募集'}
+              <span className="font-bold tracking-normal text-white/70">｜{isFc ? '車の買取フランチャイズ' : '中古車販売店・買取店の方へ'}</span>
+            </p>
+            <h1 className="text-3xl font-black leading-tight sm:text-5xl">{c.lead}</h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">{c.intro}</p>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link href={c.cta.href} data-cta={tab} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 text-base font-black text-[#2E2408] hover:opacity-90">
+                {c.cta.label} <ArrowRight className="h-5 w-5" />
+              </Link>
+              <span className="text-center text-xs text-white/80 sm:text-left sm:text-sm">{c.cta.note}</span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-14 px-5 py-14">
-        {/* できること */}
-        <section aria-labelledby="points" className="flex flex-col gap-5">
-          <h2 id="points" className="text-2xl font-black text-navy-800 sm:text-3xl">掲載店になると、できること</h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {POINTS.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="card flex gap-3 p-5">
-                <Icon className="mt-0.5 h-6 w-6 shrink-0 text-accent-600" aria-hidden />
-                <div>
-                  <p className="font-black text-navy-800">{title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{body}</p>
+        <div className="mx-auto flex max-w-5xl flex-col gap-14 px-5 py-14">
+          {/* 対象者 */}
+          <section aria-labelledby="whom" className="flex flex-col gap-4" data-section="whom">
+            <H2 id="whom">対象になる方</H2>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {c.forWhom.map((w) => <li key={w} className="card px-5 py-4 font-bold text-navy-800">{w}</li>)}
+            </ul>
+            <p className="text-sm text-slate-600">{c.forWhomNote}</p>
+          </section>
+
+          {/* できること */}
+          <section aria-labelledby="can" className="flex flex-col gap-4" data-section="can">
+            <H2 id="can">{isFc ? '加盟店になると、できること' : '掲載店になると、できること'}</H2>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {c.can.map((x) => (
+                <li key={x.t} className="card flex gap-3 p-5">
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-accent-600" aria-hidden />
+                  <div><p className="font-black text-navy-800">{x.t}</p><p className="mt-1 text-sm leading-relaxed text-slate-600">{x.b}</p></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* 特典の有無 */}
+          <section aria-labelledby="perks" className="flex flex-col gap-4" data-section="perks" data-perks={c.perks ? 'yes' : 'none'}>
+            <H2 id="perks">特典</H2>
+            {c.perks ? (
+              <>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {c.perks.map((p) => (
+                    <li key={p.t} className="flex gap-3 rounded-2xl border-2 border-gold-400 bg-gold-50 p-5">
+                      <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" aria-hidden />
+                      <div><p className="font-black text-navy-800">{p.t}</p><p className="mt-1 text-sm leading-relaxed text-slate-700">{p.b}</p></div>
+                    </li>
+                  ))}
+                </ul>
+                <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">表示例：<ShopClassBadge cls="franchise" size="sm" /></p>
+              </>
+            ) : (
+              <div className="flex gap-3 rounded-2xl bg-slate-50 p-5">
+                <Minus className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" aria-hidden />
+                <div className="flex flex-col gap-2 text-sm leading-relaxed text-slate-700">
+                  <p className="font-black text-navy-800">特典なし（無料会員）</p>
+                  <p>{c.perksNone}</p>
+                  <p className="flex flex-wrap items-center gap-2">表示例：<ShopClassBadge cls="listing" size="sm" /></p>
                 </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+              </div>
+            )}
+          </section>
 
-        {/* 費用のしくみ（金額は載せない） */}
-        <section id="price" aria-labelledby="price-h" className="scroll-mt-20 flex flex-col gap-5">
-          <h2 id="price-h" className="text-2xl font-black text-navy-800 sm:text-3xl">費用のしくみ</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="card p-5">
-              <p className="text-xs font-bold text-slate-500">在庫の掲載</p>
-              <p className="mt-1 text-2xl font-black text-navy-800">無料</p>
-              <p className="mt-2 text-sm text-slate-600">掲載する台数や期間で費用はかかりません。</p>
-            </div>
-            <div className="card border-2 border-accent-200 p-5">
-              <p className="text-xs font-bold text-slate-500">お客様からの問い合わせ</p>
-              <p className="mt-1 text-2xl font-black text-navy-800">成果課金</p>
-              <p className="mt-2 text-sm text-slate-600">問い合わせが届いたときだけ、1件ごとに費用がかかります。</p>
-            </div>
-            <div className="card p-5">
-              <p className="text-xs font-bold text-slate-500">単価・請求の方法</p>
-              <p className="mt-1 text-2xl font-black text-navy-800">個別にご案内</p>
-              <p className="mt-2 text-sm text-slate-600">審査の際に、単価と対象となる問い合わせの条件をご説明します。</p>
-            </div>
-          </div>
-        </section>
+          {/* 費用のしくみ（金額は載せない） */}
+          <section id="price" aria-labelledby="price-h" className="scroll-mt-20 flex flex-col gap-4">
+            <H2 id="price-h">費用のしくみ</H2>
+            {isFc ? (
+              <div className="card p-5 text-sm text-slate-700">加盟の費用・契約の条件は、資料とセミナー、個別相談でくわしくご説明します。このページには金額を載せていません。</div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="card p-5"><p className="text-xs font-bold text-slate-500">在庫の掲載</p><p className="mt-1 text-2xl font-black text-navy-800">無料</p><p className="mt-2 text-sm text-slate-600">掲載は無料です。台数や期間で費用はかかりません。</p></div>
+                <div className="card border-2 border-accent-200 p-5"><p className="text-xs font-bold text-slate-500">お客様からの問い合わせ</p><p className="mt-1 text-2xl font-black text-navy-800">成果課金</p><p className="mt-2 text-sm text-slate-600">問い合わせが届いたときだけ、1件ごとに費用がかかります。</p></div>
+                <div className="card p-5"><p className="text-xs font-bold text-slate-500">単価・請求の方法</p><p className="mt-1 text-2xl font-black text-navy-800">個別にご案内</p><p className="mt-2 text-sm text-slate-600">審査の際に、単価と対象となる問い合わせの条件をご説明します。</p></div>
+              </div>
+            )}
+            <CampaignTimeline />
+          </section>
 
-        {/* 流れ */}
-        <section aria-labelledby="steps" className="flex flex-col gap-5">
-          <h2 id="steps" className="text-2xl font-black text-navy-800 sm:text-3xl">掲載までの流れ</h2>
-          <ol className="grid gap-3 sm:grid-cols-4">
-            {STEPS.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} className="card flex flex-col gap-1 p-4">
-                <span className="text-xs font-black text-accent-600">STEP {i + 1}</span>
-                <Icon className="h-6 w-6 text-navy-500" aria-hidden />
-                <p className="font-black text-navy-800">{title}</p>
-                <p className="text-sm text-slate-600">{body}</p>
-              </li>
-            ))}
-          </ol>
-          <Link href="/for-shops/flow" className="inline-flex w-fit items-center gap-1 font-bold text-navy-600 underline underline-offset-4">
-            くわしい流れ（誰が何をするか・キャンペーン案）を見る<ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </section>
+          {/* 申込後の流れ */}
+          <section aria-labelledby="steps" className="flex flex-col gap-4" data-section="flow">
+            <H2 id="steps">{isFc ? '資料請求から開始までの流れ' : '申込から掲載開始までの流れ'}</H2>
+            <ActorLegend />
+            <MockFlow steps={isFc ? FRANCHISE_FLOW : LISTING_FLOW} perkLabel={isFc ? 'ここから加盟店だけの特典：研修・買取案件の配分・優先表示' : undefined} />
+            <Link href={c.flowHref} className="inline-flex w-fit items-center gap-1 font-bold text-navy-600 underline underline-offset-4">
+              流れだけを1ページで見る<ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </section>
 
-        {/* 表示のされ方 */}
-        <section aria-labelledby="badge" className="rounded-[18px] bg-navy-50 p-6 sm:p-8">
-          <h2 id="badge" className="text-xl font-black text-navy-800 sm:text-2xl">お客様には、こう表示されます</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
-            掲載店の在庫と店舗ページには、<ShopClassBadge cls="listing" size="sm" /> の表示が付きます。
-            お店の名前と在庫がまとまって見えるので、お店を知ってもらうきっかけになります。
+          {!isFc && (
+            <section aria-labelledby="faq" className="flex flex-col gap-3">
+              <H2 id="faq">よくあるご質問</H2>
+              {LISTING_FAQ.map((f) => (
+                <details key={f.q} className="card p-4">
+                  <summary className="cursor-pointer font-bold text-navy-800">{f.q}</summary>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+                </details>
+              ))}
+            </section>
+          )}
+
+          {/* CTA */}
+          <section aria-labelledby="cta" className="flex flex-col items-center gap-4 rounded-[18px] bg-navy-700 px-6 py-10 text-center text-white">
+            <h2 id="cta" className="text-2xl font-black">{isFc ? 'まずは資料請求・セミナーから' : 'まずは掲載のお申し込みから'}</h2>
+            <p className="text-sm text-white/80">{c.cta.note}</p>
+            <Link href={c.cta.href} data-cta={tab} className="inline-flex items-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 font-black text-[#2E2408] hover:opacity-90">
+              {c.cta.label} <ArrowRight className="h-5 w-5" />
+            </Link>
+            {isFc && <Link href="/fc" className="text-sm font-bold text-white/90 underline underline-offset-4">加盟店募集ページ（くわしい説明）を見る</Link>}
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+              <a href={PHONE_TEL} className="inline-flex items-center gap-1 font-bold text-white/90 underline underline-offset-4"><Phone className="h-4 w-4" aria-hidden />{PHONE_DISPLAY}（{PHONE_HOURS}）</a>
+              <a href={LINE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-white/90 underline underline-offset-4"><MessageCircle className="h-4 w-4" aria-hidden />LINEで相談</a>
+            </div>
+          </section>
+
+          <p className="text-center text-xs text-slate-500">
+            {isFc ? '在庫を載せて問い合わせを受けたいだけの方は、' : 'BUYMOの看板で車の買取を始めたい方は、'}
+            <Link href={shopTabHref(other)} className="font-bold text-navy-600 underline">{SHOP_TAB_LABEL[other].name}のタブ</Link>
+            をご覧ください（別の窓口です）。
           </p>
-        </section>
-
-        {/* FAQ */}
-        <section aria-labelledby="faq" className="flex flex-col gap-3">
-          <h2 id="faq" className="text-2xl font-black text-navy-800 sm:text-3xl">よくあるご質問</h2>
-          {FAQ.map((f) => (
-            <details key={f.q} className="card p-4">
-              <summary className="cursor-pointer font-bold text-navy-800">{f.q}</summary>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
-            </details>
-          ))}
-        </section>
-
-        {/* 申込 */}
-        <section aria-labelledby="cta" className="flex flex-col items-center gap-4 rounded-[18px] bg-navy-700 px-6 py-10 text-center text-white">
-          <h2 id="cta" className="text-2xl font-black">まずは掲載のお申し込みから</h2>
-          <p className="text-sm text-white/80">審査の際に、費用の単価と条件をご案内します。</p>
-          <Link href="/for-shops/apply" className="inline-flex items-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 font-black text-[#2E2408] hover:opacity-90">
-            掲載を申し込む <ArrowRight className="h-5 w-5" />
-          </Link>
-          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-            <a href={PHONE_TEL} className="inline-flex items-center gap-1 font-bold text-white/90 underline underline-offset-4"><Phone className="h-4 w-4" aria-hidden />{PHONE_DISPLAY}（{PHONE_HOURS}）</a>
-            <a href={LINE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-white/90 underline underline-offset-4"><MessageCircle className="h-4 w-4" aria-hidden />LINEで相談</a>
-          </div>
-        </section>
-
-        <p className="text-center text-xs text-slate-500">
-          BUYMOの看板で車の買取を始めたい方は、<Link href="/fc" className="font-bold text-navy-600 underline">BUYMO加盟店募集</Link>をご覧ください（別の窓口です）。
-        </p>
+        </div>
       </div>
     </div>
   );

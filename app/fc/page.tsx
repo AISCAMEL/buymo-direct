@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Car, ClipboardCheck, Gavel, Handshake, Lock, Mess
 import { MockNotice } from '@/components/MockNotice';
 import { ShopClassBadge } from '@/components/ShopClassBadge';
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
+import { SHOP_TAB_LABEL, shopTabHref } from '@/lib/shop-tabs';
 
 // BUYMO加盟店募集LP（第1段階のモック）。本番の URL 案は fc.buymo.me（DNS が必要なため、まずは /fc）。
 // 加盟金・月会費などの金額は載せない（説明会・資料・個別のご案内で伝える方針）。
@@ -45,6 +46,20 @@ export default function FranchiseLpPage() {
     <div className="-mx-4 -mt-6">
       <div className="mx-auto max-w-5xl px-4 pt-4">
         <MockNotice>説明会の申込フォームは見た目の確認用で、送信はできません。加盟金・月会費などの金額は、このページには載せない方針です。</MockNotice>
+        {/* 種別の切り替え（掲載店募集ページのタブと同じ並び） */}
+        <nav aria-label="お店の種別" className="mt-4 grid grid-cols-2 gap-2" data-type-switch>
+          <Link href={shopTabHref('listing')} data-tab-link="listing" className="flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 border-navy-200 bg-white px-2 py-3 text-center text-navy-800 hover:border-navy-400">
+            <span className="text-[15px] font-black leading-tight sm:text-lg">{SHOP_TAB_LABEL.listing.name}</span>
+            <span className="text-[11px] font-bold text-slate-500 sm:text-xs">{SHOP_TAB_LABEL.listing.sub}</span>
+          </Link>
+          <span aria-current="page" className="flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 border-navy-800 bg-navy-800 px-2 py-3 text-center text-white">
+            <span className="text-[15px] font-black leading-tight sm:text-lg">{SHOP_TAB_LABEL.franchise.name}</span>
+            <span className="text-[11px] font-bold text-white/80 sm:text-xs">このページ（くわしい説明）</span>
+          </span>
+        </nav>
+        <p className="mt-2 text-xs text-slate-500">
+          掲載店と加盟店の違いを並べて見る：<Link href={shopTabHref('franchise')} className="font-bold text-navy-600 underline">掲載店募集ページの「BUYMO加盟店」タブ</Link>
+        </p>
       </div>
 
       {/* ヒーロー */}
@@ -167,7 +182,7 @@ export default function FranchiseLpPage() {
         </section>
 
         <p className="text-center text-xs text-slate-500">
-          中古車販売店・買取店として在庫を載せたい方は、<Link href="/for-shops" className="font-bold text-navy-600 underline">BUYMO Direct 掲載店募集</Link>をご覧ください（別の窓口です）。
+          中古車販売店・買取店として在庫を載せたい方は、<Link href={shopTabHref('listing')} className="font-bold text-navy-600 underline">BUYMO Direct 掲載店募集（掲載店タブ）</Link>をご覧ください（別の窓口です）。
         </p>
       </div>
     </div>
