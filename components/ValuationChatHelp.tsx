@@ -83,7 +83,7 @@ export function ValuationChatHelp({ seed }: { seed?: Seed }) {
 /**
  * 画面下の固定ボタン。ページ本文の最後に置き、position: sticky で画面下に留める。
  * 本文の終わりで止まるので、フッターには重ならない。
- *   ・スマホ：下部メニュー（電話・LINE・ナビ）の上、右のサポートチャットのボタンを避けた幅
+ *   ・スマホ：下部メニュー（電話・LINE・ナビ）のすぐ上（高さは --bottom-nav-h）、右のサポートチャットのボタンを避けた幅
  *   ・入力欄すぐ下のボタンが見えている間と、査定ボタンに重なる位置では隠す
  */
 export function ValuationChatBar() {
@@ -116,7 +116,7 @@ export function ValuationChatBar() {
   }, []);
   return (
     <div ref={ref} data-chat-cta-bar={show ? 'shown' : 'hidden'} aria-hidden={!show}
-      className={`sticky bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-30 mr-[4.5rem] transition-opacity duration-150 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] md:mr-0 ${show ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}`}>
+      className={`sticky bottom-[calc(var(--bottom-nav-h,7.25rem)+0.75rem)] z-30 mr-[4.5rem] transition-opacity duration-150 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] md:mr-0 ${show ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}`}>
       <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} data-chat-cta="fixed" tabIndex={show ? 0 : -1}
         className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-navy-600 px-3 py-2.5 text-center text-[13px] font-black leading-tight text-white shadow-lg ring-2 ring-white transition hover:bg-navy-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy-300 sm:text-sm">
         <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
