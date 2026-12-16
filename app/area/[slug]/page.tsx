@@ -6,7 +6,7 @@ import { ChevronRight, MapPin, Camera, BadgeJapaneseYen, Wrench, FileCheck2, Sto
 import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
 import { AREAS, AREA_BY_SLUG, GENRES, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import { AREA_CITIES } from '@/lib/area-cities';
 import { OPERATOR } from '@/lib/operator';
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title,
     description: desc,
     alternates: { canonical: `${BASE}/area/${slug}` },
-    openGraph: { title: `${title} | BUYMO`, description: desc, url: `${BASE}/area/${slug}` },
+    openGraph: { title: `${title} | BUYMO`, description: desc, url: `${BASE}/area/${slug}`, images: [DEFAULT_OG_IMAGE] },
   };
 }
 

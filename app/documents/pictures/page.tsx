@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Camera, Check, Sun, Crop, AlertTriangle, ArrowRight, FileText } from 'lucide-react';
 import { PHOTO_GUIDE, APPRAISAL_PHOTO_GUIDE } from '@/lib/photo-guide';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
 export const dynamic = 'force-static';
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: '車の写真の撮り方ガイド｜出品・査定で高く売るコツ',
   description: '中古車を出品・査定するときの写真の撮り方を解説。必要なアングル9カット、明るさ・背景・傷の撮り方のコツ、NG例まで。反応が上がる写真で高く売りましょう。',
   alternates: { canonical: `${BASE}/documents/pictures` },
-  openGraph: { title: '車の写真の撮り方ガイド | BUYMO ダイレクト', description: '反応が上がる車の写真の撮り方を解説。', url: `${BASE}/documents/pictures`, type: 'article' },
+  openGraph: { title: '車の写真の撮り方ガイド | BUYMO ダイレクト', description: '反応が上がる車の写真の撮り方を解説。', url: `${BASE}/documents/pictures`, type: 'article', images: [DEFAULT_OG_IMAGE] },
 };
 
 const TIPS = [

@@ -7,7 +7,7 @@ import { ListingGrid } from '@/components/ListingGrid';
 import { applyListingFilters } from '@/lib/listingQuery';
 import { GENRE_BY_SLUG, AREA_BY_SLUG, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import type { ListingWithImages } from '@/lib/types';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: `${a.name}の${g.buyback}｜${g.label}`,
     description: desc,
     alternates: { canonical: `${BASE}/genre/${slug}/${pref}` },
-    openGraph: { title: `${a.name}の${g.buyback} | BUYMO ダイレクト`, description: desc, url: `${BASE}/genre/${slug}/${pref}` },
+    openGraph: { title: `${a.name}の${g.buyback} | BUYMO ダイレクト`, description: desc, url: `${BASE}/genre/${slug}/${pref}`, images: [DEFAULT_OG_IMAGE] },
   };
 }
 

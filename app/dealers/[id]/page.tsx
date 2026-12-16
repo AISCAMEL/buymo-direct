@@ -13,7 +13,7 @@ import { skillCategory } from '@/lib/matching-fee';
 import { formatYen } from '@/lib/format';
 import type { ListingWithImages } from '@/lib/types';
 import { PhoneButton } from '@/components/PhoneButton';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 
 type PartnerSkill = { skill_key: string; price_from: number | null; area: string | null; note: string | null };
 
@@ -41,13 +41,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       type: 'website',
       title,
       description: desc,
-      images: data.logo_url ? [{ url: data.logo_url, width: 400, height: 400, alt: data.name }] : undefined,
+      images: data.logo_url ? [{ url: data.logo_url, width: 400, height: 400, alt: data.name }] : [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: 'summary',
       title: data.name,
       description: desc,
-      images: data.logo_url ? [data.logo_url] : undefined,
+      images: data.logo_url ? [data.logo_url] : [DEFAULT_OG_IMAGE.url],
     },
   };
 }

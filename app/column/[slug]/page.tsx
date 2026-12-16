@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { COLUMNS, COLUMN_BY_SLUG, columnThumb } from '@/lib/columns';
 import { getDbColumn } from '@/lib/columns-db';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 600;
 export const dynamicParams = true; // DB生成コラム（静的paramsに無いslug）も動的に表示
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: c.title,
     description: c.meta,
     alternates: { canonical: `${BASE}/column/${slug}` },
-    openGraph: { title: c.title, description: c.meta, url: `${BASE}/column/${slug}`, type: 'article' },
+    openGraph: { title: c.title, description: c.meta, url: `${BASE}/column/${slug}`, type: 'article', images: [DEFAULT_OG_IMAGE] },
   };
 }
 
