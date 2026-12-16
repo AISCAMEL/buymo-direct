@@ -95,3 +95,33 @@ test('都道府県ページ：/area/福島県 で、5つのリンクブロック
   assert.ok(!html.includes('data-cta="direct"'), '県ページには「出品」の案内を置かない（在庫への導線だけ）');
   assert.ok(html.includes(encodeURI('/area/福島県')), 'JSON-LD の URL はエンコード');
 });
+
+test('旧記事（ucars archives/113）の移植：要点を引き継ぎ、旧ブランド・言い切りを残さない', async () => {
+  const { TAKAKU_URU_IMAGES } = await import('../lib/kaitori-blog-images');
+  const html = blogMockHtml('takaku-uru');
+  const t = text(html);
+  for (const w of ['ネットの査定', '1年1万キロ程度', '修復歴なし', '骨格', '目安より高くなる']) assert.ok(t.includes(w), w);
+  // カーメルの名前は移植メモ（モック用）の旧記事タイトルにだけ出る
+  const outsideNote = html.replace(/<div class="todo" data-migration>[\s\S]*?<\/div>/, '');
+  assert.doesNotMatch(outsideNote, /カーメル|carmelonline/i, '本文にカーメル・旧ドメイン');
+  for (const m of html.matchAll(/href="tel:([^"]+)"/g)) assert.equal(m[1], '+815017215674', '電話は BUYMO の番号だけ');
+  assert.doesNotMatch(t, /間違いなく|必ず上がる|確実に高/);
+  // 質問形の見出し（FAQ 以外の H2 はすべて「？」で終わる）
+  const article = html.slice(html.indexOf('<article>'), html.indexOf('</article>'));
+  const h2s = [...article.matchAll(/<h2 id="(\w+)">([^<]+)<\/h2>/g)].filter((m) => m[1] !== 'faq');
+  assert.ok(h2s.length >= 10);
+  for (const m of h2s) assert.match(m[2], /？$/, m[2]);
+  // 内部リンク：都道府県ページ・ジャンル別LP
+  assert.ok(html.includes('/api/kaitori-blog-mock/area-fukushima'));
+  for (const g of ['/jiko', '/shaken-gire', '/tasoukou', '/kei']) assert.ok(html.includes(`/lp/kaitori${g}"`), g);
+  // 画像枠：すべての画像に枠と代替テキスト
+  assert.equal(TAKAKU_URU_IMAGES.length, 6);
+  for (const i of TAKAKU_URU_IMAGES) {
+    assert.ok(html.includes(`data-img="${i.key}"`), i.key);
+    assert.ok(i.alt.length > 8 && /\.webp$/.test(i.file) && i.w === 1600 && i.h === 900);
+    assert.match(i.prompt, /no logos/);
+  }
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const art = ld.find((j) => j['@type'] === 'Article');
+  assert.match(art.image[0], /\/images\/kaitori\/blog\/takaku-uru-hero\.webp$/);
+});

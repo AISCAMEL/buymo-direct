@@ -4,6 +4,7 @@
 //   〔要確認〕の枠で示し、それらしい内容を作らない。
 // ・金額・相場の数値、「必ず高く売れる」などの言い切りは書かない。
 import { KAITORI_ORIGIN, PUBLISHED_GENRES } from '@/lib/kaitori-genres';
+import { TAKAKU_URU_IMAGES, BLOG_IMAGE_DIR, blogFigure, imageByKey } from '@/lib/kaitori-blog-images';
 
 export const BLOG_MOCK_PAGES = ['index', 'takaku-uru', 'area-fukushima'] as const;
 export type BlogMockPage = (typeof BLOG_MOCK_PAGES)[number];
@@ -80,6 +81,8 @@ article h3{font-size:17px;margin:22px 0 6px}article p{margin:10px 0}article ul,a
 .hub>b{font-size:15px}.hub .to{font-size:12px;color:var(--muted);word-break:break-all}.hub .to em{font-style:normal;font-weight:700;color:var(--coral)}
 .stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .stock div{border:1.5px dashed var(--line);border-radius:10px;padding:10px;font-size:12px;color:var(--muted);background:#fafbfb;min-height:70px}
+.fig{margin:16px 0}.fig img{display:block;width:100%;height:auto;border-radius:14px}.fig figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.fig .ph{aspect-ratio:16/9;border:2px dashed var(--coral);border-radius:14px;background:#fff8f5;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px;font-size:12px;color:#7a2a12;word-break:break-all}.fig .ph b{font-size:13px}
 .ft{background:#f5f8f9;color:var(--muted);font-size:12px;padding:22px 0;margin-top:40px}.ft .in{max-width:1120px;margin:0 auto;padding:0 16px}.ft a{color:var(--muted);margin-right:12px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
 .bar .btn{padding:10px 6px;font-size:14px;flex-direction:column;gap:0}
@@ -206,41 +209,100 @@ function crumbLd(items: { name: string; path: string }[]) {
 }
 const ORG = { '@type': 'Organization', name: 'BUYMO（運営：合同会社アイズ）', url: 'https://buymo.me' };
 
-// ───────── 記事：車を高く売るために、売る前にできること ─────────
+// ───────── 記事：車を高く売る方法は？（旧 ucars archives/113 を統合） ─────────
 type Faq = { q: string; a: string };
 const PILLAR_FAQ: Faq[] = [
+  { q: 'ネットの査定額は、そのまま売値になりますか？', a: 'いいえ。ネットの査定額は、入力した情報と標準的な状態を前提にした目安です。実際の金額は、実車の状態・修復歴・装備・そのときの需要を確認してから決まります。' },
+  { q: '修復歴があると、売れないのですか？', a: '売ることはできます。修復歴は査定額が下がる要因になりますが、修理の場所や内容によって影響の大きさは変わります。隠さずに伝えていただくと、その後の手続きもスムーズです。' },
+  { q: '走行距離が多い車でも査定してもらえますか？', a: 'はい、査定できます。走行距離は目安のひとつで、整備の記録や車の状態もあわせて見ます。多走行車の買取ページでも、見られる点を説明しています。' },
   { q: '車が汚れたままでも査定してもらえますか？', a: 'はい、査定はできます。ただ、車内の汚れやにおいは査定で見られる点のひとつなので、できる範囲で掃除しておくと状態を正しく見てもらいやすくなります。' },
   { q: 'キズやへこみは直してから売ったほうがよいですか？', a: '小さなキズやへこみは、直さずにそのまま査定を受けるのが基本です。修理にかかる費用が、査定額の上がり幅より大きくなることがあるためです。気になる場合は、直す前に担当者へご相談ください。' },
   { q: '査定を受けたら、必ず売らないといけませんか？', a: 'いいえ。査定額を見てから、売るかどうかを決められます。査定・相談は無料です。' },
   { q: 'ローンが残っている車でも売れますか？', a: '売れる場合があります。車検証の所有者がローン会社などになっているときは、残りのローンの精算や名義の手続きが必要です。車検証を見ながら担当者が確認します。' },
-  { q: '車検が切れた車や動かない車も相談できますか？', a: 'ご相談いただけます。車検切れの車、事故車・不動車は、それぞれのページで流れを説明しています。' },
 ];
 const PILLAR_TOC = [
+  { id: 'soba', label: 'ネットで売値の目安を調べられる？' },
+  { id: 'hyoujun', label: 'ネット査定は、どんな車が前提？' },
+  { id: 'shufuku', label: '修復歴とは？査定にどう影響する？' },
+  { id: 'jotai', label: '状態が良いと、目安より高くなる？' },
   { id: 'kimari', label: '査定額は何で決まる？' },
-  { id: 'junbi', label: '売る前にできる準備' },
-  { id: 'tsutaeru', label: '査定のときに伝えること' },
-  { id: 'timing', label: '売るタイミングの考え方' },
-  { id: 'urikata', label: '売り方を比べて選ぶ' },
-  { id: 'shorui', label: '必要な書類' },
+  { id: 'junbi', label: '売る前にできる準備は？' },
+  { id: 'tsutaeru', label: '査定のときに何を伝える？' },
+  { id: 'timing', label: 'いつ売るのがいい？' },
+  { id: 'urikata', label: '買取と自分で出品、どちらがいい？' },
+  { id: 'shorui', label: '必要な書類は？' },
   { id: 'faq', label: 'よくあるご質問' },
 ];
 
+/** 旧記事からの移植メモ（モックだけに出す。本番の記事には出さない） */
+const MIGRATION_NOTE = `<div class="todo" data-migration><b>移植メモ（モック用・本番には出さない）</b>
+旧記事 ucars.carmelonline.jp/archives/113「車を高く売る方法 - 車買取カーメル」を、この記事に統合しました。同じ検索語の記事を2本にしないため、旧記事は新しく1本作らず、この記事（予定URL：kaitori.buymo.me/column/takaku-uru）へ転送する想定です。
+<ul>
+<li>引き継いだ論点：ネットで売値の目安を調べられる／事前に相場を調べる／無料の概算査定／ネット査定は標準状態が前提（目安：1年1万キロ程度・修復歴なし）／修復歴は骨格部分の修理の跡で査定が下がる要因／状態が良ければネット査定より高くなる可能性</li>
+<li>書き直した点：言い切りをやめ「状態・走行距離・修復歴・需要で変わる目安」に。カーメルの名前・旧電話番号・旧査定フォームは使わず、BUYMOのかんたん査定・チャット・LINEへ。</li>
+<li>未確認：旧記事の本文の全文・見出し・画像・公開日・ほかの論点（作業環境から旧ページを開けないため。上の論点はご提示の要点による）</li>
+</ul></div>`;
+
 function pillarPage(): string {
   const path = '/column/takaku-uru';
-  const title = '車を高く売るために、売る前にできること';
-  const desc = '車の査定額は、年式・走行距離・状態・需要などで決まります。売る側にできるのは、記録をそろえる・きれいにする・正直に伝える・売り方を比べることです。BUYMO車買取の担当者が、売る前の準備を順番にまとめました。';
+  const title = '車を高く売る方法は？相場の調べ方と、査定額が変わる理由';
+  const desc = '車の売値の目安は、ネットの査定で調べられます。ただしネット査定は標準的な状態が前提の目安で、実際の査定額は走行距離・修復歴・状態・需要で変わります。相場の調べ方と、売る前にできる準備をBUYMO車買取の担当者がまとめました。';
+  const img = (k: string, eager = false) => blogFigure(imageByKey(k), { eager });
   const main = `<nav class="crumb" aria-label="パンくず"><a href="${LP}">BUYMO 車買取</a> › <a href="${BASE}/index">車買取ブログ</a> › <a href="${BASE}/index#basics">売る前の基本</a></nav>
 <article>
 <h1>${title}</h1>
 <p class="meta"><span>BUYMO 車買取 担当者</span><span>公開日：〔公開時に記入〕</span><span>更新日：〔公開時に記入〕</span><span class="chip">売る前の基本</span></p>
+${MIGRATION_NOTE}
+${img('hero', true)}
 
 <div class="answer" data-block="conclusion"><b>結論</b>
-査定額は、車の年式・走行距離・グレードや装備・修復歴・内外装の状態、そしてその車を求める人の多さ（需要）で決まります。売る側が変えられるのは「準備」と「伝え方」と「売り方の選び方」です。<br />
-記録や付属品をそろえる、車内外をきれいにする、気になる点は先に伝える、売り方を比べてから決める——この4つが基本です。</div>
+まずはネットの査定で、いまの売値の目安を調べておくのがおすすめです。ただしネットの査定額は、標準的な状態（目安として1年1万キロ程度の走行・修復歴なし）を前提にした目安です。<br />
+実際の査定額は、走行距離・修復歴・内外装の状態・その車の需要で上下します。状態がよい車は目安より高くなることもあれば、修復歴などで下がることもあります。目安を知ったうえで、記録をそろえる・きれいにする・正直に伝える・売り方を比べる、の4つを準備しましょう。</div>
 
-<div class="lead-cta" data-cta="lead"><span>先に、いまの査定額の目安を知りたい方は</span><a class="btn btn-cta" href="${LP}#satei">かんたん査定（約1分）</a></div>
+<div class="lead-cta" data-cta="lead"><span>先に、いまの売値の目安を知りたい方は</span><a class="btn btn-cta" href="${LP}#satei">かんたん査定（約1分）</a></div>
 
 <nav class="toc inline" aria-label="目次"><b>目次</b><ol>${PILLAR_TOC.map((t) => `<li><a href="#${t.id}">${t.label}</a></li>`).join('')}</ol></nav>
+
+<h2 id="soba">自分の車がいくらで売れそうか、ネットで調べられる？</h2>
+<p><strong>調べられます。年式・車種・走行距離などを入力すると、売値の目安が分かります。</strong>売るかどうか決める前に、相場の目安を知っておくと、査定額を見たときに判断しやすくなります。</p>
+${img('soba')}
+<ul>
+<li>BUYMOの<a href="${LP}#satei">かんたん査定</a>は、7つの項目を選ぶだけ・約1分。お名前や電話番号の入力はいりません。</li>
+<li>入力で迷う項目は、<a href="#" data-chat>チャット</a>で担当者に聞けます。写真を送って相談したい場合は<a href="${LINE}" target="_blank" rel="noopener">LINE</a>もご利用いただけます。</li>
+</ul>
+<p>ネットで分かるのは、あくまで「目安」です。次の見出しで、目安と実際の査定額がずれる理由を説明します。</p>
+
+<h2 id="hyoujun">ネット査定の金額は、どんな車を前提にしている？</h2>
+<p><strong>多くの場合、「標準的な状態の車」を前提にしています。</strong>一般に、走行距離は1年あたり1万キロ程度、修復歴がないことが、標準的な状態の目安としてよく使われます。</p>
+${img('hyoujun')}
+<ul>
+<li><b>走行距離</b>：年式に対して走行距離が多いと、目安より下がりやすくなります。少ない場合は評価されやすい傾向があります。</li>
+<li><b>修復歴</b>：修復歴がある車は、目安より下がる要因になります。</li>
+<li><b>内外装・装備</b>：キズ・汚れ・においや、装備の有無も、入力だけでは分からない部分です。</li>
+</ul>
+<p>この前提からどれだけ離れているかで、実際の査定額は上にも下にも動きます。</p>
+
+<h2 id="shufuku">修復歴とは？査定にどう影響する？</h2>
+<p><strong>修復歴とは、車の骨格（フレーム）部分に大きな損傷を受け、修理した跡があることです。</strong>ドアやバンパーの小さなキズ・へこみを直しただけでは、ふつう修復歴にはなりません。</p>
+${img('shufuku')}
+<ul>
+<li>骨格部分は、車の強さや走りに関わる大事な部分のため、修理の跡があると査定額が下がる要因になります。</li>
+<li>どれだけ下がるかは、修理した場所・範囲・修理の内容によって変わります。</li>
+<li>修復歴は、査定のときに分かることがほとんどです。分かっている場合は、先に伝えておくと話が早く進みます。</li>
+</ul>
+<p>事故にあった車や動かない車は、<a href="${LP}/jiko">事故車・不動車の買取</a>のページでも流れを説明しています。</p>
+
+<h2 id="jotai">状態が良ければ、ネット査定の目安より高くなることはある？</h2>
+<p><strong>あります。ただし、いつも上がるとは限りません。</strong>実際の査定では、ネットでは分からない車の状態を確認します。</p>
+${img('satei')}
+<ul>
+<li>走行距離が年式のわりに少ない、内外装がきれい、整備の記録がそろっている——こうした車は、目安より評価される場合があります。</li>
+<li>反対に、修復歴・不具合・強いにおいなどがあると、目安より下がる場合があります。</li>
+<li>同じ車でも、時期や地域の需要で金額は変わります。</li>
+</ul>
+<p>目安と実際の査定額に差が出たときは、理由を担当者に聞いてみてください。BUYMOでは、査定額の理由もあわせてご説明します。</p>
+
+${cardCta('ネットの目安を確認してから、実際の査定へ', '7つ選ぶだけ・約1分。お名前・電話番号は不要です。わからないところは、チャットで担当者に聞けます。')}
 
 <h2 id="kimari">査定額は何で決まる？</h2>
 <p><strong>査定額は、車そのものの条件と、その車を欲しい人がどれだけいるかで決まります。</strong>同じ車種でも、状態や時期、地域によって金額は変わります。</p>
@@ -251,9 +313,11 @@ function pillarPage(): string {
 <li><b>内外装の状態</b>：キズ・へこみ、シートの汚れ、においなどを見ます。</li>
 <li><b>需要</b>：その車種を求める人の多さ。季節や地域、モデルチェンジなどで変わります。</li>
 </ul>
+<p>軽自動車・ミニバン・SUVなど、ジャンルごとに見られやすい点は<a href="#genre-links">ジャンル別のページ</a>で説明しています。</p>
 
-<h2 id="junbi">売る前にできる準備</h2>
+<h2 id="junbi">売る前にできる準備は？</h2>
 <p><strong>お金をかけずにできる準備が中心です。</strong>査定の前に、次のことを確認しておきましょう。</p>
+${img('junbi')}
 <h3>整備記録簿・取扱説明書・スペアキーをそろえる</h3>
 <p>点検や整備の記録（整備記録簿・メンテナンスノート）は、これまで手入れされてきたことを示す材料になります。取扱説明書やスペアキーもそろっているか確認しましょう。</p>
 <h3>車内を掃除し、私物を降ろす</h3>
@@ -263,9 +327,7 @@ function pillarPage(): string {
 <h3>小さなキズは、無理に直さない</h3>
 <p>修理の費用が、査定額の上がり幅より大きくなることがあります。直すかどうか迷うときは、直す前にご相談ください。</p>
 
-${cardCta('準備ができたら、まずは査定額を確認', '7つ選ぶだけ・約1分。お名前・電話番号は不要です。わからないところは、チャットで担当者に聞けます。')}
-
-<h2 id="tsutaeru">査定のときに伝えること</h2>
+<h2 id="tsutaeru">査定のときに何を伝えればいい？</h2>
 <p><strong>修復歴や不具合は、先に伝えるのが結果的に安心です。</strong>あとから分かると、査定額の見直しや手続きのやり直しにつながることがあります。</p>
 <ul>
 <li>事故や修理の有無、気になる音・警告灯など</li>
@@ -273,16 +335,16 @@ ${cardCta('準備ができたら、まずは査定額を確認', '7つ選ぶだ�
 <li>点検や整備の履歴、タイヤ・バッテリーの交換時期</li>
 </ul>
 
-<h2 id="timing">売るタイミングの考え方</h2>
+<h2 id="timing">いつ売るのがいい？</h2>
 <p><strong>「いつが一番よいか」は、車種や地域、車の状態によって違います。</strong>一般的には、次のような節目の前に考える方が多くいます。</p>
 <ul>
-<li>車検の前（車検費用をかける前に、売るかどうか決めたい場合）</li>
+<li>車検の前（車検費用をかける前に、売るかどうか決めたい場合）。車検が切れた車は<a href="${LP}/shaken-gire">車検切れの買取</a>のページへ</li>
 <li>モデルチェンジの前後</li>
-<li>走行距離が大きな節目を超える前</li>
+<li>走行距離が大きな節目を超える前（多走行の車は<a href="${LP}/tasoukou">多走行車の買取</a>のページへ）</li>
 </ul>
 <p>どの時期が合うかは、査定のときに担当者へご相談ください。</p>
 
-<h2 id="urikata">売り方を比べて選ぶ</h2>
+<h2 id="urikata">買取と自分で出品、どちらがいい？</h2>
 <p><strong>早く・手間なく売りたいなら買取、時間をかけてもよいなら自分で出品する方法もあります。</strong></p>
 <div class="tbl"><table><thead><tr><th></th><th>買取（BUYMO 車買取）</th><th>自分で出品（BUYMO Direct）</th></tr></thead><tbody>
 <tr><th>売り先</th><td>BUYMOが買い取ります</td><td>出品を見た買い手に売ります</td></tr>
@@ -292,7 +354,7 @@ ${cardCta('準備ができたら、まずは査定額を確認', '7つ選ぶだ�
 </tbody></table></div>
 ${directBox}
 
-<h2 id="shorui">必要な書類</h2>
+<h2 id="shorui">必要な書類は？</h2>
 <p><strong>普通自動車と軽自動車で、必要な書類が違います。</strong>主なものは次のとおりです。くわしくは査定のときにご案内します。</p>
 <ul>
 <li>自動車検査証（車検証）</li>
@@ -309,14 +371,16 @@ ${PILLAR_FAQ.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</
 </section>
 </article>
 ${endCta}
+<section data-related>
 <h2 style="font-size:18px">あわせて読みたい</h2>
 <div class="links"><span>名義変更の流れ（準備中）</span><span>ローンが残っている車を売るとき（準備中）</span><span>車検前に売るか迷ったら（準備中）</span></div>
 <h2 style="font-size:18px">お住まいの地域から探す</h2>
-<div class="links"><a href="${BASE}/area-fukushima">福島県で車を売る（型のサンプル）</a><span>宮城県（準備中）</span><span>茨城県（準備中）</span></div>
-<h2 style="font-size:18px">車のジャンル別に見る</h2>
-${genreLinks()}`;
+<div class="links"><a href="${BASE}/area-fukushima">福島県で車を売るとき</a><span>宮城県（準備中）</span><span>茨城県（準備中）</span></div>
+<h2 id="genre-links" style="font-size:18px">車のジャンル別に見る</h2>
+${genreLinks()}
+</section>`;
   const jsonld = [
-    { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, mainEntityOfPage: `${KAITORI_ORIGIN}${path}`, author: ORG, publisher: ORG, datePublished: '〔公開時〕', dateModified: '〔公開時〕', inLanguage: 'ja' },
+    { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, mainEntityOfPage: `${KAITORI_ORIGIN}${path}`, image: TAKAKU_URU_IMAGES.filter((i) => i.key === 'hero').map((i) => `${KAITORI_ORIGIN}${BLOG_IMAGE_DIR}/${i.file}`), author: ORG, publisher: ORG, datePublished: '〔公開時〕', dateModified: '〔公開時〕', inLanguage: 'ja' },
     crumbLd([{ name: 'BUYMO 車買取', path: '/' }, { name: '車買取ブログ', path: '/column' }, { name: '売る前の基本', path: '/column/category/basics' }, { name: title, path }]),
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: PILLAR_FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
   ];
@@ -365,7 +429,7 @@ ${cardCta('福島県から、いまの査定額を確認', '7つ選ぶだけ・�
 <h2 id="a-tetsuzuki">手続きの窓口</h2>
 <p><strong>名義変更などの手続きは、BUYMOの担当者が案内します。</strong></p>
 ${todo('要確認', '福島県内の運輸支局・自動車検査登録事務所と、軽自動車検査協会の窓口の名称・所在地を、公式の情報で確認して記載する。')}
-<p>必要な書類は、<a href="${BASE}/takaku-uru#shorui">売る前にできること（必要な書類）</a>にまとめています。</p>
+<p>必要な書類は、<a href="${BASE}/takaku-uru#shorui">車を高く売る方法は？（必要な書類）</a>にまとめています。</p>
 
 <section class="faq" id="a-faq"><h2>福島県のよくあるご質問</h2>
 ${todo('要取材', '福島県のお客様から実際に受けた質問を3〜5問。回答は担当者が確認したものだけを載せる。')}
@@ -385,7 +449,7 @@ ${genreLinks()}
 <span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/&lt;ジャンル&gt;（軽自動車・SUV など公開済みのLP）、廃車は haisha.buymo.me</span></div>
 
 <div class="hub" data-hub="blog"><b>③ 関連ブログ</b>
-<div class="links"><a href="${BASE}/takaku-uru">車を高く売るために、売る前にできること</a><span>名義変更の流れ（準備中）</span><span>ローンが残っている車を売るとき（準備中）</span></div>
+<div class="links"><a href="${BASE}/takaku-uru">車を高く売る方法は？相場の調べ方と、査定額が変わる理由</a><span>名義変更の流れ（準備中）</span><span>ローンが残っている車を売るとき（準備中）</span></div>
 <span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/column/&lt;記事&gt;（全国共通の記事。県ページごとに同じ内容の記事は作らない）</span></div>
 
 <div class="hub" data-hub="near"><b>④ 近隣県</b>
@@ -430,7 +494,7 @@ function indexPage(): string {
 
 <h2 id="basics" style="font-size:20px">売る前の基本</h2>
 <div class="list">
-<a class="post" href="${BASE}/takaku-uru"><b>車を高く売るために、売る前にできること</b><small>記録をそろえる・きれいにする・正直に伝える・売り方を比べる。売る前の準備を順番にまとめました。</small></a>
+<a class="post" href="${BASE}/takaku-uru"><b>車を高く売る方法は？相場の調べ方と、査定額が変わる理由</b><small>ネットで売値の目安を調べる方法と、走行距離・修復歴・状態で査定額が変わる理由、売る前の準備をまとめました。</small></a>
 <div class="post mockpost"><b>車検前に売るか迷ったら（準備中）</b><small>記事の枠のサンプルです</small></div>
 </div>
 
