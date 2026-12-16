@@ -12,18 +12,7 @@ import {
   DRIVETRAINS,
   COLORS,
 } from '@/lib/constants';
-
-const BODY_TYPE_ICONS: Record<string, string> = {
-  '軽自動車': '🚗',
-  'コンパクト': '🚙',
-  'セダン': '🚘',
-  'SUV': '🛻',
-  'ミニバン': '🚐',
-  'ワゴン': '🚌',
-  'クーペ': '🏎',
-  'オープン': '☀️',
-  'その他': '···',
-};
+import { BODY_TYPE_ICONS } from '@/lib/body-type-icons';
 
 // チェックボックスで表示する燃料・ミッション選択肢
 const FUEL_CHECKBOX_OPTIONS = ['ガソリン', 'ハイブリッド', 'ディーゼル', 'EV'];
@@ -248,20 +237,23 @@ export function SearchFilters() {
             <label className="label">ボディタイプ</label>
             <div className="grid grid-cols-3 gap-1.5">
               {BODY_TYPES.map((b) => {
-                const icon = BODY_TYPE_ICONS[b] ?? '🚗';
+                const icon = BODY_TYPE_ICONS[b] ?? BODY_TYPE_ICONS['その他'];
                 const selected = currentBody === b;
                 return (
                   <button
                     key={b}
                     type="button"
                     onClick={() => toggleBody(b)}
-                    className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2.5 text-center transition-colors ${
+                    aria-pressed={selected}
+                    data-body-type={b}
+                    className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2 text-center transition-colors ${
                       selected
-                        ? 'border-navy-400 bg-navy-50 text-navy-700'
+                        ? 'border-navy-500 bg-navy-50 text-navy-800 ring-1 ring-navy-500'
                         : 'border-slate-200 text-slate-600 hover:border-navy-200 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="text-xl leading-none">{icon}</span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={icon} alt="" width={48} height={30} className="h-[30px] w-12 object-contain" loading="lazy" decoding="async" />
                     <span className="mt-0.5 text-[10px] font-bold leading-tight">{b}</span>
                   </button>
                 );
