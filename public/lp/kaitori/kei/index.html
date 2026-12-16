@@ -1533,6 +1533,7 @@ try { if (!sessionStorage.getItem('buymo_src')) sessionStorage.setItem('buymo_sr
       var CHAT_DEFAULT = 'ありがとうございます。このチャットでは、よくあるご質問にお答えしています。個別のご相談は、お電話（050-1721-5674・24時間受付）またはLINEで担当がご案内します。';
       chatFab.addEventListener('click', function(){ setChat(!chatOpen); });
       document.getElementById('chatClose').addEventListener('click', function(){ setChat(false); });
+      if (location.hash === '#chat') setChat(true); // コラム等の「チャットで相談」から来たとき
       document.querySelectorAll('[data-open-chat]').forEach(function(b){
         b.addEventListener('click', function(){ setChat(true); });
       });

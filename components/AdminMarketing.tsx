@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PREPARED_COLUMNS } from '@/lib/marketing/prepared-columns';
 import { useRouter } from 'next/navigation';
 import type { Channel, Draft } from '@/lib/marketing/drafts';
 
@@ -90,6 +91,17 @@ export function AdminMarketing({ drafts, labels, ready }: { drafts: Draft[]; lab
           <button className="btn btn-outline text-xs" disabled={busy || !ready} onClick={() => gen({ action: 'generate', channel: 'gbp_post' })}>GBP 投稿</button>
           <button className="btn btn-outline text-xs" disabled={busy || !ready} onClick={() => gen({ action: 'generate', channel: 'gbp_qa' })}>GBP Q&A（3件）</button>
           <button className="btn btn-outline text-xs" disabled={busy || !ready} onClick={() => gen({ action: 'fetch_reviews' })}>GBP の口コミを取得して返信案</button>
+        </div>
+        <div className="space-y-1" data-prepared-columns>
+          <p className="text-xs font-bold text-slate-600">用意済みの記事を下書きに登録（AI は使いません。登録後、内容を確認して「承認して公開」）</p>
+          <div className="flex flex-wrap gap-2">
+            {PREPARED_COLUMNS.map((c) => (
+              <button key={c.key} className="btn btn-outline text-xs" disabled={busy || !ready} onClick={async () => {
+                setBusy(true);
+                try { await call({ action: 'import_prepared', opts: { key: c.key } }); done(`「${c.payload.title}」を下書きに登録しました`); } catch (e) { setMsg(e instanceof Error ? e.message : '失敗しました'); } finally { setBusy(false); }
+              }}>{c.label}</button>
+            ))}
+          </div>
         </div>
         <details className="text-sm"><summary className="cursor-pointer font-bold">実際の買取実績から Instagram 投稿を作る</summary>
           <p className="mt-1 text-xs text-slate-500">入力した事実だけを使います（数字や感想は足しません）。お客様の個人情報は入れないでください。</p>
