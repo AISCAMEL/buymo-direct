@@ -116,6 +116,9 @@ export default function ForShopsPage() {
               </li>
             ))}
           </ol>
+          <Link href="/for-shops/flow" className="inline-flex w-fit items-center gap-1 font-bold text-navy-600 underline underline-offset-4">
+            くわしい流れ（誰が何をするか・キャンペーン案）を見る<ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
         </section>
 
         {/* 表示のされ方 */}

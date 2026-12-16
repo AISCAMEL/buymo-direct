@@ -31,7 +31,7 @@ const BENEFITS = [
   { icon: Users, title: '加盟店どうしのつながり', body: '加盟店の仲間とBUYMOの担当者に、いつでも相談できます。' },
 ];
 
-const FLOW = ['無料説明会', 'オンライン面談', '仮契約', '本審査', '営業エリアの決定', '加盟契約', '研修', '開業'];
+const FLOW = ['資料請求・セミナー', 'メールでご案内', '担当者と個別相談', '加盟申込', '書類の送付', '加盟審査', '契約', '研修', '開始'];
 
 const FAQ = [
   { q: '加盟金や月々の費用はいくらですか？', a: '費用は、無料説明会と資料でくわしくご説明します。' },
@@ -122,6 +122,7 @@ export default function FranchiseLpPage() {
             ))}
           </ol>
           <p className="text-sm text-slate-600">費用・契約の条件は、説明会と資料、面談でくわしくご説明します。</p>
+          <Link href="/fc/flow" className="inline-flex w-fit items-center gap-1 font-bold text-navy-600 underline underline-offset-4">くわしい流れ（誰が何をするか・特典が始まる時期）を見る →</Link>
         </section>
 
         <section aria-labelledby="faq" className="flex flex-col gap-3">

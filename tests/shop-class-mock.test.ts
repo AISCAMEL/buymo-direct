@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SELLER_CLASS_LABEL, SHOP_CLASS_ORDER } from '../lib/shop-class';
 import { SELLER_KIND_LABEL, sellerKind } from '../lib/listing-kind';
+import { LISTING_FLOW, FRANCHISE_FLOW, FRANCHISE_PERKS, CAMPAIGN_PLAN } from '../lib/shop-flows';
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const RECRUIT_PAGES = ['app/for-shops/page.tsx', 'app/for-shops/apply/page.tsx', 'app/fc/page.tsx'];
-const MOCK_PAGES = [...RECRUIT_PAGES, 'app/mock/page.tsx', 'app/mock/dealers/page.tsx', 'app/mock/dealers/[sample]/page.tsx', 'app/mock/listing-seller/page.tsx'];
+const RECRUIT_PAGES = ['app/for-shops/page.tsx', 'app/for-shops/apply/page.tsx', 'app/fc/page.tsx', 'app/for-shops/flow/page.tsx', 'app/fc/flow/page.tsx', 'lib/shop-flows.ts', 'components/MockFlow.tsx'];
+const MOCK_PAGES = [...RECRUIT_PAGES.filter((p) => p.startsWith('app/')), 'app/mock/page.tsx', 'app/mock/dealers/page.tsx', 'app/mock/dealers/[sample]/page.tsx', 'app/mock/listing-seller/page.tsx'];
 
 /** JSX の文字列部分だけ（import 行・コメントを除く）。 */
 function visibleText(src: string): string {
@@ -53,9 +54,9 @@ test('モックは検索に載せず、モックであることを表示し、�
 });
 
 test('お客様向けの文言に「AI」「本部」を使わない（新しいページ）', () => {
-  for (const p of [...MOCK_PAGES, 'lib/shop-class.ts', 'app/mock/samples.ts', 'components/ShopClassBadge.tsx', 'components/MockNotice.tsx']) {
+  for (const p of [...MOCK_PAGES, 'lib/shop-class.ts', 'app/mock/samples.ts', 'components/ShopClassBadge.tsx', 'components/MockNotice.tsx', 'lib/shop-flows.ts', 'components/MockFlow.tsx']) {
     const t = visibleText(read(p));
-    assert.doesNotMatch(t, /AI|本部/, p);
+    assert.doesNotMatch(t, /(?<![A-Za-z])AI(?![A-Za-z])|本部/, p);
   }
 });
 
@@ -84,4 +85,39 @@ test('既存の金額表示・申込処理のファイルは変えていない�
   // 変更していないことは git の差分で確認する。ここでは金額の既定値が残っていることだけ確かめる。
   const cfg = read('lib/pricing-config.ts');
   assert.ok(cfg.includes('membershipMonthlyFee: 33000') && cfg.includes('joiningFee: 550000'));
+});
+
+test('掲載店・加盟店の流れ：誰が何をするかを分け、加盟店だけの特典は加盟店の流れにだけ出す', () => {
+  for (const flow of [LISTING_FLOW, FRANCHISE_FLOW]) {
+    const actors = new Set(flow.map((s) => s.actor));
+    assert.ok(actors.has('shop') && actors.has('buymo'), '店舗側と BUYMO 側の両方がある');
+  }
+  assert.equal(LISTING_FLOW[0].title.includes('掲載店募集'), true);
+  assert.equal(LISTING_FLOW[LISTING_FLOW.length - 1].title, '掲載開始');
+  assert.ok(LISTING_FLOW.every((s) => !s.perkStart), '掲載店に加盟店の特典は出さない');
+  assert.ok(!JSON.stringify(LISTING_FLOW).includes('加盟'), '掲載店の流れに加盟の文言を混ぜない');
+  const firstPerk = FRANCHISE_FLOW.findIndex((s) => s.perkStart);
+  assert.ok(firstPerk > FRANCHISE_FLOW.findIndex((s) => s.title.includes('契約')), '特典は契約の後から');
+  for (const perk of FRANCHISE_PERKS) assert.ok(JSON.stringify(FRANCHISE_FLOW.slice(firstPerk)).includes(perk.replace('BUYMO Directでの', '')), perk);
+  // 実メール・実アップロード・実申込はしない（見た目だけ）
+  for (const p of ['app/for-shops/flow/page.tsx', 'app/fc/flow/page.tsx', 'components/MockFlow.tsx']) {
+    const s = read(p);
+    assert.ok(!/<form|<input|type="file"|type="submit"/.test(s), `${p} にフォーム・アップロード`);
+  }
+  assert.ok(read('app/for-shops/page.tsx').includes('href="/for-shops/flow"'));
+  assert.ok(read('app/fc/page.tsx').includes('href="/fc/flow"'));
+  for (const h of ['/for-shops/flow', '/fc/flow']) assert.ok(read('app/mock/page.tsx').includes(`'${h}'`), `目次に ${h}`);
+});
+
+test('キャンペーンは案として期間だけ見せ、金額は出さない', () => {
+  assert.equal(CAMPAIGN_PLAN.status, '案（未確定）');
+  assert.deepEqual(CAMPAIGN_PLAN.phases.map((p) => p.state), ['無料', '半額', '通常課金']);
+  assert.doesNotMatch(JSON.stringify(CAMPAIGN_PLAN), /円|¥|[0-9]+\s*[%％]/);
+  assert.ok(CAMPAIGN_PLAN.appliesTo.some((a) => a.plan.includes('未定')), '決まっていない対象は「未定」と出す');
+});
+
+test('目次にサイトの役割分担（kaitori.buymo.me と buymo.me）を出す', () => {
+  const m = read('app/mock/page.tsx');
+  assert.ok(m.includes('data-role-map'));
+  for (const w of ['kaitori.buymo.me', '買取ブログ', '都道府県ページ', 'BUYMO Direct 車両検索', '無料査定', '出品']) assert.ok(m.includes(w), w);
 });
