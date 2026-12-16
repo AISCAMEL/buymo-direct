@@ -55,7 +55,7 @@ export async function Footer() {
   const hideBiz = access.loggedIn && !access.businessTrack;
 
   return (
-    <footer className="bg-navy-700 px-4 py-14 text-navy-200">
+    <footer className="border-t-2 border-mustard-500 bg-navy-700 px-4 py-14 text-navy-200">
       <div className="mx-auto max-w-5xl">
         {/* ロゴ + タグライン */}
         <div className="mb-10 flex flex-col gap-1.5">
@@ -96,7 +96,7 @@ export async function Footer() {
         </div>
 
         {/* 対応エリア・買取ジャンル（メニューには出さず、ここから各ページへ。検索エンジン向けの入口にもなる） */}
-        <div className="mb-10 space-y-3 border-t border-white/10 pt-6">
+        <div className="mb-10 space-y-3 border-t-2 border-mustard-500 pt-6">
           <details className="group">
             <summary className="cursor-pointer text-xs font-black tracking-widest text-white">対応エリア（全国47都道府県の車買取）</summary>
             <div className="mt-3 space-y-2">

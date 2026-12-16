@@ -115,7 +115,7 @@ export function ListingCard({
 
   if (variant === 'list') {
     return (
-      <Link href={`/listings/${listing.id}`} className="card group relative flex gap-3 overflow-hidden p-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <Link href={`/listings/${listing.id}`} className="card card-accent group relative flex gap-3 overflow-hidden p-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
         <FavoriteButton listingId={listing.id} initialFavorited={favorited} loggedIn={loggedIn} />
         <div className="relative aspect-[4/3] w-32 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-48">
           {cover_el}
@@ -136,7 +136,7 @@ export function ListingCard({
   }
 
   return (
-    <Link href={`/listings/${listing.id}`} className="card group relative overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <Link href={`/listings/${listing.id}`} className="card card-accent group relative overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
       <FavoriteButton listingId={listing.id} initialFavorited={favorited} loggedIn={loggedIn} />
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
         {cover_el}

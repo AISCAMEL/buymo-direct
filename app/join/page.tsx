@@ -62,7 +62,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs)) }} />
 
       <div className="text-center">
-        <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-3 py-1 text-xs font-black text-accent-600">
+        <span className="badge-accent gap-1 px-3 py-1">
           <Sparkles className="h-3.5 w-3.5" /> 登録無料
         </span>
         <h1 className="mt-3 text-3xl font-black leading-tight">車のプロとして、無料で始める</h1>
@@ -79,8 +79,8 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
 
       {/* 無料でできること */}
       <section className="space-y-3">
-        <h2 className="text-center text-xl font-black">無料登録でできること</h2>
-        <div className="card p-5">
+        <h2 className="h-accent text-center text-xl font-black">無料登録でできること</h2>
+        <div className="card card-accent p-5">
           <ul className="space-y-2 text-sm text-slate-700">
             {freeItems.map((t) => (
               <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />{t}</li>
@@ -94,11 +94,11 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
 
       {/* 異業種別の活用例 */}
       <section className="space-y-3">
-        <h2 className="text-center text-xl font-black">こんな業種が活躍しています</h2>
+        <h2 className="h-accent text-center text-xl font-black">こんな業種が活躍しています</h2>
         <p className="text-center text-sm text-slate-500">得意なスキルで受注。販売店以外のプロも歓迎です。</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {trades.map((t) => (
-            <div key={t.t} className="card flex gap-3 p-5">
+            <div key={t.t} className="card card-accent flex gap-3 p-5">
               <t.icon className="mt-0.5 h-6 w-6 shrink-0 text-navy-500" />
               <div>
                 <div className="flex items-center gap-2">
@@ -114,9 +114,9 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
 
       {/* 料金：成約手数料のみ */}
       <section id="fees" className="scroll-mt-20 space-y-3">
-        <h2 className="text-center text-xl font-black">料金は成約手数料だけ</h2>
+        <h2 className="h-accent text-center text-xl font-black">料金は成約手数料だけ</h2>
         <p className="text-center text-sm text-slate-500">掲載料・初期費用は0円。受注がなければ費用は発生しません。</p>
-        <div className="card overflow-hidden p-0">
+        <div className="card card-accent overflow-hidden p-0">
           <div className="border-b border-slate-100 px-5 py-3">
             <p className="font-black text-slate-700">成約手数料（カテゴリ別）</p>
             <p className="text-xs text-slate-400">成約金額に対して発生。最低 {formatYen(cfg.matchingFeeMinFee)}（税抜）。</p>
@@ -138,10 +138,10 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
 
       {/* 加盟の流れ */}
       <section className="space-y-3">
-        <h2 className="text-center text-xl font-black">登録から受注までの流れ</h2>
+        <h2 className="h-accent text-center text-xl font-black">登録から受注までの流れ</h2>
         <ol className="grid gap-3 sm:grid-cols-4">
           {flow.map((s, i) => (
-            <li key={s.t} className="card relative p-4 text-center">
+            <li key={s.t} className="card card-accent relative p-4 text-center">
               <span className="absolute left-3 top-3 text-xs font-black text-slate-300">{i + 1}</span>
               <s.icon className="mx-auto mb-1.5 h-6 w-6 text-navy-500" />
               <p className="text-sm font-black text-navy-800">{s.t}</p>
@@ -153,7 +153,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
 
       {/* FAQ */}
       <section className="space-y-3">
-        <h2 className="text-center text-xl font-black">よくある質問</h2>
+        <h2 className="h-accent text-center text-xl font-black">よくある質問</h2>
         <div className="space-y-2">
           {faqs.map((f) => (
             <details key={f.q} className="card group p-4">
