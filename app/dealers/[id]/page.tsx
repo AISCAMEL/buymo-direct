@@ -28,9 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     .eq('id', id)
     .maybeSingle();
 
-  if (!data) return { title: '加盟店' };
+  if (!data) return { title: '店舗' };
 
-  const title = `${data.name} | BUYMO 加盟店`;
+  const title = `${data.name} | BUYMOの店舗`;
   const desc = data.description?.slice(0, 120) ?? `${data.name}（${data.prefecture ?? ''}）の中古車在庫をBUYMO ダイレクトで見る。`;
 
   return {
@@ -343,7 +343,7 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
 
       <div className="text-center">
         <Link href="/dealers" className="text-sm text-navy-600 hover:underline">
-          ← 加盟店一覧に戻る
+          ← 店舗一覧に戻る
         </Link>
       </div>
     </div>

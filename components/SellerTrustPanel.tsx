@@ -38,7 +38,7 @@ export function SellerTrustPanel({ t }: { t: Trust }) {
   const chips: { icon: typeof ShieldCheck; label: string; on: boolean }[] = [
     { icon: ShieldCheck, label: '本人確認済み', on: t.verified },
     { icon: Phone, label: '電話番号認証済み', on: t.phoneVerified },
-    { icon: Store, label: '認定加盟店', on: t.isDealer },
+    { icon: Store, label: '販売店（事業者）', on: t.isDealer },
     { icon: BadgeCheck, label: '古物商許可登録', on: t.hasLicense },
   ].filter((c) => c.on);
 
