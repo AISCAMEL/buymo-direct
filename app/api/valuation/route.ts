@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { valuateHybrid, logValuation } from '@/lib/valuation';
 import { createClient } from '@/lib/supabase/server';
+import { checkVehicle } from '@/lib/appraisal-input';
 
 // 公開の無料査定エンドポイント（裏側で査定して結果を返す）。
 // 価格表の計算を土台に、相場とズレやすい車だけ相場情報で補正する（lib/valuation-ai.ts）。
@@ -23,22 +24,18 @@ export async function POST(req: Request) {
     modelCustom?: boolean;
   };
 
-  const maker = String(body.maker ?? '').trim();
-  const year = Number(body.year);
-  const mileageKm = Number(body.mileageKm);
-  const condition = String(body.condition ?? 'good');
+  // 入力の検証（範囲・長さ。相場の調査は費用がかかるため、ありえない値はここで止める）
+  const v = checkVehicle(body);
+  if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
+  const { maker, year, mileageKm, condition } = v.value;
   const shaken: 'valid' | 'none' | undefined =
     body.shaken === 'valid' || body.shaken === 'none' ? body.shaken : undefined;
   const accident: 'none' | 'repaired' | undefined =
     body.accident === 'repaired' || body.accident === 'none' ? body.accident : undefined;
 
-  if (!maker || !Number.isFinite(year) || !Number.isFinite(mileageKm) || mileageKm < 0) {
-    return NextResponse.json({ error: 'メーカー・年式・走行距離を確認してください' }, { status: 400 });
-  }
-
   const input = {
     maker,
-    model: body.model ? String(body.model).trim() : undefined,
+    model: v.value.model ?? undefined,
     year,
     mileageKm,
     condition,

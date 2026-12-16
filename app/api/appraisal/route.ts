@@ -6,6 +6,7 @@ import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
 import { maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
+import { checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
@@ -56,23 +57,20 @@ export async function POST(req: Request) {
     referrer?: string;
   };
 
-  const maker = String(body.maker ?? '').trim();
-  const model = String(body.model ?? '').trim();
-  const year = Number(body.year);
-  const mileageKm = Number(body.mileageKm);
+  // 入力の検証（範囲・長さ・形式。lib/appraisal-input.ts）
+  const v = checkVehicle(body);
+  if (!v.ok) return NextResponse.json({ error: `車両情報：${v.error}` }, { status: 400 });
+  const { maker, year, mileageKm, condition } = v.value;
+  const model = v.value.model ?? '';
   const name = String(body.name ?? '').trim();
-  const phone = String(body.phone ?? '').trim();
-  const prefecture = String(body.prefecture ?? '').trim();
-  const email = String(body.email ?? '').trim();
+  const phone = checkPhone(body.phone);
+  const prefecture = clip(body.prefecture, 10) ?? '';
+  const emailOk = checkEmail(body.email);
 
-  if (!maker || !Number.isFinite(year) || !Number.isFinite(mileageKm)) {
-    return NextResponse.json({ error: '車両情報を確認してください' }, { status: 400 });
-  }
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone || phone.length > 30) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
-  }
+  if (!phone) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
+  if (emailOk === false) return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
+  const email = emailOk ?? '';
 
   // ログイン中ならユーザー紐付け
   let userId: string | null = null;
@@ -88,17 +86,12 @@ export async function POST(req: Request) {
     const s = String(v ?? '').trim();
     return s ? s.slice(0, max) : null;
   };
-  // 写真配列を検証（{url, caption} のみ・最大20枚）
-  const photos = Array.isArray(body.photos)
-    ? body.photos
-        .filter((p) => p && typeof p.url === 'string' && p.url.startsWith('http'))
-        .slice(0, 20)
-        .map((p) => ({ url: String(p.url), caption: p.caption ? String(p.caption).slice(0, 40) : null }))
-    : [];
+  // 写真：自社の保存先（/api/appraisal/upload）の URL だけ・最大20枚
+  const photos = checkPhotos(body.photos);
 
   // 買取LP（kaitori.buymo.me）からのお申し込みか
   const fromLp = body.source === 'kaitori_lp';
-  const valuationId = typeof body.valuationId === 'string' && /^[0-9a-f-]{36}$/i.test(body.valuationId) ? body.valuationId : null;
+  const valuationId = isUuid(body.valuationId) ? body.valuationId : null;
   const needsCheck = !!body.needsCheck;
   // ジャンル別ページ（kaitori.buymo.me/kei など）からなら、そのジャンル名
   const lpGenre = fromLp ? genreLabel(body.lpPage) : null;
@@ -114,12 +107,12 @@ export async function POST(req: Request) {
       year,
       mileage_km: mileageKm,
       prefecture: prefecture || '(未指定)',
-      condition: String(body.condition ?? 'good'),
-      notes: (String(body.notes ?? '').trim() || null),
+      condition,
+      notes: str(body.notes, 1500),
       contact_name: name,
       contact_phone: phone,
       contact_email: email || null,
-      preferred_contact: String(body.preferredContact ?? '').trim() || null,
+      preferred_contact: str(body.preferredContact, 40),
       ai_price_low: Number.isFinite(Number(body.aiLow)) ? Number(body.aiLow) : null,
       ai_price_high: Number.isFinite(Number(body.aiHigh)) ? Number(body.aiHigh) : null,
       // 詳細情報
@@ -136,7 +129,7 @@ export async function POST(req: Request) {
       one_owner: !!body.oneOwner,
       has_records: !!body.hasRecords,
       non_smoking: !!body.nonSmoking,
-      diagnosis: body.diagnosis && typeof body.diagnosis === 'object' ? body.diagnosis : {},
+      diagnosis: checkDiagnosis(body.diagnosis),
       sell_timing: str(body.sellTiming, 20),
       photos,
       source: fromLp ? 'kaitori_lp' : 'valuation',
@@ -166,7 +159,7 @@ export async function POST(req: Request) {
     model: model || '(未指定)',
     year,
     mileageKm,
-    condition: str(body.conditionLabel, 40) ?? COND[String(body.condition ?? 'good')] ?? String(body.condition ?? '—'),
+    condition: str(body.conditionLabel, 40) ?? COND[condition],
     color: str(body.color, 40),
     repair: str(body.repairLabel, 40) ?? (body.repairDetail ? String(body.repairDetail).slice(0, 60) : null),
     prefecture: prefecture || null,

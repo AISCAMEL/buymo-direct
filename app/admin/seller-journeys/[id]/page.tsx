@@ -20,7 +20,7 @@ const ERR: Record<string, string> = {
   ok: '保存しました', not_ready: 'データベースの表がまだありません（SUPABASE_DB_URL の登録と再デプロイが必要です）', disabled: '機能フラグが off です',
   guarantee_above_buy: '買取保証額は「今すぐ買取」以下にしてください', list_below_buy: '出品価格は「今すぐ買取」以上にしてください', invalid_amount: '3つの金額を入力してください',
   photos_missing: '写真がそろっていないか、確認待ちの写真があります', not_agreed: 'お客様の合意がまだです（合意なしに出品しません）', conflict: 'ほかの操作と重なりました。もう一度お試しください',
-  consent_required: '代理登録の了承にチェックしてください', not_allowed: 'この状態ではできない操作です', terminal: 'この案件は終了しています',
+  consent_required: '代理登録の了承にチェックしてください', invalid_url: '写真のURLは https:// で始まるものを入れてください', not_allowed: 'この状態ではできない操作です', terminal: 'この案件は終了しています',
 };
 
 export default async function JourneyAdminPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ r?: string }> }) {
