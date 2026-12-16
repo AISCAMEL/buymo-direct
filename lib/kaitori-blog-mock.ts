@@ -15,6 +15,7 @@ const TEL = '050-1721-5674';
 const TEL_HREF = 'tel:+815017215674';
 const LINE = 'https://lin.ee/XgqhlBu';
 const DIRECT = 'https://buymo.me/sell';
+const FUKUSHIMA_STOCK = `https://buymo.me/listings?pref=${encodeURIComponent('福島県')}`;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -67,6 +68,18 @@ article h3{font-size:17px;margin:22px 0 6px}article p{margin:10px 0}article ul,a
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:12px 0}
 .tabs a{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:14px;color:var(--ink);white-space:nowrap}
 .tabs a[aria-current]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.roles{border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 22px;display:grid;gap:10px}
+.roles>b{font-size:15px}.roles .grid{display:grid;gap:8px}
+.roles .site{border:2px solid var(--teal);border-radius:12px;padding:10px 12px;font-size:14px;min-width:0}
+.roles .site.k{border-color:var(--coral);background:#fff8f5}.roles .site code{font-weight:900;font-size:13px;word-break:break-all}
+.roles .site ul{margin:4px 0 0;padding-left:1.2em}.roles .site.here{box-shadow:0 0 0 3px rgba(236,106,82,.18)}
+.roles .arrow{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.roles p{margin:0;font-size:13px;color:var(--ink-2)}
+@media (min-width:720px){.roles .grid{grid-template-columns:1fr auto 1fr;align-items:stretch}.roles .arrow{align-self:center}}
+.hub{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;display:grid;gap:6px}
+.hub>b{font-size:15px}.hub .to{font-size:12px;color:var(--muted);word-break:break-all}.hub .to em{font-style:normal;font-weight:700;color:var(--coral)}
+.stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stock div{border:1.5px dashed var(--line);border-radius:10px;padding:10px;font-size:12px;color:var(--muted);background:#fafbfb;min-height:70px}
 .ft{background:#f5f8f9;color:var(--muted);font-size:12px;padding:22px 0;margin-top:40px}.ft .in{max-width:1120px;margin:0 auto;padding:0 16px}.ft a{color:var(--muted);margin-right:12px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
 .bar .btn{padding:10px 6px;font-size:14px;flex-direction:column;gap:0}
@@ -123,7 +136,6 @@ function drawer(): string {
     <div class="grp">車のジャンル別</div>
     ${PUBLISHED_GENRES.map((g) => `<a class="sub" href="${LP}/${g.slug}">${esc(g.label)}の買取</a>`).join('\n    ')}
     <div class="grp">ほかの売り方</div>
-    <a href="${DIRECT}">自分で出品して売る（BUYMO Direct）</a>
     <a href="https://haisha.buymo.me">廃車買取</a>
   </nav>
   <div class="drawer-ft">
@@ -190,7 +202,7 @@ function genreLinks(): string {
 }
 
 function crumbLd(items: { name: string; path: string }[]) {
-  return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${KAITORI_ORIGIN}${it.path}` })) };
+  return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${KAITORI_ORIGIN}${encodeURI(it.path)}` })) };
 }
 const ORG = { '@type': 'Organization', name: 'BUYMO（運営：合同会社アイズ）', url: 'https://buymo.me' };
 
@@ -315,7 +327,7 @@ ${genreLinks()}`;
 const todo = (label: string, text: string) => `<span class="todo"><b>${label}</b>${text}</span>`;
 
 function areaPage(): string {
-  const path = '/area/fukushima';
+  const path = '/area/福島県';
   const title = '福島県で車を売るとき｜査定の受け方と地域のポイント';
   const desc = '福島県で車を売るときの査定の受け方、地域で多いご相談、手続きの窓口をまとめました。BUYMO 車買取（本店：いわき市）の担当者がご案内します。';
   const toc = [
@@ -324,6 +336,7 @@ function areaPage(): string {
     { id: 'a-keikou', label: '福島県で多いご相談' },
     { id: 'a-tetsuzuki', label: '手続きの窓口' },
     { id: 'a-faq', label: '福島県のよくあるご質問' },
+    { id: 'a-links', label: '福島県のページからのリンク' },
   ];
   const main = `<nav class="crumb" aria-label="パンくず"><a href="${LP}">BUYMO 車買取</a> › <a href="${BASE}/index">車買取ブログ</a> › <a href="${BASE}/index#area">都道府県別</a> › 福島県</nav>
 <article>
@@ -354,20 +367,40 @@ ${cardCta('福島県から、いまの査定額を確認', '7つ選ぶだけ・�
 ${todo('要確認', '福島県内の運輸支局・自動車検査登録事務所と、軽自動車検査協会の窓口の名称・所在地を、公式の情報で確認して記載する。')}
 <p>必要な書類は、<a href="${BASE}/takaku-uru#shorui">売る前にできること（必要な書類）</a>にまとめています。</p>
 
-${directBox}
-
 <section class="faq" id="a-faq"><h2>福島県のよくあるご質問</h2>
 ${todo('要取材', '福島県のお客様から実際に受けた質問を3〜5問。回答は担当者が確認したものだけを載せる。')}
 <details><summary>いわき市の店舗に車を持ち込めますか？</summary><p>〔要確認：持ち込みの可否・受付時間・予約の要否〕</p></details>
 </section>
 </article>
-${endCta}
-<h2 style="font-size:18px">となりの県</h2>
+<section id="a-links" data-area-links>
+<h2>福島県のページからのリンク</h2>
+<p style="font-size:13px;color:var(--muted)">都道府県ページは、査定・ジャンル別LP・関連ブログ・近隣県・BUYMO Directの在庫をつなぐ「入口」にする案です。各ブロックの下に、本番でのリンク先の想定を書いています。</p>
+
+<div class="hub" data-hub="satei"><b>① 査定導線</b>
+<div class="row" style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-cta" href="${LP}#satei">かんたん査定（約1分）</a><a class="btn btn-chat" href="#" data-chat>チャットで査定</a><a class="btn btn-line" href="${LINE}" target="_blank" rel="noopener">LINEで査定</a></div>
+<span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/#satei（地域を福島県で選んだ状態で開く案）／チャット査定／LINE</span></div>
+
+<div class="hub" data-hub="genre"><b>② ジャンル別LP</b>
+${genreLinks()}
+<span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/&lt;ジャンル&gt;（軽自動車・SUV など公開済みのLP）、廃車は haisha.buymo.me</span></div>
+
+<div class="hub" data-hub="blog"><b>③ 関連ブログ</b>
+<div class="links"><a href="${BASE}/takaku-uru">車を高く売るために、売る前にできること</a><span>名義変更の流れ（準備中）</span><span>ローンが残っている車を売るとき（準備中）</span></div>
+<span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/column/&lt;記事&gt;（全国共通の記事。県ページごとに同じ内容の記事は作らない）</span></div>
+
+<div class="hub" data-hub="near"><b>④ 近隣県</b>
 <div class="links"><span>宮城県（準備中）</span><span>山形県（準備中）</span><span>新潟県（準備中）</span><span>栃木県（準備中）</span><span>茨城県（準備中）</span></div>
-<h2 style="font-size:18px">売る前の基本</h2>
-<div class="links"><a href="${BASE}/takaku-uru">車を高く売るために、売る前にできること</a></div>`;
+<span class="to"><em>リンク先の想定：</em>kaitori.buymo.me/area/宮城県 など（地域の情報が確認できた県から公開）</span></div>
+
+<div class="hub" data-hub="direct-stock"><b>⑤ 福島県のBUYMO Direct在庫</b>
+<p style="margin:0;font-size:14px;color:var(--ink-2)">福島県で出品されている車を、BUYMO Directで見られます。</p>
+<div class="stock" aria-label="在庫カードの枠（サンプル）"><div>在庫カードの枠（サンプル）<br>実際の在庫を表示</div><div>在庫カードの枠（サンプル）</div><div>在庫カードの枠（サンプル）</div></div>
+<a class="btn btn-sub" href="${FUKUSHIMA_STOCK}">福島県の在庫をBUYMO Directで見る</a>
+<span class="to"><em>リンク先の想定：</em>buymo.me/listings?pref=福島県（車両検索の県で絞り込んだ一覧）。モックでは車両を表示せず、枠だけを置いています。</span></div>
+</section>
+${endCta}`;
   const jsonld = [
-    { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, mainEntityOfPage: `${KAITORI_ORIGIN}${path}`, author: ORG, publisher: ORG, about: { '@type': 'AdministrativeArea', name: '福島県' }, inLanguage: 'ja' },
+    { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, mainEntityOfPage: `${KAITORI_ORIGIN}${encodeURI(path)}`, author: ORG, publisher: ORG, about: { '@type': 'AdministrativeArea', name: '福島県' }, inLanguage: 'ja' },
     crumbLd([{ name: 'BUYMO 車買取', path: '/' }, { name: '車買取ブログ', path: '/column' }, { name: '都道府県別', path: '/area' }, { name: '福島県', path }]),
   ];
   return shell({ title: `${title}｜BUYMO 車買取`, description: desc, path, main, side: sideCta(toc), jsonld });
@@ -385,6 +418,14 @@ function indexPage(): string {
   const main = `<nav class="crumb" aria-label="パンくず"><a href="${LP}">BUYMO 車買取</a> › 車買取ブログ</nav>
 <h1>車買取ブログ</h1>
 <p>車を売る前の準備、手続き・書類、お住まいの地域での査定の受け方をまとめています。</p>
+<div class="roles" data-role-map><b>サイトの役割分担（案・モック用の説明）</b>
+<div class="grid">
+<div class="site k here"><code>kaitori.buymo.me</code>　買取LP＋メディア<ul><li>買取LP</li><li>ジャンル別LP</li><li>買取ブログ（このページ）</li><li>都道府県ページ</li></ul></div>
+<div class="arrow">査定・出品は<br>こちらへ →</div>
+<div class="site"><code>buymo.me</code>　BUYMO本体<ul><li>BUYMO本体</li><li>無料査定</li><li>BUYMO Direct 車両検索</li><li>出品</li></ul></div>
+</div>
+<p>ブログは BUYMO Direct に埋め込まず、kaitori.buymo.me で育てます。記事からは無料査定・チャット査定・LINE へ。BUYMO Direct（自分で出品）への案内は、記事内の「売り方の比較」の欄だけに置きます。都道府県ページからは、その県のBUYMO Direct在庫へもつなぎます。</p>
+</div>
 <nav class="tabs" aria-label="カテゴリ"><a href="#basics" aria-current="true">売る前の基本</a><a href="#docs">手続き・書類</a><a href="#genre">車のジャンル別</a><a href="#area">都道府県別</a></nav>
 
 <h2 id="basics" style="font-size:20px">売る前の基本</h2>

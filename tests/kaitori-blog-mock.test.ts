@@ -61,3 +61,37 @@ test('買取ブログのモック：サイトマップ・LP・ナビに載せて
   const lp = fs.readFileSync(path.join(__dirname, '..', 'public/lp/kaitori/index.html'), 'utf8');
   assert.doesNotMatch(lp, /kaitori-blog-mock/);
 });
+
+test('買取ブログのモック：BUYMO Direct への案内は記事の「売り方の比較」欄だけ（メニューには出さない）', () => {
+  const art = blogMockHtml('takaku-uru');
+  const links = [...art.matchAll(/<a [^>]*href="https:\/\/buymo\.me\/sell"/g)];
+  assert.equal(links.length, 1, '記事内の Direct リンクは1つ');
+  const box = art.slice(art.indexOf('data-cta="direct"'));
+  assert.ok(box.indexOf('https://buymo.me/sell') > 0 && box.indexOf('https://buymo.me/sell') < box.indexOf('</div>'), 'Direct リンクは比較欄の中');
+  assert.ok(art.indexOf('id="urikata"') < art.indexOf('data-cta="direct"'), '比較欄は「売り方を比べて選ぶ」の中');
+  for (const p of BLOG_MOCK_PAGES) {
+    const html = blogMockHtml(p);
+    const drawer = html.slice(html.indexOf('id="drawer"'), html.indexOf('drawer-ft'));
+    assert.doesNotMatch(drawer, /BUYMO Direct|buymo\.me\/sell/, `${p}: メニューに Direct`);
+  }
+});
+
+test('ブログ一覧：kaitori.buymo.me と buymo.me の役割分担を図で出す', () => {
+  const html = blogMockHtml('index');
+  assert.match(html, /data-role-map/);
+  for (const w of ['kaitori.buymo.me', 'buymo.me', '買取LP', 'ジャンル別LP', '都道府県ページ', '無料査定', 'BUYMO Direct 車両検索', '出品']) assert.ok(html.includes(w), w);
+});
+
+test('都道府県ページ：/area/福島県 で、5つのリンクブロックにリンク先の想定を出す', () => {
+  const html = blogMockHtml('area-fukushima');
+  assert.ok(html.includes('kaitori.buymo.me/area/福島県'), '表示上の予定URL');
+  for (const h of ['satei', 'genre', 'blog', 'near', 'direct-stock']) {
+    const i = html.indexOf(`data-hub="${h}"`);
+    assert.ok(i > 0, h);
+    assert.ok(html.slice(i, html.indexOf('</div>\n', html.indexOf('class="to"', i)) + 1).includes('リンク先の想定'), `${h} にリンク先の想定`);
+  }
+  assert.ok(html.includes(`https://buymo.me/listings?pref=${encodeURIComponent('福島県')}`), 'Direct の福島県在庫');
+  assert.ok(html.includes('https://lin.ee/XgqhlBu') && html.includes('data-chat'));
+  assert.ok(!html.includes('data-cta="direct"'), '県ページには「出品」の案内を置かない（在庫への導線だけ）');
+  assert.ok(html.includes(encodeURI('/area/福島県')), 'JSON-LD の URL はエンコード');
+});
