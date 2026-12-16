@@ -44,8 +44,10 @@ export function MediaFrame({ children, current }: { children: React.ReactNode; c
     { href: M, t: 'トップ' },
     { href: `${M}/ranking`, t: '全国ランキング' },
     { href: `${M}/area/fukushima`, t: '地域別' },
+    { href: `${M}/genre/kei`, t: 'ジャンル別' },
     { href: `${M}/criteria`, t: 'ランキング基準' },
     { href: `${M}/cta`, t: '査定への導線' },
+    { href: `${M}/add`, t: '掲載のご案内' },
   ];
   return (
     <div className="-mx-4 -mt-6 bg-[#F6F8FA] pb-12 text-slate-800">

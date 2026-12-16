@@ -120,6 +120,40 @@ export const MEDIA_SHOPS: MediaShop[] = [
   },
 ];
 
+/** ジャンル別ページ（kaitori-genres の slug と同じ） */
+export const MEDIA_GENRES: Record<string, { label: string; lead: string; points: string[] }> = {
+  kei: {
+    label: '軽自動車',
+    lead: '軽自動車に対応している買取店を、全国ランキングと同じ基準で並べています。',
+    points: [
+      '年式・走行距離・グレードは、査定の入力で聞かれることが多い項目です',
+      'スライドドアなどの装備や、車検の残りは査定時に伝えておくと話が早く進みます',
+      '金額はお店・時期・車の状態で変わります。複数の窓口で確かめる方法もあります',
+    ],
+  },
+  minivan: {
+    label: 'ミニバン',
+    lead: 'ミニバンに対応している買取店を、全国ランキングと同じ基準で並べています。',
+    points: ['乗車人数・装備（両側スライドドアなど）は査定の前に整理しておくと伝えやすくなります', '金額はお店・時期・車の状態で変わります'],
+  },
+  jiko: {
+    label: '事故車',
+    lead: '事故車に対応している買取店を、全国ランキングと同じ基準で並べています。',
+    points: ['修理歴・損傷の場所は、分かる範囲で正直に伝えるのが前提です', '動かない車は引き取り方法（レッカーなど）を先に確認しましょう'],
+  },
+};
+
+/** 掲載店・加盟店を追加するときに入れる項目（管理画面の想定） */
+export const ADD_FIELDS: { key: string; label: string; required: boolean; note: string }[] = [
+  { key: 'name', label: 'お店の名前', required: true, note: '公式サイト・名刺と同じ表記' },
+  { key: 'relation', label: 'メディアとの関係', required: true, note: '自社／BUYMO加盟店／BUYMO掲載店／関係なし。PR表示はここから自動で決まる' },
+  { key: 'prefs', label: '対応する都道府県', required: true, note: '全国対応は「全国」。地域ページに自動で載る' },
+  { key: 'genres', label: '対応ジャンル', required: true, note: '軽自動車・事故車など。ジャンルページに自動で載る' },
+  { key: 'facts', label: '基準の項目（あり／なし／未確認）', required: true, note: '公式サイトで確認できたものだけ「あり」' },
+  { key: 'source', label: '確認した出どころ（URL）と確認日', required: true, note: '確認日から一定期間で再確認（期間は要確認）' },
+  { key: 'cta', label: '問い合わせ先', required: false, note: 'BUYMOの窓口で受けるか、お店に直接つなぐかは要確認' },
+];
+
 export const PREFS: Record<string, string> = { fukushima: '福島県', miyagi: '宮城県', ibaraki: '茨城県' };
 
 /* ---------- 計算 ---------- */

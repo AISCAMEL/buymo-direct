@@ -42,9 +42,11 @@ const GROUPS: { h: string; items: Item[] }[] = [
       { href: '/mock/media', t: 'トップ（3サイトの役割分担つき）', b: 'メディア名は lib/media-mock.ts の1か所で変更' },
       { href: '/mock/media/ranking', t: '全国ランキング', b: '公開基準で計算。自社サービス・PR表示つき' },
       { href: '/mock/media/area/fukushima', t: '地域別ランキング（福島県）', b: '加盟店・掲載店を地域で自動追加する見本' },
+      { href: '/mock/media/genre/kei', t: 'ジャンル別ランキング（軽自動車）', b: '対応ジャンルで自動で載る見本' },
       { href: '/mock/media/shop/buymo', t: '買取店の詳細', b: '公式サイトで確かめた事実・点数の内訳' },
       { href: '/mock/media/criteria', t: 'ランキング基準・PR表示・追加方法', b: '要確認の一覧つき' },
       { href: '/mock/media/cta', t: '査定への導線', b: 'kaitori.buymo.me の無料査定・チャット・LINEへ' },
+      { href: '/mock/media/add', t: '掲載店・加盟店の追加枠', b: 'PR表示・載り方・登録項目（申込は作らない）' },
     ],
   },
   {

@@ -34,11 +34,11 @@ test('イエローの上は濃い文字だけ。白文字は置かず、コン�
   assert.doesNotMatch(page, /color: y\.code/); // イエローを文字色に使わない
 });
 
-test('色は仮置きと明記し、本番のヘッダー・フッター等は変えない', () => {
+test('色の比較モックは仮置きと明記（本番はB案 #D4A017 を採用済み）', () => {
   assert.match(page, /仮置き/);
   assert.match(page, /robots: \{ index: false, follow: false \}/);
   assert.match(page, /MockNotice/);
   const tw = fs.readFileSync(path.join(process.cwd(), 'tailwind.config.ts'), 'utf8');
-  assert.doesNotMatch(tw, /D4A017|mustard/i);
+  assert.match(tw, /mustard:\s*\{[^}]*500:\s*'#D4A017'/);
   for (const s of ['top', 'search', 'satei', 'for-shops', 'fc', 'dealers']) assert.ok(page.includes(`data-sample="${s}"`), s);
 });

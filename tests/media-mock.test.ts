@@ -59,3 +59,14 @@ test('申込は作らない：CTAは kaitori.buymo.me の査定・チャット�
   assert.match(b.cta.satei!, /kaitori\.buymo\.me\/#satei/);
   assert.match(b.cta.chat!, /#chat/);
 });
+
+test('ジャンル別（軽自動車）と追加枠のデータ', async () => {
+  const { MEDIA_GENRES, ADD_FIELDS, rankShops } = await import('../lib/media-mock');
+  assert.ok(MEDIA_GENRES.kei);
+  const kei = rankShops({ genre: 'kei' });
+  assert.ok(kei.every((r) => r.shop.genres.includes('kei')));
+  assert.ok(kei.some((r) => r.shop.id === 'buymo'));
+  assert.ok(ADD_FIELDS.some((f) => f.key === 'relation' && f.required));
+  const text = JSON.stringify(MEDIA_GENRES) + JSON.stringify(ADD_FIELDS);
+  for (const ng of ['No.1', '最高値', '口コミ', '満足度', '絶対', '必ず高く']) assert.ok(!text.includes(ng), ng);
+});
