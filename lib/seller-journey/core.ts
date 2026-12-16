@@ -365,6 +365,7 @@ export function verifyLink(token: string, appraisalId: string, secret: string, n
   const x = Buffer.from(sig); const y = Buffer.from(expect);
   if (x.length !== y.length || !timingSafeEqual(x, y)) return { ok: false, error: 'bad' };
   const [id, exp, jti] = body.split('.');
+  if (!jti || !Number.isFinite(Number(exp))) return { ok: false, error: 'bad' };
   if (id !== appraisalId) return { ok: false, error: 'other_case' };
   if (now.getTime() / 1000 > Number(exp)) return { ok: false, error: 'expired' };
   return { ok: true, jti };

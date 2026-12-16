@@ -30,5 +30,9 @@ export async function GET() {
     line: !!process.env.LINE_MESSAGING_ACCESS_TOKEN,
     ops_email: !!liveTransport.opsEmail(),
     link_secret: !!(process.env.SELLER_LINK_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY),
+    // 署名に専用の鍵（SELLER_LINK_SECRET）を使っているか（false は service role の鍵で代用中）
+    link_secret_dedicated: !!process.env.SELLER_LINK_SECRET,
+    // ビルド時にマイグレーションを適用できる設定か（本番だけ意味がある）
+    db_url: !!process.env.SUPABASE_DB_URL,
   });
 }

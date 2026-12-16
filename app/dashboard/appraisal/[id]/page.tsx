@@ -44,7 +44,8 @@ export default async function AppraisalCasePage({ params, searchParams }: { para
   const c = await liveCtx();
   const ready = await c.repo.ready();
   // ログインせずに申し込んだ案件：リンク（期限付き・使い捨て）か、同じメールアドレスのアカウントなら、ご本人のアカウントに紐づける
-  if (ready && !isAdmin) await claimByLink(c, { id: user.id, isAdmin: false, email: user.email ?? null }, id, t ?? null);
+  // メールでの紐づけは、メールアドレスの確認が済んだアカウントだけ（未確認のアドレスでは他人の案件を取れない）
+  if (ready && !isAdmin) await claimByLink(c, { id: user.id, isAdmin: false, email: user.email_confirmed_at ? user.email ?? null : null }, id, t ?? null);
   const a = ready ? await c.repo.getAppraisal(id) : null;
   const j = a && canAccess(a, { id: user.id, isAdmin }) ? await c.repo.getJourney(id) : null;
   const cfg = journeyConfig();

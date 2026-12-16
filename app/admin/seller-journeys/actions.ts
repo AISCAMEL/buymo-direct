@@ -42,8 +42,10 @@ export async function addStaffPhotoAction(f: FormData) {
   const v = await staff(); if (!v) return;
   // 代理登録は、お客様から写真を受け取って登録してよいとの了承を得てから（チェック必須）
   if (f.get('consent') !== 'on') done(id(f), { ok: false, error: 'consent_required' });
+  const url = String(f.get('url') ?? '').trim();
+  if (!/^https:\/\/[^\s]+$/.test(url) || url.length > 500) done(id(f), { ok: false, error: 'invalid_url' });
   const c = await liveCtx();
-  const r = await S.addPhoto(c, v, id(f), { url: String(f.get('url') ?? '').trim(), caption: String(f.get('caption') ?? '') || null });
+  const r = await S.addPhoto(c, v, id(f), { url, caption: String(f.get('caption') ?? '') || null });
   if (r.ok) await c.repo.addEvent(r.value!.id, 'staff_photo_consent', 'staff', v.id, { via: String(f.get('via') ?? '') });
   done(id(f), r);
 }

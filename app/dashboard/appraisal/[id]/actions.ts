@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { liveCtx } from '@/lib/seller-journey/live';
 import * as S from '@/lib/seller-journey/service';
 import { parseBuyIntent, type Choice } from '@/lib/seller-journey/core';
+import { isUuid } from '@/lib/appraisal-input';
 
 /** ログイン中のお客様（担当者は isAdmin。お客様の操作は本人として扱わない） */
 async function viewer(path: string): Promise<S.Viewer> {
@@ -17,6 +18,7 @@ async function viewer(path: string): Promise<S.Viewer> {
 }
 
 function back(id: string, r: S.Result<unknown>, hash = ''): never {
+  if (!isUuid(id)) redirect('/dashboard/appraisal');
   revalidatePath(`/dashboard/appraisal/${id}`);
   revalidatePath('/dashboard/appraisal');
   redirect(`/dashboard/appraisal/${id}?r=${r.ok ? 'ok' : encodeURIComponent(r.error)}${hash}`);
@@ -33,9 +35,10 @@ export async function chooseAction(f: FormData) {
 
 /** お客様が写真をアップロードしたあとに登録（自社の保存先の URL だけ受け付ける） */
 export async function addPhotoAction(id: string, url: string, caption: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isUuid(id) || typeof url !== 'string' || url.length > 500 || url.includes('..')) return { ok: false, error: 'invalid' };
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
   if (!base || !url.startsWith(`${base}/storage/v1/object/public/listing-images/appraisals/`)) return { ok: false, error: 'invalid' };
-  const r = await S.addPhoto(await liveCtx(), await viewer(`/dashboard/appraisal/${id}`), id, { url, caption: caption.slice(0, 40) || null });
+  const r = await S.addPhoto(await liveCtx(), await viewer(`/dashboard/appraisal/${id}`), id, { url, caption: String(caption ?? '').slice(0, 40) || null });
   revalidatePath(`/dashboard/appraisal/${id}`);
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
