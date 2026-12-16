@@ -60,6 +60,31 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold;
   }
+  /* ── マスタードイエローの差し色（B案：細いライン・#D4A017） ──
+     線・淡いバッジ・2番目のボタン枠だけに使う。主ボタンはティールのまま。 */
+  .h-accent::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 3px;
+    margin-top: 8px;
+    border-radius: 9999px;
+    background: theme('colors.mustard.500');
+  }
+  .h-accent.text-center::after { margin-left: auto; margin-right: auto; }
+  .card-accent { border-top: 3px solid theme('colors.mustard.500'); }
+  .badge-accent {
+    @apply inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-black;
+    background: theme('colors.mustard.50');
+    color: theme('colors.mustard.ink');
+  }
+  .btn-mustard {
+    @apply btn border-2 bg-white hover:bg-mustard-50 focus:ring-mustard-500;
+    border-color: theme('colors.mustard.500');
+    color: theme('colors.mustard.ink');
+  }
+  /* C案（強め）は査定・申込など重要CTAのブロックだけ */
+  .cta-strong { border-top: 5px solid theme('colors.mustard.500'); }
   /* 上質化：見出しアクセント用の明朝 */
   .serif {
     font-family: var(--font-serif), 'Noto Serif JP', serif;

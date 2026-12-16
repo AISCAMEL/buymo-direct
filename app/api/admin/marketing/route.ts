@@ -6,13 +6,14 @@ import { CHANNELS, createDraft, getDraft, updateDraft, type Channel } from '@/li
 import { draftGbpPost, draftGbpQas, draftInstagram, draftKaitoriColumn, draftReviewReply, ruleViolations } from '@/lib/marketing/content';
 import { publishDraft } from '@/lib/marketing/publish';
 import { draftReviewReplies } from '@/lib/marketing/run';
+import { preparedColumn } from '@/lib/marketing/prepared-columns';
 
 // 管理画面 /admin/marketing の操作。公開・投稿は「承認」「今すぐ公開」を押したときだけ。
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 type Body = {
-  action: 'generate' | 'save' | 'approve' | 'reject' | 'publish_now' | 'manual_done' | 'fetch_reviews' | 'add_deal' | 'add_review' | 'reopen';
+  action: 'generate' | 'import_prepared' | 'save' | 'approve' | 'reject' | 'publish_now' | 'manual_done' | 'fetch_reviews' | 'add_deal' | 'add_review' | 'reopen';
   id?: string;
   channel?: Channel;
   payload?: Record<string, unknown>;
@@ -30,6 +31,16 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as Body;
   try {
     switch (b.action) {
+      case 'import_prepared': {
+        // 用意済みの原稿を下書きに登録する（AI は使わない）。同じ記事は二度登録しない。公開は「承認」を押したときだけ。
+        const c = preparedColumn(String(b.opts?.key ?? ''));
+        if (!c) return NextResponse.json({ error: '記事が見つかりません' }, { status: 400 });
+        const bad = ruleViolations(JSON.stringify(c.payload));
+        if (bad.length) return NextResponse.json({ error: bad.join('／') }, { status: 400 });
+        const draft = await createDraft({ channel: 'kaitori_column', title: c.payload.title, payload: c.payload as unknown as Record<string, unknown>, source_ref: `prepared:${c.key}` });
+        if (!draft) return NextResponse.json({ error: 'この記事はすでに登録されています（下書き・承認済み・公開済みの一覧を確認してください）' }, { status: 409 });
+        return NextResponse.json({ ok: true, draft });
+      }
       case 'generate': {
         const ch = b.channel;
         if (!ch || !(CHANNELS as readonly string[]).includes(ch)) return NextResponse.json({ error: 'チャネルを選んでください' }, { status: 400 });

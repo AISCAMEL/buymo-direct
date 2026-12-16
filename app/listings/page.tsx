@@ -169,9 +169,9 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
             条件に合う車両が見つかりませんでした。条件を変えてお試しください。
           </div>
         ) : (
-          <div className="card flex flex-col items-center gap-3 p-12 text-center">
+          <div className="card card-accent flex flex-col items-center gap-3 p-12 text-center">
             <div className="text-5xl" aria-hidden="true">🚗</div>
-            <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-black tracking-wide text-navy-600">入荷待ち</span>
+            <span className="badge-accent px-3 py-1 tracking-wide">入荷待ち</span>
             <h2 className="text-lg font-black text-navy-700">ただいま入荷準備中です</h2>
             <p className="max-w-md text-sm leading-relaxed text-slate-500">
               現在、出品車両を準備しています。近日、BUYMO ダイレクトに車両を掲載予定です。<br />
@@ -179,7 +179,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
             </p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <Link href="/sell" className="btn-primary px-5 py-2.5 text-sm">クルマを出品する</Link>
-              <Link href="/listings/valuation" className="btn-outline px-5 py-2.5 text-sm">無料査定を試す</Link>
+              <Link href="/listings/valuation" className="btn-mustard px-5 py-2.5 text-sm">無料査定を試す</Link>
             </div>
           </div>
         )}

@@ -45,7 +45,7 @@ export async function Header() {
   const hideBiz = !!user && !businessTrack;
 
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="site-header sticky top-0 z-40 border-b-[3px] border-mustard-500 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex shrink-0 items-center" aria-label="BUYMO ダイレクト トップへ">
           {/* 新ロゴ（public/brand/buymo-logo.png・透過、元画像 1089×559） */}

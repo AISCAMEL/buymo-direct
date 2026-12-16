@@ -84,8 +84,8 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
       {/* 本店（全国・東北・福島県のときに表示） */}
       {(!prefecture && !region) || prefecture === OPERATOR.addressRegion || (!prefecture && region === regionOf(OPERATOR.addressRegion)) ? (
         <section>
-          <h2 className="mb-3 text-lg font-black text-navy-800">本店</h2>
-          <Link href="/store/iwaki" className="card flex flex-col gap-2 border-navy-200 p-5 transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="h-accent mb-3 text-lg font-black text-navy-800">本店</h2>
+          <Link href="/store/iwaki" className="card card-accent flex flex-col gap-2 border-navy-200 p-5 transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-start gap-3">
               {OPERATOR.storeManager.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -106,21 +106,21 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="card p-8 text-center">
+        <div className="card cta-strong p-8 text-center">
           <p className="font-bold">{prefecture ?? region ?? 'この地域'}の加盟店は、まだありません。</p>
           <p className="mt-1 text-sm text-slate-500">本部が直接ご相談をお受けします。無料の査定からどうぞ。</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/listings/valuation" className="btn-accent">無料で査定する</Link>
-            <Link href="/dealers" className="btn-outline">全国の加盟店を見る</Link>
+            <Link href="/dealers" className="btn-mustard">全国の加盟店を見る</Link>
           </div>
         </div>
       ) : (
         groups.map((g) => (
           <section key={g.region}>
-            <h2 className="mb-3 text-lg font-black text-navy-800">{g.region}<span className="ml-2 text-sm font-bold text-slate-400">{g.items.length}店</span></h2>
+            <h2 className="h-accent mb-3 text-lg font-black text-navy-800">{g.region}<span className="ml-2 text-sm font-bold text-slate-400">{g.items.length}店</span></h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((d) => (
-                <li key={d.id} className="card flex flex-col p-4">
+                <li key={d.id} className="card card-accent flex flex-col p-4">
                   <Link href={`/dealers/${d.id}`} className="flex items-start gap-3">
                     <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-slate-100">
                       {(d.rep_photo_url || d.logo_url) ? (
