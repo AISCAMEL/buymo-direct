@@ -37,6 +37,17 @@ const GROUPS: { h: string; items: Item[] }[] = [
     ],
   },
   {
+    h: '全国車買取比較メディア（media.buymo.me 想定・名前は仮名）',
+    items: [
+      { href: '/mock/media', t: 'トップ（3サイトの役割分担つき）', b: 'メディア名は lib/media-mock.ts の1か所で変更' },
+      { href: '/mock/media/ranking', t: '全国ランキング', b: '公開基準で計算。自社サービス・PR表示つき' },
+      { href: '/mock/media/area/fukushima', t: '地域別ランキング（福島県）', b: '加盟店・掲載店を地域で自動追加する見本' },
+      { href: '/mock/media/shop/buymo', t: '買取店の詳細', b: '公式サイトで確かめた事実・点数の内訳' },
+      { href: '/mock/media/criteria', t: 'ランキング基準・PR表示・追加方法', b: '要確認の一覧つき' },
+      { href: '/mock/media/cta', t: '査定への導線', b: 'kaitori.buymo.me の無料査定・チャット・LINEへ' },
+    ],
+  },
+  {
     h: '全体の配色（イエローの差し色）',
     items: [
       { href: '/mock/theme?v=a&c=mustard', t: '配色モック（3案を切り替えて比較）', b: 'A 現行に近い／B 細いライン／C 少し強め。トップ・車両検索・無料査定・掲載店募集・加盟店LP・店舗一覧の見本。色は仮置き' },
