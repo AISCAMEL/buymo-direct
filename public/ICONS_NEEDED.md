@@ -1,28 +1,14 @@
-# PWA Icons Required
+# アイコン・ロゴ画像
 
-The following PNG icon files must be placed in the `/public` directory for the PWA manifest and service worker to work correctly:
+2026-12-16 に新ロゴ（枠装飾BUYMO）から生成済み。元画像を差し替えるときは同じ名前・サイズで置き換える。
 
-## Required files
-
-| File | Size | Purpose |
-|------|------|---------|
-| `icon-192.png` | 192x192 px | Home screen icon (Android), push notification icon/badge |
-| `icon-512.png` | 512x512 px | Splash screen / high-res home screen icon |
-
-## Design notes
-
-- Background colour: `#1e3a5f` (navy, matches `theme_color` in manifest.json)
-- Logo: BUYMO wordmark or logomark in white
-- Format: PNG with transparency or solid navy background
-- The 192px icon is also used as the notification `badge` in sw.js
-
-## Apple Touch Icon (optional but recommended)
-
-Add `apple-touch-icon.png` (180x180 px) in `/public` for Safari/iOS home screen.  
-Reference it in `app/layout.tsx` via the `icons` metadata field if needed:
-
-```typescript
-icons: {
-  apple: '/apple-touch-icon.png',
-},
-```
+| ファイル | サイズ | 用途 |
+|---|---|---|
+| `public/brand/buymo-logo.png` | 1089x559（透過） | ヘッダー・LP・請求書のロゴ（白背景用） |
+| `public/brand/buymo-logo-white.png` | 1089x559（透過・白） | フッター・メールのロゴ（紺背景用） |
+| `public/brand/og-default.png` | 1200x630 | openGraph を個別指定するページの既定OGP画像 |
+| `app/opengraph-image.png` / `app/twitter-image.png` | 1200x630 | サイト全体の既定OGP画像 |
+| `app/favicon.ico` | 16/32/48 | ファビコン |
+| `app/icon.png` | 512x512 | ファビコン（PNG） |
+| `app/apple-icon.png` | 180x180 | apple-touch-icon |
+| `public/icon-192.png` / `public/icon-512.png` | 192 / 512 | PWAマニフェスト・プッシュ通知 |

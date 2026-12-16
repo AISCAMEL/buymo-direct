@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { SITE_BASE, itemListJsonLd } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE, itemListJsonLd } from '@/lib/seo';
 import { MAKERS } from '@/lib/constants';
 import type { ListingWithImages } from '@/lib/types';
 
@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: `${maker}の中古車`,
       description: `${maker}の中古車を個人間で直接売買。`,
       url: `${BASE}/makers/${encodedMaker}`,
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }

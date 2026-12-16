@@ -122,8 +122,8 @@ export function buildGenre(master: string, g: GenreContent): string {
   ];
   let h = master;
   h = replaceBlock(h, 'head', head({ title: g.title, description: g.description, url, ogImage: g.ogImage, preload: g.heroImage, jsonld }));
-  h = h.replace('<a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><b>BUYMO</b><span>車買取</span></a>',
-    `<a class="logo long" href="#top" aria-label="BUYMO ${esc(meta.label)}の買取 ページの先頭へ"><b>BUYMO</b><span>${esc(meta.label)}の買取</span></a>`);
+  h = h.replace('<a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><img class="logo-img" src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>車買取</span></a>',
+    `<a class="logo long" href="#top" aria-label="BUYMO ${esc(meta.label)}の買取 ページの先頭へ"><img class="logo-img" src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>${esc(meta.label)}の買取</span></a>`);
   // 実データがない（sample: true の）相場の目安・買取事例は、サンプルのまま出さずにセクションごと外す
   const showMarket = !g.market.sample;
   const showDeals = !g.deals.sample;

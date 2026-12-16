@@ -5,6 +5,9 @@
  */
 export const SITE_BASE = 'https://buymo.me';
 
+/** 既定のOGP画像（新ロゴ）。openGraph を個別に指定するページは images が親から継承されないため、これを明示する。 */
+export const DEFAULT_OG_IMAGE = { url: '/brand/og-default.png', width: 1200, height: 630, alt: 'BUYMO ダイレクト' };
+
 export type Crumb = { name: string; url: string };
 
 /** BreadcrumbList 構造化データ（絶対URL推奨）。 */

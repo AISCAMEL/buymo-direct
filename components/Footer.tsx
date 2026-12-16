@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Car, MessageCircle } from 'lucide-react';
+import Image from 'next/image';
+import { MessageCircle } from 'lucide-react';
 import { getViewerAccess } from '@/lib/viewer';
 
 type FooterLink = { label: string; href: string; biz?: boolean };
@@ -58,12 +59,10 @@ export async function Footer() {
       <div className="mx-auto max-w-5xl">
         {/* ロゴ + タグライン */}
         <div className="mb-10 flex flex-col gap-1.5">
-          <div className="flex items-center gap-2 text-white">
-            <Car className="h-6 w-6" />
-            <span className="flex items-center gap-1.5 text-lg font-black tracking-tight">
-              BUYMO<span className="rounded-md bg-gold-500 px-1.5 py-0.5 text-base font-black leading-none text-navy-900">BD</span>
-            </span>
-          </div>
+          <Link href="/" className="w-fit" aria-label="BUYMO ダイレクト トップへ">
+            {/* 紺背景なので白抜き版（public/brand/buymo-logo-white.png） */}
+            <Image src="/brand/buymo-logo-white.png" alt="BUYMO" width={1089} height={559} sizes="120px" className="h-12 w-auto" />
+          </Link>
           <p className="text-sm">買取保証つき 中古車ダイレクト販売 ／ 合同会社アイズ</p>
           <a
             href="https://lin.ee/XgqhlBu"

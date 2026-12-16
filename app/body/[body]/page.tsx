@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { BODY_TYPES, MAKERS } from '@/lib/constants';
 import type { ListingWithImages } from '@/lib/types';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -56,6 +56,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: `${body}の中古車`,
       description: desc,
       url: `${BASE}/body/${encodedBody}`,
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }

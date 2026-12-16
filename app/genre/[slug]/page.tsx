@@ -6,7 +6,7 @@ import { ChevronRight, ShieldCheck, Banknote, CheckCircle2, HelpCircle, Trending
 import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
 import { getGenreContent } from '@/lib/genre-content';
 import { applyListingFilters } from '@/lib/listingQuery';
 import { GENRES, GENRE_BY_SLUG, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS, AREA_BY_SLUG } from '@/lib/catalog';
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       ? `${g.desc} ヤフオク形式で${g.label}を出品・入札。即決にも対応（買取保証対象外）。`
       : `${g.desc} 手数料0円・買取保証つき・エスクロー決済で安心のBUYMO ダイレクト。`,
     alternates: { canonical: `${BASE}/genre/${slug}` },
-    openGraph: { title: `${title} | BUYMO ダイレクト`, description: g.desc, url: `${BASE}/genre/${slug}` },
+    openGraph: { title: `${title} | BUYMO ダイレクト`, description: g.desc, url: `${BASE}/genre/${slug}`, images: [DEFAULT_OG_IMAGE] },
   };
 }
 

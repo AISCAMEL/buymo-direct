@@ -51,7 +51,7 @@ export async function sendEmail(params: {
 export function emailLayout(title: string, bodyHtml: string): string {
   return `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1e293b">
     <div style="background:#0C3A44;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0">
-      <strong style="font-size:16px">BUYMO ダイレクト</strong>
+      <img src="https://buymo.me/brand/buymo-logo-white.png" alt="BUYMO ダイレクト" width="78" height="40" style="display:block;height:40px;width:auto;border:0" />
     </div>
     <div style="border:1px solid #e2e8f0;border-top:0;padding:20px;border-radius:0 0 8px 8px">
       <h2 style="margin:0 0 12px;font-size:18px">${title}</h2>
@@ -70,7 +70,7 @@ function _wrap(content: string): string {
 <body style="font-family:-apple-system,sans-serif;background:#f8fafc;margin:0;padding:24px">
 <div style="max-width:560px;margin:0 auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)">
 <div style="background:#0C3A44;padding:20px 24px">
-  <span style="color:white;font-weight:900;font-size:18px">BUYMO ダイレクト</span>
+  <img src="https://buymo.me/brand/buymo-logo-white.png" alt="BUYMO ダイレクト" width="78" height="40" style="display:block;height:40px;width:auto;border:0" />
 </div>
 <div style="padding:24px">${content}${_supportFooter()}</div>
 <div style="background:#f1f5f9;padding:16px 24px;text-align:center;font-size:12px;color:#94a3b8">

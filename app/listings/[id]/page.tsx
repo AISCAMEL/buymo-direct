@@ -43,7 +43,7 @@ import { InsuranceSimulator } from '@/components/InsuranceSimulatorLazy';
 import type { ListingWithImages, MaintenanceRecord } from '@/lib/types';
 import { getListingActivity } from '@/lib/activity';
 import { ListingActivityBanner } from '@/components/ListingActivityBanner';
-import { SITE_BASE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 
 export const revalidate = 300; // ISR: rebuild listing detail at most once per 5 minutes
 
@@ -82,13 +82,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       description: ogDesc,
       url: `/listings/${id}`,
       type: 'website',
-      images: firstImageUrl ? [{ url: firstImageUrl, width: 1200, height: 630, alt: d.title }] : undefined,
+      images: firstImageUrl ? [{ url: firstImageUrl, width: 1200, height: 630, alt: d.title }] : [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
       title: d.title,
       description: `¥${(d.price ?? 0).toLocaleString()} / ${(d.mileage_km ?? 0).toLocaleString()}km`,
-      images: firstImageUrl ? [firstImageUrl] : undefined,
+      images: firstImageUrl ? [firstImageUrl] : [DEFAULT_OG_IMAGE.url],
     },
   };
 }

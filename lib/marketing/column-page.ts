@@ -13,7 +13,7 @@ const CSS = `
 a{color:var(--teal-d)}.wrap{max-width:760px;margin:0 auto;padding:0 16px}
 .hd{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
 .hd .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
-.logo{text-decoration:none;color:var(--deep);font-weight:900;font-size:18px}.logo span{font-size:12px;margin-left:6px;color:var(--teal)}
+.logo{text-decoration:none;color:var(--deep);font-weight:900;font-size:18px;display:inline-flex;align-items:center}.logo img{height:30px;width:auto;display:block}.logo span{font-size:12px;margin-left:6px;color:var(--teal)}
 .tel{text-decoration:none;font-weight:900;color:var(--deep);font-size:15px;white-space:nowrap}.tel small{display:block;font-size:10px;color:var(--muted);font-weight:700;text-align:right}
 .crumb{font-size:12px;color:var(--muted);margin:16px 0 0}.crumb a{color:var(--muted)}
 h1{font-size:26px;line-height:1.45;margin:10px 0 6px;text-wrap:balance}.date{font-size:12px;color:var(--muted)}
@@ -42,7 +42,7 @@ function shell(o: { title: string; description: string; url: string; body: strin
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" />
 ${o.jsonld.map((j) => `<script type="application/ld+json">${json(j)}</script>`).join('\n')}
 <style>${CSS}</style></head><body>
-<header class="hd"><div class="wrap"><a class="logo" href="/">BUYMO<span>車買取</span></a><a class="tel" href="tel:+815017215674">050-1721-5674<small>24時間受付</small></a></div></header>
+<header class="hd"><div class="wrap"><a class="logo" href="/"><img src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>車買取</span></a><a class="tel" href="tel:+815017215674">050-1721-5674<small>24時間受付</small></a></div></header>
 <main class="wrap">${o.body}</main>
 <footer class="ft"><div class="wrap"><b>BUYMO（バイモ）車買取</b>　運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番／古物商許可：福島県公安委員会 第25121A010859号<br />
 <a href="https://buymo.me/company">会社概要</a><a href="https://buymo.me/tokushoho">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy">プライバシーポリシー</a></div></footer>
