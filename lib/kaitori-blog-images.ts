@@ -1,6 +1,6 @@
 // 買取ブログの画像枠（記事「車を高く売る方法は？」用）。
 // 画像は Google Flow などで作り直したものを使う前提。ファイルを public/images/kaitori/blog/ に置くと、
-// 次のビルドから枠の代わりに画像が表示される（ファイルが無いあいだは、ファイル名・サイズ・代替テキストを書いた枠を表示）。
+// 次のビルドから枠の代わりに画像が表示される。画像はトリミングせず縦横比のまま表示する（車体を切らないため）（ファイルが無いあいだは、ファイル名・サイズ・代替テキストを書いた枠を表示）。
 // 旧サイトの車両画像・粗い画像は使わない。実在の車種名・ナンバー・人物の顔が分かる画像は使わない。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,14 +19,16 @@ export type BlogImage = {
   where: string;
   /** 生成用プロンプト案（日本語の意図＋英語プロンプト） */
   prompt: string;
+  /** 提供済みの画像（Google Flow で作り直したもの）。縦横比は元の画像のまま（車体を切らないため） */
+  provided?: boolean;
 };
 
 const BASE_STYLE = 'clean natural daylight, soft shadows, photorealistic, calm teal and white palette, no text, no logos, no license plate, no brand emblem, no recognizable faces';
 
 export const TAKAKU_URU_IMAGES: BlogImage[] = [
   {
-    key: 'hero', file: 'takaku-uru-hero.webp', w: 1600, h: 900, where: '記事の先頭（H1の下）',
-    alt: '駐車場に停めた車の横で、スマートフォンを見ながら売却の準備をする人',
+    key: 'hero', file: 'takaku-uru-hero.webp', w: 1264, h: 848, where: '記事の先頭（H1の下）', provided: true,
+    alt: '駐車場に停めた白い車の横で、スマートフォンで査定額の目安を確認する女性',
     prompt: `A person standing next to a clean mid-size family car in a bright residential parking lot, looking at a smartphone, seen from behind or side so the face is not visible, generic car with no badge, ${BASE_STYLE}, 16:9`,
   },
   {
@@ -52,9 +54,16 @@ export const TAKAKU_URU_IMAGES: BlogImage[] = [
     prompt: `Neatly arranged on a light wooden table: a closed maintenance record booklet, a car owner's manual, a spare car key, a microfiber cloth, top-down view, no readable text or logos, ${BASE_STYLE}, 16:9`,
   },
   {
-    key: 'satei', file: 'takaku-uru-inspection.webp', w: 1600, h: 900, where: '「状態が良ければ、ネット査定より高くなることはある？」',
-    alt: '担当者が車の外装を確認している様子',
+    key: 'satei', file: 'takaku-uru-inspection.webp', w: 1264, h: 848, where: '「状態が良ければ、ネット査定より高くなることはある？」', provided: true,
+    alt: '屋内で、担当者がしゃがんで車の状態を確認し、持ち主がそばで見守っている様子',
+    caption: '実際の査定では、ネットでは分からない車の状態を確認します',
     prompt: `A staff member in a plain navy polo shirt inspecting the side panel of a clean silver car with a tablet in hand, outdoors, face not visible (shot from behind or cropped), generic car with no badge, ${BASE_STYLE}, 16:9`,
+  },
+  {
+    key: 'soudan', file: 'takaku-uru-consult.webp', w: 1264, h: 848, where: '「買取と自分で出品、どちらがいい？」', provided: true,
+    alt: '担当者がスマートフォンの画面を見せながら、車の持ち主の二人に査定の内容を説明している様子',
+    caption: '査定額の理由や売り方の違いは、担当者にご相談ください',
+    prompt: '（提供画像：Google Flow で作成済み）',
   },
 ];
 

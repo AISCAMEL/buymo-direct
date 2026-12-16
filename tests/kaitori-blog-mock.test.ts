@@ -115,12 +115,24 @@ test('旧記事（ucars archives/113）の移植：要点を引き継ぎ、旧�
   assert.ok(html.includes('/api/kaitori-blog-mock/area-fukushima'));
   for (const g of ['/jiko', '/shaken-gire', '/tasoukou', '/kei']) assert.ok(html.includes(`/lp/kaitori${g}"`), g);
   // 画像枠：すべての画像に枠と代替テキスト
-  assert.equal(TAKAKU_URU_IMAGES.length, 6);
+  assert.equal(TAKAKU_URU_IMAGES.length, 7);
   for (const i of TAKAKU_URU_IMAGES) {
     assert.ok(html.includes(`data-img="${i.key}"`), i.key);
-    assert.ok(i.alt.length > 8 && /\.webp$/.test(i.file) && i.w === 1600 && i.h === 900);
-    assert.match(i.prompt, /no logos/);
+    assert.ok(i.alt.length > 8 && /\.webp$/.test(i.file), i.key);
+    if (i.provided) {
+      // 提供画像は差し込み済み：枠ではなく画像、縦横比のまま、代替テキストつき
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'public/images/kaitori/blog', i.file)), i.file);
+      assert.ok(html.includes(`<img src="/images/kaitori/blog/${i.file}" alt="${i.alt}" width="${i.w}" height="${i.h}"`), `${i.key} が画像で表示`);
+    } else {
+      assert.ok(i.w === 1600 && i.h === 900);
+      assert.match(i.prompt, /no logos/);
+    }
   }
+  // 提供画像は記事の順番どおり（1枚目：先頭、2枚目：状態の確認、3枚目：比較・相談）
+  const order = ['takaku-uru-hero.webp', 'takaku-uru-inspection.webp', 'takaku-uru-consult.webp'].map((f) => html.indexOf(`<img src="/images/kaitori/blog/${f}"`));
+  assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], '提供画像の順番');
+  assert.ok(html.indexOf('takaku-uru-consult.webp') > html.indexOf('id="urikata"') && html.indexOf('takaku-uru-consult.webp') < html.indexOf('data-cta="direct"'));
+  assert.match(html, /\.fig img\{[^}]*height:auto/);
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   const art = ld.find((j) => j['@type'] === 'Article');
   assert.match(art.image[0], /\/images\/kaitori\/blog\/takaku-uru-hero\.webp$/);

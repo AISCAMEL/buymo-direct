@@ -81,7 +81,7 @@ article h3{font-size:17px;margin:22px 0 6px}article p{margin:10px 0}article ul,a
 .hub>b{font-size:15px}.hub .to{font-size:12px;color:var(--muted);word-break:break-all}.hub .to em{font-style:normal;font-weight:700;color:var(--coral)}
 .stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .stock div{border:1.5px dashed var(--line);border-radius:10px;padding:10px;font-size:12px;color:var(--muted);background:#fafbfb;min-height:70px}
-.fig{margin:16px 0}.fig img{display:block;width:100%;height:auto;border-radius:14px}.fig figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.fig{margin:16px 0}.fig img{display:block;width:100%;height:auto;object-fit:contain;border-radius:14px;background:#f3f6f7}.fig figcaption{font-size:12px;color:var(--muted);margin-top:6px}
 .fig .ph{aspect-ratio:16/9;border:2px dashed var(--coral);border-radius:14px;background:#fff8f5;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px;font-size:12px;color:#7a2a12;word-break:break-all}.fig .ph b{font-size:13px}
 .ft{background:#f5f8f9;color:var(--muted);font-size:12px;padding:22px 0;margin-top:40px}.ft .in{max-width:1120px;margin:0 auto;padding:0 16px}.ft a{color:var(--muted);margin-right:12px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
@@ -352,6 +352,7 @@ ${img('junbi')}
 <tr><th>手間</th><td>手続きは担当者が案内します</td><td>出品・やり取りをご自身で進めます</td></tr>
 <tr><th>向いている方</th><td>早く・手間なく売りたい方</td><td>時間をかけて買い手を探したい方</td></tr>
 </tbody></table></div>
+${img('soudan')}
 ${directBox}
 
 <h2 id="shorui">必要な書類は？</h2>
