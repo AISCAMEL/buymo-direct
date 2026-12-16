@@ -38,7 +38,7 @@ const GROUPS: { h: string; items: Item[] }[] = [
   {
     h: '買取ブログ・都道府県ページ（PR #94 の Preview）',
     items: [
-      { href: `${BLOG_PREVIEW}/index`, t: '買取ブログ（記事一覧）', b: 'kaitori.buymo.me/blog を想定', external: true },
+      { href: `${BLOG_PREVIEW}/index`, t: '買取ブログ（記事一覧）', b: 'kaitori.buymo.me/column を想定', external: true },
       { href: `${BLOG_PREVIEW}/takaku-uru`, t: '買取ブログ（記事）', b: '査定・チャット・LINE へ。Direct は売り方比較の欄だけ', external: true },
       { href: `${BLOG_PREVIEW}/area-fukushima`, t: '都道府県ページ（福島県）', b: 'kaitori.buymo.me/area/福島県 を想定', external: true },
     ],
