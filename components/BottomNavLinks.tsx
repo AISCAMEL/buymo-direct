@@ -29,7 +29,7 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
   const showContact = !NO_CONTACT_BAR.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 sm:hidden">
+    <div data-bottom-nav className="fixed inset-x-0 bottom-0 z-40 sm:hidden">
     {/* 相談バー：電話（24時間受付）と LINE */}
     {showContact && (
       <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur">
