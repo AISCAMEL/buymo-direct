@@ -41,7 +41,9 @@ export async function retryAuditFailure(id: string, deps: Pick<Deps, 'tx' | 'now
   const db = createServiceClient();
   const { data } = await db.from('audit_logs').select('id, detail').eq('id', id).eq('action', FAILED).maybeSingle();
   if (!data) return 'missing';
-  const d = JSON.parse((data as { detail: string }).detail) as Detail;
+  let d: Detail;
+  try { d = JSON.parse((data as { detail: string }).detail) as Detail; } catch { return 'missing'; } // 壊れた記録は再送しない
+  if (!d?.job?.kind) return 'missing';
   const store = new MemoryStore(false);
   const now = deps.now();
   let leadId: string | null = null;

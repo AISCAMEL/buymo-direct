@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryStore } from '../lib/leads/store';
-import { intakeLead, processDue, resendJob, runFollowups, setLeadStatus, syncStatusByRef, type Deps } from '../lib/leads/pipeline';
+import { followupsStopped, intakeLead, processDue, resendJob, runFollowups, setFollowupsStopped, setLeadStatus, syncStatusByRef, type Deps } from '../lib/leads/pipeline';
+import { buildSetupSql, sqlEditorUrl, INQUIRIES_MIGRATION } from '../lib/leads/setup';
+import { parseMigration } from '../lib/migrations';
 import type { Transport, SendResult } from '../lib/leads/transport';
 import type { LeadInput } from '../lib/leads/types';
 import { normEmail, normPhone } from '../lib/leads/types';
@@ -281,4 +283,71 @@ test('社内リマインドは Slack か社内メールで送る（どちらも�
   assert.equal(d.status, 'failed');
   assert.match(d.last_error!, /OPS_EMAIL/);
   assert.ok(!f.sent.some((s) => s.ch === 'gas' && /BUYMO-REMIND/.test(s.body)));
+});
+
+test('後追いだけ止める：状態はそのまま、送っていない声かけメールも止まり、再開すれば次の回から送る', async () => {
+  const store = new MemoryStore();
+  const { tx, sent } = fakeTx();
+  const c = clock('2026-12-14T01:00:00Z');
+  const deps: Deps = { store, tx, now: c.now };
+  await intakeLead(lp(), deps);
+  const id = store.leads[0].id;
+  await setLeadStatus(id, 'quoted', deps);
+  // 2日目の声かけを作った直後に送信が失敗 → 再送前に担当者が「後追いを止める」
+  const failing = fakeTx({ failEmail: 1 });
+  c.advance(49);
+  await runFollowups({ ...deps, tx: failing.tx });
+  const job = store.jobs.find((j) => j.kind === 'followup_email')!;
+  assert.equal(job.status, 'failed');
+  assert.equal(await setFollowupsStopped(id, true, deps), true);
+  assert.equal(await setFollowupsStopped(id, true, deps), false, '2回押しても変わらない');
+  assert.equal(followupsStopped((await store.getLead(id))!), true);
+  assert.equal((await store.getLead(id))!.status, 'quoted', '状態は変えない');
+  assert.equal(store.jobs.find((j) => j.id === job.id)!.status, 'skipped');
+  // 5日目になっても送らない（再送の処理でも送らない）
+  c.advance(72); await runFollowups(deps); await processDue(deps);
+  assert.equal(sent.filter((x) => /査定額/.test(x.subject ?? '')).length, 0);
+  assert.equal(store.jobs.filter((j) => j.kind === 'followup_email').length, 1, '止めている間は新しい声かけを作らない');
+  // 再開すると、まだ送っていない回（5日目）から送る
+  assert.equal(await setFollowupsStopped(id, false, deps), true);
+  assert.equal(followupsStopped((await store.getLead(id))!), false);
+  await runFollowups(deps);
+  assert.equal(sent.filter((x) => x.ch === 'email' && x.to === 'test-taro@example.test' && /査定/.test(x.subject ?? '')).length >= 1, true);
+});
+
+test('後追いの記録：2日目と5日目が同じ日に重なっても両方残る', async () => {
+  const store = new MemoryStore();
+  const { tx } = fakeTx();
+  const c = clock('2026-12-14T01:00:00Z');
+  const deps: Deps = { store, tx, now: c.now };
+  await intakeLead(lp(), deps);
+  await setLeadStatus(store.leads[0].id, 'quoted', deps);
+  c.advance(24 * 6); // cron が数日止まっていた
+  await runFollowups(deps);
+  const f = (await store.getLead(store.leads[0].id))!.followups;
+  assert.ok(f.q2 && f.q5, JSON.stringify(f));
+});
+
+test('1回だけの設定：Supabase の入力画面の URL と、貼り付け用の SQL（無ければ作る形）を用意する', () => {
+  assert.equal(sqlEditorUrl('https://redkjbicdervrziqbyjf.supabase.co'), 'https://supabase.com/dashboard/project/redkjbicdervrziqbyjf/sql/new');
+  assert.equal(sqlEditorUrl('https://example.com'), null);
+  assert.equal(sqlEditorUrl(undefined), null);
+  const files = [
+    parseMigration('20240807_marketing_drafts.sql', 'create table if not exists public.marketing_drafts (id uuid);'),
+    parseMigration(INQUIRIES_MIGRATION, 'create table if not exists public.inquiries (id uuid);'),
+  ];
+  const both = buildSetupSql(files, ['20240807_marketing_drafts.sql', INQUIRIES_MIGRATION]);
+  assert.ok(both.indexOf('marketing_drafts') < both.indexOf('public.inquiries'), '名前の順');
+  // 未反映の一覧が取れないときは inquiries の分だけ
+  const only = buildSetupSql(files, []);
+  assert.match(only, /public\.inquiries/);
+  assert.doesNotMatch(only, /marketing_drafts \(/);
+});
+
+test('本物の inquiries の SQL は「無ければ作る」形で、データを消す文を含まない', async () => {
+  const fs = await import('node:fs');
+  const sql = fs.readFileSync(`supabase/migrations/${INQUIRIES_MIGRATION}`, 'utf8').toLowerCase();
+  assert.match(sql, /create table if not exists public\.inquiries/);
+  assert.match(sql, /create table if not exists public\.inquiry_outbox/);
+  assert.doesNotMatch(sql, /\bdrop table\b|\btruncate\b|\bdelete from\b|alter table [^;]* (drop|alter) column/);
 });

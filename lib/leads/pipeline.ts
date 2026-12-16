@@ -190,6 +190,7 @@ async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult
     case 'followup_email': {
       // 対応が進んだら（査定額提示の状態でなくなったら）送らない
       if (!lead || lead.status !== 'quoted') return { ok: false, skipped: true, error: `状態が変わったため送らない（${lead?.status ?? '削除'}）` };
+      if (followupsStopped(lead)) return { ok: false, skipped: true, error: '担当者が後追いを停止' };
       const to = normEmail(p.to ?? lead.email_norm);
       if (!to) return { ok: false, skipped: true, error: '宛先なし' };
       const m = followupEmail(p.step ?? 'q2', lead.name ?? 'お客', caseId);
@@ -273,6 +274,31 @@ export async function setLeadStatus(leadId: string, status: LeadStatus, deps: De
   return true;
 }
 
+/** お客様への後追い（声かけメール）を止めているか */
+export function followupsStopped(lead: Pick<Lead, 'followups'>): boolean {
+  return !!lead.followups?.stopped_at;
+}
+
+/**
+ * 後追いを止める／再開する（状態は変えない）。止めると、まだ送っていない声かけメールも送らない。
+ * 記録は inquiries.followups（{ stopped_at }）に残すので、表の形は変えない。
+ */
+export async function setFollowupsStopped(leadId: string, stop: boolean, deps: Deps): Promise<boolean> {
+  const lead = await deps.store.getLead(leadId);
+  if (!lead || followupsStopped(lead) === stop) return false;
+  const now = deps.now();
+  const { stopped_at: _drop, ...rest } = lead.followups ?? {};
+  await deps.store.updateLead(leadId, { followups: stop ? { ...rest, stopped_at: now.toISOString() } : rest }, now);
+  if (stop) {
+    for (const j of await deps.store.jobsForLead(leadId)) {
+      if (j.kind === 'followup_email' && (j.status === 'pending' || j.status === 'failed')) {
+        await deps.store.updateJob(j.id, { status: 'skipped', last_error: '担当者が後追いを停止' }, now);
+      }
+    }
+  }
+  return true;
+}
+
 /** 元の受付（appraisal_requests など）の状態が変わったとき、一元管理の状態も進める（後戻りはしない。終了は常に反映） */
 export async function syncStatusByRef(table: string, id: string, status: LeadStatus, deps: Deps): Promise<boolean> {
   if (!(await deps.store.ready().catch(() => false))) return false;
@@ -303,10 +329,13 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
     if (l.status === 'new' && new Date(l.created_at) < startUtc) items.push({ ...base, reason: '未対応' });
     else if ((l.status === 'contacted' || l.status === 'in_review') && since >= 3) items.push({ ...base, reason: '対応が止まっている' });
     else if (l.status === 'quoted') {
+      // 担当者が「後追いを止める」を押した案件には、お客様への声かけメールを送らない（社内リマインドは続ける）
+      let rec = { ...(l.followups ?? {}) };
       for (const [step, d] of [['q2', 2], ['q5', 5]] as const) {
-        if (since >= d && l.email_norm) {
+        if (since >= d && l.email_norm && !followupsStopped(l)) {
           const j = await deps.store.enqueue({ lead_id: l.id, kind: 'followup_email', dedupe_key: `followup:${step}:${l.id}:${l.status_at}`, payload: { step, to: l.email_norm } }, now);
-          if (j) { followups++; await deps.store.updateLead(l.id, { followups: { ...l.followups, [step]: now.toISOString() } }, now); }
+          // 2日目・5日目が同じ日に重なっても、両方の記録が残るように積み上げる
+          if (j) { followups++; rec = { ...rec, [step]: now.toISOString() }; await deps.store.updateLead(l.id, { followups: rec }, now); }
         }
       }
       if (since >= 7) items.push({ ...base, reason: '返信待ち（査定額の提示から7日）' });

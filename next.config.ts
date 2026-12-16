@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     '/api/migrations/status': ['./supabase/migrations/**/*.sql'],
     '/api/admin/migrations': ['./supabase/migrations/**/*.sql'],
     '/admin/migrations': ['./supabase/migrations/**/*.sql'],
+    '/admin/inquiries': ['./supabase/migrations/**/*.sql'],
   },
   compress: true,
   poweredByHeader: false,
