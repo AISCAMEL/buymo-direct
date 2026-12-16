@@ -75,6 +75,18 @@ const PROVIDER = {
   address: { '@type': 'PostalAddress', postalCode: '979-0204', addressRegion: '福島県', addressLocality: 'いわき市', streetAddress: '四倉町細谷字大町1番', addressCountry: 'JP' },
 };
 
+/** サイト名（検索結果のサイト名表示に使われる）。トップページにだけ1つ置く */
+export const WEBSITE_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${KAITORI_ORIGIN}/#website`,
+  name: 'BUYMO 車買取',
+  alternateName: 'BUYMO',
+  url: `${KAITORI_ORIGIN}/`,
+  inLanguage: 'ja',
+  publisher: { '@type': 'Organization', name: PROVIDER.name, url: PROVIDER.url },
+};
+
 function serviceLd(name: string, description: string, url: string) {
   return { '@context': 'https://schema.org', '@type': 'Service', name, serviceType: '自動車買取', description, url, areaServed: { '@type': 'Country', name: '日本' }, provider: PROVIDER };
 }
@@ -244,7 +256,7 @@ export function buildMaster(master: string): string {
   let h = master;
   h = replaceBlock(h, 'head', head({
     title: TOP_META.title, description: TOP_META.description, url: `${KAITORI_ORIGIN}/`, ogImage: TOP_META.ogImage, preload: TOP_META.heroImage,
-    jsonld: [serviceLd('BUYMO 車買取', TOP_META.description, `${KAITORI_ORIGIN}/`)],
+    jsonld: [WEBSITE_LD, serviceLd('BUYMO 車買取', TOP_META.description, `${KAITORI_ORIGIN}/`)],
   }), true);
   h = replaceBlock(h, 'catalog', CATALOG_SCRIPT, true);
   h = replaceBlock(h, 'links', PUBLISHED_GENRES.length ? `  <section class="sec" id="genres" data-reveal>

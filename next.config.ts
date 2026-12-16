@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { PUBLISHED_GENRES } from './lib/kaitori-genres';
+import { LEGACY_KAITORI_HOSTS, legacyKaitoriNextRedirects } from './lib/kaitori-legacy';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -90,7 +91,10 @@ const nextConfig: NextConfig = {
   },
 
   async redirects() {
-    return [
+    // 旧・車買取サイト（kaitori.carmelonline.jp）の転送は最初に判定する（lib/kaitori-legacy.ts・旧ページごとに 301）。
+    // ほかの転送は旧ドメインでは働かせない（旧ドメインの中で転送が何段も続かないように）。
+    const notLegacy = LEGACY_KAITORI_HOSTS.map((value) => ({ type: 'host' as const, value }));
+    return [...legacyKaitoriNextRedirects(), ...[
       { source: '/home', destination: '/', permanent: true },
       // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）
       { source: '/:dir(liff)', destination: '/:dir/index.html', permanent: false },
@@ -151,7 +155,7 @@ const nextConfig: NextConfig = {
       { source: '/shipping.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/login.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
       { source: '/mypage.html', destination: 'https://auc.aiscompany.jp/clp/12/', permanent: true },
-    ];
+    ].map((r) => ({ ...r, missing: notLegacy }))];
   },
 };
 
