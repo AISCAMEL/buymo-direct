@@ -18,6 +18,10 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
 export type KaitoriColumnPayload = {
   slug: string; title: string; meta: string; html: string; genre?: string | null;
   faqs: { q: string; a: string }[]; keywords: string[];
+  /** SNS共有（OGP）画像。kaitori.buymo.me 内のパス（例：/images/kaitori/blog/xxx.jpg）。無いときは買取LPの共通画像 */
+  ogImage?: string | null;
+  /** 記事の先頭に出す画像（アイキャッチ） */
+  eyecatch?: { src: string; alt: string; width: number; height: number } | null;
 };
 export type InstagramPayload = { caption: string; hashtags: string[]; imageUrl?: string | null; link?: string | null; from?: string };
 export type GbpPostPayload = { summary: string; ctaUrl: string; imageUrl?: string | null };
