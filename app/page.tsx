@@ -98,10 +98,10 @@ export default async function HomePage() {
         {/* ── 2. BUYMOでできること ── */}
         <section className="bg-[#F5F8F8] px-4 pb-4 pt-12 sm:pt-16">
           <div className="mx-auto max-w-6xl">
-            <h2 className="mb-6 text-2xl font-black text-navy-800 sm:text-3xl">BUYMOでできること</h2>
+            <h2 className="h-accent mb-6 text-2xl font-black text-navy-800 sm:text-3xl">BUYMOでできること</h2>
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {PILLARS.map((p) => (
-                <Link key={p.title} href={p.href} className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
+                <Link key={p.title} href={p.href} className="card card-accent group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
                   <div className="relative h-24 sm:h-36">
                     <Image src={p.img} alt="" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
                   </div>
@@ -120,7 +120,7 @@ export default async function HomePage() {
         <section className="bg-[#F5F8F8] px-4 py-12 sm:py-14">
           <div className="mx-auto max-w-6xl">
             <div className="mb-5 flex items-end justify-between gap-2">
-              <h2 className="text-2xl font-black text-navy-800 sm:text-3xl">個人売買｜新着の車</h2>
+              <h2 className="h-accent text-2xl font-black text-navy-800 sm:text-3xl">個人売買｜新着の車</h2>
               <Link href="/listings" className="flex shrink-0 items-center gap-0.5 text-sm font-bold text-accent-600 hover:underline">
                 すべての車を見る <ChevronRight className="h-4 w-4" />
               </Link>
@@ -133,11 +133,11 @@ export default async function HomePage() {
                 <h3 className="text-lg font-black text-navy-700">ただいま入荷準備中です</h3>
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   <Link href="/sell" className="btn-primary px-5 py-2.5 text-sm">車を出品する</Link>
-                  <Link href="/listings/valuation" className="btn-outline px-5 py-2.5 text-sm">無料で買取査定</Link>
+                  <Link href="/listings/valuation" className="btn-mustard px-5 py-2.5 text-sm">無料で買取査定</Link>
                 </div>
               </div>
             )}
-            <div className="card mt-6 grid gap-5 p-6 sm:grid-cols-3">
+            <div className="card card-accent mt-6 grid gap-5 p-6 sm:grid-cols-3">
               {SAFETY.map(({ icon: Icon, title, desc }, i) => (
                 <div key={title} className="flex flex-col gap-1">
                   <span className="flex items-center gap-1.5 text-xs font-black text-accent-600"><Icon className="h-4 w-4" />安心 {i + 1}</span>
@@ -154,10 +154,10 @@ export default async function HomePage() {
           <div className="mx-auto flex max-w-6xl flex-col gap-8 lg:flex-row lg:items-center">
             <div className="flex flex-col gap-3 lg:flex-1">
               <p className="text-xs font-bold tracking-widest text-accent-200">買取査定</p>
-              <h2 className="text-2xl font-black leading-snug sm:text-4xl">いくらで売れるか、<br />まずは無料で査定。</h2>
+              <h2 className="h-accent text-2xl font-black leading-snug sm:text-4xl">いくらで売れるか、<br />まずは無料で査定。</h2>
               <p className="text-sm leading-relaxed text-white/85 sm:text-base">メーカー・車種・年式を入れるだけ。プロが買取価格をご提示します。</p>
             </div>
-            <form action="/listings/valuation" method="get" className="grid gap-3 rounded-[18px] bg-white p-5 text-navy-800 sm:grid-cols-3 lg:flex-1">
+            <form action="/listings/valuation" method="get" className="cta-strong grid gap-3 rounded-[18px] bg-white p-5 text-navy-800 sm:grid-cols-3 lg:flex-1">
               <label className="flex flex-col gap-1 text-xs font-bold">
                 メーカー
                 <select name="maker" className="input" defaultValue="">
@@ -188,7 +188,7 @@ export default async function HomePage() {
           <div className="mx-auto flex max-w-6xl flex-col gap-5 rounded-[20px] bg-navy-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <div className="flex flex-col gap-2">
               <p className="flex items-center gap-1.5 text-xs font-black tracking-widest text-gold-500"><Store className="h-4 w-4" />BUYMO加盟店募集</p>
-              <h2 className="text-2xl font-black leading-snug sm:text-3xl">未経験から、BUYMOの看板で車の買取を</h2>
+              <h2 className="h-accent text-2xl font-black leading-snug sm:text-3xl">未経験から、BUYMOの看板で車の買取を</h2>
               <p className="max-w-2xl text-sm leading-relaxed text-white/80">
                 買取のノウハウは本部がまるごとお教えします。査定は本部がジャッジ、資金は立て替え制度（要審査）、売り先はオークション代行とBUYMOダイレクト。
               </p>
@@ -203,13 +203,13 @@ export default async function HomePage() {
         <section className="bg-[#F5F9F8] px-4 py-14 sm:py-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-6 flex items-end justify-between">
-              <h2 className="flex items-center gap-1.5 text-2xl font-black text-navy-800 sm:text-3xl"><BookOpen className="h-6 w-6 text-accent-600" />クルマの売り買いコラム</h2>
+              <div className="h-accent"><h2 className="flex items-center gap-1.5 text-2xl font-black text-navy-800 sm:text-3xl"><BookOpen className="h-6 w-6 text-accent-600" />クルマの売り買いコラム</h2></div>
               <Link href="/column" className="shrink-0 text-sm font-bold text-accent-600 hover:underline">すべての記事を見る →</Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {COLUMNS.slice(0, 4).map((c) => (
-                <Link key={c.slug} href={`/column/${c.slug}`} className="card group flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                  <span className="mb-2 inline-flex w-fit items-center rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-bold text-accent-600">{c.cat}</span>
+                <Link key={c.slug} href={`/column/${c.slug}`} className="card card-accent group flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="badge-accent mb-2">{c.cat}</span>
                   <h3 className="line-clamp-3 text-sm font-bold text-navy-800 group-hover:text-accent-600">{c.title}</h3>
                   <span className="mt-3 text-xs font-bold text-accent-600">続きを読む →</span>
                 </Link>

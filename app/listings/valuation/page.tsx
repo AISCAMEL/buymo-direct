@@ -199,7 +199,7 @@ export default function ValuationPage() {
 
       <AppraisalFlowSteps current="ai" />
 
-      <div className="card p-5">
+      <div className="card cta-strong p-5">
         <p className="mb-4 text-sm text-slate-500">
           メーカー・年式・走行距離から市場相場の目安を算出します。
           実際の売却価格は車両状態・需給により異なります。査定は無料・引取り無料です。
@@ -391,7 +391,7 @@ export default function ValuationPage() {
       </div>
 
       {result && (
-        <div className="card space-y-4 p-6">
+        <div className="card card-accent space-y-4 p-6">
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-black">
             <TrendingDown className="h-5 w-5 text-navy-500" /> AI査定結果
             <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-bold ${result.source === 'ai' ? 'bg-accent-50 text-accent-600' : 'bg-slate-100 text-slate-500'}`}>

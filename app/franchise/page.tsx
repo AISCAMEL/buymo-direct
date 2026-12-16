@@ -84,7 +84,7 @@ export default async function FranchisePage() {
         <Image src="/hero-franchise.jpg" alt="" width={1200} height={480} className="h-40 w-full object-cover sm:h-48" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-900/80 to-navy-700/30" />
         <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-          <h1 className="text-2xl font-black sm:text-3xl">買取加盟のご案内</h1>
+          <h1 className="h-accent text-2xl font-black sm:text-3xl">買取加盟のご案内</h1>
           <p className="mt-1 text-sm text-white/85">BUYMO の買取加盟店として、買取ビジネスを始めませんか。</p>
         </div>
       </div>
@@ -107,15 +107,15 @@ export default async function FranchisePage() {
       ) : (
         <>
           {/* 価格 */}
-          <div className="card p-6 text-center">
+          <div className="card card-accent p-6 text-center">
             <p className="text-xs font-bold text-slate-500">買取加盟金（初回のみ）</p>
             <p className="text-4xl font-black text-navy-700">{formatYen(cfg.joiningFee)}</p>
             <p className="mt-1 text-xs text-slate-400">＋ 加盟後の月会費 {formatYen(cfg.membershipMonthlyFee)}（税込）</p>
           </div>
 
           {/* 費用 */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">費用</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">費用</p>
             <dl className="mt-3 divide-y divide-slate-100 text-sm">
               <div className="flex items-baseline justify-between gap-3 py-2">
                 <dt className="text-slate-600">買取加盟金</dt>
@@ -141,8 +141,8 @@ export default async function FranchisePage() {
           </div>
 
           {/* ベネフィット */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">加盟でできること</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">加盟でできること</p>
             <ul className="mt-3 space-y-3">
               {benefits.map((b) => (
                 <li key={b.t} className="flex gap-2.5">
@@ -154,8 +154,8 @@ export default async function FranchisePage() {
           </div>
 
           {/* 加盟の流れ */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">加盟の流れ</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">加盟の流れ</p>
             <ol className="mt-3 space-y-4">
               {steps.map((s, i) => (
                 <li key={s.t} className="flex gap-3">
@@ -167,8 +167,8 @@ export default async function FranchisePage() {
           </div>
 
           {/* サポート内容 */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">サポート内容</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">サポート内容</p>
             <ul className="mt-3 space-y-3">
               {supports.map((s) => (
                 <li key={s.t} className="flex gap-2.5">
@@ -180,8 +180,8 @@ export default async function FranchisePage() {
           </div>
 
           {/* よくある質問 */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">よくある質問</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">よくある質問</p>
             <div className="mt-3 space-y-4">
               {faqs.map((f) => (
                 <div key={f.q}>
@@ -193,8 +193,8 @@ export default async function FranchisePage() {
           </div>
 
           {/* 参考：案件ごとの取引手数料 */}
-          <div className="card p-6">
-            <p className="font-black text-slate-700">参考：案件ごとの取引手数料</p>
+          <div className="card card-accent p-6">
+            <p className="h-accent font-black text-slate-700">参考：案件ごとの取引手数料</p>
             <p className="mt-2 text-sm text-slate-500">加盟費とは別に、案件ごとに発生する手数料です。</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-500">
               <li>エスクロー手数料（買い手）：100万円未満 ¥19,800／200万円未満 ¥39,800／400万円未満 ¥59,800／それ以上 ¥79,800</li>
@@ -205,7 +205,7 @@ export default async function FranchisePage() {
           </div>
 
           {/* LINE相談 */}
-          <div className="card p-6 text-center">
+          <div className="card card-accent p-6 text-center">
             <p className="text-sm text-slate-500">加盟の流れや費用について、まずはLINEでご相談いただけます。</p>
             <a
               href="https://lin.ee/XgqhlBu"
@@ -219,8 +219,8 @@ export default async function FranchisePage() {
 
           {/* 申込フォーム（未ログイン時は登録への導線） */}
           {user ? (
-            <div className="card p-6">
-              <p className="mb-4 font-black text-slate-700">加盟を申し込む</p>
+            <div className="card cta-strong p-6">
+              <p className="h-accent mb-4 font-black text-slate-700">加盟を申し込む</p>
               <FranchiseApplyForm
                 joiningFee={cfg.joiningFee}
                 surchargeRate={cfg.squareSurchargeRate}
@@ -228,12 +228,12 @@ export default async function FranchisePage() {
               />
             </div>
           ) : (
-            <div className="card space-y-3 p-6 text-center">
-              <p className="font-black text-slate-700">加盟のお申し込みには登録が必要です</p>
+            <div className="card cta-strong space-y-3 p-6 text-center">
+              <p className="h-accent font-black text-slate-700">加盟のお申し込みには登録が必要です</p>
               <p className="text-sm text-slate-500">まずはプロ登録（無料）または無料登録からお進みください。</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Link href="/join" className="btn-accent inline-flex">プロ登録（無料）へ</Link>
-                <Link href="/signup" className="inline-flex rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">無料登録</Link>
+                <Link href="/signup" className="btn-mustard inline-flex">無料登録</Link>
               </div>
             </div>
           )}

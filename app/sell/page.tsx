@@ -111,10 +111,10 @@ export default async function SellPage({
       {/* 出品のしかたを選ぶ（個人の方・査定からの引き継ぎでないとき） */}
       {!dealerId && !carriedFrom && (
         <section aria-labelledby="sell-methods" className="mb-5">
-          <h2 id="sell-methods" className="mb-3 text-lg font-black text-navy-800">出品のしかたを選んでください</h2>
+          <h2 id="sell-methods" className="h-accent mb-3 text-lg font-black text-navy-800">出品のしかたを選んでください</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <Link href="/sell/wizard" className="group flex flex-col gap-1.5 rounded-2xl border-2 border-accent-500 bg-white p-4 transition hover:shadow-md">
-              <span className="w-fit rounded-full bg-accent-600 px-2.5 py-0.5 text-[11px] font-black text-white">おすすめ</span>
+              <span className="badge-accent">おすすめ</span>
               <span className="text-base font-black text-navy-800">かんたん出品</span>
               <span className="text-xs leading-relaxed text-slate-500">質問に答えるだけで出品ページが完成。AIが相場の目安も出します。目安：約10分</span>
               <span className="mt-auto pt-1 text-sm font-black text-accent-600">かんたん出品を始める →</span>
@@ -157,7 +157,7 @@ export default async function SellPage({
         </Link>
       </div>
 
-      <h2 id="form" className="mb-3 scroll-mt-24 text-lg font-black text-navy-800">{dealerId || carriedFrom ? '車両情報を入力' : '自分で入力して出品'}</h2>
+      <h2 id="form" className="h-accent mb-3 scroll-mt-24 text-lg font-black text-navy-800">{dealerId || carriedFrom ? '車両情報を入力' : '自分で入力して出品'}</h2>
       <Suspense>
         <ListingForm userId={user.id} initial={initial} initialImages={initialImages} fromAppraisalId={carriedFrom ? fromAppraisalId : undefined} dealerId={dealerId} />
       </Suspense>
