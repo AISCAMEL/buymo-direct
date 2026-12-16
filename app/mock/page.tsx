@@ -37,6 +37,12 @@ const GROUPS: { h: string; items: Item[] }[] = [
     ],
   },
   {
+    h: '全体の配色（イエローの差し色）',
+    items: [
+      { href: '/mock/theme?v=a&c=mustard', t: '配色モック（3案を切り替えて比較）', b: 'A 現行に近い／B 細いライン／C 少し強め。トップ・車両検索・無料査定・掲載店募集・加盟店LP・店舗一覧の見本。色は仮置き' },
+    ],
+  },
+  {
     h: '買取ブログ・都道府県ページ（PR #94 の Preview）',
     items: [
       { href: `${BLOG_PREVIEW}/index`, t: '買取ブログ（記事一覧）', b: 'kaitori.buymo.me/column を想定', external: true },
