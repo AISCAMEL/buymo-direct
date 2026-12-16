@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SELLER_CLASS_LABEL, SHOP_CLASS_ORDER } from '../lib/shop-class';
 import { SELLER_KIND_LABEL, sellerKind } from '../lib/listing-kind';
-import { SHOP_TAB_CONTENT, shopTabFrom, shopTabHref } from '../lib/shop-tabs';
+import { SHOP_TAB_CONTENT, LISTING_PASONA, shopTabFrom, shopTabHref } from '../lib/shop-tabs';
 import { LISTING_FLOW, FRANCHISE_FLOW, FRANCHISE_PERKS, CAMPAIGN_PLAN } from '../lib/shop-flows';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -146,4 +146,21 @@ test('種別タブ：初期表示は掲載店、?type=franchise で加盟店。�
   const fc = read('app/fc/page.tsx');
   assert.ok(fc.includes("shopTabHref('listing')") && fc.includes("shopTabHref('franchise')"), '/fc から両方のタブへ');
   assert.ok(read('app/mock/page.tsx').includes("'/for-shops?type=franchise'"));
+});
+
+test('掲載店タブは PASONA の順。未実測の数字・断定・他社を下げる表現・加盟店の特典を入れない', () => {
+  const page = fs.readFileSync(path.join(process.cwd(), 'app/for-shops/page.tsx'), 'utf8');
+  const order = ['problem', 'affinity', 'solution', 'offer', 'narrow', 'flow'].map((k) => page.indexOf(`data-section="${k}"`));
+  order.forEach((i) => assert.ok(i > 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.ok(page.includes('isFc ? (') && page.includes('<ListingBody />'));
+  const t = JSON.stringify(LISTING_PASONA);
+  assert.doesNotMatch(t, /研修|案件の配分|優先表示|加盟店バッジ/);
+  assert.doesNotMatch(t, /[0-9０-９]{2,}\s*(万|千)?\s*(ビュー|PV|件|%|％|人)|[0-9０-９]+\s*(万|千)\s*(ビュー|PV|件|人)|[0-9０-９]+\s*(%|％)/);
+  assert.doesNotMatch(t, /増えます|売れます|必ず|確実|劣る|高すぎ/);
+  assert.match(t, /実測後に表示/);
+  assert.match(t, /掲載無料/);
+  assert.deepEqual([...LISTING_PASONA.action.steps], ['掲載を申し込む', '資料・掲載ガイドラインが届く', '必要書類をアップロード', '審査', '掲載開始']);
+  assert.equal(LISTING_FLOW.length, 9);
+  assert.equal(FRANCHISE_FLOW.length, 11);
 });

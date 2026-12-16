@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Phone, MessageCircle, Check, Sparkles, Minus } from 'lucide-react';
+import { ArrowRight, Phone, MessageCircle, Check, Sparkles, Minus, CircleHelp, Users, Handshake, Building2, RefreshCw, MessagesSquare, Wallet } from 'lucide-react';
 import { MockNotice } from '@/components/MockNotice';
 import { ShopClassBadge } from '@/components/ShopClassBadge';
 import { ActorLegend, MockFlow, CampaignTimeline } from '@/components/MockFlow';
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
 import { LISTING_FLOW, FRANCHISE_FLOW } from '@/lib/shop-flows';
-import { SHOP_TABS, SHOP_TAB_LABEL, SHOP_TAB_CONTENT, shopTabFrom, shopTabHref, type ShopTab } from '@/lib/shop-tabs';
+import { SHOP_TABS, SHOP_TAB_LABEL, SHOP_TAB_CONTENT, LISTING_PASONA as LP, shopTabFrom, shopTabHref, type ShopTab } from '@/lib/shop-tabs';
 
 // BUYMO Direct 掲載店募集（第1段階のモック）。上部の種別タブで「BUYMO掲載店（通常の無料会員）」と「BUYMO加盟店」を切り替える。
 // 種別は ?type=listing（初期表示）／?type=franchise。タブはリンクなので、JavaScript なしでも切り替わり、URL を共有できる。
 // 金額（問い合わせの単価・加盟の費用）は載せない。掲載店側には加盟店の特典を出さない。
+// 掲載店タブは PASONA（悩み→共感→解決→提案→対象→行動）の順。加盟店タブは /fc の要約のまま（PASONA にはしていない）。
 export const metadata = {
   title: 'BUYMO Direct 掲載店募集｜中古車販売店・買取店の方へ',
   description: 'BUYMO Directに在庫を無料で掲載できます。費用がかかるのは、お客様から問い合わせが届いたときだけの成果課金です。中古車販売店・買取店の方の掲載申込を受け付けています。',
@@ -21,6 +22,8 @@ const LISTING_FAQ = [
   { q: '掲載に費用はかかりますか？', a: '掲載は無料です。費用がかかるのは、お客様から問い合わせが届いたときだけです（成果課金）。' },
   { q: '問い合わせ1件あたりの費用は？', a: '単価・請求の方法・対象となる問い合わせの条件は、審査の際に個別にご案内します。' },
   { q: '申し込めるのはどんなお店ですか？', a: '中古車の販売店・買取店など、古物商許可をお持ちの事業者の方です。' },
+  { q: 'ほかの中古車情報サイトと一緒に使えますか？', a: 'はい。いまお使いの媒体はそのままに、在庫を見てもらう入口のひとつとして追加でお使いいただけます。' },
+  { q: '掲載すれば、問い合わせは必ず来ますか？', a: 'お約束はできません。BUYMO Directは、在庫を見てもらえる入口を増やし、問い合わせの機会を広げるためのサービスです。' },
 ];
 
 function Tabs({ active }: { active: ShopTab }) {
@@ -53,6 +56,175 @@ function Tabs({ active }: { active: ShopTab }) {
 
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
   return <h2 id={id} className="text-2xl font-black text-navy-800 sm:text-3xl">{children}</h2>;
+}
+
+/** モック用：PASONA のどこに当たるかの小さな印（本番では外す） */
+function Pasona({ k, label }: { k: string; label: string }) {
+  return (
+    <span data-pasona={k} className="w-fit rounded-md border border-dashed border-coral-500 px-2 py-0.5 text-[11px] font-bold text-coral-500">
+      構成メモ：{k}｜{label}
+    </span>
+  );
+}
+
+const ENTRANCE_ICON = [Users, Handshake, Building2];
+const BALANCE_ICON = [RefreshCw, MessagesSquare, Wallet];
+
+function ListingBody() {
+  const c = SHOP_TAB_CONTENT.listing;
+  return (
+    <>
+      {/* P：悩み */}
+      <section aria-labelledby="p-h" className="flex flex-col gap-4" data-section="problem">
+        <Pasona k="P" label="Problem 悩み" />
+        <H2 id="p-h">{LP.problem.title}</H2>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {LP.problem.items.map((t) => (
+            <li key={t} className="card flex gap-3 p-5">
+              <CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-coral-500" aria-hidden />
+              <p className="text-sm font-bold leading-relaxed text-navy-800">{t}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* A：共感 */}
+      <section aria-labelledby="a-h" className="flex flex-col gap-4 rounded-[18px] bg-navy-50 p-6 sm:p-8" data-section="affinity">
+        <Pasona k="A" label="Affinity 共感" />
+        <h2 id="a-h" className="text-xl font-black text-navy-800 sm:text-2xl">{LP.affinity.title}</h2>
+        <p className="text-sm leading-relaxed text-slate-700">{LP.affinity.body}</p>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {LP.affinity.balance.map((b, i) => {
+            const Icon = BALANCE_ICON[i];
+            return (
+              <li key={b.t} className="flex gap-3 rounded-2xl bg-white p-4">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-navy-500" aria-hidden />
+                <div><p className="font-black text-navy-800">{b.t}</p><p className="mt-1 text-sm text-slate-600">{b.b}</p></div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* S：解決 */}
+      <section id="solution" aria-labelledby="s-h" className="scroll-mt-20 flex flex-col gap-4" data-section="solution">
+        <Pasona k="S" label="Solution 解決" />
+        <H2 id="s-h">{LP.solution.title}</H2>
+        <p className="text-sm leading-relaxed text-slate-700">{LP.solution.body}</p>
+        <p className="text-sm font-black text-navy-800">在庫を見てもらえる入口</p>
+        <ul className="grid gap-3 sm:grid-cols-3" data-entrances>
+          {LP.solution.entrances.map((e, i) => {
+            const Icon = ENTRANCE_ICON[i];
+            return (
+              <li key={e.t} className="card flex flex-col gap-2 p-5">
+                <Icon className="h-6 w-6 text-accent-600" aria-hidden />
+                <p className="font-black text-navy-800">{e.t}</p>
+                <p className="text-sm leading-relaxed text-slate-600">{e.b}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-sm text-slate-600">{LP.solution.entrancesNote}</p>
+        <p className="w-fit rounded-lg border border-dashed border-coral-500 px-3 py-1.5 text-xs font-bold text-coral-500">要確認：{LP.solution.entrancesTodo}</p>
+
+        <p id="price" className="mt-2 scroll-mt-20 text-sm font-black text-navy-800">費用のしくみ</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {LP.solution.pricing.map((x, i) => (
+            <div key={x.t} className={`card p-5 ${i === 1 ? 'border-2 border-accent-200' : ''}`}>
+              <p className="text-xs font-bold text-slate-500">{x.t}</p>
+              <p className="mt-1 text-2xl font-black text-navy-800">{x.v}</p>
+              <p className="mt-2 text-sm text-slate-600">{x.b}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1 rounded-2xl border-2 border-dashed border-slate-300 p-4" data-stats-placeholder>
+          <p className="text-xs font-bold text-slate-500">{LP.solution.stats.label}</p>
+          <p className="text-sm font-bold text-slate-500">{LP.solution.stats.placeholder}</p>
+        </div>
+      </section>
+
+      {/* O：提案 */}
+      <section id="offer" aria-labelledby="o-h" className="scroll-mt-20 flex flex-col gap-4" data-section="offer">
+        <Pasona k="O" label="Offer 提案" />
+        <H2 id="o-h">{LP.offer.title}</H2>
+        <div className="flex flex-col gap-3 rounded-2xl bg-navy-700 p-5 text-white sm:flex-row sm:items-center sm:gap-5">
+          <p className="text-3xl font-black text-gold-500 sm:text-4xl">掲載無料</p>
+          <p className="text-sm leading-relaxed text-white/90">{LP.offer.lead}</p>
+        </div>
+        <CampaignTimeline />
+      </section>
+
+      {/* N：対象を絞る */}
+      <section aria-labelledby="n-h" className="flex flex-col gap-4" data-section="narrow">
+        <Pasona k="N" label="Narrow 対象" />
+        <H2 id="n-h">{LP.narrow.title}</H2>
+        <ul className="grid gap-3 sm:grid-cols-3" data-section="whom">
+          {c.forWhom.map((w) => <li key={w} className="card px-5 py-4 font-bold text-navy-800">{w}</li>)}
+        </ul>
+        <p className="text-sm text-slate-600">{c.forWhomNote}</p>
+        <ul className="grid gap-3 sm:grid-cols-3" data-section="can">
+          {c.can.map((x) => (
+            <li key={x.t} className="card flex gap-3 p-5">
+              <Check className="mt-0.5 h-5 w-5 shrink-0 text-accent-600" aria-hidden />
+              <div><p className="font-black text-navy-800">{x.t}</p><p className="mt-1 text-sm leading-relaxed text-slate-600">{x.b}</p></div>
+            </li>
+          ))}
+        </ul>
+        <div className="flex gap-3 rounded-2xl bg-slate-50 p-5" data-section="perks" data-perks="none">
+          <Minus className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" aria-hidden />
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-slate-700">
+            <p className="font-black text-navy-800">特典なし（無料会員）</p>
+            <p>{c.perksNone}</p>
+            <p className="flex flex-wrap items-center gap-2">表示例：<ShopClassBadge cls="listing" size="sm" /></p>
+          </div>
+        </div>
+        <p className="text-sm text-slate-600">
+          {LP.narrow.note.split('「BUYMO加盟店」')[0]}
+          <Link href={shopTabHref('franchise')} scroll={false} className="font-bold text-navy-600 underline">「BUYMO加盟店」</Link>
+          {LP.narrow.note.split('「BUYMO加盟店」')[1]}
+        </p>
+      </section>
+
+      {/* A：行動 */}
+      <section aria-labelledby="steps" className="flex flex-col gap-4" data-section="flow">
+        <Pasona k="A" label="Action 行動" />
+        <H2 id="steps">{LP.action.title}</H2>
+        <ol className="flex flex-wrap gap-2" data-action-steps>
+          {LP.action.steps.map((t, i) => (
+            <li key={t} className="flex items-center gap-2 rounded-full border border-navy-100 bg-white px-3 py-1.5 text-sm font-bold text-navy-800">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-navy-600 text-[11px] text-white">{i + 1}</span>{t}
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href={c.cta.href} data-cta="listing" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 font-black text-[#2E2408] hover:opacity-90">
+            {c.cta.label} <ArrowRight className="h-5 w-5" />
+          </Link>
+          <Link href={c.flowHref} className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-navy-200 px-6 py-4 font-black text-navy-800 hover:border-navy-400">
+            資料・掲載ガイドラインと流れを見る
+          </Link>
+        </div>
+        <div className="card flex flex-col gap-1 p-4 text-sm text-slate-700">
+          <p className="font-black text-navy-800">必要書類（予定）</p>
+          <ul className="list-disc pl-5">{LP.action.docs.map((d) => <li key={d}>{d}</li>)}</ul>
+          <p className="text-xs text-slate-500">{LP.action.docsNote}</p>
+        </div>
+        <p className="text-sm font-black text-navy-800">くわしい流れ（誰が何をするか）</p>
+        <ActorLegend />
+        <MockFlow steps={LISTING_FLOW} />
+      </section>
+
+      <section aria-labelledby="faq" className="flex flex-col gap-3">
+        <H2 id="faq">よくあるご質問</H2>
+        {LISTING_FAQ.map((f) => (
+          <details key={f.q} className="card p-4">
+            <summary className="cursor-pointer font-bold text-navy-800">{f.q}</summary>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+          </details>
+        ))}
+      </section>
+    </>
+  );
 }
 
 export default async function ForShopsPage({ searchParams }: { searchParams: Promise<{ type?: string | string[] }> }) {
@@ -95,6 +267,8 @@ export default async function ForShopsPage({ searchParams }: { searchParams: Pro
         </section>
 
         <div className="mx-auto flex max-w-5xl flex-col gap-14 px-5 py-14">
+          {isFc ? (
+            <>
           {/* 対象者 */}
           <section aria-labelledby="whom" className="flex flex-col gap-4" data-section="whom">
             <H2 id="whom">対象になる方</H2>
@@ -169,16 +343,9 @@ export default async function ForShopsPage({ searchParams }: { searchParams: Pro
             </Link>
           </section>
 
-          {!isFc && (
-            <section aria-labelledby="faq" className="flex flex-col gap-3">
-              <H2 id="faq">よくあるご質問</H2>
-              {LISTING_FAQ.map((f) => (
-                <details key={f.q} className="card p-4">
-                  <summary className="cursor-pointer font-bold text-navy-800">{f.q}</summary>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
-                </details>
-              ))}
-            </section>
+            </>
+          ) : (
+            <ListingBody />
           )}
 
           {/* CTA */}
