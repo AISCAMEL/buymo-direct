@@ -59,7 +59,7 @@ export default function ShopMock() {
 
       <section className="flex flex-col gap-2">
         <h2 className="h-accent text-lg font-black text-navy-800">問い合わせ（掲載店）と課金の判定</h2>
-        <p className="text-xs text-slate-500">料金の仕組み（問い合わせごと／成約手数料）は判断待ちのため、単価は表示しません。重複は30日以内・申立ては7日以内（いずれも仮）。</p>
+        <p className="text-xs text-slate-500">料金は問い合わせごとの成果課金（2026-12-17決定・成約手数料なし）。単価は審査後に個別案内のため、ここには表示しません。重複は30日以内・申立ては7日以内（いずれも仮）。</p>
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[620px] text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2.5">受付</th><th className="p-2.5">経路</th><th className="p-2.5">内容</th><th className="p-2.5">判定</th><th className="p-2.5">申立て</th></tr></thead>
           <tbody>{INQS.map((q) => {

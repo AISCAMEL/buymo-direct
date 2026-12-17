@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
+  DEPOSIT_POLICY,
   KAITORI_STAGES, type KaitoriStage, customerCancel, checkDeposit, paymentGate, classifyDiscrepancy,
   DISCREPANCIES, type DiscrepancyKey, settle, depositCap,
 } from '@/lib/ops/kaitori-contract';
@@ -38,6 +39,10 @@ export function KaitoriSimulator() {
         <label className="label flex flex-col gap-1">発生済み実費（円・キャンセル時）<input className="input" inputMode="numeric" value={costs} onChange={(e) => setCosts(e.target.value)} /></label>
       </div>
 
+      <p className="rounded-xl bg-mustard-50 p-3 text-xs leading-relaxed text-mustard-ink" data-deposit-policy>
+        <b>手付金の方針（2026-12-17確定）</b>：{DEPOSIT_POLICY.cap}{DEPOSIT_POLICY.usual}{DEPOSIT_POLICY.checks}
+      </p>
+
       <div className="grid gap-3 md:grid-cols-2">
         <div className="card p-4 text-sm" data-out="cancel">
           <p className="font-black text-navy-800">お客様都合でキャンセルしたら</p>
@@ -47,7 +52,7 @@ export function KaitoriSimulator() {
           <p className="font-black text-navy-800">入金の状態</p>
           <p className="mt-1">手付金：{gate.depositPayable ? '支払える段階' : 'まだ支払えない（書類確認の後）'}</p>
           <p>最終入金：{gate.finalPayable ? '支払える段階（名義変更の確認済み）' : `待ち：${gate.waitingFor ?? '支払い済み'}`}</p>
-          {!dep.ok && <p className="mt-1 font-bold text-coral-700">{dep.reason}</p>}
+          {dep.reason && <p className={`mt-1 font-bold ${dep.ok ? 'text-mustard-ink' : 'text-coral-700'}`}>{dep.reason}</p>}
         </div>
       </div>
 

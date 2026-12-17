@@ -41,14 +41,22 @@ export function customerCancel(stage: KaitoriStage, actualCosts = 0): CancelResu
   return { allowed: false, consult: true, label: '引渡し後・支払い後・名義変更開始後のため原則不可（個別相談）' };
 }
 
-/** 手付金の上限【方針確定：売買代金の50%を上限候補】 */
-export const DEPOSIT_CAP_RATE: Valued<number> = { value: 0.5, status: 'tentative', note: '上限候補。法務確認後に確定' };
+/** 手付金の上限【確定 2026-12-17：売買代金の半分（50%）】。上限であって標準額ではない。 */
+export const DEPOSIT_CAP_RATE: Valued<number> = { value: 0.5, status: 'decided', note: '2026-12-17確定。あくまで上限で、通常はこれより低く抑える' };
+
+/** 手付金の運用方針（契約書・運用フロー・計算画面で同じ文言を使う） */
+export const DEPOSIT_POLICY = {
+  cap: '手付金は売買代金の半分（50%）が上限です。',
+  usual: '通常は上限より低く抑え、お客様が必要とする額のうち必要最小限で合意します。',
+  checks: '残債・所有権留保・書類の不足があるときは、解消の見込みが立つまで手付金を出さない、または額を小さくします。',
+} as const;
 export const depositCap = (price: number) => Math.floor(Math.max(0, price) * DEPOSIT_CAP_RATE.value);
 
 export function checkDeposit(price: number, deposit: number): { ok: boolean; cap: number; reason?: string } {
   const cap = depositCap(price);
   if (deposit < 0) return { ok: false, cap, reason: '手付金は0円以上' };
-  if (deposit > cap) return { ok: false, cap, reason: `手付金は売買代金の${DEPOSIT_CAP_RATE.value * 100}%（${cap.toLocaleString()}円）まで` };
+  if (deposit > cap) return { ok: false, cap, reason: `手付金は売買代金の半分（${cap.toLocaleString()}円）まで` };
+  if (deposit > 0 && deposit === cap) return { ok: true, cap, reason: '上限いっぱいです。通常は上限より低く抑えます（必要な理由を記録）' };
   return { ok: true, cap };
 }
 

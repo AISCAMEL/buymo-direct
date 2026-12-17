@@ -8,7 +8,7 @@ export const metadata = { title: 'BUYMO買取の契約ルール｜BUYMO（法務
 export default function KaitoriRules() {
   const values = [
     { k: 'キャンセルの事務手数料（契約後・引渡し前）', v: `${yen(KAITORI_CANCEL.adminFee.value)}＋発生済み実費`, s: 'decided' as const, n: `決定 ${KAITORI_CANCEL.decidedAt}` },
-    { k: '手付金の上限', v: `売買代金の${DEPOSIT_CAP_RATE.value * 100}%`, s: 'tentative' as const, n: '上限候補' },
+    { k: '手付金の上限', v: `売買代金の半分（${DEPOSIT_CAP_RATE.value * 100}%）`, s: 'decided' as const, n: '2026-12-17確定。あくまで上限で、通常はこれより低く抑える' },
     { k: '最終入金の期限', v: `名義変更の確認から${FINAL_PAYMENT_BUSINESS_DAYS.value}営業日以内`, s: 'tentative' as const },
     { k: '申告相違を通知できる期間', v: `到着から${CLAIM_WINDOW.normalBusinessDays.value}営業日（重大・隠れたものは${CLAIM_WINDOW.hiddenMajorMonths.value}か月）`, s: 'legal' as const },
     { k: '走行距離の「軽微」の境目', v: `${MILEAGE_MINOR_LIMIT_KM.value.toLocaleString()}km未満`, s: 'tentative' as const },

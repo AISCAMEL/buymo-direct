@@ -1,5 +1,5 @@
-// 掲載店の問い合わせの判定（課金対象かどうか）。法務確認前の案・料金の仕組みは判断待ち。
-// 単価・金額は持たない（本番の課金処理は変更しない）。docs/legal/03-listing-shop.md 3章。
+// 掲載店の問い合わせの判定（課金対象かどうか）。料金は問い合わせごとの成果課金（2026-12-17決定）。法務確認前の案。
+// 単価・金額は持たない（単価は審査後に個別案内。本番の課金処理は未変更）。docs/legal/03-listing-shop.md 3章・7章。
 
 export const INQUIRY_RULES = {
   duplicateWindowDays: { value: 30, status: 'tentative' as const },

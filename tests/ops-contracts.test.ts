@@ -105,6 +105,31 @@ test('電子契約の同意記録：書面・記録の改ざんを検知', () =>
   assert.equal(missingAcks('kaitori_sale', []).length, REQUIRED_ACKS.kaitori_sale.length);
 });
 
+test('手付金：上限は代金の半分（確定）、上限いっぱいは注意、方針文言が契約書と一致', async () => {
+  const { DEPOSIT_CAP_RATE, DEPOSIT_POLICY } = await import('../lib/ops/kaitori-contract');
+  assert.equal(DEPOSIT_CAP_RATE.status, 'decided');
+  assert.equal(DEPOSIT_CAP_RATE.value, 0.5);
+  const full = checkDeposit(1_000_000, 500_000);
+  assert.equal(full.ok, true);
+  assert.match(full.reason ?? '', /低く/);
+  assert.equal(checkDeposit(1_000_000, 100_000).reason, undefined);
+  assert.match(DEPOSIT_POLICY.usual, /低く抑え/);
+  const doc = fs.readFileSync(path.join(process.cwd(), 'docs/legal/01-kaitori.md'), 'utf8');
+  assert.match(doc, /あくまで上限/);
+  assert.doesNotMatch(doc, /上限候補/);
+});
+
+test('掲載店の料金：成果課金に統一、契約書・フローに成約手数料を残さない、単価は書かない', () => {
+  const doc = fs.readFileSync(path.join(process.cwd(), 'docs/legal/03-listing-shop.md'), 'utf8');
+  const art5 = doc.slice(doc.indexOf('**第5条（料金）**'), doc.indexOf('**第6条'));
+  assert.match(art5, /問い合わせ1件ごと/);
+  assert.match(art5, /成約に応じた手数料を請求しない/);
+  assert.doesNotMatch(art5, /[0-9０-９,]+円/);
+  const listing = FLOWS.find((f) => f.key === 'listing')!;
+  assert.match(listing.summary, /成果課金/);
+  assert.ok(listing.rules.some((r) => /成約手数料はかけない/.test(r)));
+});
+
 test('運用フローは12パターン、マイページは次にやることを出す', () => {
   assert.equal(FLOWS.length, 12);
   assert.ok(nextActions(SAMPLE_CASES.docs).length > 0);
