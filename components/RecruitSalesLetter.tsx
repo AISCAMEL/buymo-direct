@@ -4,7 +4,7 @@ import { AlertCircle, Heart, Lightbulb, Check, BadgeJapaneseYen, UserPlus, PlayC
 /** 加盟募集用のセールスレター（新PASONAの法則）。
  *  P=問題提起 / A=共感 / SO=解決策 / O=提案(条件) / N→A=絞り込み・行動。
  *  「今の事業にもう一つの柱を」「初心者でも大丈夫」「無料セミナー」を核に構成。 */
-export function RecruitSalesLetter({ genreName, joinHref }: { genreName: string; joinHref: string }) {
+export function RecruitSalesLetter({ genreName, joinHref, feeLines }: { genreName: string; joinHref: string; feeLines?: string[] }) {
   return (
     <section className="space-y-5">
       <div className="text-center">
@@ -74,11 +74,17 @@ export function RecruitSalesLetter({ genreName, joinHref }: { genreName: string;
         <p className="flex items-center gap-2 font-black text-gold-700">
           <BadgeJapaneseYen className="h-5 w-5 text-gold-500" /> はじめやすい条件
         </p>
-        <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-700">
-          <li>・登録・掲載は<strong className="text-slate-900">無料（初期費用0円）</strong></li>
-          <li>・費用がかかるのは、<strong className="text-slate-900">成約したときの手数料だけ</strong></li>
-          <li>・在庫リスク・先行投資なしで、“もう一つの事業”を始められます</li>
-        </ul>
+        {feeLines ? (
+          <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-700" data-fee="listing">
+            {feeLines.map((t) => <li key={t}>・{t}</li>)}
+          </ul>
+        ) : (
+          <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-700">
+            <li>・登録・掲載は<strong className="text-slate-900">無料（初期費用0円）</strong></li>
+            <li>・費用がかかるのは、<strong className="text-slate-900">成約したときの手数料だけ</strong></li>
+            <li>・在庫リスク・先行投資なしで、“もう一つの事業”を始められます</li>
+          </ul>
+        )}
       </div>
 
       {/* N→A：絞り込み・行動 */}
