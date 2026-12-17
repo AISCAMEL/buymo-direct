@@ -1,0 +1,32 @@
+import Link from 'next/link';
+import { OpsFrame, OPS } from '@/components/OpsMock';
+
+export const dynamic = 'force-static';
+export const metadata = { title: '契約・運用・マイページ・会計のモック｜BUYMO', robots: { index: false, follow: false } };
+
+const PAGES = [
+  { href: `${OPS}/flows`, t: 'パターン別の運用フロー（12通り）', b: '買取・個人間・業者購入・掲載店・加盟店・買取保証・売れない・キャンセル・申告相違・書類不備・名義変更遅延・入金遅延' },
+  { href: `${OPS}/kaitori`, t: 'BUYMO買取の契約ルール', b: 'キャンセル費用・段階入金・手付金の上限・申告相違・現車確認チェックリスト・必要書類（試算つき）' },
+  { href: `${OPS}/mypage`, t: 'マイページ（お客様の画面）', b: 'いまの状況・次にやること・電話/引取予定・書類・名義変更・入金予定・連絡・口コミ' },
+  { href: `${OPS}/shop`, t: '店舗の画面（加盟店・掲載店）', b: '案件・電話/引取予定・書類・名義変更・入金・問い合わせの判定・口コミ依頼・会計の要約' },
+  { href: `${OPS}/accounting`, t: '会計（車両ごとの損益）', b: '仕入・販売・経費・粗利・月次/年次・未入金/未払い・在庫日数・CSV出力' },
+  { href: '/mock/legal', t: '契約・規約・手続きの文書（00〜10）', b: '契約書案・利用規約案・運用ルール・法務確認リスト・外部サービス候補' },
+];
+
+export default function OpsIndex() {
+  return (
+    <OpsFrame current={OPS} title="契約・運用・マイページ・会計" lead="入口から先（契約→書類→引渡し→入金→名義変更→完了→口コミ）を回すための設計と画面の見本です。本番のデータにはつないでいません。">
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {PAGES.map((p) => (
+          <li key={p.href}>
+            <Link href={p.href} className="card card-accent flex h-full flex-col gap-1 p-4 hover:shadow-md">
+              <span className="font-black text-navy-800">{p.t}</span>
+              <span className="text-sm text-slate-600">{p.b}</span>
+              <span className="text-xs text-slate-400">{p.href}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </OpsFrame>
+  );
+}
