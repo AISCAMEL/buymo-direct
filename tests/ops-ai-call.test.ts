@@ -105,3 +105,16 @@ test('運用フロー・文書・マイページに反映されている', () =>
   assert.match(card, /data-ai-call/);
   assert.match(card, /AIからの電話を止める/);
 });
+
+test('発信番号は未確定（見本）として扱い、実番号に固定しない', async () => {
+  const { CALLER_ID } = await import('../lib/ops/ai-call');
+  assert.equal(CALLER_ID.number, null);
+  assert.match(CALLER_ID.label, /未確定（見本）/);
+  for (const p of AI_CALL_PATTERNS) assert.doesNotMatch(JSON.stringify(p), /050-1721-5674/, p.audience);
+  for (const p of PRINCIPLES) for (const i of p.items) if (/050-1721-5674/.test(i)) assert.match(i, /未確定/);
+  const card = fs.readFileSync(path.join(root, 'components/ops/RoleMyPage.tsx'), 'utf8');
+  assert.doesNotMatch(card, /からかけます/);
+  const doc = fs.readFileSync(path.join(root, 'docs/legal/12-ai-calls.md'), 'utf8');
+  assert.match(doc, /発信番号は未確定（見本）/);
+  for (const line of doc.split('\n').filter((l) => l.includes('050-1721-5674'))) assert.match(line, /お問い合わせ窓口|未確定/);
+});

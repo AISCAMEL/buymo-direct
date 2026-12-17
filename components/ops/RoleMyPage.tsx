@@ -3,7 +3,7 @@ import { ChevronRight, ChevronDown, MessageCircle, Phone, Bot, ArrowRightLeft, P
 import { OPS } from '@/components/OpsMock';
 import { CORE_KEYS, ROLES, ROLE_GROUP_LABEL, SECTION_LABEL, type RoleView, type SectionKey, type Tone } from '@/lib/ops/roles';
 import { LINE_URL, PHONE_DISPLAY, PHONE_TEL } from '@/lib/contact';
-import { aiCallFor, HANDOFF_LABEL, type AiCallPattern } from '@/lib/ops/ai-call';
+import { aiCallFor, CALLER_ID, HANDOFF_LABEL, type AiCallPattern } from '@/lib/ops/ai-call';
 
 const TONE: Record<Tone, string> = {
   todo: 'bg-mustard-50 text-mustard-ink border-mustard-500',
@@ -86,7 +86,7 @@ export function AiCallCard({ p }: { p: AiCallPattern }) {
           <div className="min-w-0 text-sm">
             <p className="font-black text-navy-800">AIから確認電話予定：{m.nextCall.when}</p>
             <p className="text-slate-600">用件：{m.nextCall.purpose}</p>
-            <p className="text-xs text-slate-500">BUYMOの番号（{PHONE_DISPLAY}）からかけます。最初に「自動音声（AI）です」とお伝えします。</p>
+            <p className="text-xs text-slate-500" data-caller-id>{CALLER_ID.number ? `発信番号：${CALLER_ID.number}` : CALLER_ID.label}（決まり次第ここに表示します）。最初に「自動音声（AI）です」とお伝えします。</p>
           </div>
         </div>
       )}
