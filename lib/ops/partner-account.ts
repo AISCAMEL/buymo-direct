@@ -15,6 +15,16 @@ export const PARTNER_TIER_LABEL: Record<PartnerTier, string> = {
 
 export type Screening = 'pending' | 'docs_missing' | 'approved' | 'rejected';
 export type SwitchState = 'none' | SwitchStep;
+/** 切替の状態の表示名（内部コードを画面に出さない） */
+export const SWITCH_STATE_LABEL: Record<SwitchState, string> = {
+  none: '—',
+  apply: '切替を申請済み',
+  disclose: '事前説明中',
+  review: '審査中',
+  contract: '切替契約済み',
+  training: '研修中',
+  open: '営業中',
+};
 export type BillingState = 'free' | 'consent_required' | 'inquiry_billing' | 'inquiry_billing_capped' | 'franchise_fixed' | 'suspended_unpaid';
 
 export const BILLING_LABEL: Record<BillingState, string> = {

@@ -5,7 +5,7 @@
 
 import { roleByKey, ROLES, type RoleView, type Section, type Row, type Tone } from './roles';
 import { nextActions, timeline, DOC_LABEL, TITLE_LABEL, SAMPLE_CASES, formatSchedule, type CaseSnapshot } from './case-view';
-import { BILLING_LABEL, PARTNER_TIER_LABEL, billingState, currentCharges, SAMPLE_PARTNERS, type PartnerAccount } from './partner-account';
+import { BILLING_LABEL, PARTNER_TIER_LABEL, SWITCH_STATE_LABEL, billingState, currentCharges, SAMPLE_PARTNERS, type PartnerAccount } from './partner-account';
 import { CHARGE_LABEL } from './partner-model';
 import { buildLedger, monthlyStatement, amountLabel, STATEMENT_LABEL, SAMPLE_INQUIRIES, type LedgerEntry, type MonthlyStatement } from './inquiry-ledger';
 import { VERDICT_LABEL } from './listing-inquiry';
@@ -98,7 +98,7 @@ function applyPartner(v: RoleView, p: PartnerAccount) {
   if (p.screening === 'docs_missing') v.next.unshift({ label: '審査に必要な書類を出してください', tone: 'alert' });
   if (st === 'consent_required' && p.screening === 'approved') v.next.unshift({ label: '料金表に同意すると掲載が始まります（同意まで料金なし）', tone: 'todo' });
   if (st === 'suspended_unpaid') v.next.unshift({ label: 'お支払い期限を過ぎています。担当者へご連絡ください', tone: 'alert' });
-  if (p.tier === 'franchise_review' || p.tier === 'franchise') put(v, 'switch', { summary: `切替：${p.switchState === 'none' ? '—' : p.switchState}` });
+  if (p.tier === 'franchise_review' || p.tier === 'franchise') put(v, 'switch', { summary: `切替：${SWITCH_STATE_LABEL[p.switchState]}` });
 }
 
 function applyLedger(v: RoleView, ledger: LedgerEntry[], p: PartnerAccount, st?: MonthlyStatement) {

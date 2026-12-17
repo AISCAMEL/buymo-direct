@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyEvent, billingState, currentCharges, hasFixedFee, canReceiveInquiry, SAMPLE_PARTNERS, type PartnerAccount } from '../lib/ops/partner-account';
+import { SWITCH_STATE_LABEL, applyEvent, billingState, currentCharges, hasFixedFee, canReceiveInquiry, SAMPLE_PARTNERS, type PartnerAccount } from '../lib/ops/partner-account';
 import { buildLedger, record, openDispute, decideDispute, monthlyStatement, issue, markPaid, refreshOverdue, dunningStage, amountLabel, SAMPLE_INQUIRIES, jstMonth } from '../lib/ops/inquiry-ledger';
 import { plan, EVENTS, lintMessage, DEFAULT_PREFS } from '../lib/ops/notify';
 import { liveView, LIVE_FIXTURES } from '../lib/ops/role-live';
@@ -152,4 +152,16 @@ test('提案SQL：migrations の外・既存テーブルを壊さない・RLS �
   const rb = readFileSync('docs/setup/proposed/2026-12-17_ops_c_policy.rollback.sql', 'utf8').toLowerCase();
   const dropped = [...rb.matchAll(/drop table if exists public\.(\w+)/g)].map((m) => m[1]);
   assert.deepEqual([...dropped].sort(), [...created].sort(), '戻しは作ったテーブルだけ');
+});
+
+test('画面に内部コード（英語の状態名）を出さない', () => {
+  const CODE = /\b(none|apply|disclose|review|contract|training|open|pending|docs_missing|approved|rejected|registered|listing|franchise_review|franchise|draft|locked|issued|paid|overdue|scheduled|published|withdrawn|duplicate|invalid_contact|solicitation|phone_tap|handoff|no_answer|callback|opt_out|mypage|line|email)\b/;
+  for (const f of LIVE_FIXTURES) {
+    const v = liveView(f);
+    const texts: string[] = [v.home.eyebrow, v.home.headline, v.home.sub, ...v.next.map((n) => n.label)];
+    for (const s of Object.values(v.sections)) texts.push(s!.summary, ...(s!.rows ?? []).flatMap((r) => [r.k, r.v]), s!.badge?.text ?? '');
+    if (v.billing) texts.push(v.billing.plan, v.billing.state, ...v.billing.rows.flatMap((r) => [r.k, r.v]));
+    for (const t of texts) assert.ok(!CODE.test(t), `${f.role}: 「${t}」`);
+  }
+  for (const k of Object.keys(SWITCH_STATE_LABEL)) assert.ok(!CODE.test(SWITCH_STATE_LABEL[k as keyof typeof SWITCH_STATE_LABEL]));
 });

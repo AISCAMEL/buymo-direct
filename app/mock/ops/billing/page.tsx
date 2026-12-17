@@ -1,5 +1,5 @@
 import { OpsFrame, OPS } from '@/components/OpsMock';
-import { SAMPLE_PARTNERS, PARTNER_TIER_LABEL, BILLING_LABEL, billingState, hasFixedFee, canReceiveInquiry } from '@/lib/ops/partner-account';
+import { SAMPLE_PARTNERS, PARTNER_TIER_LABEL, BILLING_LABEL, SWITCH_STATE_LABEL, billingState, hasFixedFee, canReceiveInquiry } from '@/lib/ops/partner-account';
 import { buildLedger, monthlyStatement, amountLabel, STATEMENT_LABEL, DUNNING, SAMPLE_INQUIRIES } from '@/lib/ops/inquiry-ledger';
 import { INQUIRY_RULES, VERDICT_LABEL } from '@/lib/ops/listing-inquiry';
 import { jpDateTime } from '@/lib/ops/sample-date';
@@ -20,7 +20,7 @@ export default function BillingMock() {
         <h2 className="h-accent text-lg font-black text-navy-800">事業者の状態（見本8件）</h2>
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2.5">店舗</th><th className="p-2.5">区分</th><th className="p-2.5">審査</th><th className="p-2.5">切替</th><th className="p-2.5">課金の状態</th><th className="p-2.5">固定費</th><th className="p-2.5">問い合わせ</th></tr></thead>
-          <tbody>{SAMPLE_PARTNERS.map((p) => <tr key={p.id} className="border-t border-slate-100"><td className="p-2.5 font-bold text-navy-800">{p.name}</td><td className="p-2.5">{PARTNER_TIER_LABEL[p.tier]}</td><td className="p-2.5">{SCR[p.screening]}</td><td className="p-2.5">{p.switchState === 'none' ? '—' : p.switchState}</td><td className="p-2.5">{BILLING_LABEL[billingState(p)]}</td><td className="p-2.5">{hasFixedFee(p) ? 'あり（額は未確定）' : 'なし'}</td><td className="p-2.5">{canReceiveInquiry(p) ? '受ける' : '受けない'}</td></tr>)}</tbody>
+          <tbody>{SAMPLE_PARTNERS.map((p) => <tr key={p.id} className="border-t border-slate-100"><td className="p-2.5 font-bold text-navy-800">{p.name}</td><td className="p-2.5">{PARTNER_TIER_LABEL[p.tier]}</td><td className="p-2.5">{SCR[p.screening]}</td><td className="p-2.5">{SWITCH_STATE_LABEL[p.switchState]}</td><td className="p-2.5">{BILLING_LABEL[billingState(p)]}</td><td className="p-2.5">{hasFixedFee(p) ? 'あり（額は未確定）' : 'なし'}</td><td className="p-2.5">{canReceiveInquiry(p) ? '受ける' : '受けない'}</td></tr>)}</tbody>
         </table></div>
       </section>
 
