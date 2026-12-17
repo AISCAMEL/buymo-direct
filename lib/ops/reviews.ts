@@ -75,3 +75,40 @@ export const REVIEW_MESSAGES: Record<'kaitori' | 'direct_buyer' | 'direct_seller
     body: '販売店の対応はいかがでしたか。よろしければ、販売店ページへの口コミをお願いします（任意）。',
   },
 };
+
+// ── 追加：依頼の予定・Googleへの誘導・虚偽の検知 ─────────────────────
+
+/** 依頼を出す日（完了日から）。最初の依頼とリマインド1回 */
+export function reviewSchedule(completedAt: Date): Date[] {
+  const d = (n: number) => new Date(completedAt.getTime() + n * 86_400_000);
+  return [d(REVIEW_RULES.firstAskAfterDays), ...Array.from({ length: REVIEW_RULES.maxReminders }, (_, i) => d(REVIEW_RULES.firstAskAfterDays + REVIEW_RULES.remindAfterDays * (i + 1)))];
+}
+
+/** Googleの口コミへの誘導は、星の数に関係なく全員に同じように出す（選別しない） */
+export function googleLinkFor(_stars: number | null, placeId: string | null | undefined): string | null {
+  return googleReviewUrl(placeId);
+}
+
+export type ReviewSubmission = {
+  id: string;
+  targetId: string;
+  transactionId: string | null;
+  transactionCompleted: boolean;
+  authorContact: string;
+  deviceId: string;
+  stars: number;
+  body: string;
+};
+export type StaffIdentity = { targetId: string; contacts: string[]; deviceIds: string[] };
+
+/** 虚偽の疑い（掲載前に担当者が確認する。自動で消さない） */
+export function suspicious(r: ReviewSubmission, staff: StaffIdentity[], others: ReviewSubmission[]): string[] {
+  const f: string[] = [];
+  if (!r.transactionId || !r.transactionCompleted) f.push('完了した取引がない');
+  const s = staff.find((x) => x.targetId === r.targetId);
+  if (s && s.contacts.map((c) => c.toLowerCase()).includes(r.authorContact.toLowerCase())) f.push('店舗・スタッフと同じ連絡先');
+  if (s && s.deviceIds.includes(r.deviceId)) f.push('店舗・スタッフと同じ端末');
+  if (r.transactionId && others.some((o) => o.id !== r.id && o.transactionId === r.transactionId)) f.push('同じ取引で2件目');
+  if (others.filter((o) => o.id !== r.id && o.deviceId === r.deviceId && o.targetId === r.targetId).length >= 1) f.push('同じ端末から同じ店舗へ複数');
+  return f;
+}

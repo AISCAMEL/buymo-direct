@@ -26,6 +26,11 @@ const NAV = [
   { href: `${OPS}/mypage`, t: 'マイページ（買取）' },
   { href: `${OPS}/shop`, t: '店舗の画面' },
   { href: `${OPS}/accounting`, t: '会計' },
+  { href: `${OPS}/live`, t: 'データ連携' },
+  { href: `${OPS}/billing`, t: '成果課金台帳' },
+  { href: `${OPS}/notify`, t: '通知' },
+  { href: `${OPS}/media`, t: 'メディア・口コミ' },
+  { href: `${OPS}/sns`, t: 'SNS・記事の準備' },
   { href: '/mock/legal', t: '契約・規約の文書' },
 ];
 
