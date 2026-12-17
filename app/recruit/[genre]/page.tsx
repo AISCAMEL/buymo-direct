@@ -36,7 +36,8 @@ export default async function RecruitGenrePage({ params }: { params: Params }) {
   if (!g) notFound();
 
   const flow = g.flow ?? DEFAULT_RECRUIT_FLOW;
-  const benefits = [...g.benefits, ...COMMON_BENEFITS];
+  const common = g.feeBenefit ? COMMON_BENEFITS.map((b, i) => (i === 0 ? g.feeBenefit! : b)) : COMMON_BENEFITS;
+  const benefits = [...g.benefits, ...common];
   const joinHref = `/join?source=recruit_${g.key}`;
 
   return (
@@ -64,7 +65,7 @@ export default async function RecruitGenrePage({ params }: { params: Params }) {
       </section>
 
       {/* セールスレター（PASONA） */}
-      <RecruitSalesLetter genreName={g.name} joinHref={joinHref} />
+      <RecruitSalesLetter genreName={g.name} joinHref={joinHref} feeLines={g.feeLines} />
 
       {/* こんな方へ */}
       <section className="card p-6">
