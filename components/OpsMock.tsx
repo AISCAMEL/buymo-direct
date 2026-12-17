@@ -22,6 +22,7 @@ const NAV = [
   { href: `${OPS}/kaitori`, t: '買取の契約ルール' },
   { href: `${OPS}/roles`, t: '立場ごとの見え方' },
   { href: `${OPS}/partners`, t: '事業者の区分と課金' },
+  { href: `${OPS}/ai-calls`, t: 'AI電話' },
   { href: `${OPS}/mypage`, t: 'マイページ（買取）' },
   { href: `${OPS}/shop`, t: '店舗の画面' },
   { href: `${OPS}/accounting`, t: '会計' },

@@ -6,8 +6,8 @@ import { CORE_KEYS, ROLES, visibleCount } from '../lib/ops/roles';
 import { jpDay, jpDateTime } from '../lib/ops/sample-date';
 import { formatSchedule } from '../lib/ops/case-view';
 
-test('11の立場がそろっている（無料登録店・SVを追加）', () => {
-  assert.deepEqual(ROLES.map((r) => r.key), ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise', 'sv', 'hq', 'media']);
+test('12の立場がそろっている（無料登録店・SV・加盟店審査中を追加）', () => {
+  assert.deepEqual(ROLES.map((r) => r.key), ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise_review', 'franchise', 'sv', 'hq', 'media']);
 });
 
 test('基本の9項目は、表示するか・出さない理由があるかのどちらか', () => {
@@ -27,10 +27,15 @@ test('入口を凝縮：次にやることは3件まで、大項目は12個ま�
   }
 });
 
-test('お客様向けの文言に「AI」「本部」を使わない／掲載店の画面に単価を出さない', () => {
-  for (const r of ROLES.filter((x) => x.group !== 'operator')) {
+test('お客様向けの文言に「AI」「本部」を使わない（AI電話の表示は ai-call 側で「自動音声（AI）」と明示）／掲載店の画面に単価を出さない', () => {
+  for (const r of ROLES.filter((x) => x.group === 'customer')) {
     const text = JSON.stringify(r);
     assert.doesNotMatch(text, /AI|本部/, r.key);
+  }
+  // 事業者向けで「本部」を使うのは「本部担当者」「本部へ」の導線だけ
+  for (const r of ROLES.filter((x) => x.group === 'business')) {
+    const text = JSON.stringify(r).replace(/本部担当者|本部へ/g, '');
+    assert.doesNotMatch(text, /本部/, r.key);
   }
   const listing = JSON.stringify(ROLES.find((r) => r.key === 'listing'));
   assert.doesNotMatch(listing, /[0-9０-９,]+\s*円/);

@@ -56,3 +56,10 @@
 | 画面（Preview） | /mock/ops、/mock/ops/flows、/mock/ops/kaitori、/mock/ops/mypage、/mock/ops/shop、/mock/ops/accounting、/mock/legal、/mock/legal/[文書] |
 | 部品 | components/OpsMock.tsx、components/ops/KaitoriSimulator.tsx、components/ops/CsvDownload.tsx |
 | テスト | tests/ops-contracts.test.ts |
+
+## 5. 追記（2026-12-17）AI電話（12）
+
+- 画面：`/mock/ops/ai-calls`、立場別マイページの「AIからの確認電話」カード（買取・個人売買の売る側／買う側・掲載店・加盟店審査中・加盟店・SV・本部）。
+- データ：`lib/ops/ai-call.ts`（台本・引き継ぎ条件・記録の点検 `checkRecord`・話題の振り分け `routeTopic`。知らない話題は担当者へ）。
+- 未実装（判断待ち）：AI電話サービスとの接続、発信の予約、録音の保存、通話記録のテーブル、マイページの「AIからの電話を止める」設定。**DB・外部サービスの契約・課金はしていない。**
+- DB案（マイグレーションにはしていない）：`ai_calls`（id・立場・受付番号・用件・予定・発信日時・AIの明示・同意・本人確認・結果・要約・引き継ぎ先と理由・次の対応・録音の有無）、`ai_call_optouts`（利用者・止めた日時）。

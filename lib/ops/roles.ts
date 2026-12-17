@@ -302,6 +302,40 @@ const ROLES_RAW: RoleView[] = [
     },
   },
   {
+    key: 'franchise_review',
+    group: 'business',
+    label: '加盟店審査中',
+    who: '掲載店から加盟店への切替を申請し、審査を受けている店舗',
+    contact: 'business',
+    billing: { plan: '掲載店（切替の審査中）', state: '固定費はまだかかりません', tone: 'wait', rows: [{ k: '料金の方針', v: `${C_POLICY.name}：固定費は切替契約の成立時から（額は未確定）` }, { k: 'いまの料金', v: '掲載店のまま（問い合わせごとの成果課金）' }, { k: '費用の説明', v: '本部担当者が契約前にご説明します（AI電話では扱いません）' }] },
+    home: {
+      eyebrow: '加盟店への切替｜見本店',
+      headline: '加盟店の審査中です（書類1点不足）',
+      sub: '書類の確認・日程の調整はAI（自動音声）からお電話することがあります。可否・費用・条件は本部担当者がご連絡します。',
+      stepNow: 2,
+      steps: ['切替の申請', '書類', '審査', '事前説明・資料', '切替契約', '研修', '営業開始'],
+    },
+    next: [
+      { label: '古物商許可証の写しを送る', tone: 'todo' },
+      { label: 'AIから確認電話（許可証の確認・研修日程）', due: `${CALL_DAY} 11:00ごろ`, tone: 'wait' },
+      { label: '事前説明の資料を読む', tone: 'info' },
+    ],
+    sections: {
+      screening: { summary: '審査中（書類の確認）', badge: { text: '審査中', tone: 'wait' }, rows: [{ k: '切替の申請', v: '受付済み', tone: 'done' }, { k: '書類', v: '5点中4点を確認', tone: 'todo' }, { k: '審査', v: '確認中（結果は本部担当者から）', tone: 'wait' }, { k: '事前説明', v: '審査の後（本部担当者）', tone: 'wait' }], branches: [{ label: '審査の流れを見る' }, { label: '申請を取り下げたい', note: '本部担当者へ' }] },
+      docs: { summary: '不足書類1点', badge: { text: '不足書類1', tone: 'todo' }, rows: [{ k: '古物商許可証の写し', v: '未提出', tone: 'todo' }, { k: '代表者の本人確認書類', v: '確認済み', tone: 'done' }, { k: '店舗の写真・所在地', v: '確認済み', tone: 'done' }, { k: '登記事項証明書（法人の場合）', v: '確認済み', tone: 'done' }], branches: [{ label: '撮影して送る' }, { label: '郵送で送る' }] },
+      schedule: { summary: `AI電話 12/19 11:00ごろ・研修は調整中`, rows: [{ k: 'AIからの確認電話', v: `${CALL_DAY} 11:00ごろ` }, { k: '研修', v: '候補日から選択（AI電話でも調整できます）', tone: 'wait' }], branches: [{ label: '日時を変えたい' }] },
+      inquiry: { summary: '本部担当者・SVとのやりとり', branches: [{ label: 'SVへ相談', note: '営業の進め方・エリア' }, { label: '本部へ切り替え', note: '可否・条件・費用・取り下げ' }] },
+      notify: { summary: 'メール＋管理画面', rows: [{ k: '前日', v: 'AIから電話する日時と用件' }, { k: '通話後', v: '要約をマイページに表示' }, { k: '結果', v: '審査の結果は本部担当者から' }] },
+    },
+    hidden: {
+      title: '審査中は加盟店としての取引がない（掲載店の取引は掲載店の画面で見る）',
+      payment: '審査中は加盟店としての取引がない',
+      review: '営業開始後に表示',
+      accounting: '営業開始後に表示',
+      progress: '「審査」に段階をまとめる',
+    },
+  },
+  {
     key: 'registered',
     group: 'business',
     label: '無料登録店（審査中）',
@@ -444,8 +478,8 @@ const ROLES_RAW: RoleView[] = [
   },
 ];
 
-/** 並び順：お客様 → 事業者（無料登録 → 掲載店 → 加盟店）→ 運営（SV → 本部 → メディア） */
-const ORDER = ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise', 'sv', 'hq', 'media'];
+/** 並び順：お客様 → 事業者（無料登録 → 掲載店 → 加盟店審査中 → 加盟店）→ 運営（SV → 本部 → メディア） */
+const ORDER = ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise_review', 'franchise', 'sv', 'hq', 'media'];
 export const ROLES: RoleView[] = ORDER.map((k) => ROLES_RAW.find((r) => r.key === k)!);
 
 export const roleByKey = (k: string) => ROLES.find((r) => r.key === k) ?? null;

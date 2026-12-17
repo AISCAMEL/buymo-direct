@@ -7,7 +7,7 @@ export const metadata = { title: 'パターン別の運用フロー｜BUYMO（�
 const ACTOR_CLS: Record<string, string> = {
   customer: 'bg-coral-50 text-coral-700', buyer: 'bg-coral-50 text-coral-700', seller: 'bg-coral-50 text-coral-700',
   buymo: 'bg-navy-50 text-navy-700', shop: 'bg-mustard-50 text-mustard-ink', franchise: 'bg-mustard-50 text-mustard-ink',
-  system: 'bg-slate-100 text-slate-600', transport: 'bg-leaf-50 text-leaf-700',
+  system: 'bg-slate-100 text-slate-600', transport: 'bg-leaf-50 text-leaf-700', ai: 'bg-white text-navy-700 border border-navy-500',
 };
 
 export default async function FlowsPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {

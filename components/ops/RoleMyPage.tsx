@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { ChevronRight, ChevronDown, MessageCircle, Phone } from 'lucide-react';
+import { ChevronRight, ChevronDown, MessageCircle, Phone, Bot, ArrowRightLeft, PhoneOff, CalendarClock } from 'lucide-react';
 import { OPS } from '@/components/OpsMock';
 import { CORE_KEYS, ROLES, ROLE_GROUP_LABEL, SECTION_LABEL, type RoleView, type SectionKey, type Tone } from '@/lib/ops/roles';
 import { LINE_URL, PHONE_DISPLAY, PHONE_TEL } from '@/lib/contact';
+import { aiCallFor, HANDOFF_LABEL, type AiCallPattern } from '@/lib/ops/ai-call';
 
 const TONE: Record<Tone, string> = {
   todo: 'bg-mustard-50 text-mustard-ink border-mustard-500',
@@ -64,7 +65,93 @@ function Contact({ kind }: { kind: RoleView['contact'] }) {
   );
 }
 
+
+/** AIからの確認電話（立場ごと）。運営（SV・本部）は「AIが拾った要対応」とAI電話の状態を出す */
+export function AiCallCard({ p }: { p: AiCallPattern }) {
+  const internal = p.kind === 'internal';
+  const m = p.myPage;
+  return (
+    <section className="card flex flex-col gap-3 border-l-4 border-l-navy-500 p-4" aria-labelledby={`ai-${p.audience}`} data-ai-call={p.audience}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Bot className="h-5 w-5 shrink-0 text-navy-500" aria-hidden />
+        <h2 id={`ai-${p.audience}`} className="text-sm font-black text-navy-800">{internal ? 'AIが拾った要対応・AI電話の状態' : 'AIからの確認電話'}</h2>
+      </div>
+      <ul className="flex flex-wrap gap-1.5" aria-label="状態">
+        {m.status.map((s) => <li key={s.label}><Pill tone={s.tone}>{s.label}</Pill></li>)}
+      </ul>
+
+      {m.nextCall && (
+        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3" data-ai-next>
+          <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-navy-500" aria-hidden />
+          <div className="min-w-0 text-sm">
+            <p className="font-black text-navy-800">AIから確認電話予定：{m.nextCall.when}</p>
+            <p className="text-slate-600">用件：{m.nextCall.purpose}</p>
+            <p className="text-xs text-slate-500">BUYMOの番号（{PHONE_DISPLAY}）からかけます。最初に「自動音声（AI）です」とお伝えします。</p>
+          </div>
+        </div>
+      )}
+
+      {m.watch && (
+        <ul className="flex flex-col gap-1.5" data-ai-watch>
+          {m.watch.map((w) => (
+            <li key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1 text-slate-700">{w.label}</span>
+              <Pill tone={w.tone}>{w.count}</Pill>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!internal && (
+        <div className="grid gap-2 text-xs sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 p-3">
+            <p className="font-black text-navy-800">AIがお電話すること</p>
+            <ul className="mt-1 list-disc pl-4 leading-relaxed text-slate-600">{p.aiTasks.map((t) => <li key={t.key}>{t.label}</li>)}</ul>
+          </div>
+          <div className="rounded-xl border border-coral-500/40 bg-coral-50/40 p-3">
+            <p className="font-black text-coral-700">{p.kind === 'business' ? '本部担当者・SVがお話しすること' : '担当者がお話しすること'}</p>
+            <ul className="mt-1 list-disc pl-4 leading-relaxed text-slate-600">{p.handoffs.map((h) => <li key={h.key}>{h.label}（{HANDOFF_LABEL[h.to]}）</li>)}<li>金額の確定・交渉（AIは扱いません）</li></ul>
+          </div>
+        </div>
+      )}
+
+      {m.recent && (
+        <div className="text-xs" data-ai-recent>
+          <p className="font-black text-slate-700">直近の通話（お話の記録・確定事項ではありません）</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {m.recent.map((r) => (
+              <li key={r.when} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-600"><Pill tone={r.tone}>{r.purpose}</Pill><span>{r.when}</span><span className="min-w-0">{r.result}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2" data-ai-switch>
+        {m.switchTo.map((s) => (
+          <button key={s.label} type="button" data-switch={s.to} className="btn-outline inline-flex max-w-full items-center gap-1.5 text-left text-sm">
+            <ArrowRightLeft className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="min-w-0">{s.label}{s.note && <span className="block text-[11px] font-normal text-slate-500">{s.note}</span>}</span>
+          </button>
+        ))}
+        {!internal && (
+          <>
+            <button type="button" className="btn-outline inline-flex items-center gap-1.5 text-sm"><CalendarClock className="h-4 w-4 shrink-0" aria-hidden />日時を変える</button>
+            <button type="button" className="btn-outline inline-flex items-center gap-1.5 text-sm"><PhoneOff className="h-4 w-4 shrink-0" aria-hidden />AIからの電話を止める</button>
+          </>
+        )}
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        {internal
+          ? 'AIは要対応を拾って知らせるだけです。可否・費用・条件・督促の最終対応・クレームは担当者が判断します。'
+          : '通話の最初に自動音声（AI）であることをお伝えし、録音・記録はご同意いただいた場合だけ行います。金額はお電話で読み上げず、交渉や判断もしません。「担当者」とおっしゃれば、いつでも切り替えます。口座番号や暗証番号を伺うことはありません。'}
+      </p>
+    </section>
+  );
+}
+
 export function RoleMyPage({ role }: { role: RoleView }) {
+  const ai = aiCallFor(role.key);
   const keys = Object.keys(role.sections) as SectionKey[];
   return (
     <div className="flex flex-col gap-4" data-role={role.key}>
@@ -108,6 +195,9 @@ export function RoleMyPage({ role }: { role: RoleView }) {
           ))}
         </ul>
       </section>
+
+      {/* AIからの確認電話（対象の立場だけ） */}
+      {ai && <AiCallCard p={ai} />}
 
       {/* 大項目：タップで開く */}
       <section className="flex flex-col gap-2" aria-labelledby="menu">
