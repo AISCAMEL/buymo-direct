@@ -76,6 +76,25 @@ export function RoleMyPage({ role }: { role: RoleView }) {
         <Steps steps={role.home.steps} now={role.home.stepNow} />
       </section>
 
+      {/* 料金の状態（事業者・運営だけ。金額は出さない） */}
+      {role.billing && (
+        <section className="card flex flex-col gap-2 border-l-4 border-l-mustard-500 p-4" aria-labelledby="billing" data-billing>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="billing" className="text-sm font-black text-navy-800">料金の状態</h2>
+            <span className="text-xs font-bold text-slate-500">{role.billing.plan}</span>
+            <Pill tone={role.billing.tone}>{role.billing.state}</Pill>
+          </div>
+          <dl className="flex flex-col gap-1 text-sm">
+            {role.billing.rows.map((r) => (
+              <div key={r.k} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <dt className="text-slate-500">{r.k}</dt>
+                <dd className="flex items-center gap-1.5 text-right font-bold text-slate-800">{r.tone && <Pill tone={r.tone}>{TONE_WORD[r.tone]}</Pill>}{r.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {/* 次にやること（最大3件） */}
       <section className="flex flex-col gap-2" aria-labelledby="next">
         <h2 id="next" className="text-sm font-black text-navy-800">次にやること</h2>

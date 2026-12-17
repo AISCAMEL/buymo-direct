@@ -8,7 +8,7 @@ export type Tone = 'todo' | 'wait' | 'done' | 'alert' | 'info';
 export type SectionKey =
   | 'progress' | 'schedule' | 'docs' | 'title' | 'payment' | 'inquiry' | 'review' | 'accounting' | 'notify'
   // 立場に固有の大項目
-  | 'cases' | 'listing' | 'screening' | 'exceptions' | 'billing'
+  | 'cases' | 'listing' | 'screening' | 'exceptions' | 'billing' | 'switch' | 'area'
   | 'media_compare' | 'media_articles' | 'media_shops' | 'media_ranking' | 'media_areas';
 
 export const SECTION_LABEL: Record<SectionKey, string> = {
@@ -26,6 +26,8 @@ export const SECTION_LABEL: Record<SectionKey, string> = {
   screening: '審査',
   exceptions: '要対応（例外）',
   billing: '請求',
+  switch: '加盟店への切替',
+  area: '担当エリアの店舗',
   media_compare: '全国比較メディア',
   media_articles: '記事',
   media_shops: '店舗情報',
@@ -59,6 +61,8 @@ export type RoleView = {
   sections: Partial<Record<SectionKey, Section>>;
   /** 出さない項目と理由 */
   hidden: Partial<Record<SectionKey, string>>;
+  /** 料金の状態（事業者・運営だけ）。金額は出さない */
+  billing?: { plan: string; state: string; tone: Tone; rows: Row[] };
   /** 連絡手段の出し方 */
   contact: 'customer' | 'business' | 'internal';
 };
@@ -75,7 +79,7 @@ const NOTIFY_CUSTOMER: Section = {
   branches: [{ label: '受け取り方を変える', note: 'LINE／メール／両方' }],
 };
 
-export const ROLES: RoleView[] = [
+const ROLES_RAW: RoleView[] = [
   // ── お客様 ──────────────────────────────────────────────
   {
     key: 'kaitori',
@@ -226,8 +230,9 @@ export const ROLES: RoleView[] = [
     key: 'franchise',
     group: 'business',
     label: '加盟店側',
-    who: 'BUYMOの看板で買取・販売を行う加盟店',
+    who: 'BUYMOの看板で買取・販売を行う加盟店（掲載店から切替済み）',
     contact: 'business',
+    billing: { plan: 'BUYMO加盟店', state: '営業中', tone: 'done', rows: [{ k: '切替契約', v: '成立済み（電子契約の控えあり）' }, { k: '問い合わせごとの料金', v: '営業開始日で終了' }, { k: '月額・配分案件の手数料', v: '設ける場合のみ（額は請求書の中だけ・未確定）' }, { k: '担当SV', v: '見本SV（エリア：見本）' }] },
     home: {
       eyebrow: '加盟店｜見本店',
       headline: '今日の対応：電話2件・引取1件',
@@ -249,7 +254,7 @@ export const ROLES: RoleView[] = [
       inquiry: { summary: '未読3件', branches: [{ label: 'お客様とのチャット' }, { label: '運営への問い合わせ' }] },
       review: { summary: '依頼できる取引2件', branches: [{ label: '口コミを依頼する' }, { label: '届いた口コミに返信' }] },
       accounting: { summary: '今月の売上・粗利（見本）', branches: [{ label: '車両ごとの損益' }, { label: '月次・年次' }, { label: 'CSVを出す' }] },
-      billing: { summary: 'BUYMOへのお支払い（明細）', note: '加盟店の費用は未確定のため、金額は表示しません。', branches: [{ label: '請求書・明細' }] },
+      billing: { summary: 'BUYMOへのお支払い（明細）', note: '加盟店の費用は未確定のため、金額は表示しません。', branches: [{ label: '請求書・明細' }, { label: '掲載店に戻す（ダウングレード）', note: '30日前に申出・月末で終了' }] },
       notify: { summary: 'メール＋管理画面＋（希望で）LINE', rows: [{ k: 'すぐ届く', v: '新しい配分案件・期限の3日前・入金' }, { k: '毎朝', v: '今日の予定のまとめ' }] },
     },
     hidden: { progress: '「案件」に段階ごとの件数をまとめる（項目を増やさない）' },
@@ -257,9 +262,10 @@ export const ROLES: RoleView[] = [
   {
     key: 'listing',
     group: 'business',
-    label: '掲載店側',
-    who: '在庫をBUYMO Directに掲載している販売店・買取店',
+    label: '掲載店側（無料登録店）',
+    who: '無料登録し、審査後に在庫を掲載している販売店・買取店',
     contact: 'business',
+    billing: { plan: '掲載店（無料登録）', state: '問い合わせごとの料金・同意済み', tone: 'info', rows: [{ k: '掲載', v: '無料' }, { k: '今月の課金対象', v: '見本の件数（上限まであと◯件）' }, { k: '単価', v: '明細の中だけに表示' }, { k: 'お客様への課金', v: 'なし' }] },
     home: {
       eyebrow: '掲載店｜見本店',
       headline: '新しい問い合わせが2件あります',
@@ -279,12 +285,81 @@ export const ROLES: RoleView[] = [
       title: { summary: '手続き中1件', note: '売主として掲載店が手続きし、進み具合を更新します。', branches: [{ label: '名義変更の一覧' }] },
       review: { summary: '依頼できる取引1件', branches: [{ label: '口コミを依頼する' }, { label: '届いた口コミに返信' }] },
       billing: { summary: '今月の問い合わせ（課金対象）の明細', note: '料金は問い合わせごとの成果課金。単価は審査後に個別にご案内（ここには表示しない）。', branches: [{ label: '明細を見る' }, { label: '請求書' }] },
-      notify: { summary: 'メール＋管理画面＋（希望で）LINE', rows: [{ k: 'すぐ届く', v: '新しい問い合わせ' }, { k: '毎月', v: '請求書' }] },
+      switch: { summary: '任意。申請だけでは費用はかかりません', rows: [{ k: '条件', v: '古物商許可・未払いなし・対応中の苦情なし・事前説明の確認' }, { k: '費用が発生する時点', v: '切替契約の成立時（加盟店の費用は未確定）' }, { k: '問い合わせごとの料金', v: '営業開始の日に止まる' }], branches: [{ label: '加盟店でできること（比べる）' }, { label: '切替を申請する' }] },
+      notify: { summary: 'メール＋管理画面＋（希望で）LINE', rows: [{ k: 'すぐ届く', v: '新しい問い合わせ・上限に近づいたとき' }, { k: '毎月', v: '請求書' }] },
     },
     hidden: {
       docs: '売主は掲載店。お客様の書類は掲載店が自社で管理（BUYMOでは扱わない）',
       payment: '代金は掲載店が直接受け取る（エスクローを使う場合だけ表示）',
       accounting: '掲載店の会計は自社の仕組み。BUYMOの請求は「請求」で見る',
+    },
+  },
+  {
+    key: 'registered',
+    group: 'business',
+    label: '無料登録店（審査中）',
+    who: '無料登録したばかりの販売店・買取店',
+    contact: 'business',
+    billing: { plan: '無料登録', state: '料金はまだかかりません', tone: 'wait', rows: [{ k: '審査', v: '担当者が確認中' }, { k: '料金', v: '掲載を始める前に、料金表を確認して同意していただきます' }] },
+    home: {
+      eyebrow: '無料登録｜見本店',
+      headline: '審査中です',
+      sub: '追加の資料をお願いする場合は、担当者からご連絡します。',
+      stepNow: 1,
+      steps: ['無料登録', '審査', '料金の確認・同意', '掲載開始'],
+    },
+    next: [
+      { label: '古物商許可証の写しを送る', tone: 'todo' },
+      { label: '担当者からの電話', due: '12/19（木）11:00', tone: 'wait' },
+    ],
+    sections: {
+      progress: { summary: '4段階中2段階目（審査）', rows: [{ k: '無料登録', v: '12/16', tone: 'done' }, { k: '審査', v: '確認中', tone: 'wait' }, { k: '料金の確認・同意', v: '審査の後', tone: 'wait' }] },
+      docs: { summary: '1点不足', badge: { text: '1点不足', tone: 'todo' }, rows: [{ k: '古物商許可証', v: '未提出', tone: 'todo' }, { k: '店舗の写真', v: '確認済み', tone: 'done' }], branches: [{ label: '撮影して送る' }] },
+      schedule: { summary: '電話 12/19 11:00', rows: [{ k: '担当者からの電話', v: '12/19（木）11:00' }] },
+      inquiry: { summary: '担当者とのやりとり', branches: [{ label: 'メッセージ' }] },
+      notify: { summary: 'メール（審査の結果・追加資料のお願い）' },
+    },
+    hidden: {
+      title: '審査中は取引がない',
+      payment: '審査中は取引がない',
+      review: '掲載の開始後に表示',
+      accounting: '審査中は不要',
+    },
+  },
+  {
+    key: 'sv',
+    group: 'operator',
+    label: 'SV（担当エリア）',
+    who: '運営スタッフのSV、またはSVを受託した加盟店',
+    contact: 'internal',
+    billing: { plan: '担当エリアの店舗', state: '要フォロー2店', tone: 'todo', rows: [{ k: '加盟店', v: '見本の店舗数' }, { k: '掲載店', v: '見本の店舗数' }, { k: '切替の相談', v: '1店' }, { k: 'SVの報酬（受託の場合）', v: '業務委託の明細で確認（額は未確定）' }] },
+    home: {
+      eyebrow: 'SV｜担当エリア（見本）',
+      headline: '止まっている案件2件・研修予定1件',
+      sub: '配分は決めません。案件の確認と店舗の支援をします。',
+      stepNow: 0,
+      steps: [],
+    },
+    next: [
+      { label: '名義変更が止まっている案件を加盟店に確認', due: '期限まで3日', tone: 'alert' },
+      { label: '新しい加盟店の研修（同行）', due: '12/20', tone: 'todo' },
+      { label: 'チャットの一次対応（配分前）', tone: 'todo' },
+    ],
+    sections: {
+      area: { summary: '加盟店・掲載店の一覧と区分', branches: [{ label: '店舗ごとの状態' }, { label: '切替の相談中の掲載店' }] },
+      cases: { summary: '担当エリアの案件（止まっている順）', badge: { text: '止まり2', tone: 'alert' }, branches: [{ label: '期限が近い案件' }, { label: '書類が止まっている案件' }] },
+      schedule: { summary: '研修・同行の予定', rows: [{ k: '12/20', v: '研修（見本店）' }], branches: [{ label: 'カレンダー' }] },
+      inquiry: { summary: 'お客様のチャット（一次対応）', note: 'お客様には課金しません。加盟店が受付したときの扱いはチャット課金のルールどおり。', branches: [{ label: '未対応のチャット' }, { label: '加盟店に渡す' }] },
+      review: { summary: '担当エリアの口コミ（返信の支援）', branches: [{ label: '低い評価の口コミ' }] },
+      billing: { summary: '課金の対象になる支援・ならない支援', rows: [{ k: '案件確認・契約内の研修', v: '加盟店の費用に含む' }, { k: '追加の出張研修', v: '任意・有料（事前同意）' }, { k: '苦情の一次対応', v: '課金しない' }], branches: [{ label: '有料支援の見積りを作る' }, { label: 'SV報酬の明細（受託の場合）' }] },
+      notify: { summary: '管理画面＋メール', rows: [{ k: 'すぐ届く', v: '担当エリアの期限切れ・苦情' }, { k: '毎朝', v: '担当エリアのまとめ' }] },
+    },
+    hidden: {
+      progress: '「案件」に止まっている順でまとめる',
+      docs: '書類の確認は運営の担当。SVは「案件」から状態だけ見る',
+      title: '「案件」から状態だけ見る',
+      payment: 'お客様の入金・支払いは扱わない',
+      accounting: '店舗の会計は見ない（必要な数字は店舗から共有）',
     },
   },
   // ── BUYMO運営 ──────────────────────────────────────────
@@ -294,6 +369,7 @@ export const ROLES: RoleView[] = [
     label: '本部側（BUYMO運営）',
     who: 'BUYMO運営スタッフ（査定・書類・名義変更・経理）',
     contact: 'internal',
+    billing: { plan: '事業者の料金の状態', state: '要対応3件', tone: 'alert', rows: [{ k: '未払い', v: '1店', tone: 'alert' }, { k: '上限に達した掲載店', v: '1店', tone: 'todo' }, { k: '加盟店への切替申請', v: '1店（事前説明待ち）', tone: 'todo' }] },
     home: {
       eyebrow: 'BUYMO運営｜今日',
       headline: '要対応7件（期限切れ1件）',
@@ -309,7 +385,7 @@ export const ROLES: RoleView[] = [
     sections: {
       exceptions: { summary: '7件（期限切れ1）', badge: { text: '期限切れ1', tone: 'alert' }, rows: [{ k: '入金の遅れ', v: '1件', tone: 'alert' }, { k: '申告相違', v: '1件', tone: 'alert' }, { k: '書類不備', v: '3件', tone: 'todo' }, { k: '名義変更の遅れ', v: '1件', tone: 'todo' }, { k: '申立て（掲載店の問い合わせ）', v: '1件', tone: 'todo' }], branches: [{ label: '種類ごとの一覧' }, { label: '担当者を割り当てる' }] },
       cases: { summary: '買取・Direct・個人売買の全案件（段階ごとの件数）', branches: [{ label: '止まっている案件（7日以上）' }, { label: '買取' }, { label: 'Direct' }, { label: '個人売買（エスクロー）' }, { label: '加盟店への配分' }] },
-      screening: { summary: '審査待ち：掲載店2・加盟店1・出品3', branches: [{ label: '掲載店の申込' }, { label: '加盟店の申込' }, { label: '出品の確認' }] },
+      screening: { summary: '審査待ち：無料登録2・切替申請1・出品3', branches: [{ label: '無料登録の審査' }, { label: '加盟店への切替申請（事前説明・電子契約）' }, { label: '出品の確認' }] },
       schedule: { summary: '今日の電話・引取・納車', branches: [{ label: '全体のカレンダー' }, { label: '担当者ごと' }] },
       docs: { summary: '確認待ち5件', branches: [{ label: '書類の確認' }, { label: '古物台帳' }, { label: '本人確認の記録' }] },
       title: { summary: '手続き中9件（期限近い2）', branches: [{ label: '名義変更の一覧' }] },
@@ -360,6 +436,10 @@ export const ROLES: RoleView[] = [
     },
   },
 ];
+
+/** 並び順：お客様 → 事業者（無料登録 → 掲載店 → 加盟店）→ 運営（SV → 本部 → メディア） */
+const ORDER = ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise', 'sv', 'hq', 'media'];
+export const ROLES: RoleView[] = ORDER.map((k) => ROLES_RAW.find((r) => r.key === k)!);
 
 export const roleByKey = (k: string) => ROLES.find((r) => r.key === k) ?? null;
 
