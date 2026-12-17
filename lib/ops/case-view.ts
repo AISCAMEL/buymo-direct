@@ -2,6 +2,7 @@
 // 本番のDB列にはまだつないでいない。つなぐときは CaseSnapshot を各テーブルから作る。
 
 import { KAITORI_STAGES, type KaitoriStage, stageIndex, paymentGate } from './kaitori-contract';
+import { jpDateTime } from './sample-date';
 
 export type DocState = 'missing' | 'received' | 'checking' | 'ok' | 'ng';
 export type CaseSnapshot = {
@@ -23,12 +24,8 @@ export type CaseSnapshot = {
 
 export type NextAction = { label: string; due?: string; tone: 'todo' | 'wait' | 'done' | 'alert'; href?: string };
 
-const fmt = (iso?: string) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）${p(d.getHours())}:${p(d.getMinutes())}`;
-};
+/** 日本時間・年と曜日つき（曜日は計算。サーバーのタイムゾーンに左右されない） */
+const fmt = (iso?: string) => (iso ? jpDateTime(iso) : '');
 export const formatSchedule = fmt;
 
 /** タイムライン（完了・いま・これから） */

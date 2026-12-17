@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { CORE_KEYS, ROLES, visibleCount } from '../lib/ops/roles';
+import { jpDay, jpDateTime } from '../lib/ops/sample-date';
+import { formatSchedule } from '../lib/ops/case-view';
 
 test('11の立場がそろっている（無料登録店・SVを追加）', () => {
   assert.deepEqual(ROLES.map((r) => r.key), ['kaitori', 'c2c_seller', 'c2c_buyer', 'direct_seller', 'direct_buyer', 'registered', 'listing', 'franchise', 'sv', 'hq', 'media']);
@@ -44,5 +48,27 @@ test('料金の状態：事業者・運営に出し、お客様には出さな�
     if (r.group === 'customer') assert.equal(r.billing, undefined, r.key);
     else if (r.key !== 'media') assert.ok(r.billing, r.key); // メディア管理は課金を扱わない
     if (r.billing) assert.doesNotMatch(JSON.stringify(r.billing), /[0-9０-９,]+\s*円/, r.key);
+  }
+});
+
+test('見本の日付：曜日は計算する（2026-12-19は土曜、2026-12-21は月曜）・年を表示', () => {
+  assert.equal(jpDay('2026-12-19'), '2026年12月19日（土）');
+  assert.equal(jpDay('2026-12-21'), '2026年12月21日（月）');
+  assert.throws(() => jpDay('2026-02-30'));
+  assert.equal(jpDateTime('2026-12-18T10:30:00+09:00'), '2026年12月18日（金）10:30');
+  assert.equal(formatSchedule('2026-12-20T13:00:00+09:00'), '2026年12月20日（日）13:00');
+  const all = JSON.stringify(ROLES);
+  assert.match(all, /2026年12月19日（土）/);
+  assert.doesNotMatch(all, /（木）/);
+});
+
+test('見本の日付：ソースに手書きの曜日（例「12/19（木）」）を置かない', () => {
+  const dirs = ['lib/ops', 'app/mock/ops', 'components/ops'];
+  const re = /\d{1,2}[\/月]\d{1,2}日?\s*[（(][月火水木金土日][）)]/;
+  for (const d of dirs) {
+    const walk = (p: string): string[] => fs.statSync(p).isDirectory() ? fs.readdirSync(p).flatMap((f) => walk(path.join(p, f))) : [p];
+    for (const f of walk(path.join(process.cwd(), d)).filter((x) => /\.(ts|tsx)$/.test(x) && !x.endsWith('sample-date.ts'))) {
+      assert.doesNotMatch(fs.readFileSync(f, 'utf8'), re, f);
+    }
   }
 });

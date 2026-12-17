@@ -1,5 +1,6 @@
 // 事業者の区分（無料登録店・加盟店・SV）と課金の発生タイミング。法務最終確認前の案。
-// 金額は持たない（すべて未確定）。課金が「いつ・誰に」発生するかだけを定義する。docs/legal/11-partner-model.md。
+// 【確定方針 2026-12-17】C 段階型：無料登録→審査→料金表への電子契約同意→掲載店として問い合わせごとの成果課金→加盟店へ切り替えた時点で初めて固定費。
+// 金額は持たない（加盟金・保証金・月額・手数料・単価はすべて未確定）。課金が「いつ・誰に」発生するかだけを定義する。docs/legal/11-partner-model.md。
 
 export type Decision = 'decided' | 'tentative' | 'legal';
 
@@ -34,16 +35,17 @@ export const CHARGE_LABEL: Record<ChargeKind, string> = {
   option: '任意の有料支援（出張研修など）',
 };
 
-export type ChargeRule = { kind: ChargeKind; tiers: Tier[]; when: string; status: Decision; note?: string };
+/** status は「設けるか・額」の確定状況。発生のタイミング（when）は C 段階型として確定（timing: 'decided'）。 */
+export type ChargeRule = { kind: ChargeKind; tiers: Tier[]; when: string; status: Decision; timing: Decision; note?: string };
 
 export const CHARGE_RULES: ChargeRule[] = [
-  { kind: 'inquiry', tiers: ['listing'], when: 'お客様から有効な問い合わせが届いたとき（料金表に同意した後に限る）', status: 'decided', note: '2026-12-17決定。重複・無効は除く。単価は未確定' },
-  { kind: 'joining_fee', tiers: ['franchise'], when: '加盟店への切替契約が成立したとき（請求）。支払いは営業開始の前', status: 'tentative', note: '設けるか・額は未確定（ゼロベースで比較中）' },
-  { kind: 'deposit', tiers: ['franchise'], when: '切替契約の成立時に預かり、契約終了時に未払いと相殺して返還', status: 'tentative', note: '設けるか・額は未確定' },
-  { kind: 'monthly', tiers: ['franchise'], when: '営業開始（研修修了）の翌月分から', status: 'tentative', note: '設けるか・額は未確定。切替の月は請求しない案' },
-  { kind: 'case_fee', tiers: ['franchise'], when: '配分した買取案件が成約したとき（成約しなければ発生しない）', status: 'tentative', note: '料率・額は未確定' },
-  { kind: 'chat_handled', tiers: ['franchise'], when: '担当者がチャットで一次対応した案件を加盟店に渡し、加盟店が受付したとき', status: 'tentative', note: '配分案件の手数料に含めるか別にするか未確定' },
-  { kind: 'option', tiers: ['listing', 'franchise'], when: '事業者が申し込んだときだけ（事前に見積りと同意）', status: 'tentative' },
+  { kind: 'inquiry', tiers: ['listing'], when: 'お客様から有効な問い合わせが届いたとき（料金表に同意した後に限る）', status: 'decided', timing: 'decided', note: '2026-12-17決定。重複・無効は除く。単価は未確定' },
+  { kind: 'joining_fee', tiers: ['franchise'], when: '加盟店への切替契約が成立したとき（請求）。支払いは営業開始の前', status: 'tentative', timing: 'decided', note: '設けるか・額は未確定（ゼロベースで比較中）' },
+  { kind: 'deposit', tiers: ['franchise'], when: '切替契約の成立時に預かり、契約終了時に未払いと相殺して返還', status: 'tentative', timing: 'decided', note: '設けるか・額は未確定' },
+  { kind: 'monthly', tiers: ['franchise'], when: '営業開始（研修修了）の翌月分から', status: 'tentative', timing: 'decided', note: '設けるか・額は未確定。切替の月は請求しない案' },
+  { kind: 'case_fee', tiers: ['franchise'], when: '配分した買取案件が成約したとき（成約しなければ発生しない）', status: 'tentative', timing: 'decided', note: '料率・額は未確定' },
+  { kind: 'chat_handled', tiers: ['franchise'], when: '担当者がチャットで一次対応した案件を加盟店に渡し、加盟店が受付したとき', status: 'tentative', timing: 'decided', note: '配分案件の手数料に含めるか別にするか未確定' },
+  { kind: 'option', tiers: ['listing', 'franchise'], when: '事業者が申し込んだときだけ（事前に見積りと同意）', status: 'tentative', timing: 'decided' },
 ];
 
 export const chargesFor = (tier: Tier) => CHARGE_RULES.filter((r) => r.tiers.includes(tier));
@@ -159,13 +161,19 @@ export const SV_GUARDS = [
 
 // ── ゼロベースの比較 ──────────────────────────────────────
 export type PlanKey = 'A' | 'B' | 'C';
-export const PLANS: { key: PlanKey; name: string; fixed: string; variable: string; pros: string[]; cons: string[]; recover: string; recommended?: boolean }[] = [
+/** 採否：C を確定方針として採用（2026-12-17）。A・B は採用しない比較記録として残す。 */
+export type PlanStatus = 'adopted' | 'rejected';
+export const PLAN_STATUS_LABEL: Record<PlanStatus, string> = { adopted: '採用（確定方針）', rejected: '不採用（比較記録）' };
+export const PLAN_DECIDED_AT = '2026-12-17';
+export const PLANS: { key: PlanKey; name: string; fixed: string; variable: string; pros: string[]; cons: string[]; recover: string; status: PlanStatus; whyNot?: string; recommended?: boolean }[] = [
   {
     key: 'A', name: '加盟金ゼロ・月額ゼロ・成果課金のみ',
     fixed: 'なし', variable: '配分案件の成約ごと（＋担当者のチャット対応を受付したとき）',
     pros: ['加盟の壁が低く、店舗数を増やしやすい', '返金・解約時の争いが起きにくい', '「売れたら払う」で説明しやすい'],
     cons: ['収入が案件数に左右され、研修・SV・広告の費用を先に回収できない', '加盟店の本気度にばらつきが出やすい', '案件が少ないエリアでは赤字になりやすい'],
     recover: '成約ごとの手数料。研修・同行は任意の有料支援で実費を回収',
+    status: 'rejected',
+    whyNot: '研修・SV・広告の費用を先に回収できず、加盟店の本気度もそろいにくいため',
   },
   {
     key: 'B', name: '加盟金あり・月額あり（＋手数料）',
@@ -173,6 +181,8 @@ export const PLANS: { key: PlanKey; name: string; fixed: string; variable: strin
     pros: ['収入が安定し、研修・SV・広告に先に投資できる', '加盟店の本気度が高い', '店舗数を絞って品質を保ちやすい'],
     cons: ['加盟の壁が高い', '契約前の開示・説明の負担が大きく、返金・解約の争いが起きやすい【要法務】', '案件が少ないと「払ったのに来ない」不満になりやすい'],
     recover: '加盟金で初期費用（研修・看板）、月額でSV・システム・広告',
+    status: 'rejected',
+    whyNot: '入口の壁が高く、開示・返金の負担が大きいうえ、販売店を無料で集める方針と合わないため',
   },
   {
     key: 'C', name: '段階型：無料登録→掲載店（問い合わせ課金）→加盟店に切り替えた時点で固定費',
@@ -181,6 +191,26 @@ export const PLANS: { key: PlanKey; name: string; fixed: string; variable: strin
     pros: ['入口は無料で店舗が集まりやすい', '掲載店の実績を見てから加盟店に誘えるので、ミスマッチが減る', '「切り替えたときに課金」の考え方とそろう', '固定費は配分・看板・SVという見返りがある段階だけ'],
     cons: ['料金体系が2段になり、説明と画面の作り込みが要る', '掲載店のまま留まる店が多いと、加盟店の収入が伸びにくい'],
     recover: '掲載店の問い合わせ料金で運営費、加盟店の初期費用で研修・看板の実費、月額と成約手数料でSV・広告',
+    status: 'adopted',
     recommended: true,
   },
 ];
+
+// ── 確定方針（C 段階型）の流れ ───────────────────────────────
+/** 段階ごとに「このとき何の料金が始まるか」。金額は持たない。 */
+export const C_FLOW: { n: number; label: string; who: string; charge: string; starts: 'none' | 'consent' | 'variable' | 'fixed' | 'switch' }[] = [
+  { n: 1, label: '無料登録', who: '販売店・買取店', charge: '料金なし', starts: 'none' },
+  { n: 2, label: '審査', who: 'BUYMO', charge: '料金なし', starts: 'none' },
+  { n: 3, label: '料金表に電子契約で同意', who: '販売店・買取店', charge: '同意だけ（単価は審査後に個別案内）', starts: 'consent' },
+  { n: 4, label: '掲載開始（掲載店）', who: 'BUYMO', charge: '掲載は無料', starts: 'none' },
+  { n: 5, label: '問い合わせが届く', who: 'お客様 → 掲載店', charge: 'ここから問い合わせごとの成果課金', starts: 'variable' },
+  { n: 6, label: '加盟店への切替契約', who: '双方（任意・申請制）', charge: 'ここで初めて固定費（加盟金・保証金を設ける場合）', starts: 'fixed' },
+  { n: 7, label: '研修修了・営業開始', who: 'BUYMO', charge: '問い合わせごとの料金を止め、月額（翌月分から）・配分案件の手数料へ', starts: 'switch' },
+];
+
+export const C_POLICY = {
+  name: 'C 段階型（確定方針）',
+  decidedAt: PLAN_DECIDED_AT,
+  short: '無料登録→審査→料金表に電子契約で同意→掲載店は問い合わせごとの成果課金→加盟店に切り替えた時点で初めて固定費',
+  amounts: '加盟金・保証金・月額・手数料・単価はすべて未確定（設けるかどうかも含む）',
+} as const;

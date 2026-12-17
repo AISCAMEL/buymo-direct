@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { OpsFrame, OPS, StatusTag } from '@/components/OpsMock';
 import { Pill } from '@/components/ops/RoleMyPage';
 import {
   BILLABLE_LABEL, CHARGE_LABEL, CHARGE_RULES, CHAT_RULES, PLANS, SV_DUTIES, SV_GUARDS, SV_KIND_LABEL, SWITCH_STEPS, TIER_ACCESS, TIER_LABEL,
-  activeCharges, chatCharge, type ChatEvent,
+  C_FLOW, C_POLICY, PLAN_STATUS_LABEL, activeCharges, chatCharge, type ChatEvent,
 } from '@/lib/ops/partner-model';
 
 export const dynamic = 'force-static';
@@ -23,29 +24,58 @@ const CHAT_CASES: { label: string; e: ChatEvent }[] = [
 
 const H2 = 'h-accent text-lg font-black text-navy-800';
 
+const STARTS = {
+  none: { word: '料金なし', tag: 'bg-slate-100 text-slate-700', card: '' },
+  consent: { word: '同意（料金はまだ）', tag: 'bg-mustard-50 text-mustard-ink border border-mustard-500', card: 'border-mustard-500' },
+  variable: { word: '成果課金が始まる', tag: 'bg-navy-700 text-white', card: 'ring-2 ring-navy-500' },
+  fixed: { word: '固定費が初めて発生', tag: 'bg-coral-600 text-white', card: 'ring-2 ring-coral-500' },
+  switch: { word: '料金の切り替え', tag: 'bg-leaf-50 text-leaf-700 border border-leaf-500', card: '' },
+} as const;
+
 export default function PartnersPage() {
   return (
-    <OpsFrame current={`${OPS}/partners`} title="事業者の区分と課金の見直し" lead="無料登録 → 掲載店 → 加盟店への切替、SV、チャット課金をゼロベースで整理した案です。金額はすべて未確定のため表示しません（確定は「掲載店は問い合わせごとの成果課金」だけ）。">
-      {/* おすすめ */}
-      <section className="card flex flex-col gap-2 border-l-4 border-l-mustard-500 p-4" data-recommend>
-        <p className="text-xs font-black text-slate-500">おすすめ案</p>
-        <p className="text-lg font-black text-navy-800">C 段階型：無料登録 → 掲載店（問い合わせごと） → 加盟店に切り替えた時点で初めて固定費</p>
-        <ul className="list-disc pl-5 text-sm leading-relaxed text-slate-700">
-          <li>入口は無料。実績を見てから加盟店に誘えるので、加盟後の「案件が来ない」不満が減る</li>
-          <li>「切り替えたタイミングで課金」の考え方と一致する</li>
-          <li>固定費は、看板・案件配分・SV支援という見返りが始まる段階だけ</li>
-          <li>お客様には、チャットを含めて一切課金しない</li>
+    <OpsFrame current={`${OPS}/partners`} title="事業者の区分と課金（確定方針：C 段階型）" lead="無料登録 → 審査 → 料金表に電子契約で同意 → 掲載店として問い合わせごとの成果課金 → 加盟店に切り替えた時点で初めて固定費。段階と料金が始まるタイミングは確定、金額はすべて未確定のため表示しません。">
+      {/* 確定方針：段階と料金が始まるタイミング */}
+      <section className="flex flex-col gap-3" data-c-flow>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className={H2}>確定方針：C 段階型の流れ</h2>
+          <Pill tone="done">確定 {C_POLICY.decidedAt}</Pill>
+        </div>
+        <p className="text-sm text-slate-600">番号の順に進みます。色の帯は、その段階で料金がどうなるかを示します（金額は未確定のため表示しません）。</p>
+        <ol className="flex flex-col items-stretch gap-1 lg:flex-row lg:gap-0">
+          {C_FLOW.map((st, i) => (
+            <li key={st.n} className="flex flex-col items-stretch lg:min-w-0 lg:flex-1 lg:flex-row lg:items-center" data-step={st.n} data-starts={st.starts}>
+              <div className={`card flex flex-1 flex-col gap-1 p-3 ${STARTS[st.starts].card}`}>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-black text-white" aria-hidden>{st.n}</span>
+                  <p className="min-w-0 text-sm font-black leading-snug text-navy-800">{st.label}</p>
+                </div>
+                <p className="text-[11px] text-slate-500">{st.who}</p>
+                <span className={`w-fit rounded px-1.5 py-0.5 text-[11px] font-black ${STARTS[st.starts].tag}`}>{STARTS[st.starts].word}</span>
+                <p className="text-xs leading-snug text-slate-700">{st.charge}</p>
+              </div>
+              {i < C_FLOW.length - 1 && (
+                <span className="flex justify-center py-0.5 text-slate-400 lg:px-0.5 lg:py-0" aria-hidden>
+                  <ArrowDown className="h-4 w-4 lg:hidden" /><ArrowRight className="hidden h-4 w-4 lg:block" />
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+        <ul className="flex flex-wrap gap-2 text-xs" aria-label="色の意味">
+          {(['none', 'consent', 'variable', 'fixed', 'switch'] as const).map((k) => <li key={k} className={`rounded px-2 py-0.5 font-bold ${STARTS[k].tag}`}>{STARTS[k].word}</li>)}
         </ul>
-        <Link href="/mock/legal/11-partner-model" className="text-sm font-bold text-navy-700 underline">文書（契約書の条文案つき）を読む</Link>
+        <p className="text-xs text-slate-500">{C_POLICY.amounts}。<Link href="/mock/legal/11-partner-model" className="font-bold text-navy-700 underline">文書11（条文案つき）</Link></p>
       </section>
 
       {/* 比較 */}
       <section className="flex flex-col gap-3">
-        <h2 className={H2}>ゼロベースの比較</h2>
+        <h2 className={H2}>比較の記録（C を採用・A と B は不採用）</h2>
         <div className="grid gap-3 lg:grid-cols-3">
           {PLANS.map((p) => (
-            <article key={p.key} className={`card flex flex-col gap-2 p-4 ${p.recommended ? 'ring-2 ring-mustard-500' : ''}`} data-plan={p.key}>
-              <div className="flex items-center gap-2"><span className="text-xl font-black text-navy-800">{p.key}</span>{p.recommended && <Pill tone="todo">おすすめ</Pill>}</div>
+            <article key={p.key} className={`card flex flex-col gap-2 p-4 ${p.status === 'adopted' ? 'ring-2 ring-leaf-500' : 'bg-slate-50 opacity-80'}`} data-plan={p.key} data-status={p.status}>
+              <div className="flex items-center gap-2"><span className="text-xl font-black text-navy-800">{p.key}</span><Pill tone={p.status === 'adopted' ? 'done' : 'wait'}>{PLAN_STATUS_LABEL[p.status]}</Pill></div>
+              {p.whyNot && <p className="text-xs font-bold text-slate-600">不採用の理由：{p.whyNot}</p>}
               <p className="font-black text-slate-800">{p.name}</p>
               <dl className="flex flex-col gap-1 text-sm">
                 <div><dt className="text-xs font-bold text-slate-500">固定費</dt><dd>{p.fixed}</dd></div>
@@ -91,10 +121,10 @@ export default function PartnersPage() {
           ))}
         </ol>
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="px-3 py-2">料金</th><th className="px-3 py-2">発生するとき</th><th className="px-3 py-2">状態</th></tr></thead>
+          <table className="w-full min-w-[700px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="px-3 py-2">料金</th><th className="px-3 py-2">発生するとき</th><th className="px-3 py-2">時期</th><th className="px-3 py-2">設けるか・額</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {CHARGE_RULES.map((r) => <tr key={r.kind}><th scope="row" className="px-3 py-2 font-bold text-navy-800">{CHARGE_LABEL[r.kind]}</th><td className="px-3 py-2">{r.when}{r.note && <span className="block text-xs text-slate-500">{r.note}</span>}</td><td className="px-3 py-2"><StatusTag s={r.status} /></td></tr>)}
+              {CHARGE_RULES.map((r) => <tr key={r.kind}><th scope="row" className="px-3 py-2 font-bold text-navy-800">{CHARGE_LABEL[r.kind]}</th><td className="px-3 py-2">{r.when}{r.note && <span className="block text-xs text-slate-500">{r.note}</span>}</td><td className="px-3 py-2"><StatusTag s={r.timing} /></td><td className="px-3 py-2"><StatusTag s={r.status} /></td></tr>)}
             </tbody>
           </table>
         </div>

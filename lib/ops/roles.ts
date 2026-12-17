@@ -2,6 +2,13 @@
 // 方針：入口は1つ。最初の画面は「いま」と「次にやること」（最大3件）だけ。
 // その下に、この立場で必要な大項目だけを並べ、タップで中身（枝分かれ）を開く。不要な項目は出さない。
 // 表示している案件・金額・店舗・記事はすべて見本（実在の取引ではない）。
+// 見本の日付の曜日は手で書かず、jpDay() で年月日から計算する（tests/ops-roles.test.ts で手書きの曜日を禁止）。
+
+import { jpDay } from './sample-date';
+import { C_POLICY } from './partner-model';
+
+const CALL_DAY = jpDay('2026-12-19');
+const DELIVERY_DAY = jpDay('2026-12-21');
 
 export type Tone = 'todo' | 'wait' | 'done' | 'alert' | 'info';
 
@@ -96,11 +103,11 @@ const ROLES_RAW: RoleView[] = [
     },
     next: [
       { label: '印鑑登録証明書を撮影して送る', due: '12/20まで', tone: 'todo' },
-      { label: '担当者からの電話', due: '12/19（木）14:00〜15:00', tone: 'wait' },
+      { label: '担当者からの電話', due: `${CALL_DAY} 14:00〜15:00`, tone: 'wait' },
     ],
     sections: {
       progress: { summary: '7段階中3段階目（書類）', rows: [{ k: '契約', v: '12/16 成立（電子契約・控えあり）', tone: 'done' }, { k: '書類', v: '5点中4点を確認', tone: 'todo' }, { k: '引取', v: '書類がそろってから日程を決めます', tone: 'wait' }], branches: [{ label: '契約書の控えを見る' }, { label: 'キャンセルの条件を見る' }] },
-      schedule: { summary: '電話 12/19 14:00', rows: [{ k: '担当者からの電話', v: '12/19（木）14:00〜15:00' }, { k: '引取', v: '未定（書類がそろってから）' }], branches: [{ label: '日時を変えたい' }] },
+      schedule: { summary: '電話 12/19 14:00', rows: [{ k: '担当者からの電話', v: `${CALL_DAY} 14:00〜15:00` }, { k: '引取', v: '未定（書類がそろってから）' }], branches: [{ label: '日時を変えたい' }] },
       docs: { summary: '1点不足', badge: { text: '1点不足', tone: 'todo' }, rows: [{ k: '車検証', v: '確認済み', tone: 'done' }, { k: '自賠責保険証明書', v: '確認済み', tone: 'done' }, { k: '印鑑登録証明書', v: '未提出', tone: 'todo' }, { k: '譲渡証明書・委任状', v: '引取時に記入', tone: 'wait' }], branches: [{ label: '撮影して送る' }, { label: '郵送で送る' }] },
       title: { summary: '引取の後に手続きします', rows: [{ k: '手続き', v: 'まだ（引取の後）', tone: 'wait' }, { k: '完了の目安', v: '引取から15日以内' }] },
       payment: { summary: '名義変更の確認後にお振込み', rows: [{ k: 'お約束した金額', v: '見本の金額' }, { k: '手付金', v: 'なし（ご希望の場合は担当者に相談・上限は代金の半分）' }, { k: 'お振込み予定', v: '名義変更の確認から3営業日以内', tone: 'wait' }], branches: [{ label: 'お支払いが名義変更の後になる理由' }, { label: '振込先を確認する' }] },
@@ -205,17 +212,17 @@ const ROLES_RAW: RoleView[] = [
     home: {
       eyebrow: 'BUYMO Direct｜SUV（見本）',
       headline: '納車の日程が決まりました',
-      sub: '12/21（土）にお届けします。前日に陸送業者から電話があります。',
+      sub: `${DELIVERY_DAY}にお届けします。前日に陸送業者から電話があります。`,
       stepNow: 3,
       steps: ['問い合わせ', '契約', 'お支払い', '納車', '受取確認', '名義変更', '完了'],
     },
     next: [
-      { label: '納車の日時を確認', due: '12/21（土）10:00〜12:00', tone: 'wait' },
+      { label: '納車の日時を確認', due: `${DELIVERY_DAY} 10:00〜12:00`, tone: 'wait' },
       { label: '任意保険の切替を済ませる', due: '納車まで', tone: 'todo' },
     ],
     sections: {
       progress: { summary: '7段階中4段階目（納車待ち）', rows: [{ k: '売主', v: '販売店（見本）' }, { k: 'お支払い', v: '済み', tone: 'done' }, { k: '納車', v: '12/21', tone: 'wait' }] },
-      schedule: { summary: '納車 12/21 10:00', rows: [{ k: '納車', v: '12/21（土）10:00〜12:00' }, { k: '前日', v: '陸送業者から電話' }], branches: [{ label: '日時を変えたい' }] },
+      schedule: { summary: '納車 12/21 10:00', rows: [{ k: '納車', v: `${DELIVERY_DAY} 10:00〜12:00` }, { k: '前日', v: '陸送業者から電話' }], branches: [{ label: '日時を変えたい' }] },
       docs: { summary: 'そろっています', rows: [{ k: '車庫証明', v: '確認済み', tone: 'done' }] },
       title: { summary: '納車の後に手続き', rows: [{ k: '担当', v: '売主（販売店）' }, { k: '期限', v: '納車から15日' }] },
       payment: { summary: 'お支払い済み', rows: [{ k: '支払総額', v: '見本の金額', tone: 'done' }], branches: [{ label: '領収書・注文書を見る' }] },
@@ -232,7 +239,7 @@ const ROLES_RAW: RoleView[] = [
     label: '加盟店側',
     who: 'BUYMOの看板で買取・販売を行う加盟店（掲載店から切替済み）',
     contact: 'business',
-    billing: { plan: 'BUYMO加盟店', state: '営業中', tone: 'done', rows: [{ k: '切替契約', v: '成立済み（電子契約の控えあり）' }, { k: '問い合わせごとの料金', v: '営業開始日で終了' }, { k: '月額・配分案件の手数料', v: '設ける場合のみ（額は請求書の中だけ・未確定）' }, { k: '担当SV', v: '見本SV（エリア：見本）' }] },
+    billing: { plan: 'BUYMO加盟店', state: '営業中', tone: 'done', rows: [{ k: '料金の方針', v: `${C_POLICY.name}：切替契約の時点から固定費（額は未確定）` }, { k: '切替契約', v: '成立済み（電子契約の控えあり）' }, { k: '問い合わせごとの料金', v: '営業開始日で終了' }, { k: '月額・配分案件の手数料', v: '設ける場合のみ（額は請求書の中だけ・未確定）' }, { k: '担当SV', v: '見本SV（エリア：見本）' }] },
     home: {
       eyebrow: '加盟店｜見本店',
       headline: '今日の対応：電話2件・引取1件',
@@ -265,7 +272,7 @@ const ROLES_RAW: RoleView[] = [
     label: '掲載店側（無料登録店）',
     who: '無料登録し、審査後に在庫を掲載している販売店・買取店',
     contact: 'business',
-    billing: { plan: '掲載店（無料登録）', state: '問い合わせごとの料金・同意済み', tone: 'info', rows: [{ k: '掲載', v: '無料' }, { k: '今月の課金対象', v: '見本の件数（上限まであと◯件）' }, { k: '単価', v: '明細の中だけに表示' }, { k: 'お客様への課金', v: 'なし' }] },
+    billing: { plan: '掲載店（無料登録）', state: '問い合わせごとの料金・同意済み', tone: 'info', rows: [{ k: '料金の方針', v: `${C_POLICY.name}：掲載店の段階に固定費はありません` }, { k: '掲載', v: '無料' }, { k: '今月の課金対象', v: '見本の件数（上限まであと◯件）' }, { k: '単価', v: '明細の中だけに表示' }, { k: 'お客様への課金', v: 'なし' }] },
     home: {
       eyebrow: '掲載店｜見本店',
       headline: '新しい問い合わせが2件あります',
@@ -300,7 +307,7 @@ const ROLES_RAW: RoleView[] = [
     label: '無料登録店（審査中）',
     who: '無料登録したばかりの販売店・買取店',
     contact: 'business',
-    billing: { plan: '無料登録', state: '料金はまだかかりません', tone: 'wait', rows: [{ k: '審査', v: '担当者が確認中' }, { k: '料金', v: '掲載を始める前に、料金表を確認して同意していただきます' }] },
+    billing: { plan: '無料登録', state: '料金はまだかかりません', tone: 'wait', rows: [{ k: '料金の方針', v: `${C_POLICY.name}：料金がかかるのは、料金表に同意して掲載を始めた後の問い合わせから` }, { k: '審査', v: '担当者が確認中' }, { k: '料金', v: '掲載を始める前に、料金表を確認して同意していただきます' }] },
     home: {
       eyebrow: '無料登録｜見本店',
       headline: '審査中です',
@@ -310,12 +317,12 @@ const ROLES_RAW: RoleView[] = [
     },
     next: [
       { label: '古物商許可証の写しを送る', tone: 'todo' },
-      { label: '担当者からの電話', due: '12/19（木）11:00', tone: 'wait' },
+      { label: '担当者からの電話', due: `${CALL_DAY} 11:00`, tone: 'wait' },
     ],
     sections: {
       progress: { summary: '4段階中2段階目（審査）', rows: [{ k: '無料登録', v: '12/16', tone: 'done' }, { k: '審査', v: '確認中', tone: 'wait' }, { k: '料金の確認・同意', v: '審査の後', tone: 'wait' }] },
       docs: { summary: '1点不足', badge: { text: '1点不足', tone: 'todo' }, rows: [{ k: '古物商許可証', v: '未提出', tone: 'todo' }, { k: '店舗の写真', v: '確認済み', tone: 'done' }], branches: [{ label: '撮影して送る' }] },
-      schedule: { summary: '電話 12/19 11:00', rows: [{ k: '担当者からの電話', v: '12/19（木）11:00' }] },
+      schedule: { summary: '電話 12/19 11:00', rows: [{ k: '担当者からの電話', v: `${CALL_DAY} 11:00` }] },
       inquiry: { summary: '担当者とのやりとり', branches: [{ label: 'メッセージ' }] },
       notify: { summary: 'メール（審査の結果・追加資料のお願い）' },
     },
@@ -332,7 +339,7 @@ const ROLES_RAW: RoleView[] = [
     label: 'SV（担当エリア）',
     who: '運営スタッフのSV、またはSVを受託した加盟店',
     contact: 'internal',
-    billing: { plan: '担当エリアの店舗', state: '要フォロー2店', tone: 'todo', rows: [{ k: '加盟店', v: '見本の店舗数' }, { k: '掲載店', v: '見本の店舗数' }, { k: '切替の相談', v: '1店' }, { k: 'SVの報酬（受託の場合）', v: '業務委託の明細で確認（額は未確定）' }] },
+    billing: { plan: '担当エリアの店舗', state: '要フォロー2店', tone: 'todo', rows: [{ k: '料金の方針', v: `${C_POLICY.name}：無料登録・掲載店に固定費なし／加盟店は切替から` }, { k: '加盟店', v: '見本の店舗数' }, { k: '掲載店', v: '見本の店舗数' }, { k: '切替の相談', v: '1店' }, { k: 'SVの報酬（受託の場合）', v: '業務委託の明細で確認（額は未確定）' }] },
     home: {
       eyebrow: 'SV｜担当エリア（見本）',
       headline: '止まっている案件2件・研修予定1件',
@@ -369,7 +376,7 @@ const ROLES_RAW: RoleView[] = [
     label: '本部側（BUYMO運営）',
     who: 'BUYMO運営スタッフ（査定・書類・名義変更・経理）',
     contact: 'internal',
-    billing: { plan: '事業者の料金の状態', state: '要対応3件', tone: 'alert', rows: [{ k: '未払い', v: '1店', tone: 'alert' }, { k: '上限に達した掲載店', v: '1店', tone: 'todo' }, { k: '加盟店への切替申請', v: '1店（事前説明待ち）', tone: 'todo' }] },
+    billing: { plan: '事業者の料金の状態', state: '要対応3件', tone: 'alert', rows: [{ k: '料金の方針', v: `${C_POLICY.name}` }, { k: '未払い', v: '1店', tone: 'alert' }, { k: '上限に達した掲載店', v: '1店', tone: 'todo' }, { k: '加盟店への切替申請', v: '1店（事前説明待ち）', tone: 'todo' }] },
     home: {
       eyebrow: 'BUYMO運営｜今日',
       headline: '要対応7件（期限切れ1件）',
