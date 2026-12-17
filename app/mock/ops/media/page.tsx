@@ -24,12 +24,12 @@ export default function MediaMock() {
     <OpsFrame current={`${OPS}/media`} title="メディア管理と口コミ" lead="比較ページ・記事・店舗情報・ランキング・エリア/ジャンルを「下書き → 確認 → 公開予約 → 公開」で管理します。根拠のない最上級表現・PR表示の漏れ・掲載店と加盟店の混同は確認で止めます。公開の操作はしていません。">
       <section className="flex flex-col gap-2">
         <h2 className="h-accent text-lg font-black text-navy-800">コンテンツと公開前の確認</h2>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[660px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2.5">種類</th><th className="p-2.5">タイトル</th><th className="p-2.5">状態</th><th className="p-2.5">確認の結果</th></tr></thead>
-          <tbody>{SAMPLE_MEDIA.map((m) => { const e = validateMedia(m); return <tr key={m.id} className="border-t border-slate-100"><td className="p-2.5">{MEDIA_KIND_LABEL[m.kind]}{m.shopClass ? `（${SHOP_CLASS_LABEL[m.shopClass]}）` : ''}</td><td className="p-2.5 font-bold text-navy-800">{m.title}</td><td className="p-2.5">{MEDIA_STATE_LABEL[m.state]}</td><td className={`p-2.5 ${e.length ? 'text-coral-700' : 'text-leaf-700'}`}>{e.length ? e.join('／') : '問題なし'}</td></tr>; })}</tbody>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="w-[8.5rem] p-2.5">種類</th><th className="p-2.5">タイトル</th><th className="w-[6rem] whitespace-nowrap p-2.5">状態</th><th className="p-2.5">確認の結果</th></tr></thead>
+          <tbody>{SAMPLE_MEDIA.map((m) => { const e = validateMedia(m); return <tr key={m.id} className="border-t border-slate-100 align-top"><td className="p-2.5"><span className="whitespace-nowrap">{MEDIA_KIND_LABEL[m.kind]}</span>{m.shopClass && <span className="block text-xs text-slate-500">{SHOP_CLASS_LABEL[m.shopClass]}</span>}</td><td className="p-2.5 font-bold text-navy-800">{m.title}</td><td className="whitespace-nowrap p-2.5">{MEDIA_STATE_LABEL[m.state]}</td><td className={`p-2.5 ${e.length ? 'text-coral-700' : 'text-leaf-700'}`}>{e.length ? e.join('／') : '問題なし'}</td></tr>; })}</tbody>
         </table></div>
       </section>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid items-start gap-3 md:grid-cols-2">
         <section className="card p-4 text-sm">
           <h3 className="font-black text-navy-800">ランキング（公開する基準で並べる）</h3>
           <p className="mt-1 text-xs text-slate-500">基準：{RANKING_CRITERIA.map((c) => c.label).join('・')}（重みは同じ）</p>

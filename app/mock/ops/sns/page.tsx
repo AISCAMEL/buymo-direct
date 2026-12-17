@@ -36,8 +36,8 @@ export default function SnsMock() {
         <h2 className="font-black text-navy-800">記事「{col?.label ?? '車を高く売る方法は？'}」</h2>
         <ul className="list-disc pl-5">
           <li>ログインなしの確認：本文・画像・OGP は本番の配信で取得できることを確認済み（12/17）</li>
-          <li>公開の手順：/admin/marketing → 用意済み記事を下書き登録 → 承認 → 今すぐ公開（本人のログインが必要）</li>
-          <li>公開先：kaitori.buymo.me/column/takaku-uru</li>
+          <li>公開の手順：管理画面の「マーケティング」→ 用意済み記事を下書き登録 → 承認 → 今すぐ公開（本人のログインが必要）</li>
+          <li>公開先：BUYMO買取サイトのコラム</li>
           <li>検索結果のタイトルがすぐ変わることは保証できません</li>
         </ul>
       </section>

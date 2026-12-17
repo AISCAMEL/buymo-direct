@@ -30,12 +30,15 @@ export type MediaItem = {
 };
 
 /** 根拠なしに使えない言葉（景表法・誤認の観点） */
-export const BANNED = [/No\.?\s*1/i, /ナンバーワン/, /業界最高/, /最高値/, /日本一/, /必ず高く/, /絶対/];
+export const BANNED: { re: RegExp; label: string }[] = [
+  { re: /No\.?\s*1/i, label: 'No.1' }, { re: /ナンバーワン/, label: 'ナンバーワン' }, { re: /業界最高/, label: '業界最高' }, { re: /最高値/, label: '最高値' },
+  { re: /日本一/, label: '日本一' }, { re: /必ず高く/, label: '必ず高く' }, { re: /絶対/, label: '絶対' },
+];
 
 export function validateMedia(m: MediaItem): string[] {
   const e: string[] = [];
   const t = m.title + '\n' + m.body;
-  for (const re of BANNED) if (re.test(t)) e.push(`使えない表現：${re.source.replace(/\\/g, '')}`);
+  for (const x of BANNED) if (x.re.test(t)) e.push(`使えない表現「${x.label}」`);
   if (m.sponsored && !m.prLabel) e.push('広告・PRを含むのに「PR」表示がない');
   if (/\d+(位|件|%|％|台)/.test(t) && m.sources.length === 0) e.push('数字・順位の根拠（出典・基準）がない');
   if (m.kind === 'shop' && !m.shopClass) e.push('店舗の区分（掲載店／加盟店）がない');

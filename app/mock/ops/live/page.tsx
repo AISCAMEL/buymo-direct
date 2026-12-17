@@ -30,9 +30,9 @@ export default function LiveIndex() {
       <section className="card p-4 text-sm leading-relaxed">
         <h2 className="font-black text-navy-800">本番につなぐとき</h2>
         <ol className="mt-1 list-decimal pl-5">
-          <li>提案中のテーブル（docs/setup/proposed/2026-12-17_ops_c_policy.sql）を承認後に本番DBへ適用。</li>
+          <li>提案中のテーブル案（新しいテーブルを足すだけ・既存のデータは変えない）を、承認後に本番DBへ適用。</li>
           <li>サーバー側で、ログインした人の行だけを読み（RLS）、同じ形のデータを作る。</li>
-          <li>この画面と同じ組み立て（lib/ops/role-live.ts）でマイページを表示。</li>
+          <li>この画面と同じ組み立て方でマイページを表示。</li>
         </ol>
       </section>
       <RoleSwitcher />

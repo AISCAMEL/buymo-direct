@@ -18,7 +18,7 @@ const PAGES = [
   { href: `${OPS}/notify`, t: '通知（マイページ・LINE・メール）', b: '通知の一覧・手段の選び方・夜間の扱い・重複防止。送信予定を作るだけで外部送信はしない' },
   { href: `${OPS}/media`, t: 'メディア管理と口コミ', b: '比較・記事・店舗情報・ランキング（公開基準）・エリア/ジャンル。公開前の確認と、口コミの依頼・虚偽の検知' },
   { href: `${OPS}/sns`, t: 'Instagram・プレスリリース・記事の公開準備', b: 'Instagram 9枚とキャプション、無料媒体のプレスリリース下書き、記事の公開手順。投稿・送信・公開はしていない' },
-  { href: '/mock/legal', t: '契約・規約・手続きの文書（00〜12）', b: '契約書案・利用規約案・運用ルール・法務確認リスト・外部サービス候補' },
+  { href: '/mock/legal', t: '契約・規約・手続きの文書（00〜13）', b: '契約書案・利用規約案・運用ルール・法務確認リスト・外部サービス候補' },
 ];
 
 export default function OpsIndex() {
@@ -30,7 +30,6 @@ export default function OpsIndex() {
             <Link href={p.href} className="card card-accent flex h-full flex-col gap-1 p-4 hover:shadow-md">
               <span className="font-black text-navy-800">{p.t}</span>
               <span className="text-sm text-slate-600">{p.b}</span>
-              <span className="text-xs text-slate-400">{p.href}</span>
             </Link>
           </li>
         ))}

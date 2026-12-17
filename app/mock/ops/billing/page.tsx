@@ -18,9 +18,9 @@ export default function BillingMock() {
     <OpsFrame current={`${OPS}/billing`} title="事業者の状態と成果課金台帳" lead="区分・審査・切替・課金の状態と、問い合わせごとの成果課金の台帳（記録・重複・無効・申立て期限・月次・未払い）。単価・加盟店の費用は未確定のため金額は出しません。本番の課金処理は変更していません。">
       <section className="flex flex-col gap-2">
         <h2 className="h-accent text-lg font-black text-navy-800">事業者の状態（見本8件）</h2>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2.5">店舗</th><th className="p-2.5">区分</th><th className="p-2.5">審査</th><th className="p-2.5">切替</th><th className="p-2.5">課金の状態</th><th className="p-2.5">固定費</th><th className="p-2.5">問い合わせ</th></tr></thead>
-          <tbody>{SAMPLE_PARTNERS.map((p) => <tr key={p.id} className="border-t border-slate-100"><td className="p-2.5 font-bold text-navy-800">{p.name}</td><td className="p-2.5">{PARTNER_TIER_LABEL[p.tier]}</td><td className="p-2.5">{SCR[p.screening]}</td><td className="p-2.5">{SWITCH_STATE_LABEL[p.switchState]}</td><td className="p-2.5">{BILLING_LABEL[billingState(p)]}</td><td className="p-2.5">{hasFixedFee(p) ? 'あり（額は未確定）' : 'なし'}</td><td className="p-2.5">{canReceiveInquiry(p) ? '受ける' : '受けない'}</td></tr>)}</tbody>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="w-full min-w-[780px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="p-2.5">店舗</th><th className="p-2.5">区分</th><th className="whitespace-nowrap p-2.5">審査</th><th className="whitespace-nowrap p-2.5">切替</th><th className="p-2.5">課金の状態</th><th className="p-2.5">固定費</th><th className="whitespace-nowrap p-2.5">問い合わせ</th></tr></thead>
+          <tbody>{SAMPLE_PARTNERS.map((p) => <tr key={p.id} className="border-t border-slate-100"><td className="p-2.5 font-bold text-navy-800">{p.name}</td><td className="p-2.5">{PARTNER_TIER_LABEL[p.tier]}</td><td className="whitespace-nowrap p-2.5">{SCR[p.screening]}</td><td className="whitespace-nowrap p-2.5">{SWITCH_STATE_LABEL[p.switchState]}</td><td className="p-2.5">{BILLING_LABEL[billingState(p)]}</td><td className="p-2.5">{hasFixedFee(p) ? 'あり（額は未確定）' : 'なし'}</td><td className="p-2.5">{canReceiveInquiry(p) ? '受ける' : '受けない'}</td></tr>)}</tbody>
         </table></div>
       </section>
 
@@ -34,20 +34,24 @@ export default function BillingMock() {
         {skipped.length > 0 && <p className="text-xs text-slate-500">台帳に載せない問い合わせ：{skipped.map((q) => q.id).join('・')}（無料登録・同意前・未払い停止の店には問い合わせを出さない）</p>}
       </section>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <section className="card p-4 text-sm" data-statement>
-          <h3 className="font-black text-navy-800">月次の集計（{st.month}）</h3>
-          <ul className="mt-1 flex flex-col gap-0.5">
-            <li>状態：{STATEMENT_LABEL[st.state]}</li>
-            <li>課金対象 {st.billable}件／対象外 {st.free}件／上限超え {st.overCap}件／申立て中 {st.disputesOpen}件</li>
-            <li>金額：<b>{amountLabel(st)}</b></li>
-          </ul>
-          <p className="mt-2 text-xs text-slate-500">申立て期間中の問い合わせが残っている間は「集計中」。単価が決まるまで請求書は出しません。</p>
+      <div className="grid items-start gap-3 md:grid-cols-2">
+        <section className="card flex flex-col gap-2 p-4 text-sm" data-statement>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <h3 className="font-black text-navy-800">月次の集計（{st.month}）</h3>
+            <span className="text-xs font-bold text-slate-500">{STATEMENT_LABEL[st.state]}</span>
+          </div>
+          <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {[['課金対象', st.billable], ['対象外', st.free], ['上限超え', st.overCap], ['申立て中', st.disputesOpen]].map(([k, n]) => (
+              <div key={k} className="rounded-lg bg-slate-50 px-2 py-1.5"><dt className="text-[11px] text-slate-500">{k}</dt><dd className="font-black tabular-nums text-navy-800">{n}件</dd></div>
+            ))}
+          </dl>
+          <p>金額：<b>{amountLabel(st)}</b></p>
+          <p className="text-xs text-slate-500">申立て期間中の問い合わせが残っている間は「集計中」。単価が決まるまで請求書は出しません。</p>
         </section>
-        <section className="card p-4 text-sm">
+        <section className="card flex flex-col gap-2 p-4 text-sm">
           <h3 className="font-black text-navy-800">未払いのときの流れ</h3>
-          <ol className="mt-1 flex flex-col gap-1">{DUNNING.map((d) => <li key={d.afterDays}><b>期限から{d.afterDays}日</b>：{d.action}</li>)}</ol>
-          <p className="mt-2 text-xs text-slate-500">最終の督促と掲載の停止は担当者が判断します（自動・AIでは行いません）。外部への送信はしていません。</p>
+          <ol className="flex flex-col gap-1">{DUNNING.map((d) => <li key={d.afterDays}><b>期限から{d.afterDays}日</b>：{d.action}</li>)}</ol>
+          <p className="text-xs text-slate-500">最終の督促と掲載の停止は担当者が判断します（自動・AIでは行いません）。外部への送信はしていません。</p>
         </section>
       </div>
     </OpsFrame>
