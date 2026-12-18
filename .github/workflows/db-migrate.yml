@@ -35,7 +35,7 @@ jobs:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
         run: |
-          NAME=$(node --import tsx -e "import('./lib/migrations.ts').then(m => process.stdout.write(m.dbUrlName() ?? ''))")
+          NAME=$(node --import tsx scripts/migrate.ts --which)
           if [ -z "$NAME" ]; then
             echo "::notice title=DB migrate::接続先のシークレットが無いため適用しませんでした"
             exit 0
