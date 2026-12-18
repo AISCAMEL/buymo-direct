@@ -8,7 +8,7 @@
 // - SUPABASE_DB_URL が無ければ何もしない（ビルドは続ける）
 // - 接続できないときは警告だけ出してビルドを続ける（あとで管理画面 /admin/migrations から適用できる）
 // - SQL が失敗したときはビルドを止める（スキーマが揃わないまま新しいコードを公開しないため）
-import { applyPendingMigrations, dbUrl, getMigrationsStatus } from '../lib/migrations';
+import { applyPendingMigrations, dbUrl, dbUrlName, getMigrationsStatus } from '../lib/migrations';
 
 async function main() {
   const mode = process.argv[2] ?? '--status';
@@ -19,7 +19,8 @@ async function main() {
   if (mode === '--deploy') {
     const env = process.env.VERCEL_ENV;
     if (env !== 'production') { console.log(`[migrate] ${env ?? 'local'} のビルドのため、マイグレーションは適用しません`); return; }
-    if (!dbUrl()) { console.log('[migrate] SUPABASE_DB_URL が未設定のため、マイグレーションの適用をスキップします'); return; }
+    if (!dbUrl()) { console.log('[migrate] データベースの接続（SUPABASE_DB_URL など）が未設定のため、マイグレーションの適用をスキップします'); return; }
+    console.log(`[migrate] 接続先の設定：${dbUrlName()}（値は表示しません）`);
   } else if (mode !== '--apply') {
     console.error('使い方: scripts/migrate.ts --status | --apply | --deploy'); process.exit(2);
   }
