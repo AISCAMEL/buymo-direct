@@ -39,3 +39,4 @@ test('HEIC は file.type が空でも拡張子から画像として扱う', () =
   assert.equal(imageContentType('', 'exe'), null);
   assert.equal(imageContentType('application/pdf', 'pdf'), null);
 });
+
