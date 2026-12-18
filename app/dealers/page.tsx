@@ -9,8 +9,8 @@ import { PhoneButton } from '@/components/PhoneButton';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: '全国のBUYMO店舗・加盟店｜車の買取・出張査定の相談',
-  description: 'BUYMO本店と、お近くのBUYMO加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
+  title: '全国のBUYMO店舗・掲載店・加盟店｜車の買取・出張査定の相談',
+  description: 'BUYMO本店と、お近くのBUYMO掲載店・加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
 };
 
 // デモ加盟店（lib/demo.ts の DEMO_PRO）は公開一覧に出さない
@@ -43,10 +43,10 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <section className="rounded-3xl bg-navy-700 px-6 py-10 text-white sm:px-10">
-        <p className="text-sm font-bold text-accent-300">全国のBUYMO店舗・加盟店</p>
+        <p className="text-sm font-bold text-accent-300">全国のBUYMO店舗・掲載店・加盟店</p>
         <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">お近くのお店に、<br className="sm:hidden" />直接相談できます。</h1>
         <p className="mt-3 max-w-xl text-sm text-navy-100 sm:text-base">
-          車の買取・出張査定・オンライン査定のご相談は、地元のBUYMO加盟店へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
+          車の買取・出張査定・オンライン査定のご相談は、地元のBUYMO掲載店・加盟店へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
         </p>
         <PhoneButton variant="onDark" className="mt-5 w-full sm:w-auto" />
         <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
@@ -107,11 +107,11 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
 
       {filtered.length === 0 ? (
         <div className="card cta-strong p-8 text-center">
-          <p className="font-bold">{prefecture ?? region ?? 'この地域'}の加盟店は、まだありません。</p>
+          <p className="font-bold">{prefecture ?? region ?? 'この地域'}の掲載店・加盟店は、まだありません。</p>
           <p className="mt-1 text-sm text-slate-500">本部が直接ご相談をお受けします。無料の査定からどうぞ。</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/listings/valuation" className="btn-accent">無料で査定する</Link>
-            <Link href="/dealers" className="btn-mustard">全国の加盟店を見る</Link>
+            <Link href="/dealers" className="btn-mustard">全国の掲載店・加盟店を見る</Link>
           </div>
         </div>
       ) : (
@@ -158,13 +158,13 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
       )}
 
       <section className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">
-        <p className="font-bold text-navy-800">BUYMO加盟店とは</p>
+        <p className="font-bold text-navy-800">BUYMO掲載店・加盟店とは</p>
         <p className="mt-1">
-          BUYMOの看板で車の買取を行うお店です。査定額は本部がチェックし、契約前に金額・入金日・キャンセルの条件を書面でご説明します。
-          引き渡し後の理由のない減額はしません。
+          BUYMOに在庫を掲載する販売店です。無料登録・審査を経た掲載店と、買取案件の配分・研修・優先表示のある加盟店があります。
+          査定額は本部がチェックし、契約前に金額・入金日・キャンセルの条件を書面でご説明します。引き渡し後の理由のない減額はしません。
         </p>
         <p className="mt-3">
-          あなたの地域で加盟店になりませんか？ <Link href="/recruit" className="font-bold text-navy-600 underline">加盟店募集を見る</Link>
+          販売店の方は、無料登録・掲載無料の掲載店から始められます。 <Link href="/recruit" className="font-bold text-navy-600 underline">掲載店・加盟店募集を見る</Link>
         </p>
       </section>
     </div>

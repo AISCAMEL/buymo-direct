@@ -1,56 +1,41 @@
 import Image from 'next/image';
-import { ArrowRight, BookOpen, Car, ClipboardCheck, Gavel, JapaneseYen, MessagesSquare, ShieldCheck, Gift } from 'lucide-react';
+import { ArrowRight, BookOpen, Car, ClipboardCheck, FileCheck2, MessagesSquare, ShieldCheck, Store } from 'lucide-react';
 import { AttributionCapture } from '@/components/AttributionCapture';
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 
-// BUYMO加盟店募集（LP）。未経験者向け・PASONAの流れ（悩み→このままだと→解決→流れ→特典→申込み）。
-// 費用はページに載せず、無料セミナーで説明する方針。
+// BUYMO掲載店・加盟店募集（C段階型）。
+// 無料登録→審査→料金表への電子契約同意→掲載店として問い合わせ課金→加盟店切替時点で初めて固定費。
+// 金額はページに載せず、審査OK後の資料内のみで案内する。
 export const dynamic = 'force-static';
 export const metadata = {
-  title: 'BUYMO加盟店募集｜未経験から始める車の買取',
+  title: 'BUYMO掲載店・加盟店募集｜販売店の無料登録・掲載無料',
   description:
-    '車業界がはじめてでも、BUYMOの看板と仕組みで車の買取を始められます。ノウハウは本部がまるごとお教えし、査定は本部がジャッジ、オークション出品は本部が代行。まずは無料オンラインセミナーへ。',
+    '中古車販売店・買取店の方は、BUYMOに無料登録して在庫を無料掲載できます。お客様から問い合わせが来た分だけの成果課金で、加盟店へ切り替えると問い合わせ単価が半額になり、買取案件の配分・研修・優先表示が付きます。まずは無料登録・審査申込から。',
 };
 
-const PAINS = [
-  '給料は上がらないのに、物価は上がっていく',
-  '副業・独立したいが、何から始めればいいか分からない',
-  '車は好き。でも査定や相場の知識がない',
-  'お客様をどう集めればいいか分からない',
-  '名義変更やお金のやり取りでトラブルが怖い',
-  '在庫を抱えるほどの資金はない',
+const STEPS = [
+  { icon: Store, step: 'STEP 1', title: '無料登録', body: '販売店の情報を登録します。登録・掲載は無料です。' },
+  { icon: ClipboardCheck, step: 'STEP 2', title: '審査', body: '事業者情報・書類を確認します。' },
+  { icon: FileCheck2, step: 'STEP 3', title: '料金表への電子契約同意', body: '料金表を確認し、電子契約で同意してから掲載を始めます。' },
+  { icon: MessagesSquare, step: 'STEP 4', title: '掲載店として掲載開始', body: '在庫を掲載し、お客様から問い合わせ（チャット）が来た分だけ課金されます。' },
+  { icon: Car, step: 'STEP 5', title: '加盟店へ切替（任意）', body: '加盟店に切り替えた時点で初めて固定費が発生します。切替は任意です。' },
 ];
 
-const SOLUTIONS: { pain: string; title: string; body: string }[] = [
-  { pain: '何から始めればいいか分からない', title: 'オンラインの加盟店アカデミー', body: '動画と確認テストで、集客・出張査定・オンライン査定・販売まで一から学べます。' },
-  { pain: '査定や相場の知識がない', title: '査定は本部がジャッジ', body: '外部査定システム（ユーストカーハイパー）で出した金額を本部が確認して返すので、高く買いすぎません。営業時間内は即答です。' },
-  { pain: 'お客様の集め方が分からない', title: 'BUYMOの看板と集客のノウハウ', body: '看板・店舗QR・チラシの使い方までお教えします。' },
-  { pain: '手続きやお金のトラブルが怖い', title: 'エスクロー決済と名義変更代行', body: '代金は第三者がお預かりし、名義変更は本部が代行します。' },
-  { pain: '在庫を抱える資金がない', title: '本部の立て替え制度（要審査）', body: '手元の資金が足りないときは、審査のうえ本部が買取資金を立て替えます。' },
-  { pain: '買い取っても売り先がない', title: '売り先は2つ', body: '業者オークションへの出品は本部が代行。またはBUYMOダイレクトに載せて、個人のお客様に直接売れます。' },
-  { pain: 'ひとりだと続かない', title: '加盟店のコミュニティ', body: '加盟店仲間と本部に、いつでも質問・相談できます。' },
-];
-
-const FLOW = [
-  { icon: BookOpen, step: '1 学ぶ', title: 'ノウハウ研修', body: '集客・査定・販売までの型を学ぶ' },
-  { icon: Car, step: '2 仕入れる', title: '出張査定・オンライン査定', body: 'お客様のもとへ伺う、または写真で査定' },
-  { icon: ClipboardCheck, step: '3 査定する', title: '本部がジャッジ', body: '外部査定システムの結果を本部が確認' },
-  { icon: JapaneseYen, step: '4 買い取る', title: '資金は本部立て替えも', body: '資金が足りなければ、審査のうえ本部が立て替え' },
-  { icon: Gavel, step: '5 売る', title: 'オークション or ダイレクト', body: 'オークションは本部が出品代行' },
-];
-
-const GIFTS = [
-  { title: '出張査定トーク台本', body: '電話のかけ方から価格の伝え方まで' },
-  { title: '査定チェックリスト（PDF）', body: '見落としやすい減点ポイント' },
-  { title: '開業収支シミュレーション表', body: '月の台数から利益の目安を計算' },
-  { title: '看板デザインを無料作成（加盟後）', body: '店舗QR入りの看板データ' },
+const COMPARE = [
+  { label: '登録・掲載', listing: '無料', franchise: '無料（同じ掲載仕様）' },
+  { label: '問い合わせ課金', listing: '問い合わせ1件ごとに課金', franchise: '問い合わせ単価が半額' },
+  { label: '固定費', listing: 'なし', franchise: '加盟店へ切り替えた時点から発生' },
+  { label: '買取案件の配分', listing: '—', franchise: 'あり' },
+  { label: '研修', listing: '—', franchise: 'あり（加盟店アカデミー）' },
+  { label: '優先表示', listing: '—', franchise: 'あり' },
 ];
 
 const FAQ = [
-  { q: '車の知識がまったくなくても大丈夫？', a: '研修と本部の査定ジャッジがあるので始められます。詳しくはセミナーでご説明します。' },
-  { q: '副業でもできますか？', a: 'はい。出張査定やオンライン査定は、空いた時間に対応できます。' },
-  { q: '費用はいくらかかりますか？', a: '加盟金・月額などの費用は、無料セミナーでくわしくご説明します。' },
-  { q: 'セミナーで勧誘されますか？', a: '無理な勧誘はありません。全体像だけ聞きたい方も歓迎です。' },
+  { q: '掲載店と加盟店はどう違いますか？', a: '掲載店は、無料登録・審査・料金表への電子契約同意のあと、在庫を無料掲載し、お客様から問い合わせが来た分だけ課金される形です。加盟店は同じ掲載仕様のまま問い合わせ単価が半額になり、買取案件の配分・研修・優先表示が付きます。固定費は加盟店へ切り替えた時点で初めて発生します。' },
+  { q: '費用はいくらかかりますか？', a: '登録と掲載は無料です。問い合わせ課金の単価や加盟店の費用は、審査が通ったあとにお渡しする資料の中でご案内します。このページでは金額を表示していません。' },
+  { q: '最初から加盟店にならないといけませんか？', a: 'いいえ。まずは掲載店として無料で始められます。加盟店への切替は、掲載の手応えを見てからご判断ください。' },
+  { q: 'どんなお店が対象ですか？', a: '中古車販売店・車買取店など、車を取り扱う事業者の方が対象です。審査では事業者情報と書類を確認します。' },
+  { q: '申込のあとはどうなりますか？', a: '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。審査OKのあと、料金表を資料でお渡しし、電子契約で同意いただいてから掲載を開始します。' },
 ];
 
 export default function RecruitPage() {
@@ -62,60 +47,30 @@ export default function RecruitPage() {
       <section className="relative overflow-hidden bg-navy-800 text-white">
         <Image src="/images/buymo/dealer-atmosphere.webp" alt="" fill priority className="object-cover opacity-30" sizes="100vw" />
         <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-5 py-16 sm:py-24">
-          <p className="text-xs font-black tracking-widest text-gold-500 sm:text-sm">BUYMO加盟店募集｜未経験から、ノウハウごと学べる車の買取</p>
-          <h1 className="text-3xl font-black leading-tight sm:text-5xl">もう一つの収入を、<br />BUYMOの看板で。</h1>
+          <p className="text-xs font-black tracking-widest text-gold-500 sm:text-sm">BUYMO掲載店・加盟店募集｜販売店の方は無料登録から</p>
+          <h1 className="text-3xl font-black leading-tight sm:text-5xl">在庫の掲載は無料。<br />問い合わせが来た分だけ。</h1>
           <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
-            車業界がはじめてでも大丈夫。仕入れから販売まで、車の買取のノウハウを本部がまるごとお教えします。査定は本部に聞けて、資金（要審査）と売り先も本部が支えます。
+            中古車販売店・買取店の方は、BUYMOに無料登録して在庫を無料掲載できます。課金はお客様から問い合わせ（チャット）が来た分だけ。
+            加盟店へ切り替えると問い合わせ単価が半額になり、買取案件の配分・研修・優先表示が付きます。固定費は加盟店へ切り替えた時点で初めて発生します。
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-4">
             <a href="#apply" className="inline-flex items-center gap-2 rounded-2xl bg-gold-500 px-6 py-4 text-base font-black text-navy-900 hover:opacity-90">
-              無料セミナーに申し込む <ArrowRight className="h-5 w-5" />
+              無料登録・審査申込 <ArrowRight className="h-5 w-5" />
             </a>
             <span className="text-xs text-white/80 sm:text-sm">
-              参加費無料・オンライン・顔出し不要<br />
-              <b className="text-gold-500">参加者全員に「はじめの一歩セット」をプレゼント</b>
+              登録無料・掲載無料<br />
+              <b className="text-gold-500">金額は審査OK後の資料でご案内します</b>
             </span>
           </div>
         </div>
       </section>
 
       <div className="mx-auto flex max-w-5xl flex-col gap-14 px-5 py-14">
-        {/* P：悩み */}
-        <section aria-labelledby="pains" className="flex flex-col gap-5">
-          <h2 id="pains" className="text-2xl font-black text-navy-800 sm:text-3xl">こんなお悩み、ありませんか？</h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {PAINS.map((p) => (
-              <li key={p} className="card px-5 py-4 font-bold text-navy-800">□ {p}</li>
-            ))}
-          </ul>
-        </section>
-
-        {/* A：このままだと */}
-        <section aria-labelledby="agitation" className="rounded-[18px] bg-coral-50 p-6 sm:p-8">
-          <h2 id="agitation" className="text-xl font-black text-navy-800 sm:text-2xl">ひとりで始めると、つまずくのはここです</h2>
-          <p className="mt-3 text-sm leading-loose text-slate-700 sm:text-base">
-            相場が分からず高く買ってしまう。集客にお金をかけても問い合わせが来ない。名義変更や代金の支払いでお客様ともめる。
-            車の買取は、知識・集客・手続きの3つを<b>ひとりで全部</b>やろうとすると、続けるのが難しい仕事です。
-          </p>
-        </section>
-
-        {/* S：解決 */}
-        <section aria-labelledby="solution" className="flex flex-col gap-5">
-          <h2 id="solution" className="text-2xl font-black text-navy-800 sm:text-3xl">その悩み、BUYMOの仕組みで解決できます</h2>
-          <div className="card divide-y divide-slate-100 overflow-hidden">
-            {SOLUTIONS.map((s) => (
-              <div key={s.title} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:items-center sm:gap-6">
-                <p className="text-sm font-bold text-slate-500">{s.pain}</p>
-                <p className="text-sm leading-relaxed text-slate-700">
-                  <b className="text-navy-800">{s.title}</b>。{s.body}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <h3 className="mt-4 text-xl font-black text-navy-800">BUYMO加盟店の仕事の流れ</h3>
+        {/* C段階型の流れ */}
+        <section aria-labelledby="steps" className="flex flex-col gap-5">
+          <h2 id="steps" className="text-2xl font-black text-navy-800 sm:text-3xl">始め方は5ステップ</h2>
           <ol className="grid gap-3 sm:grid-cols-5">
-            {FLOW.map(({ icon: Icon, step, title, body }) => (
+            {STEPS.map(({ icon: Icon, step, title, body }) => (
               <li key={step} className="card flex flex-col gap-1 p-4">
                 <Icon className="h-6 w-6 text-accent-600" />
                 <span className="mt-1 text-xs font-black text-accent-600">{step}</span>
@@ -125,44 +80,69 @@ export default function RecruitPage() {
             ))}
           </ol>
           <p className="flex items-center gap-2 rounded-xl bg-accent-50 px-4 py-3 text-sm font-bold text-accent-700">
-            <MessagesSquare className="h-4 w-4 shrink-0" />困ったときは、加盟店のコミュニティで仲間と本部にいつでも相談できます。
+            <ShieldCheck className="h-4 w-4 shrink-0" />掲載店の間は固定費なし。加盟店への切替は任意で、切り替えた時点で初めて固定費が発生します。
           </p>
         </section>
 
-        {/* 実例は了承を得た加盟店から掲載。それまではモデルケース */}
-        <section aria-labelledby="example" className="flex flex-col gap-4">
-          <h2 id="example" className="text-2xl font-black text-navy-800 sm:text-3xl">1台あたりの流れ（モデルケース）</h2>
-          <div className="card grid gap-4 p-6 text-sm leading-relaxed text-slate-700 sm:grid-cols-4">
-            <p><b className="block text-navy-800">① 問い合わせ</b>看板QRなどから、出張査定の依頼が届く</p>
-            <p><b className="block text-navy-800">② 査定</b>ユーストカーハイパーで査定し、本部がジャッジ</p>
-            <p><b className="block text-navy-800">③ 買取</b>契約・書類・入金。資金が足りなければ立て替え（要審査）</p>
-            <p><b className="block text-navy-800">④ 販売</b>オークション（本部代行）かBUYMOダイレクトで売る</p>
+        {/* 掲載店と加盟店の比較 */}
+        <section aria-labelledby="compare" className="flex flex-col gap-5">
+          <h2 id="compare" className="text-2xl font-black text-navy-800 sm:text-3xl">掲載店と加盟店の違い</h2>
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50">
+                  <th className="px-5 py-3 font-black text-navy-800">区分</th>
+                  <th className="px-5 py-3 font-black text-navy-800">掲載店</th>
+                  <th className="px-5 py-3 font-black text-navy-800">加盟店</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {COMPARE.map((r) => (
+                  <tr key={r.label}>
+                    <th className="px-5 py-3 font-bold text-slate-500">{r.label}</th>
+                    <td className="px-5 py-3 text-slate-700">{r.listing}</td>
+                    <td className="px-5 py-3 font-bold text-navy-800">{r.franchise}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="text-xs text-slate-500">加盟店の実例は、ご本人の了承を得たものから順に掲載します。</p>
+          <p className="text-xs leading-relaxed text-slate-500">
+            問い合わせ単価や加盟店の費用などの具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。まずは掲載店として無料で始め、加盟店への切替は掲載の手応えを見てからご判断ください。
+          </p>
         </section>
 
-        {/* O：特典 */}
-        <section aria-labelledby="gifts" className="rounded-[20px] border-2 border-gold-500 bg-white p-6 sm:p-8">
-          <p className="flex items-center gap-2 text-xs font-black text-amber-800"><Gift className="h-4 w-4" />セミナー参加特典</p>
-          <h2 id="gifts" className="mt-2 text-xl font-black text-navy-800 sm:text-2xl">参加した方全員に、はじめの一歩セットをプレゼント</h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-4">
-            {GIFTS.map((g, i) => (
-              <li key={g.title} className="rounded-2xl bg-amber-50 p-4">
-                <span className="text-xs font-black text-amber-800">特典{i + 1}</span>
-                <b className="mt-1 block text-navy-800">{g.title}</b>
-                <span className="text-xs text-amber-900">{g.body}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm font-bold text-accent-700">毎月開催・定員なし。特典は参加者全員にお渡しします。</p>
+        {/* 加盟店の特典 */}
+        <section aria-labelledby="benefits" className="flex flex-col gap-5">
+          <h2 id="benefits" className="text-2xl font-black text-navy-800 sm:text-3xl">加盟店になると付くもの</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="card p-5">
+              <MessagesSquare className="h-6 w-6 text-accent-600" />
+              <b className="mt-2 block text-navy-800">問い合わせ単価が半額</b>
+              <span className="text-sm leading-relaxed text-slate-600">掲載仕様はそのままに、お客様からの問い合わせ1件あたりの課金が掲載店の半額になります。</span>
+            </div>
+            <div className="card p-5">
+              <Car className="h-6 w-6 text-accent-600" />
+              <b className="mt-2 block text-navy-800">買取案件の配分・優先表示</b>
+              <span className="text-sm leading-relaxed text-slate-600">BUYMOに入った買取案件の配分対象になり、在庫や店舗の表示も優先されます。</span>
+            </div>
+            <div className="card p-5">
+              <BookOpen className="h-6 w-6 text-accent-600" />
+              <b className="mt-2 block text-navy-800">研修（加盟店アカデミー）</b>
+              <span className="text-sm leading-relaxed text-slate-600">動画と確認テストで、集客・査定・販売の型を学べます。</span>
+            </div>
+          </div>
         </section>
 
-        {/* A：申込み */}
+        {/* 申込み：無料登録・審査申込 */}
         <section id="apply" aria-labelledby="applyh" className="grid gap-6 rounded-[20px] bg-navy-800 p-6 text-white sm:grid-cols-2 sm:p-8">
           <div className="flex flex-col gap-3">
-            <h2 id="applyh" className="text-2xl font-black leading-snug">まずは無料セミナーで、<br />全体像だけでも。</h2>
-            <p className="text-sm leading-relaxed text-white/80">加盟金・月額などの費用や始め方は、セミナーでご説明します。無理な勧誘はありません。</p>
-            <p className="flex items-center gap-2 text-sm text-white/80"><ShieldCheck className="h-4 w-4 text-gold-500" />参加費無料・オンライン・顔出し不要</p>
+            <h2 id="applyh" className="text-2xl font-black leading-snug">まずは無料登録・<br />審査申込から。</h2>
+            <p className="text-sm leading-relaxed text-white/80">
+              販売店の情報をご入力ください。担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。
+              料金表などの金額は、審査が通ったあとの資料でご案内します。無理な勧誘はありません。
+            </p>
+            <p className="flex items-center gap-2 text-sm text-white/80"><ShieldCheck className="h-4 w-4 text-gold-500" />登録無料・掲載無料・固定費は加盟店切替時点から</p>
           </div>
           <div className="text-navy-800">
             <JoinLeadForm source="recruit" />

@@ -19,16 +19,16 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
     heading: '買取査定',
     links: [
       { label: '無料で査定する', href: '/listings/valuation' },
-      { label: '全国の加盟店（直接相談）', href: '/dealers' },
+      { label: '全国の掲載店・加盟店（直接相談）', href: '/dealers' },
       { label: '必要書類', href: '/documents/necessary' },
       { label: '廃車買取', href: '/haisha' },
     ],
   },
   {
-    heading: '加盟店',
+    heading: '掲載店・加盟店',
     links: [
-      { label: '加盟店募集', href: '/recruit', biz: true },
-      { label: '無料オンラインセミナー', href: '/seminar', biz: true },
+      { label: '掲載店・加盟店募集', href: '/recruit', biz: true },
+      { label: '無料オンライン説明会', href: '/seminar', biz: true },
     ],
   },
   {
