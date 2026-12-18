@@ -12,6 +12,7 @@ import { applyPendingMigrations, dbUrl, dbUrlName, getMigrationsStatus } from '.
 
 async function main() {
   const mode = process.argv[2] ?? '--status';
+  if (mode === '--which') { process.stdout.write(dbUrlName() ?? ''); return; } // 使う接続先の名前だけ（値は出さない）
   if (mode === '--status') {
     console.log(JSON.stringify(await getMigrationsStatus(), null, 2));
     return;
