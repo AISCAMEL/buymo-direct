@@ -72,8 +72,8 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
         </p>
         <p className="mt-3 text-4xl font-black text-emerald-600">¥0</p>
         <p className="text-xs text-slate-400">掲載料・初期費用なし／かかるのは成約手数料だけ</p>
-        <Link href="/recruit" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent-600 hover:underline">
-          ジャンル別の募集ページ（整備・板金・行政書士・レンタカー 等）を見る →
+        <Link href="/for-shops" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent-600 hover:underline">
+          販売店の在庫掲載（掲載店募集）はこちら →
         </Link>
       </div>
 

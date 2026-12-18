@@ -164,7 +164,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
           査定額は本部がチェックし、契約前に金額・入金日・キャンセルの条件を書面でご説明します。引き渡し後の理由のない減額はしません。
         </p>
         <p className="mt-3">
-          販売店の方は、無料登録・掲載無料の掲載店から始められます。 <Link href="/recruit" className="font-bold text-navy-600 underline">掲載店・加盟店募集を見る</Link>
+          販売店の方は、無料登録・掲載無料の掲載店から始められます。 <Link href="/for-shops" className="font-bold text-navy-600 underline">掲載店募集を見る</Link>
         </p>
       </section>
     </div>
