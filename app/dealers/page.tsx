@@ -9,8 +9,8 @@ import { PhoneButton } from '@/components/PhoneButton';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: '全国のBUYMO店舗・加盟店｜車の買取・出張査定の相談',
-  description: 'BUYMO本店と、お近くのBUYMO加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
+  title: '全国のBUYMOの店舗｜車の買取・出張査定の相談',
+  description: 'BUYMO本店と、お近くのBUYMOの店舗に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
 };
 
 // デモ加盟店（lib/demo.ts の DEMO_PRO）は公開一覧に出さない
@@ -43,10 +43,10 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <section className="rounded-3xl bg-navy-700 px-6 py-10 text-white sm:px-10">
-        <p className="text-sm font-bold text-accent-300">全国のBUYMO店舗・加盟店</p>
+        <p className="text-sm font-bold text-accent-300">全国のBUYMOの店舗</p>
         <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">お近くのお店に、<br className="sm:hidden" />直接相談できます。</h1>
         <p className="mt-3 max-w-xl text-sm text-navy-100 sm:text-base">
-          車の買取・出張査定・オンライン査定のご相談は、地元のBUYMO加盟店へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
+          車の買取・出張査定・オンライン査定のご相談は、お近くのBUYMOの店舗へ。相談は無料です。チャットなら、やりとりがすべて記録に残るので安心です。
         </p>
         <PhoneButton variant="onDark" className="mt-5 w-full sm:w-auto" />
         <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold">

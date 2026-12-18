@@ -56,7 +56,7 @@ export function DealerSettingsForm({ d, isOwner }: { d: (Dealer & Record<string,
       {/* 担当者 */}
       <section className="card space-y-4 p-6">
         <h2 className="font-bold text-slate-700">店長の紹介</h2>
-        <p className="text-xs text-slate-500">店長の顔写真は、お店のページと「全国のBUYMO店舗・加盟店」の一覧に出ます。顔が見えるお店は、相談が入りやすくなります。</p>
+        <p className="text-xs text-slate-500">店長の顔写真は、お店のページと「全国のBUYMOの店舗」の一覧に出ます。顔が見えるお店は、相談が入りやすくなります。</p>
         <div className="flex flex-wrap items-start gap-6">
           <SingleImageUploader name="rep_photo_url" label="店長の顔写真" initial={val('rep_photo_url')} rounded />
           <div className="min-w-[220px] flex-1 space-y-4">

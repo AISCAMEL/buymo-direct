@@ -13,7 +13,7 @@ const CHIPS: Chip[] = [
   { label: '車検残あり', params: { shaken: '1' } },
   { label: '5万km以下', params: { km_max: '50000' } },
   { label: '個人出品', params: { seller: 'user' } },
-  { label: '加盟店', params: { seller: 'dealer' } },
+  { label: '販売店', params: { seller: 'dealer' } },
 ];
 
 export function QuickFilters() {

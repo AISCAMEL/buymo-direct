@@ -24,6 +24,6 @@ export const SELLER_KIND_CLS: Record<SellerKind, string> = {
 /** 補足説明（詳細ページ用）。 */
 export const SELLER_KIND_NOTE: Record<SellerKind, string> = {
   user: '個人のオーナーが出品しています。',
-  dealer: '加盟の販売店が出品しています。',
+  dealer: '販売店（事業者）が出品しています。',
   proxy: 'BUYMOが売主に代わって出品・販売しています。',
 };
