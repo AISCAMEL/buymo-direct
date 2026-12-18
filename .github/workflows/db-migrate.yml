@@ -1,0 +1,45 @@
+name: DB migrate
+
+# 本番DBへの未適用マイグレーションの適用（追加の SQL だけ・lib/migrations.ts の手順）。
+# 接続先は GitHub のシークレット（SUPABASE_DB_URL など）から取る。無ければ何もしない。
+# 値はログに出さない（GitHub が自動で伏せる。こちらは使った名前だけを出す）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/db-migrate.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - name: Install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Apply pending migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          POSTGRES_URL_NON_POOLING: ${{ secrets.POSTGRES_URL_NON_POOLING }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+        run: |
+          NAME=$(node --import tsx -e "import('./lib/migrations.ts').then(m => process.stdout.write(m.dbUrlName() ?? ''))")
+          if [ -z "$NAME" ]; then
+            echo "::notice title=DB migrate::接続先のシークレットが無いため適用しませんでした"
+            exit 0
+          fi
+          echo "::notice title=DB migrate::接続先：$NAME（値は表示しません）"
+          node --import tsx scripts/migrate.ts --apply 2>&1 | tee /tmp/migrate.log
+          echo "::notice title=DB migrate result::$(grep -E '^\[migrate\] 結果' /tmp/migrate.log | tail -1)"
