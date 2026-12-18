@@ -33,7 +33,7 @@ export async function updateSession(request: NextRequest) {
   // 認証必須のパス
   const protectedPaths = ['/sell', '/dashboard', '/messages', '/escrow', '/admin', '/loan', '/dealer'];
   // 未ログインでも利用できる例外（前方一致）：正式査定の詳細入力など
-  const publicExceptions = ['/sell/appraisal'];
+  const publicExceptions = ['/sell/appraisal', '/sell/omakase'];
   // 未ログインでも利用できる例外（完全一致）：サービス紹介ページ（/escrow は取引ページ /escrow/[id] と区別）
   const exactPublic = ['/escrow'];
   const path = request.nextUrl.pathname;
