@@ -3,6 +3,8 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { ShieldCheck, Lock, HandCoins, CheckCircle2, UserCheck, FileCheck2, Headphones } from 'lucide-react';
 import { getPricingConfig } from '@/lib/settings';
+import { escrowFeeRuleOf } from '@/lib/pricing-config';
+import { buyerEscrowFee, escrowFeeRatePercent, ESCROW_FEE_EXAMPLES, ESCROW_FEE_ROUNDING_LABEL, escrowFeeCapReachedAt } from '@/lib/escrow-fee';
 import { formatYen } from '@/lib/format';
 import { SITE_BASE } from '@/lib/seo';
 
@@ -30,20 +32,20 @@ const SAFEGUARDS = [
 const FAQ = [
   { q: 'エスクロー決済は必ず使わないといけませんか？', a: 'いいえ、任意です。通常はサイト内チャットで当事者どうしが直接取引でき、手数料は0円です。高額取引など安心して進めたい場合に、代金を第三者が一時保全するエスクロー決済（有料）をご利用いただけます。' },
   { q: 'いつ売主にお金が入りますか？', a: '車両の引き渡しと名義変更（移転登録）の完了を確認してから、売主へお支払いします。' },
-  { q: '手数料はかかりますか？', a: '通常のチャット取引は手数料0円です。エスクローサービスをご利用の場合のみ、車両価格に応じた規定の手数料が売主・買主の双方にかかります（名義変更代行・ローン利用時は別途）。買取は手数料0円です。' },
+  { q: '手数料はかかりますか？', a: '' }, // 回答は設定値から組み立てる（下の faqAnswer）
   { q: 'キャンセルはできますか？', a: '受け渡し前で双方の合意がある場合など、状況に応じて対応します。お預かりした代金は条件に従って返金されます。' },
 ];
 
 export default async function EscrowPage() {
   const cfg = await getPricingConfig();
-  const tierLabel = (tiers: { max: number | null; fee: number }[], i: number) => {
-    const man = (n: number) => `${n / 10000}万円`;
-    const from = i === 0 ? 0 : (tiers[i - 1].max ?? 0);
-    const to = tiers[i].max;
-    if (to === null) return `${man(from)}以上`;
-    if (from === 0) return `${man(to)}未満`;
-    return `${man(from)}以上 ${man(to)}未満`;
-  };
+  const rule = escrowFeeRuleOf(cfg);
+  const pct = escrowFeeRatePercent(rule);
+  const capYen = formatYen(rule.cap);
+  // 上限に達する売買代金（これ以上は上限で頭打ち）
+  const capAt = escrowFeeCapReachedAt(rule);
+  const examples = [...ESCROW_FEE_EXAMPLES.filter((p) => p < capAt), ...(capAt > 0 ? [capAt] : [])];
+  const feeFaq = `通常のチャット取引（エスクローを使わない取引）は手数料0円です。エスクロー決済をご希望・ご選択いただいた場合のみ、買い手に売買代金の${pct}％（上限${capYen}・税込）のエスクロー手数料がかかります。売り手の負担は0円です（名義変更代行・ローン利用時は別途）。買取は手数料0円です。`;
+  const faq = FAQ.map((f) => (f.q === '手数料はかかりますか？' ? { ...f, a: feeFaq } : f));
   return (
     <div className="space-y-12">
       {/* ヒーロー */}
@@ -105,47 +107,45 @@ export default async function EscrowPage() {
       {/* 手数料 */}
       <section>
         <h2 className="mb-1 text-xl font-black text-navy-800">エスクロー手数料</h2>
-        <p className="mb-6 text-sm text-slate-500">車両価格に応じた定額制です。個人間取引では、売主・買主の双方に同じ表が適用されます。</p>
+        <p className="mb-6 text-sm text-slate-500">エスクロー決済をご希望・ご選択いただいた取引にのみかかります。ご負担は買い手のみで、売り手は0円です。</p>
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 text-left text-slate-500">
-                <th className="px-4 py-2.5 font-bold">車両価格</th>
-                <th className="px-4 py-2.5 text-right font-bold">手数料（税込）</th>
-              </tr>
-            </thead>
             <tbody className="divide-y divide-slate-100">
-              {cfg.escrowTiers.map((t, i) => (
-                <tr key={i} className="text-slate-600">
-                  <td className="px-4 py-2.5 font-bold">{tierLabel(cfg.escrowTiers, i)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(t.fee)}</td>
-                </tr>
-              ))}
+              <tr className="text-slate-600">
+                <th scope="row" className="w-1/3 bg-slate-50 px-4 py-2.5 text-left font-bold">ご負担</th>
+                <td className="px-4 py-2.5 font-black text-navy-800">買い手のみ（売り手は0円）</td>
+              </tr>
+              <tr className="text-slate-600">
+                <th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">手数料（税込）</th>
+                <td className="px-4 py-2.5 font-black text-navy-800">売買代金の{pct}％（上限{capYen}）</td>
+              </tr>
+              <tr className="text-slate-600">
+                <th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">かかるとき</th>
+                <td className="px-4 py-2.5">エスクロー決済を利用する取引のみ（利用しない取引は0円）</td>
+              </tr>
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm text-slate-500">
-          加盟店の出品では、売主分の手数料は次の表によります（買主分は上の表のとおり）。
-        </p>
+        <p className="mt-4 text-sm font-bold text-slate-600">計算の例（買い手のエスクロー手数料）</p>
         <div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 text-left text-slate-500">
-                <th className="px-4 py-2.5 font-bold">車両価格</th>
-                <th className="px-4 py-2.5 text-right font-bold">売主分の手数料（税込）</th>
+                <th className="px-4 py-2.5 font-bold">売買代金</th>
+                <th className="px-4 py-2.5 text-right font-bold">手数料（税込）</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {cfg.directSaleFeeTiers.map((t, i) => (
-                <tr key={i} className="text-slate-600">
-                  <td className="px-4 py-2.5 font-bold">{tierLabel(cfg.directSaleFeeTiers, i)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(t.fee)}</td>
+              {examples.map((p) => (
+                <tr key={p} className="text-slate-600">
+                  <td className="px-4 py-2.5 font-bold">{p / 10000}万円{p === capAt ? '以上' : ''}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(buyerEscrowFee(p, rule))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-slate-400">※ 名義変更代行・ローンをご利用の場合は別途料金がかかります。通常のチャット取引（エスクローを使わない取引）は手数料0円です。</p>
+        <p className="mt-2 text-xs text-slate-400">※ 手数料は売買代金とは別に、買い手のお支払い内訳に表示します。{ESCROW_FEE_ROUNDING_LABEL}、最低手数料はありません。名義変更代行・ローンをご利用の場合は別途料金がかかります。通常のチャット取引（エスクローを使わない取引）は手数料0円です。</p>
       </section>
 
       {/* 比較 */}
@@ -175,7 +175,7 @@ export default async function EscrowPage() {
       <section>
         <h2 className="mb-4 text-xl font-black text-navy-800">よくあるご質問</h2>
         <div className="space-y-3">
-          {FAQ.map((f) => (
+          {faq.map((f) => (
             <details key={f.q} className="group rounded-xl border border-slate-200 bg-white p-4">
               <summary className="cursor-pointer list-none font-bold text-navy-800 marker:hidden">
                 <span className="text-accent-600">Q. </span>{f.q}

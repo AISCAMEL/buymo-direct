@@ -98,11 +98,11 @@ marketplace/
 `profiles` / `listings` / `listing_images` / `conversations` / `messages` / `escrow_transactions`
 （詳細・RLSポリシーは `supabase/schema.sql` を参照）
 
-## 料金（既定値・`lib/constants.ts` で変更可）
+## 料金（既定値・`lib/pricing-config.ts`／管理画面で変更可）
 
 | 項目 | 金額 |
 |---|---|
-| エスクロー手数料 | ¥5,500 |
+| エスクロー手数料 | エスクロー利用時のみ・買い手のみ負担：売買代金の1％（上限¥30,000・税込・1円未満切り捨て）。売り手0円。計算は `lib/escrow-fee.ts`、料率・上限は管理画面 `/admin/settings` |
 | 名義変更代行（通常） | ¥49,800 |
 | 名義変更代行（遠隔・封印含む） | ¥69,800 |
 

@@ -5,6 +5,8 @@ import { CheckCircle2, Clock, ShieldCheck, TrendingUp, Users } from 'lucide-reac
 import { createClient } from '@/lib/supabase/server';
 import { getViewerAccess } from '@/lib/viewer';
 import { getPricingConfig } from '@/lib/settings';
+import { escrowFeeRuleOf } from '@/lib/pricing-config';
+import { escrowFeeRuleLabel } from '@/lib/escrow-fee';
 import { formatYen } from '@/lib/format';
 import { BusinessOnlyGate } from '@/components/BusinessOnlyGate';
 import { FranchiseApplyForm } from '@/components/FranchiseApplyForm';
@@ -197,7 +199,7 @@ export default async function FranchisePage() {
             <p className="h-accent font-black text-slate-700">参考：案件ごとの取引手数料</p>
             <p className="mt-2 text-sm text-slate-500">加盟費とは別に、案件ごとに発生する手数料です。</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-500">
-              <li>エスクロー手数料（買い手）：100万円未満 ¥19,800／200万円未満 ¥39,800／400万円未満 ¥59,800／それ以上 ¥79,800</li>
+              <li>エスクロー手数料：エスクロー利用時のみ・買い手のみ負担で{escrowFeeRuleLabel(escrowFeeRuleOf(cfg))}・税込（売り手は0円）</li>
               <li>ローン手数料：3.6%（下限 ¥11,000）</li>
               <li>名義変更代行：普通車 ¥49,800・軽 ¥39,800</li>
               <li>オークション出品料：¥10,000/台</li>

@@ -1,7 +1,7 @@
 // 本部プライシング：AI査定（初回）→ 詳しい情報でのAI再査定（下書き）→ 本部が見直して提示する4つの価格。
 // 提示は「市場の販売相場（参考）／ダイレクト販売／買取（すぐ現金化）／買取保証」。エスクローの受け取りも計算して見せる。
 import { priceLadder, type PriceLadder } from '@/lib/price-ladder';
-import { escrowFee } from '@/lib/fees';
+import { sellerSideEscrowFee } from '@/lib/fees';
 import { formatYen } from '@/lib/format';
 
 export type AppraisalPricingRow = {
@@ -53,7 +53,7 @@ export type HqQuote = {
 export function hqQuote(r: AppraisalPricingRow): HqQuote | null {
   if (!ok(r.price_low) || !ok(r.price_high) || !ok(r.hq_direct)) return null;
   const direct = r.hq_direct;
-  const fee = escrowFee(direct);
+  const fee = sellerSideEscrowFee(); // 売り手のエスクロー手数料は0円（買い手のみ負担）
   return {
     market: ok(r.hq_market) ? r.hq_market : direct,
     direct,

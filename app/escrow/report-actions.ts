@@ -116,11 +116,13 @@ export async function recordBuyerConsent(escrowId: string): Promise<{ error: str
   const svc = createServiceClient();
   const { data: tx } = await svc
     .from('escrow_transactions')
-    .select('id, buyer_id')
+    .select('id, buyer_id, amount, escrow_fee')
     .eq('id', escrowId)
     .maybeSingle();
   if (!tx) return { error: '取引が見つかりません' };
   if (tx.buyer_id !== user.id) return { error: '買主のみ同意できます' };
+  const t = tx as { amount?: number | null; escrow_fee?: number | null };
+  const feeYen = (n: number | null | undefined) => `${Math.max(0, n ?? 0).toLocaleString('ja-JP')}円`;
 
   const { data: existing } = await svc
     .from('escrow_events')
@@ -137,8 +139,9 @@ export async function recordBuyerConsent(escrowId: string): Promise<{ error: str
       actor_role: 'buyer',
       created_by: user.id,
       title: '✅ 重要事項に同意しました',
-      body: '現状渡し・遠隔取引の性質、クレーム・返品対応ポリシー、キャンセルポリシー、利用規約に同意のうえ購入手続きに進みました。',
-      meta: {},
+      body: `現状渡し・遠隔取引の性質、クレーム・返品対応ポリシー、キャンセルポリシー、利用規約、およびエスクロー手数料（買主負担 ${feeYen(t.escrow_fee)}・車両代金とは別）に同意のうえ購入手続きに進みました。`,
+      // 同意時点の金額のスナップショット（あとから規定が変わっても、この取引の合意内容として残す）
+      meta: { amount: t.amount ?? null, escrow_fee: t.escrow_fee ?? null, escrow_fee_payer: 'buyer' },
     });
     if (insErr) {
       return { error: '同意の記録に失敗しました（設定が未完了の可能性）。運営にお問い合わせください。' };

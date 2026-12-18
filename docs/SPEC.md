@@ -148,7 +148,7 @@ conversation_id, sender_id, body, created_at（Realtime対象）
 |---|---|---|
 | listing_id, conversation_id, buyer_id, seller_id | uuid | |
 | amount | int | 車両代金 |
-| escrow_fee | int | 既定 ¥5,500 |
+| escrow_fee | int | 買い手負担。作成時に売買代金の1％（上限¥30,000）で計算して記録 |
 | title_option | enum | self/standard/remote |
 | title_fee | int | 0 / 49,800 / 69,800 |
 | payment_method | enum `payment_method` | cash/loan/credit（null=未選択） |
@@ -253,7 +253,7 @@ ProfileForm / AuthForm
 ### 5.3 料金（既定値・`lib/constants.ts`）
 | 項目 | 金額 |
 |---|---|
-| エスクロー手数料 | ¥5,500 |
+| エスクロー手数料 | エスクロー利用時のみ・買い手負担：売買代金の1％（上限¥30,000・税込・1円未満切り捨て）。売り手0円 |
 | 名義変更代行（通常） | ¥49,800 |
 | 名義変更代行（遠隔・封印含む） | ¥69,800 |
 | クレジット分割手数料 | 小計 × 4.2%（クレジット選択時のみ） |

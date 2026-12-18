@@ -383,7 +383,7 @@ export async function sendAppraisalQuoteEmail(
     <table style="width:100%;border-collapse:collapse;margin:12px 0;border-top:1px solid #e2e8f0">
       ${row('市場の販売相場（参考）', yen(opts.market))}
       ${row('ダイレクト販売の推奨価格', yen(opts.direct), true)}
-      ${row('　エスクロー利用時の受け取り目安', `${yen(opts.escrowNet)}（手数料 ${yen(opts.escrowFee)}）`)}
+      ${row('　エスクロー利用時の受け取り目安', `${yen(opts.escrowNet)}（売り手のエスクロー手数料 ${yen(opts.escrowFee)}）`)}
       ${row('すぐ買取', `${yen(opts.buyLower)} 〜 ${yen(opts.buyUpper)}`, true)}
       ${opts.guarantee > 0 ? row('買取保証（30日売れなかったとき）', yen(opts.guarantee)) : ''}
     </table>

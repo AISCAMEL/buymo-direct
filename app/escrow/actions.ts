@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { TITLE_OPTIONS, installmentFeeFor, INSTALLMENT_FEE, isCardAllowed, CARD_MAX_YEN } from '@/lib/constants';
-import { escrowFee, sellerSideFee, loanFee } from '@/lib/fees';
+import { escrowFee, sellerSideEscrowFee, loanFee } from '@/lib/fees';
 import { getPricingConfig } from '@/lib/settings';
 import { createSquarePayment, refundByStoredIds, isSquareConfigured } from '@/lib/square';
 import type { EscrowStatus, TitleTransferOption, PaymentMethod } from '@/lib/types';
@@ -41,9 +41,10 @@ export async function createEscrow(conversationId: string) {
   if (existing) redirect(`/escrow/${existing.id}`);
 
   const price = (conv as any).listings?.price ?? 0;
-  // エスクロー手数料は規定の段階制。売り手・買い手の両方に同額を課す（履歴として両方を記録）。
+  // エスクロー手数料は買い手のみ負担（売買代金の料率・上限あり・1円未満切り捨て）。売り手は0円。
+  // ここで作る取引はエスクローを選んだ取引。作成時の金額を取引行に記録し、あとから計算し直さない。
   const cfg = await getPricingConfig();
-  const fee = escrowFee(price, cfg);
+  const fee = escrowFee(price, cfg, true);
   // 名義変更オプションを地域から自動判定（買主の登録地域 × 車両の所在地）。
   const { data: buyerProf } = await supabase.from('profiles').select('prefecture').eq('id', conv.buyer_id).maybeSingle();
   const judged = judgeTitleTransfer((buyerProf as { prefecture?: string | null } | null)?.prefecture, (conv as any).listings?.prefecture);
@@ -56,7 +57,7 @@ export async function createEscrow(conversationId: string) {
       seller_id: conv.seller_id,
       amount: price,
       escrow_fee: fee,
-      seller_fee: sellerSideFee(price, cfg, !!(conv as any).listings?.dealer_id),
+      seller_fee: sellerSideEscrowFee(),
       title_option: judged.option,
       title_fee: TITLE_OPTIONS[judged.option].fee,
       status: 'initiated',

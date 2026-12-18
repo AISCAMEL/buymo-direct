@@ -27,7 +27,7 @@ export async function GET() {
     disputed: '係争中',
   };
 
-  const header = ['取引ID', '役割', '車両', '金額', '状態', '日付'];
+  const header = ['取引ID', '役割', '車両', '金額', '車両代金', 'エスクロー手数料（買主負担）', 'エスクロー手数料（売主負担）', '状態', '日付'];
   const csvRows = [
     header.join(','),
     ...rows.map((tx) => {
@@ -41,6 +41,9 @@ export async function GET() {
         role,
         vehicle,
         total,
+        tx.amount,
+        tx.escrow_fee ?? 0,
+        tx.seller_fee ?? 0,
         STATUS_LABEL[tx.status] ?? tx.status,
         tx.updated_at?.slice(0, 10) ?? '',
       ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');

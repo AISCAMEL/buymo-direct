@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRICING_DEFAULTS, tierFee, mergePricingConfig } from '../lib/pricing-config';
-import { sellerSideFee, escrowFee } from '../lib/fees';
+import { sellerSideEscrowFee } from '../lib/fees';
 
 test('ダイレクト成約手数料：50万未満1万／〜100万2万／〜200万3万／200万以上5万', () => {
   const t = PRICING_DEFAULTS.directSaleFeeTiers;
@@ -19,10 +19,8 @@ test('本部紹介料：30万未満1万／〜100万2万／〜200万3万／200万
   assert.equal(tierFee(2_500_000, t), 50000);
 });
 
-test('売り手側の手数料：加盟店の車は成約手数料、個人はエスクロー手数料', () => {
-  const cfg = PRICING_DEFAULTS;
-  assert.equal(sellerSideFee(800_000, cfg, true), 20000);
-  assert.equal(sellerSideFee(800_000, cfg, false), escrowFee(800_000, cfg));
+test('売り手側のエスクロー手数料：個人・加盟店の出品とも0円（買い手のみ負担）', () => {
+  assert.equal(sellerSideEscrowFee(), 0);
 });
 
 test('保存済み設定に新しい項目が無くても既定値で補う', () => {

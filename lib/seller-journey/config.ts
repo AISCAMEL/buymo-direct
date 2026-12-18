@@ -7,7 +7,6 @@
 // 2026-12-15 事業判断で確定：金額の有効期限7日・出品/保証期間30日・保証を使うか決める期限7日・費用の内訳・14日目に5%値下げ・
 // 出品中の走行距離上限1,000km ほかの保証条件と文言（環境変数での変更はそのまま可能）。法務の最終確認は別途（docs/seller-journey.md）。
 import { GUARANTEE_DAYS } from '@/lib/buyback';
-import { PRICING_DEFAULTS } from '@/lib/pricing-config';
 
 /** 機能フラグ：off＝使わない／pilot＝担当者が「試験運用」にした案件だけお客様に見せる／on＝全件 */
 export type JourneyMode = 'off' | 'pilot' | 'on';
@@ -78,20 +77,19 @@ export function journeyConfig(env: Record<string, string | undefined> = process.
     fees: json(env.SELLER_JOURNEY_FEES, [
       { label: '出品手数料', amount: 0, when: 'always' },
       { label: '写真撮影・掲載作業', amount: 0, when: 'always' },
-      { label: '売れたときの成約手数料（エスクロー手数料）', amount: -1, when: 'sold' },
+      { label: 'エスクロー手数料（売り手は0円・エスクロー利用時は買い手負担）', amount: -1, when: 'sold' },
       { label: '名義変更（買い手負担）', amount: 0, when: 'sold' },
       { label: '買取保証を使うときの陸送費（遠方の場合の目安）', amount: -2, when: 'guarantee' },
     ], Array.isArray),
     priceSteps: json(env.SELLER_JOURNEY_PRICE_STEPS, [{ afterDays: 14, percent: 5 }], Array.isArray),
     reminders: json(env.SELLER_JOURNEY_REMINDERS, DEFAULT_REMINDERS, Array.isArray),
-    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-確定1',
+    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-確定2',
   };
 }
 
-/** 費用の特別値：-1＝出品価格に応じたエスクロー手数料、-2＝地域に応じた陸送費の目安 */
+/** 費用の特別値：-1＝売り手のエスクロー手数料（2026-12-18 以降は常に0円・買い手のみ負担）、-2＝地域に応じた陸送費の目安 */
 export const FEE_ESCROW = -1;
 export const FEE_TRANSPORT = -2;
-export const ESCROW_TIERS = PRICING_DEFAULTS.escrowTiers;
 
 /** 提示時点で分かるようにする「買取保証の条件」（対象外・金額が変わる条件）。2026-12-15 確定（法務の最終確認は別途） */
 export const GUARANTEE_CONDITIONS: string[] = [

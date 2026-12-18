@@ -2,6 +2,10 @@ import { requireAdmin } from '@/lib/admin';
 import { getPricingConfig, getBankAccount } from '@/lib/settings';
 import { Settings, Landmark } from 'lucide-react';
 import { savePricingConfig, saveBankAccount } from './actions';
+import { escrowFeeRuleOf } from '@/lib/pricing-config';
+import { escrowFeeRatePercent, escrowFeeRuleLabel, ESCROW_FEE_ROUNDING_LABEL } from '@/lib/escrow-fee';
+import { escrowFee } from '@/lib/fees';
+import { formatYen } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +34,7 @@ export default async function AdminSettingsPage() {
   await requireAdmin();
   const c = await getPricingConfig();
   const bank = await getBankAccount();
+  const escrowRule = escrowFeeRuleOf(c);
 
   return (
     <div className="space-y-6">
@@ -44,17 +49,26 @@ export default async function AdminSettingsPage() {
       <form action={savePricingConfig} className="space-y-6">
         {/* エスクロー */}
         <section className="card space-y-3 p-5">
-          <h2 className="font-bold text-slate-700">エスクロー・取引手数料（売主・買主双方・定額）</h2>
-          <p className="text-sm text-slate-500">個人間の取引では、買い手は支払総額への上乗せ、売り手は受取額からの控除で、双方が同額を負担します。加盟店の車の売り手側は、成約手数料の価格帯（別設定）を適用します。</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="esc_max1" label="区分1の上限（円未満）" defaultValue={(c.escrowTiers[0]?.max as number) ?? 1000000} />
-            <Field name="esc_fee1" label="区分1の手数料" defaultValue={c.escrowTiers[0]?.fee ?? 19800} suffix="円" />
-            <Field name="esc_max2" label="区分2の上限（円未満）" defaultValue={(c.escrowTiers[1]?.max as number) ?? 2000000} />
-            <Field name="esc_fee2" label="区分2の手数料" defaultValue={c.escrowTiers[1]?.fee ?? 39800} suffix="円" />
-            <Field name="esc_max3" label="区分3の上限（円未満）" defaultValue={(c.escrowTiers[2]?.max as number) ?? 4000000} />
-            <Field name="esc_fee3" label="区分3の手数料" defaultValue={c.escrowTiers[2]?.fee ?? 59800} suffix="円" />
-            <Field name="esc_fee4" label="上限超（それ以上）の手数料" defaultValue={c.escrowTiers[3]?.fee ?? 79800} suffix="円" />
+          <h2 className="font-bold text-slate-700">エスクロー手数料（買い手のみ負担・料率と上限）</h2>
+          <p className="text-sm text-slate-500">
+            エスクロー決済を希望・選択した取引にだけかかります。<strong>買い手のみ負担</strong>（売り手は0円）で、
+            売買代金 × 料率（税込・{ESCROW_FEE_ROUNDING_LABEL}・最低手数料なし）を上限額で頭打ちにします。
+            変更は新しく作られるエスクロー取引から適用され、作成済みの取引の金額は変わりません。
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field name="esc_rate_pct" label="料率" defaultValue={Number(escrowFeeRatePercent(escrowRule))} suffix="%" step="0.01" />
+            <Field name="esc_cap" label="上限額（税込）" defaultValue={c.escrowFeeCap} suffix="円" />
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold text-slate-600">負担者</span>
+              <select name="esc_payer" defaultValue="buyer" className="input h-9 text-sm">
+                <option value="buyer">買い手（売り手は0円）</option>
+              </select>
+            </label>
           </div>
+          <p className="text-xs text-slate-500">
+            現在の設定：{escrowFeeRuleLabel(escrowRule)}・買い手負担。例）50万円 → {formatYen(escrowFee(500_000, c))}／100万円 → {formatYen(escrowFee(1_000_000, c))}／300万円 → {formatYen(escrowFee(3_000_000, c))}／500万円 → {formatYen(escrowFee(5_000_000, c))}
+          </p>
+          <p className="text-xs text-slate-400">※ 掲載店・加盟店の問い合わせ課金とは別の料金です（問い合わせ課金の設定は運用画面で扱い、ここでは変わりません）。</p>
         </section>
 
         {/* ローン */}
@@ -112,6 +126,7 @@ export default async function AdminSettingsPage() {
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">加盟店の手数料（価格帯ごと・税別）</h2>
           <p className="text-xs text-slate-500">BUYMOダイレクトで売れた車（売価で判定。利益の%はかけません）</p>
+          <p className="text-xs text-amber-700">※ 2026-12-18 以降、エスクロー取引の売主受取額からは控除しません（エスクロー手数料は買い手のみ負担・売り手0円のため）。</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field name="dsf_max1" label="区分1の上限（円未満）" defaultValue={(c.directSaleFeeTiers[0]?.max as number) ?? 500000} />
             <Field name="dsf_fee1" label="区分1の手数料" defaultValue={c.directSaleFeeTiers[0]?.fee ?? 10000} suffix="円" />

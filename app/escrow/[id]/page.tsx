@@ -63,7 +63,8 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const optionsTotal = (tx as any).options_total ?? 0;
   const savedOptions = (Array.isArray((tx as any).options) ? (tx as any).options : []) as { key: string; label: string; amount: number }[];
   const total = tx.amount + tx.escrow_fee + tx.title_fee + optionsTotal + tx.installment_fee + loanFeeAmt - couponDiscount;
-  // 売り手の受取内訳：車両代金からエスクロー手数料（売り手負担）を控除
+  // 売り手の受取内訳：エスクロー手数料は買い手のみ負担（売り手0円）。
+  // 2026-12-18 より前に作られた取引は、作成時に記録した売り手負担額（seller_fee）をそのまま使う（遡って変えない）。
   const sellerFeeAmt = (tx as any).seller_fee ?? 0;
   const sellerPayout = Math.max(0, tx.amount - sellerFeeAmt);
   const paymentMethod = tx.payment_method as PaymentMethod | null;
@@ -138,7 +139,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
         <h2 className="mb-3 font-bold">お支払い内訳</h2>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt className="text-slate-500">車両代金</dt><dd className="font-bold">{formatYen(tx.amount)}</dd></div>
-          <div className="flex justify-between"><dt className="text-slate-500">エスクロー手数料</dt><dd className="font-bold">{formatYen(tx.escrow_fee)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">エスクロー手数料（買主負担・車両代金とは別）</dt><dd className="font-bold">{formatYen(tx.escrow_fee)}</dd></div>
           <div className="flex justify-between">
             <dt className="text-slate-500">名義変更（{TITLE_OPTIONS[tx.title_option as TitleTransferOption].label}）</dt>
             <dd className="font-bold">{tx.title_fee === 0 ? '—' : formatYen(tx.title_fee)}</dd>
@@ -186,7 +187,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
           <div className="flex justify-between"><dt className="text-slate-500">車両代金</dt><dd className="font-bold">{formatYen(tx.amount)}</dd></div>
           <div className="flex justify-between">
             <dt className="text-slate-500">エスクロー手数料（売主負担）</dt>
-            <dd className="font-bold">{sellerFeeAmt === 0 ? '—' : `−${formatYen(sellerFeeAmt)}`}</dd>
+            <dd className="font-bold">{sellerFeeAmt === 0 ? '0円（買主負担のため）' : `−${formatYen(sellerFeeAmt)}`}</dd>
           </div>
           <div className="flex justify-between border-t border-slate-200 pt-2 text-base">
             <dt className="font-bold">受取額（売主）</dt><dd className="font-black text-emerald-600">{formatYen(sellerPayout)}</dd>
@@ -265,7 +266,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
 
       {/* 購入前の重要事項同意（必須）。同意するまで支払いには進めない。 */}
       {status === 'initiated' && isBuyer && !hasConsent && (
-        <EscrowConsentGate escrowId={id} />
+        <EscrowConsentGate escrowId={id} escrowFee={tx.escrow_fee} sellerFee={sellerFeeAmt} />
       )}
 
       {/* 入金（取引開始前・買主のみ・同意後）：支払い方法選択＋Square決済 */}

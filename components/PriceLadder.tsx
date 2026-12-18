@@ -65,10 +65,10 @@ export function PriceLadder({ l, sellQuery }: { l: Ladder; sellQuery?: string })
         </div>
         <div className="rounded-xl border border-navy-200 bg-navy-50 p-4">
           <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Lock className="h-4 w-4 text-navy-500" />エスクローで安心して売る</p>
-          <p className="mt-0.5 text-xs text-slate-600">代金はBUYMOがいったんお預かり。名義変更まで見守ります。</p>
+          <p className="mt-0.5 text-xs text-slate-600">代金はBUYMOがいったんお預かり。名義変更まで見守ります。エスクロー手数料は買い手のご負担で、売り手は0円です。</p>
           <dl className="mt-3 space-y-1 text-sm">
             <div className="flex justify-between gap-2"><dt className="text-slate-600">販売価格の目安</dt><dd className="font-bold tabular-nums">{formatYen(l.direct)}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-slate-600">エスクロー手数料</dt><dd className="font-bold tabular-nums">−{formatYen(l.escrowFee)}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-slate-600">エスクロー手数料（売り手）</dt><dd className="font-bold tabular-nums">{l.escrowFee > 0 ? `−${formatYen(l.escrowFee)}` : '0円'}</dd></div>
             <div className="flex justify-between gap-2 border-t border-navy-200 pt-1"><dt className="font-black text-navy-800">受け取りの目安</dt><dd className="text-lg font-black tabular-nums text-navy-800">{formatYen(l.escrowNet)}</dd></div>
           </dl>
           <p className="mt-2 rounded-lg bg-white px-3 py-1.5 text-center text-sm font-black text-navy-800">AI査定より <span className="text-accent-600">{l.escrowGain >= 0 ? '＋' : '−'}{formatYen(Math.abs(l.escrowGain))}</span></p>
@@ -76,7 +76,7 @@ export function PriceLadder({ l, sellQuery }: { l: Ladder; sellQuery?: string })
         </div>
       </div>
       <p className="text-[11px] leading-relaxed text-slate-400">
-        ※ ダイレクト販売は「直接やりとり（手数料0円）」と「エスクロー（規定の手数料）」から選べます。出品したあとでも変えられます。受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
+        ※ ダイレクト販売は「直接やりとり（手数料0円）」と「エスクロー（売り手の手数料0円・買い手が手数料を負担）」から選べます。出品したあとでも変えられます。受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
       </p>
     </div>
   );

@@ -15,6 +15,7 @@ test('提示前は初回AIを初期値にし、提示後は本部の金額を使
   const quoted = { ...base, price_low: 1_600_000, price_high: 1_700_000, hq_direct: 1_950_000, hq_market: 2_050_000, hq_guarantee: 1_500_000, hq_comment: '記録簿ありで上げました' };
   const q = hqQuote(quoted)!;
   assert.equal(q.direct, 1_950_000);
-  assert.equal(q.escrowNet, 1_950_000 - 39800);
+  assert.equal(q.escrowFee, 0); // 売り手のエスクロー手数料は0円
+  assert.equal(q.escrowNet, 1_950_000);
   assert.ok(quoteSummary('2019年 トヨタ プリウス', q).includes('記録簿ありで上げました'));
 });

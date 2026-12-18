@@ -1,9 +1,13 @@
 // 料金・係数の設定（本部で編集可能）。デフォルト値はここに集約。
 // クライアント/サーバー両方から import できるよう、副作用なしのプレーンな定義のみ。
+import { ESCROW_FEE_RULE_DEFAULTS, type EscrowFeeRule } from '@/lib/escrow-fee';
 
 export interface PricingConfig {
-  // エスクロー（売主・買主双方・定額）：price が max 未満なら fee。最後は max=null（上限なし）。
-  escrowTiers: { max: number | null; fee: number }[];
+  // エスクロー手数料（買い手のみ負担・売り手は0円）：売買代金 × 料率（1円未満切り捨て）、上限あり、税込。
+  // 計算は lib/escrow-fee.ts の buyerEscrowFee に一本化。旧「価格帯ごとの定額（escrowTiers）」は廃止。
+  escrowFeeRate: number;     // 料率（0〜1。例 0.01 = 1%）
+  escrowFeeCap: number;      // 上限額（円・税込。例 30000）
+  escrowFeePayer: 'buyer';   // 負担者（買い手のみ）
   // ローン手数料
   loanRate: number;       // 例 0.036
   loanFeeMin: number;     // 下限 例 11000
@@ -53,12 +57,9 @@ export interface PricingConfig {
 }
 
 export const PRICING_DEFAULTS: PricingConfig = {
-  escrowTiers: [
-    { max: 1_000_000, fee: 19800 },
-    { max: 2_000_000, fee: 39800 },
-    { max: 4_000_000, fee: 59800 },
-    { max: null, fee: 79800 },
-  ],
+  escrowFeeRate: ESCROW_FEE_RULE_DEFAULTS.rate,
+  escrowFeeCap: ESCROW_FEE_RULE_DEFAULTS.cap,
+  escrowFeePayer: 'buyer',
   loanRate: 0.036,
   loanFeeMin: 11000,
   transferNormal: 49800,
@@ -133,9 +134,11 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
           .filter((t) => t && typeof t.fee === 'number')
           .map((t) => ({ max: t.max === null || typeof t.max === 'number' ? (t.max as number | null) : null, fee: Math.max(0, t.fee as number) }))
       : d;
-  const tiers = tierList(partial.escrowTiers, PRICING_DEFAULTS.escrowTiers);
+  // 旧設定の escrowTiers（価格帯定額）が保存データに残っていても読まない（誤計算の防止）。
   return {
-    escrowTiers: tiers,
+    escrowFeeRate: rate(partial.escrowFeeRate, PRICING_DEFAULTS.escrowFeeRate),
+    escrowFeeCap: num(partial.escrowFeeCap, PRICING_DEFAULTS.escrowFeeCap),
+    escrowFeePayer: 'buyer',
     loanRate: num(partial.loanRate, PRICING_DEFAULTS.loanRate),
     loanFeeMin: num(partial.loanFeeMin, PRICING_DEFAULTS.loanFeeMin),
     transferNormal: num(partial.transferNormal, PRICING_DEFAULTS.transferNormal),
@@ -168,6 +171,11 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     directSaleFeeTiers: tierList(partial.directSaleFeeTiers, PRICING_DEFAULTS.directSaleFeeTiers),
     hqReferralFeeTiers: tierList(partial.hqReferralFeeTiers, PRICING_DEFAULTS.hqReferralFeeTiers),
   };
+}
+
+/** 設定からエスクロー手数料の規定を取り出す（計算は lib/escrow-fee.ts）。 */
+export function escrowFeeRuleOf(cfg: PricingConfig = PRICING_DEFAULTS): EscrowFeeRule {
+  return { rate: cfg.escrowFeeRate, cap: cfg.escrowFeeCap, payer: 'buyer' };
 }
 
 /** 料率（0〜1）。範囲外・不正は既定値。 */

@@ -49,7 +49,7 @@ offered ─┬─ challenge → photos → terms ⇄（再提示）→ agreed �
 | 金額の有効期限 | 提示から7日 | `OFFER_VALID_DAYS` |
 | 出品期間＝買取保証の対象期間 | 出品開始から30日 | `LISTING_DAYS` |
 | 保証を使うか決める期限 | 出品期限から7日 | `GUARANTEE_CLAIM_DAYS` |
-| 費用 | 出品手数料0円・写真/掲載作業0円・成約時はエスクロー手数料（既存の料金表）・名義変更は買い手負担・保証を使うときは遠方の陸送費の目安 | `SELLER_JOURNEY_FEES` |
+| 費用 | 出品手数料0円・写真/掲載作業0円・エスクロー手数料は売り手0円（エスクロー利用時に買い手が売買代金の1％・上限3万円を負担）・名義変更は買い手負担・保証を使うときは遠方の陸送費の目安 | `SELLER_JOURNEY_FEES` |
 | 値下げ | 出品から14日で5% | `SELLER_JOURNEY_PRICE_STEPS` |
 | 保証の条件 | 走行距離の上限1,000km・事故/故障/申告漏れ・名義/ローン/所有権留保・書類/車検切れ・個人のみ・担当者の承認後に確定（`GUARANTEE_CONDITIONS`） | コード（文言） |
 | 条件の版 | 2026-12-確定1 | `SELLER_JOURNEY_TERMS_VERSION` |

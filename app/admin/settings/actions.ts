@@ -25,12 +25,10 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
   // フォームにある項目のみ上書き。フォーム外の設定（手数料/締め/有料会員 等）は既存値を維持。
   const cfg: PricingConfig = mergePricingConfig({
     ...before,
-    escrowTiers: [
-      { max: n(formData, 'esc_max1', 1_000_000), fee: n(formData, 'esc_fee1', 19800) },
-      { max: n(formData, 'esc_max2', 2_000_000), fee: n(formData, 'esc_fee2', 39800) },
-      { max: n(formData, 'esc_max3', 4_000_000), fee: n(formData, 'esc_fee3', 59800) },
-      { max: null, fee: n(formData, 'esc_fee4', 79800) },
-    ],
+    // エスクロー手数料：料率（%入力→小数）・上限額（円）。負担者は買い手で固定。
+    escrowFeeRate: n(formData, 'esc_rate_pct', before.escrowFeeRate * 100) / 100,
+    escrowFeeCap: Math.floor(n(formData, 'esc_cap', before.escrowFeeCap)),
+    escrowFeePayer: 'buyer',
     loanRate: n(formData, 'loan_rate_pct', 3.6) / 100,
     loanFeeMin: n(formData, 'loan_fee_min', 11000),
     transferNormal: n(formData, 'transfer_normal', 19800),
@@ -74,6 +72,8 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
   }
 
   revalidatePath('/admin/settings');
+  revalidatePath('/escrow');
+  revalidatePath('/tokushoho');
   revalidatePath('/loan/apply');
   revalidatePath('/listings', 'layout');
   revalidatePath('/membership');
