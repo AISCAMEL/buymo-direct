@@ -151,16 +151,53 @@ export function planMigrations(
 
 // ── 接続 ─────────────────────────────────────────────────────────────
 
+/** 接続先の候補（上から順に使う）。Vercel の Supabase 連携が設定する名前にも対応する */
+export const DB_URL_NAMES = ['SUPABASE_DB_URL', 'POSTGRES_URL_NON_POOLING', 'DATABASE_URL', 'POSTGRES_URL'] as const;
+
+function projectRef(supabaseUrl: string | undefined): string | null {
+  const m = /^https:\/\/([a-z0-9]{10,40})\.supabase\.co/i.exec(String(supabaseUrl ?? '').trim());
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * 使う接続先を選ぶ（値は返すが、ログには名前だけを出すこと）。
+ * - SUPABASE_DB_URL は従来どおりそのまま使う
+ * - それ以外の候補は、同じ Supabase プロジェクト（NEXT_PUBLIC_SUPABASE_URL のプロジェクト）を指すときだけ使う
+ * - 接続の取りまとめ（pooler の 6543 番・トランザクション方式）は、ロックが保てないためセッション方式（5432 番）に直す
+ * - 接続文字列の sslmode などの指定は外す（SSL は connect() 側で設定する）
+ */
+export function pickDbUrl(env: Record<string, string | undefined> = process.env): { name: string; url: string } | undefined {
+  const ref = projectRef(env.NEXT_PUBLIC_SUPABASE_URL);
+  for (const name of DB_URL_NAMES) {
+    const raw = env[name]?.trim();
+    if (!raw) continue;
+    if (name === 'SUPABASE_DB_URL') return { name, url: raw };
+    let u: URL;
+    try { u = new URL(raw); } catch { continue; }
+    if (!/^postgres(ql)?:$/.test(u.protocol)) continue;
+    const sameProject = !!ref && (u.hostname.toLowerCase() === `db.${ref}.supabase.co` || decodeURIComponent(u.username).toLowerCase() === `postgres.${ref}`);
+    if (!sameProject) continue;
+    if (/\.pooler\.supabase\.com$/i.test(u.hostname) && u.port === '6543') u.port = '5432';
+    for (const k of ['sslmode', 'supa', 'pgbouncer', 'sslrootcert', 'sslcert', 'sslkey']) u.searchParams.delete(k);
+    return { name, url: u.toString() };
+  }
+  return undefined;
+}
+
 export function dbUrl(): string | undefined {
-  const v = process.env.SUPABASE_DB_URL?.trim();
-  return v ? v : undefined;
+  return pickDbUrl()?.url;
+}
+
+/** 使う接続先の名前（値は出さない） */
+export function dbUrlName(): string | undefined {
+  return pickDbUrl()?.name;
 }
 
 type PgClient = import('pg').Client;
 
 async function connect(): Promise<PgClient> {
   const url = dbUrl();
-  if (!url) throw new Error('SUPABASE_DB_URL が設定されていません');
+  if (!url) throw new Error('データベースの接続（SUPABASE_DB_URL など）が設定されていません');
   const { Client } = await import('pg');
   // Supabase は SSL 必須。接続先の証明書は Supabase の独自CAのため、検証は省略する（通信は暗号化される）。
   const client = new Client({
