@@ -11,6 +11,7 @@ const GROUPS: Group[] = [
   { title: '毎日見る', items: [
     { href: '/admin', label: 'ダッシュボード（やること）' },
     { href: '/admin/inquiries', label: '申込の一元管理' },
+    { href: '/admin/ops', label: '運営（申込・台帳・契約・口コミ）' },
     { href: '/admin/seller-journeys', label: '査定提示〜出品' },
     { href: '/admin/dealer-support', label: '加盟店サポート' },
     { href: '/admin/listing-checks', label: 'AI出品監視' },

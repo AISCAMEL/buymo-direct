@@ -205,6 +205,14 @@ export async function POST(req: Request) {
     console.error('[appraisal] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
 
+  // 運営データ（申込管理）にも記録する（本番だけ・表が用意されているときだけ・失敗しても受付は止めない）
+  try {
+    const { recordAppraisal } = await import('@/lib/ops-core/bridge');
+    await recordAppraisal({ name, phone, email: email || null, prefecture: lead.prefecture ?? null, maker, model, year, mileageKm, note: lead.notes ?? null, source: fromLp ? 'kaitori_lp' : 'appraisal' });
+  } catch (err) {
+    console.error('[appraisal] 申込管理への記録に失敗:', err instanceof Error ? err.message : err);
+  }
+
   // 会員にはマイページのお知らせ（LINE は一元管理の自動返信で1回だけ送る）
   if (userId && appraisalId) {
     try {
