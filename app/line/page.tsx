@@ -141,9 +141,9 @@ export default async function LineHome() {
           </p>
         )}
 
-        <Link href="/recruit" className="flex items-center justify-between rounded-[18px] bg-navy-800 px-5 py-4 text-white">
+        <Link href="/fc" className="flex items-center justify-between rounded-[18px] bg-navy-800 px-5 py-4 text-white">
           <span className="flex flex-col">
-            <span className="text-xs font-black tracking-widest text-gold-500">BUYMO加盟店募集</span>
+            <span className="text-xs font-black tracking-widest text-gold-500">BUYMO FC加盟店募集</span>
             <span className="text-sm font-bold">未経験から、BUYMOの看板で車の買取を</span>
           </span>
           <ChevronRight className="h-5 w-5" />

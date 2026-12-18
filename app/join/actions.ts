@@ -2,6 +2,111 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
+import { createNotification } from '@/lib/notifications';
+
+// 申込の動線は2つに分かれている（混ぜない）。
+// - 掲載店（Direct側）: source=for-shops / wish=dealer_listing
+// - FC加盟店（LP側）:   source=fc, fc-seminar / wish=dealer_franchise
+const DEALER_SOURCES = new Set(['for-shops', 'fc', 'fc-seminar', 'recruit', 'seminar']);
+const FRANCHISE_SOURCES = new Set(['fc', 'fc-seminar']);
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function trackLabel(source: string, wish: string): string {
+  if (FRANCHISE_SOURCES.has(source) || wish === 'dealer_franchise') return 'FC加盟店';
+  if (DEALER_SOURCES.has(source) || wish === 'dealer_listing') return '掲載店';
+  return '加盟・プロ希望';
+}
+
+/** 申込直後の自動返信（申込者宛て）と運営通知。失敗しても申込自体は成功扱いにする。 */
+async function notifyLead(params: {
+  name: string;
+  email: string;
+  phone: string | null;
+  company: string;
+  storeName: string;
+  area: string;
+  rawMessage: string;
+  source: string;
+  wish: string;
+  userId: string | null;
+  isDuplicate: boolean;
+}): Promise<void> {
+  const label = trackLabel(params.source, params.wish);
+  const isDealer = label === '掲載店' || label === 'FC加盟店';
+  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+  const pagePath = label === 'FC加盟店' ? '/fc' : label === '掲載店' ? '/for-shops' : '/recruit';
+
+  // 1) 申込者への自動返信
+  const replyBody =
+    `<p style="margin:0 0 12px;line-height:1.7">${esc(params.name)} 様</p>` +
+    `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}のお申し込みを受け付けました。ありがとうございます。</p>` +
+    (isDealer
+      ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。最初から資料はお送りしません。</p>`
+      : `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡します。</p>`) +
+    `<p style="margin:0 0 12px;line-height:1.7">お急ぎの場合は、電話（050-1721-5674・24時間受付）でもご相談いただけます。</p>` +
+    `<p style="margin:20px 0"><a href="${site}${pagePath}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${label}の案内を見る</a></p>` +
+    `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">このメールに心当たりがない場合は破棄してください。</p>`;
+  const reply = await sendEmail({
+    to: params.email,
+    subject: `【BUYMO】${label}のお申し込みを受け付けました`,
+    html: emailLayout(`${label}のお申し込みを受け付けました`, replyBody),
+  });
+  if (!reply.ok) console.error('[join] autoreply failed', { source: params.source, skipped: reply.skipped, error: reply.error });
+
+  if (params.isDuplicate) return; // 連投時は自動返信の再送のみ（運営通知・新規リードは作らない）
+
+  // 2) 運営への通知
+  const ops = opsEmail();
+  if (ops) {
+    const rows = [
+      ['区分', label],
+      ['申込元', params.source],
+      ['お名前', params.name],
+      ['メール', params.email],
+      ['電話', params.phone ?? ''],
+      ['会社名・屋号', params.company],
+      ['店舗名', params.storeName],
+      ['エリア', params.area],
+      ['ご質問・ご要望', params.rawMessage],
+    ]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<tr><th style="text-align:left;padding:6px 12px 6px 0;color:#64748b;white-space:nowrap">${esc(k)}</th><td style="padding:6px 0">${esc(v)}</td></tr>`)
+      .join('');
+    const opsBody =
+      `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}の申込が入りました。管理画面で確認し、審査書類の案内へ進めてください。</p>` +
+      `<table style="border-collapse:collapse;font-size:14px">${rows}</table>` +
+      `<p style="margin:20px 0"><a href="${site}/admin/leads" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">管理画面でリードを見る</a></p>` +
+      (reply.ok ? '' : `<p style="color:#b91c1c;font-size:13px">※ 申込者への自動返信メールが送信できませんでした（${esc(reply.skipped ? 'メール未設定' : (reply.error ?? '送信失敗'))}）。手動でご連絡ください。</p>`);
+    const sent = await sendEmail({
+      to: ops,
+      subject: `【BUYMO】${label}の申込が入りました（${params.company || params.name}）`,
+      html: emailLayout(`${label}の申込通知`, opsBody),
+    });
+    if (!sent.ok) console.error('[join] ops notify failed', { source: params.source, skipped: sent.skipped, error: sent.error });
+  } else {
+    console.error('[join] OPS_EMAIL 未設定のため運営通知を送れません', { source: params.source });
+  }
+
+  // 3) ログイン済み申込者のマイページ通知（LINEは自動返信と重なるため送らない）
+  if (params.userId) {
+    try {
+      await createNotification(
+        params.userId,
+        'system',
+        `${label}のお申し込みを受け付けました`,
+        '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。',
+        pagePath,
+        { line: false },
+      );
+    } catch (e) {
+      console.error('[join] mypage notification failed', e);
+    }
+  }
+}
 
 /** 加盟店・プロ希望フォームの送信（未ログインでも可・service roleで保存）。 */
 export async function submitLead(formData: FormData): Promise<{ ok: boolean; error?: string }> {
@@ -16,6 +121,7 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   const rawMessage = String(formData.get('message') || '').trim();
   // 掲載店・加盟店申込の会社名/店舗名/エリアは、専用列が無いため message 先頭に構造化して保存する
   const dealerInfo = [
+    `申込区分: ${trackLabel(source, wish)}`,
     company ? `会社名・屋号: ${company}` : '',
     storeName ? `店舗名: ${storeName}` : '',
     area ? `エリア: ${area}` : '',
@@ -23,7 +129,7 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   const message = [dealerInfo, rawMessage].filter(Boolean).join('\n---\n') || null;
 
   if (!name || !email) return { ok: false, error: 'お名前とメールアドレスをご入力ください。' };
-  if ((source === 'recruit' || source === 'seminar') && (!company || !area)) {
+  if (DEALER_SOURCES.has(source) && (!company || !area)) {
     return { ok: false, error: '会社名・屋号とエリアをご入力ください。' };
   }
   if (!String(formData.get('privacy_consent') || '').trim()) {
@@ -40,17 +146,24 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
     userId = user?.id ?? null;
   } catch { /* 未ログインでも可 */ }
 
+  const notifyParams = { name, email, phone, company, storeName, area, rawMessage, source, wish, userId };
+
   try {
     const svc = createServiceClient();
-    // 連投スパム抑止：同一メールで直近10分以内の申込があればスキップ（成功扱い）
+    // 連投スパム抑止：同一メール・同一申込元で直近10分以内の申込があれば新規リードは作らない。
+    // ただし自動返信は再送する（「メールが返ってこない」状態を作らない）。
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { data: recent } = await svc
       .from('dealer_leads')
       .select('id')
       .eq('email', email)
+      .eq('source', source)
       .gte('created_at', since)
       .maybeSingle();
-    if (recent) return { ok: true };
+    if (recent) {
+      await notifyLead({ ...notifyParams, isDuplicate: true });
+      return { ok: true };
+    }
 
     const { error } = await svc.from('dealer_leads').insert({
       user_id: userId,
@@ -61,11 +174,12 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
       message,
       source,
       status: 'new',
+      // campaign_status は既定 'active'。ステップメールは日次cron（/api/lead-campaign）が
+      // 区分（掲載店/FC/プロ）ごとに送る。担当対応済み（status変更）・見送りでは止まる。
     });
     if (error) return { ok: false, error: error.message };
 
     // ログイン済みユーザーが申し込んだら業者トラックへ（買取系を利用可能に）。
-    // 加盟（個人事業主/法人）＝買取加盟(全開放)、それ以外（スキル提供等）＝skill(後出し)。
     if (userId) {
       const kind = wish === 'sole_proprietor' || wish === 'corporation' ? 'buyback' : 'skill';
       await svc.from('profiles').update({ account_type: 'business', business_kind: kind }).eq('id', userId);
@@ -73,5 +187,8 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : '送信に失敗しました' };
   }
+
+  // 自動返信＋運営通知＋マイページ通知（申込保存後に必ず試みる）
+  await notifyLead({ ...notifyParams, isDuplicate: false });
   return { ok: true };
 }

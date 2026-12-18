@@ -85,8 +85,8 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
           {businessTrack && !isDealer && (
             <>
               <div className="my-1 border-t border-slate-100" />
-              <Link href="/recruit" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
-                <Store className="h-4 w-4 text-gold-500" /> 加盟店募集
+              <Link href="/for-shops" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
+                <Store className="h-4 w-4 text-gold-500" /> 掲載店募集
               </Link>
             </>
           )}

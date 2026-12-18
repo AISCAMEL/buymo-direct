@@ -4,15 +4,15 @@ import { JoinLeadForm } from '@/components/JoinLeadForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: '無料オンライン説明会 | BUYMO掲載店・加盟店',
-  description: '販売店の方は無料登録・掲載無料。問い合わせが来た分だけの課金と、加盟店への切替の仕組みを無料オンライン説明会でご案内します。',
+  title: 'FC無料オンライン説明会 | BUYMO加盟店募集',
+  description: 'BUYMO FC加盟店の無料オンライン説明会。買取案件の配分・研修・優先表示と、加盟までの流れをご案内します。金額は審査OK後の資料でご案内します。',
 };
 
 export default function SeminarPage() {
   const points = [
-    { icon: Store, t: '登録・掲載は無料', d: '販売店の方は無料登録して在庫を無料掲載できます。固定費は加盟店へ切り替えた時点で初めて発生します。' },
-    { icon: MessagesSquare, t: '課金は問い合わせが来た分だけ', d: 'お客様から問い合わせ（チャット）が来た分だけの成果課金です。加盟店は問い合わせ単価が半額になります。' },
-    { icon: Users, t: '加盟店の特典', d: '買取案件の配分、研修（加盟店アカデミー）、優先表示。掲載店から始めて、切替は任意です。' },
+    { icon: Store, t: '加盟までの流れ', d: '無料相談・審査申込→審査→資料送付→電子契約→研修→加盟店として開始。資料は審査OKの方にだけお渡しします。' },
+    { icon: MessagesSquare, t: '問い合わせ単価の優遇', d: '在庫掲載の問い合わせ課金は、加盟店は掲載店より優遇されます。具体的な金額は審査OK後の資料でご案内します。' },
+    { icon: Users, t: '加盟店の特典', d: '買取案件の配分、研修（加盟店アカデミー）、優先表示。在庫掲載だけの方は掲載店募集ページをご覧ください。' },
   ];
 
   return (
@@ -26,11 +26,11 @@ export default function SeminarPage() {
           <PlayCircle className="h-3.5 w-3.5" /> 無料オンライン説明会
         </span>
         <h1 className="mt-3 text-3xl font-black leading-tight">
-          BUYMO掲載店・加盟店の<span className="text-gold-600">始め方を説明します。</span>
+          BUYMO FC加盟店の<span className="text-gold-600">始め方を説明します。</span>
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          無料登録→審査→料金表への電子契約同意→掲載店として問い合わせ課金→加盟店切替時点で初めて固定費。
-          この流れと、掲載店と加盟店の違いを無料オンライン説明会でお伝えします。
+          無料相談・審査申込→審査→資料送付→電子契約→研修→加盟店として開始。
+          この流れと加盟店の特典を、無料オンライン説明会でお伝えします。
           具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。
         </p>
       </section>
@@ -52,8 +52,8 @@ export default function SeminarPage() {
           <p className="text-lg font-black">参加費無料・オンライン・顔出し不要</p>
           <p className="mt-1 text-sm text-white/80">まずは気軽に、全体像だけでも。無理な勧誘はありません。</p>
         </div>
-        <h2 className="pt-2 text-center text-xl font-black">説明会・無料登録の相談に申し込む</h2>
-        <JoinLeadForm source="seminar" />
+        <h2 className="pt-2 text-center text-xl font-black">FC説明会に申し込む</h2>
+        <JoinLeadForm source="fc-seminar" />
       </section>
     </div>
   );

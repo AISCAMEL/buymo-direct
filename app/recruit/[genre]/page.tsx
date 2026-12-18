@@ -45,8 +45,8 @@ export default async function RecruitGenrePage({ params }: { params: Params }) {
       <AttributionCapture />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(g.faqs)) }} />
 
-      <Link href="/recruit" className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-700">
-        <ArrowLeft className="h-4 w-4" /> プロ募集トップ
+      <Link href="/join" className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-700">
+        <ArrowLeft className="h-4 w-4" /> プロ登録トップ
       </Link>
 
       {/* ヒーロー */}

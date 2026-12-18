@@ -17,6 +17,8 @@ export const LEAD_WISH_LABEL: Record<string, string> = {
   sole_proprietor: '個人事業主として加盟店希望',
   corporation: '法人として加盟店希望',
   undecided: 'まずは相談したい',
+  dealer_listing: '掲載店希望（Direct掲載）',
+  dealer_franchise: 'FC加盟店希望',
 };
 
 export const LEAD_STATUS_LABEL: Record<string, string> = {

@@ -64,8 +64,8 @@ export async function Header() {
             紹介する
           </Link>
           {!hideBiz && (
-            <Link href="/recruit" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
-              加盟店募集
+            <Link href="/for-shops" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 lg:inline-block">
+              掲載店募集
             </Link>
           )}
           {user ? (
