@@ -4,18 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { TITLE_OPTIONS } from '@/lib/constants';
-import { escrowFee, sellerSideFee } from '@/lib/fees';
-import { createServiceClient as svcForFee } from '@/lib/supabase/service';
-
-/** 出品が加盟店の車か（BUYMOダイレクトの成約手数料にする） */
-async function isDealerListing(listingId: string): Promise<boolean> {
-  try {
-    const { data } = await svcForFee().from('listings').select('dealer_id').eq('id', listingId).maybeSingle();
-    return !!(data as { dealer_id?: string | null } | null)?.dealer_id;
-  } catch {
-    return false;
-  }
-}
+import { escrowFee, sellerSideEscrowFee } from '@/lib/fees';
 import { getPricingConfig } from '@/lib/settings';
 
 async function getAuth() {
@@ -124,7 +113,7 @@ export async function sellerAcceptOffer(offerId: string): Promise<{ error: strin
     convId = newConv.id;
   }
 
-  // エスクロー取引を作成（合意額で）。規定の段階制手数料を売り手・買い手の両方に課す。
+  // エスクロー取引を作成（合意額で）。エスクロー手数料は買い手のみ（料率・上限あり）、売り手は0円。
   const cfgA = await getPricingConfig();
   const feeA = escrowFee(agreedAmount, cfgA);
   const { data: escrow, error: escrowErr } = await supabase
@@ -136,7 +125,7 @@ export async function sellerAcceptOffer(offerId: string): Promise<{ error: strin
       seller_id: user.id,
       amount: agreedAmount,
       escrow_fee: feeA,
-      seller_fee: sellerSideFee(agreedAmount, cfgA, await isDealerListing(offer.listing_id)),
+      seller_fee: sellerSideEscrowFee(),
       title_option: 'standard',
       title_fee: TITLE_OPTIONS.standard.fee,
       status: 'initiated',
@@ -251,7 +240,7 @@ export async function buyerAcceptCounter(offerId: string): Promise<{ error: stri
     convId = newConv.id;
   }
 
-  // エスクロー取引を作成（反対提示額で）。規定の段階制手数料を売り手・買い手の両方に課す。
+  // エスクロー取引を作成（反対提示額で）。エスクロー手数料は買い手のみ（料率・上限あり）、売り手は0円。
   const cfgB = await getPricingConfig();
   const feeB = escrowFee(agreedAmount, cfgB);
   const { data: escrow, error: escrowErr } = await supabase
@@ -263,7 +252,7 @@ export async function buyerAcceptCounter(offerId: string): Promise<{ error: stri
       seller_id: offer.seller_id,
       amount: agreedAmount,
       escrow_fee: feeB,
-      seller_fee: sellerSideFee(agreedAmount, cfgB, await isDealerListing(offer.listing_id)),
+      seller_fee: sellerSideEscrowFee(),
       title_option: 'standard',
       title_fee: TITLE_OPTIONS.standard.fee,
       status: 'initiated',

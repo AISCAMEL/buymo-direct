@@ -3,7 +3,7 @@
 // ダイレクト販売は、相場より少し安く出して早く売れる価格を想定する。
 // 実際の金額は、車の情報・写真をいただいたあと本部のプライシングで決める（AI査定がすべてではない）。
 import { buybackPriceOf } from '@/lib/buyback';
-import { escrowFee } from '@/lib/fees';
+import { sellerSideEscrowFee } from '@/lib/fees';
 import { PRICING_DEFAULTS, type PricingConfig } from '@/lib/pricing-config';
 
 /** ダイレクト販売の目安＝市場の販売相場 × この比率（相場より少し安くして早く売る） */
@@ -19,8 +19,8 @@ export type PriceLadder = {
   aiUpper: number;
   guarantee: number;     // 買取保証（売れなかったときの最低保証）
   directGain: number;    // 直接やりとりの差益（ダイレクト − AI査定）
-  escrowFee: number;     // エスクローの手数料
-  escrowNet: number;     // エスクロー利用時の受け取り目安（ダイレクト − 手数料）
+  escrowFee: number;     // 売り手のエスクロー手数料（常に0円。手数料はエスクロー利用時に買い手が負担）
+  escrowNet: number;     // エスクロー利用時の売り手の受け取り目安（ダイレクト − 売り手のエスクロー手数料0円）
   escrowGain: number;    // エスクロー利用時の差益（受け取り − AI査定）
 };
 
@@ -34,7 +34,8 @@ export function priceLadder(
   const direct = Math.max(roundMan(market * DIRECT_FROM_MARKET), ai + 10000);
   // 買取保証は必ず AI査定より下
   const guarantee = Math.min(buybackPriceOf(r.lower, r.upper), Math.max(0, ai - 10000));
-  const fee = escrowFee(direct, cfg);
+  void cfg; // 売り手のエスクロー手数料は設定によらず0円（買い手のみ負担）
+  const fee = sellerSideEscrowFee();
   const escrowNet = Math.max(0, direct - fee);
   return {
     market,

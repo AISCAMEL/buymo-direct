@@ -24,6 +24,7 @@ export default async function LoanApplyPage({ searchParams }: { searchParams: Se
     warrantyFee: numParam(sp.wfee),
     warrantyLabel: typeof sp.wlabel === 'string' ? sp.wlabel : undefined,
     transportFee: numParam(sp.tfee),
+    escrow: sp.escrow === '1' ? true : sp.escrow === '0' ? false : undefined,
     fromSim: sp.down !== undefined || sp.term !== undefined,
   };
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, ShieldCheck, ExternalLink } from 'lucide-react';
 import { recordBuyerConsent } from '@/app/escrow/report-actions';
+import { formatYen } from '@/lib/format';
 
 const ITEMS = [
   { key: 'asis', label: '中古車は現状有姿での取引であり、経年・使用に伴う傷・消耗等があり得ることを理解しました。' },
@@ -12,13 +13,21 @@ const ITEMS = [
   { key: 'policy', label: 'クレーム・返品対応ポリシー／キャンセルポリシー／利用規約の内容に同意します。' },
 ];
 
-export function EscrowConsentGate({ escrowId }: { escrowId: string }) {
+export function EscrowConsentGate({ escrowId, escrowFee, sellerFee = 0 }: { escrowId: string; escrowFee: number; sellerFee?: number }) {
+  // エスクロー手数料の確認（取引作成時に記録した金額を表示。売主負担がある旧取引はその旨も表示）
+  const feeItem = {
+    key: 'escrow_fee',
+    label: sellerFee > 0
+      ? `本取引のエスクロー手数料（買主負担 ${formatYen(escrowFee)}）は、エスクロー決済の利用を希望したことにより車両代金とは別に発生することを確認しました（本取引には取引開始時の規定が適用されます）。`
+      : `本取引のエスクロー手数料 ${formatYen(escrowFee)} は、エスクロー決済の利用を希望したことにより車両代金とは別に発生し、買主のみが負担すること（売主の負担は0円）を確認しました。`,
+  };
+  const items = [...ITEMS, feeItem];
   const router = useRouter();
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const allChecked = ITEMS.every((i) => checked[i.key]);
+  const allChecked = items.every((i) => checked[i.key]);
 
   function agree() {
     if (!allChecked) return;
@@ -46,7 +55,7 @@ export function EscrowConsentGate({ escrowId }: { escrowId: string }) {
       </div>
 
       <div className="mt-3 space-y-2">
-        {ITEMS.map((i) => (
+        {items.map((i) => (
           <label key={i.key} className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
             <input
               type="checkbox"

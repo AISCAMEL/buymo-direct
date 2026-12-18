@@ -3,6 +3,8 @@ import { TITLE_OPTIONS, INSTALLMENT_RATE, LOAN_APR_FROM } from '@/lib/constants'
 import { formatYen } from '@/lib/format';
 import { OPERATOR } from '@/lib/operator';
 import { getPricingConfig } from '@/lib/settings';
+import { escrowFeeRuleOf } from '@/lib/pricing-config';
+import { escrowFeeRuleLabel, ESCROW_FEE_ROUNDING_LABEL } from '@/lib/escrow-fee';
 import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +29,7 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
   },
   {
     label: '商品代金以外の必要料金',
-    value: `エスクロー手数料 ${escrowFeeLabel}（売主・買主の双方に適用。加盟店出品の場合、売主分の手数料は別に定める料金表によります）／名義変更代行 普通車 ${formatYen(TITLE_OPTIONS.standard.fee)}・軽自動車 ${formatYen(39800)}（遠隔 ${formatYen(TITLE_OPTIONS.remote.fee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
+    value: `エスクロー手数料 ${escrowFeeLabel}（税込・${ESCROW_FEE_ROUNDING_LABEL}・最低手数料なし。エスクロー決済をご希望・ご選択いただいた取引のみ、買主のご負担。売主の負担は0円。エスクローを利用しない取引は0円）／名義変更代行 普通車 ${formatYen(TITLE_OPTIONS.standard.fee)}・軽自動車 ${formatYen(39800)}（遠隔 ${formatYen(TITLE_OPTIONS.remote.fee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
   },
   { label: '支払方法', value: '現金、クレジットカード（Square）、提携ローン。' },
   { label: '支払時期', value: 'エスクロー決済：購入手続き時に代金を保全。現金：受け渡し時。' },
@@ -56,14 +58,10 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
 
 export default async function TokushohoPage() {
   const cfg = await getPricingConfig();
-  const tiers = cfg.escrowTiers ?? [];
-  const escrowFeeLabel =
-    tiers.length > 0
-      ? `${formatYen(tiers[0].fee)}〜${formatYen(tiers[tiers.length - 1].fee)}（車両価格により区分）`
-      : '規定額';
+  const escrowFeeLabel = escrowFeeRuleLabel(escrowFeeRuleOf(cfg));
   const ROWS = buildRows(escrowFeeLabel);
   return (
-    <LegalLayout title="特定商取引法に基づく表記" updated="2026-06-16">
+    <LegalLayout title="特定商取引法に基づく表記" updated="2026-12-18">
       <p>
         当サービスは個人間（C2C）売買を仲介するプラットフォームです。各取引の売主は出品者個人ですが、
         プラットフォーム運営および当社が提供する役務（エスクロー・名義変更代行等）について、以下のとおり表示します。

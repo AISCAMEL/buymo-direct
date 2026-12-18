@@ -87,8 +87,8 @@ test('3つの金額：出品価格と手元残額・差額・費用を分けて�
   const r = buildOffer({ buyPrice: 1_000_000, listPrice: 1_300_000, guaranteePrice: 900_000, prefecture: '大阪府' }, cfg, T0);
   assert.ok(r.ok); if (!r.ok) return;
   const fee = r.offer.soldCosts.reduce((s, x) => s + x.amount, 0);
-  assert.equal(fee, 39800); // 130万円のエスクロー手数料（既存の料金表）
-  assert.equal(r.offer.netIfSold, 1_300_000 - 39800);
+  assert.equal(fee, 0); // 売り手のエスクロー手数料は0円（買い手のみ負担・2026-12-18〜）
+  assert.equal(r.offer.netIfSold, 1_300_000);
   assert.equal(r.offer.diffVsBuy, r.offer.netIfSold - 1_000_000);
   assert.ok(r.offer.netIfGuarantee < 900_000, '遠方は陸送費の目安を引く');
   assert.ok(r.offer.afterDrop && r.offer.afterDrop.listPrice === 1_235_000);

@@ -9,7 +9,8 @@ import { LOAN_TERMS } from '@/lib/loan';
 import { computeQuote } from '@/lib/fees';
 import { WarrantyPicker } from '@/components/WarrantyPicker';
 import { WarrantySizeEstimate } from '@/components/WarrantySizeEstimate';
-import { PRICING_DEFAULTS, type PricingConfig } from '@/lib/pricing-config';
+import { PRICING_DEFAULTS, escrowFeeRuleOf, type PricingConfig } from '@/lib/pricing-config';
+import { escrowFeeRuleLabel } from '@/lib/escrow-fee';
 import { formatYen } from '@/lib/format';
 
 const EMPLOYMENTS = ['正社員', '契約・派遣', '自営業', 'パート・アルバイト', '年金', 'その他'];
@@ -19,6 +20,7 @@ type Vehicle = { year?: number; mileageKm?: number; maker?: string; bodyType?: s
 type Prefill = {
   down?: number; term?: number; apr?: number; garage?: boolean;
   warrantyFee?: number; warrantyLabel?: string; transportFee?: number; fromSim?: boolean;
+  escrow?: boolean;
 };
 
 export function LoanApplyForm({
@@ -47,6 +49,9 @@ export function LoanApplyForm({
   // 名義変更は必須（自動加算）。軽/普通車で金額が変わる。
   const isKei = !!vehicle.bodyType && vehicle.bodyType.includes('軽');
   const transferPrice = isKei ? pricing.transferKei : pricing.transferNormal;
+  // エスクロー決済（任意・買い手のみ負担）。希望・選択したときだけ手数料がかかる。
+  const [useEscrow, setUseEscrow] = useState(prefill?.escrow ?? true);
+  const escrowRuleLabel = escrowFeeRuleLabel(escrowFeeRuleOf(pricing));
   // 選択オプション
   const [garageProof, setGarageProof] = useState(prefill?.garage ?? true);
   const [warrantyFee, setWarrantyFee] = useState(prefill?.warrantyFee ?? 0);   // 税込（WarrantyPickerから）
@@ -66,7 +71,7 @@ export function LoanApplyForm({
     (optTransport ? Math.max(0, transportFee) : 0);
 
   const effApr = Math.max(LOAN_APR_FROM, apr);
-  const quote = computeQuote({ price, downPayment: down, optionsTotal, useLoan: true, aprPercent: effApr, months: term }, pricing);
+  const quote = computeQuote({ price, useEscrow, downPayment: down, optionsTotal, useLoan: true, aprPercent: effApr, months: term }, pricing);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +81,7 @@ export function LoanApplyForm({
     const lines = [
       '【お支払い内訳（目安）】',
       `車両価格: ${formatYen(price)}`,
-      `エスクロー・取引手数料: ${formatYen(quote.escrow)}`,
+      useEscrow ? `エスクロー手数料（買い手負担・${escrowRuleLabel}）: ${formatYen(quote.escrow)}` : 'エスクロー: 利用しない（手数料0円）',
       `名義変更代行${isKei ? '（軽）' : '（普通車）'}: ${formatYen(transferPrice)}`,
     ];
     if (garageProof) lines.push(`車庫証明取得代行: ${formatYen(garageFee)}`);
@@ -174,17 +179,18 @@ export function LoanApplyForm({
       <div className="card space-y-3 p-5">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-navy-500" />
-          <h2 className="font-bold">安心の取引（自動で含まれます）</h2>
+          <h2 className="font-bold">安心の取引（名義変更は必須・エスクローは任意）</h2>
         </div>
         <div className="space-y-2">
-          {/* 必須：エスクロー */}
-          <div className="flex items-start justify-between rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-            <div>
-              <p className="text-sm font-bold text-navy-800">エスクロー・取引手数料 <span className="ml-1 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-black text-white">必須</span></p>
-              <p className="mt-0.5 text-xs text-slate-500">代金を安全にお預かりする仕組み</p>
+          {/* 任意：エスクロー（買い手のみ負担） */}
+          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${useEscrow ? 'border-navy-400 bg-navy-50' : 'border-slate-200'}`}>
+            <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={useEscrow} onChange={(e) => setUseEscrow(e.target.checked)} />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-navy-800">エスクロー決済を利用する <span className="ml-1 rounded-full bg-slate-400 px-1.5 py-0.5 text-[10px] font-black text-white">任意</span></p>
+              <p className="mt-0.5 text-xs text-slate-500">代金を安全にお預かりする仕組み。手数料は買い手のみのご負担で{escrowRuleLabel}・税込。利用しない場合は0円です。</p>
             </div>
             <span className="text-sm font-bold text-accent-600">{formatYen(quote.escrow)}</span>
-          </div>
+          </label>
           {/* 必須：名義変更 */}
           <div className="flex items-start justify-between rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
             <div>
@@ -258,7 +264,7 @@ export function LoanApplyForm({
         <h2 className="font-bold">お支払い総額（自動計算）</h2>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-slate-500">車両価格</dt><dd className="font-bold">{formatYen(price)}</dd></div>
-          <div className="flex justify-between"><dt className="text-slate-500 inline-flex items-center gap-1">エスクロー・取引手数料<Info className="h-3 w-3 text-slate-400" /></dt><dd className="font-bold">{formatYen(quote.escrow)}</dd></div>
+          {useEscrow && <div className="flex justify-between"><dt className="text-slate-500 inline-flex items-center gap-1">エスクロー手数料（買い手負担）<Info className="h-3 w-3 text-slate-400" /></dt><dd className="font-bold">{formatYen(quote.escrow)}</dd></div>}
           <div className="flex justify-between"><dt className="text-slate-500">名義変更代行{isKei ? '（軽）' : '（普通車）'}</dt><dd className="font-bold">{formatYen(transferPrice)}</dd></div>
           {garageProof && <div className="flex justify-between"><dt className="text-slate-500">車庫証明取得代行</dt><dd className="font-bold">{formatYen(garageFee)}</dd></div>}
           {warrantyFee > 0 && <div className="flex justify-between"><dt className="text-slate-500">{warrantyLabel || '保証'}</dt><dd>{formatYen(warrantyFee)}</dd></div>}

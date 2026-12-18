@@ -1,18 +1,17 @@
 import { monthlyPayment } from '@/lib/loan';
-import { PRICING_DEFAULTS, tierFee, type PricingConfig } from '@/lib/pricing-config';
+import { PRICING_DEFAULTS, escrowFeeRuleOf, type PricingConfig } from '@/lib/pricing-config';
+import { buyerEscrowFee, sellerEscrowFee } from '@/lib/escrow-fee';
 
-// ── エスクロー・取引手数料（売主・買主双方・定額制）────────────────────
-/** 売り手側の手数料：加盟店の車（BUYMOダイレクト）は成約手数料の価格帯、個人はエスクロー手数料。 */
-export function sellerSideFee(price: number, cfg: PricingConfig, isDealerListing: boolean): number {
-  return isDealerListing ? tierFee(price, cfg.directSaleFeeTiers) : escrowFee(price, cfg);
+// ── エスクロー手数料（買い手のみ負担・売買代金の料率・上限あり）──────────────
+// 計算そのものは lib/escrow-fee.ts。ここは設定（PricingConfig）から規定を取り出して渡すだけ。
+/** 買い手のエスクロー手数料。エスクローを選んだ取引（useEscrow=true）にだけかかる。 */
+export function escrowFee(price: number, cfg: PricingConfig = PRICING_DEFAULTS, useEscrow = true): number {
+  return buyerEscrowFee(price, escrowFeeRuleOf(cfg), useEscrow);
 }
 
-export function escrowFee(price: number, cfg: PricingConfig = PRICING_DEFAULTS): number {
-  if (price <= 0) return 0;
-  for (const t of cfg.escrowTiers) {
-    if (t.max === null || price < t.max) return t.fee;
-  }
-  return cfg.escrowTiers[cfg.escrowTiers.length - 1]?.fee ?? 0;
+/** 売り手のエスクロー手数料：個人・加盟店の出品とも 0 円。（加盟店の成約報酬は lib/sale-commission.ts の別計上） */
+export function sellerSideEscrowFee(): number {
+  return sellerEscrowFee();
 }
 
 // ── ローン手数料：借入元金 × loanRate（下限 loanFeeMin・上限なし）───────────
@@ -41,6 +40,8 @@ export function sellerFee(price: number, feeRatePercent: number): number {
 // ── 買い手の見積り一式 ──────────────────────────────────────────────────
 export interface QuoteInput {
   price: number;
+  /** エスクロー決済を希望・選択するか（false なら手数料 0 円） */
+  useEscrow: boolean;
   downPayment: number;
   optionsTotal: number;
   useLoan: boolean;
@@ -60,7 +61,7 @@ export interface Quote {
 
 export function computeQuote(input: QuoteInput, cfg: PricingConfig = PRICING_DEFAULTS): Quote {
   const price = Math.max(0, input.price);
-  const escrow = escrowFee(price, cfg);
+  const escrow = escrowFee(price, cfg, input.useEscrow);
   const optionsTotal = Math.max(0, input.optionsTotal);
   const down = Math.max(0, Math.min(input.downPayment, price + escrow + optionsTotal));
   const principalBeforeLoanFee = Math.max(0, price + escrow + optionsTotal - down);

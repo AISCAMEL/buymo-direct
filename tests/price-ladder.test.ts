@@ -10,10 +10,10 @@ test('ダイレクトが一番上、AI査定が基準、買取保証が一番下
   assert.equal(l.directGain, 1_900_000 - 1_660_000);
 });
 
-test('エスクローは手数料を差し引いた受け取り目安', () => {
+test('エスクローで売っても売り手の手数料は0円（受け取り目安＝ダイレクト販売の目安）', () => {
   const l = priceLadder({ est: 1_660_000, lower: 1_530_000, upper: 1_790_000, retailEst: 2_000_000 });
-  assert.equal(l.escrowFee, 39800);
-  assert.equal(l.escrowNet, 1_900_000 - 39800);
+  assert.equal(l.escrowFee, 0);
+  assert.equal(l.escrowNet, 1_900_000);
   assert.equal(l.escrowGain, l.escrowNet - l.ai);
 });
 

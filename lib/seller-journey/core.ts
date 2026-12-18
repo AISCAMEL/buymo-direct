@@ -1,7 +1,7 @@
 // 査定提示 → チャレンジ提案 → 出品 → 売れなかったときの買取保証 → 次は買いたい、の「決まりごと」（純粋な関数）。
 // DB・送信には触らない（service.ts から使う。テストはここを直接たたく）。
 import { createHmac, timingSafeEqual } from 'crypto';
-import { escrowFee } from '@/lib/fees';
+import { sellerSideEscrowFee } from '@/lib/fees';
 import { estimateBuybackTransport } from '@/lib/buyback';
 import { PHOTO_GUIDE } from '@/lib/photo-guide';
 import { PRICE_RANGES } from '@/lib/constants';
@@ -64,7 +64,7 @@ function costs(cfg: JourneyConfig, when: 'sold' | 'guarantee', price: number, pr
     .filter((f) => f.when === 'always' || f.when === when)
     .map((f) => ({
       label: f.label,
-      amount: f.amount === FEE_ESCROW ? escrowFee(price) : f.amount === FEE_TRANSPORT ? estimateBuybackTransport(pref) : Math.max(0, Math.round(f.amount)),
+      amount: f.amount === FEE_ESCROW ? sellerSideEscrowFee() : f.amount === FEE_TRANSPORT ? estimateBuybackTransport(pref) : Math.max(0, Math.round(f.amount)),
     }));
 }
 const sum = (c: CostLine[]) => c.reduce((s, x) => s + x.amount, 0);

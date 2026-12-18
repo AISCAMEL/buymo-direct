@@ -111,8 +111,6 @@ export const TITLE_OPTIONS: Record<TitleTransferOption, { label: string; fee: nu
   remote: { label: '名義変更代行（遠隔・封印含む）', fee: 69800, desc: '出張封印を含む遠隔地対応の代行' },
 };
 
-export const ESCROW_FEE = 5500; // エスクロー手数料（円・固定）
-
 // 支払い方法（Square決済）
 export const INSTALLMENT_RATE = 0.042; // クレジット分割手数料 4.2%
 // クレジットカードの2回分割払いを選んだ場合に上乗せする定額手数料（円）。
