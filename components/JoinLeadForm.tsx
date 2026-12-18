@@ -8,6 +8,7 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isDealer = source === 'recruit' || source === 'seminar';
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,7 +25,11 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
       <div className="card p-8 text-center">
         <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
         <p className="text-lg font-black text-emerald-700">お申し込みありがとうございます</p>
-        <p className="mt-1 text-sm text-slate-500">{source === 'join' ? '担当より通常1〜3営業日でご連絡します。' : '担当より通常1〜3営業日で、無料セミナーの日程と参加特典をご案内します。'}</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {isDealer
+            ? '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとの資料でご案内します。'
+            : '担当より通常1〜3営業日でご連絡します。'}
+        </p>
       </div>
     );
   }
@@ -32,12 +37,30 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
   return (
     <form onSubmit={onSubmit} className="card space-y-4 p-6">
       <input type="hidden" name="source" value={source} />
-      <input type="hidden" name="business_type_wish" value={source === 'join' ? 'pro' : 'buyback'} />
+      <input type="hidden" name="business_type_wish" value={isDealer ? 'dealer_listing' : 'pro'} />
       {/* ハニーポット（ボット対策・人には非表示） */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
         <label>Website<input type="text" name="website2" tabIndex={-1} autoComplete="off" /></label>
       </div>
+      {isDealer && (
+        <>
+          <div>
+            <label className="label">会社名・屋号 *</label>
+            <input name="company" required className="input" placeholder="例）株式会社〇〇自動車" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">店舗名</label>
+              <input name="store_name" className="input" placeholder="例）〇〇店" />
+            </div>
+            <div>
+              <label className="label">エリア（都道府県・市区町村）*</label>
+              <input name="area" required className="input" placeholder="例）福島県いわき市" />
+            </div>
+          </div>
+        </>
+      )}
       <div>
         <label className="label">お名前 *</label>
         <input name="name" required className="input" placeholder="例）山田 太郎" />
@@ -54,14 +77,23 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
       </div>
       <div>
         <label className="label">ご質問・ご要望</label>
-        <textarea name="message" rows={3} className="input" placeholder="取り扱い車種・エリア・気になる点など" />
+        <textarea name="message" rows={3} className="input" placeholder={isDealer ? '取り扱い車種・在庫台数・気になる点など' : '取り扱い車種・エリア・気になる点など'} />
       </div>
+      <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+        <input type="checkbox" name="privacy_consent" value="1" required className="mt-0.5" />
+        <span>
+          <a href="/privacy" className="font-bold text-accent-600 underline" target="_blank" rel="noreferrer">プライバシーポリシー</a>
+          に同意して申し込みます *
+        </span>
+      </label>
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={saving} className="btn-accent w-full disabled:opacity-50">
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        {saving ? '送信中…' : '無料で申し込む'}
+        {saving ? '送信中…' : isDealer ? '無料登録・審査を申し込む' : '無料で申し込む'}
       </button>
-      <p className="text-center text-xs text-slate-400">登録は無料です。まずはプロとしてスキル提供から始められます。</p>
+      <p className="text-center text-xs text-slate-400">
+        {isDealer ? '登録・掲載は無料です。金額は審査が通ったあとの資料でご案内します。' : '登録は無料です。'}
+      </p>
     </form>
   );
 }

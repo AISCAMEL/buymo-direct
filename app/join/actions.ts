@@ -9,10 +9,26 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   const email = String(formData.get('email') || '').trim();
   const phone = String(formData.get('phone') || '').trim() || null;
   const wish = String(formData.get('business_type_wish') || 'undecided');
-  const message = String(formData.get('message') || '').trim() || null;
   const source = String(formData.get('source') || 'join') || 'join';
+  const company = String(formData.get('company') || '').trim();
+  const storeName = String(formData.get('store_name') || '').trim();
+  const area = String(formData.get('area') || '').trim();
+  const rawMessage = String(formData.get('message') || '').trim();
+  // 掲載店・加盟店申込の会社名/店舗名/エリアは、専用列が無いため message 先頭に構造化して保存する
+  const dealerInfo = [
+    company ? `会社名・屋号: ${company}` : '',
+    storeName ? `店舗名: ${storeName}` : '',
+    area ? `エリア: ${area}` : '',
+  ].filter(Boolean).join('\n');
+  const message = [dealerInfo, rawMessage].filter(Boolean).join('\n---\n') || null;
 
   if (!name || !email) return { ok: false, error: 'お名前とメールアドレスをご入力ください。' };
+  if ((source === 'recruit' || source === 'seminar') && (!company || !area)) {
+    return { ok: false, error: '会社名・屋号とエリアをご入力ください。' };
+  }
+  if (!String(formData.get('privacy_consent') || '').trim()) {
+    return { ok: false, error: 'プライバシーポリシーへの同意が必要です。' };
+  }
 
   // ハニーポット（ボット対策）：人間には見えない項目が埋まっていたら無視（成功扱い）
   if (String(formData.get('website') || '').trim() || String(formData.get('website2') || '').trim()) return { ok: true };

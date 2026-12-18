@@ -20,7 +20,7 @@ const PILLARS = [
   { href: '/listings', img: '/images/buymo/buy-card.webp', title: '個人売買', sub: 'オーナーから直接買う・直接売る。中間マージンなし。', cta: '車を探す・出品する' },
   { href: '/listings/valuation', img: '/images/buymo/sell-appraisal.webp', title: '買取査定', sub: '約3分の入力で、プロが買取価格をご提示。', cta: '無料で査定する' },
   { href: '/referral', img: '/images/buymo/sell-card.webp', title: '紹介する', sub: '知り合いを紹介して、成約で5,000円分のギフト。', cta: '紹介のしかたを見る' },
-  { href: '/recruit', img: '/images/buymo/dealer-atmosphere.webp', title: '加盟店募集', sub: '未経験から、車の買取のノウハウを学べます。', cta: '加盟について' },
+  { href: '/recruit', img: '/images/buymo/dealer-atmosphere.webp', title: '掲載店・加盟店募集', sub: '販売店は無料登録・掲載無料。問い合わせが来た分だけ。', cta: '掲載・加盟について' },
 ];
 
 const SAFETY = [
@@ -187,14 +187,14 @@ export default async function HomePage() {
         <section className="bg-white px-4 py-14 sm:py-16">
           <div className="mx-auto flex max-w-6xl flex-col gap-5 rounded-[20px] bg-navy-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <div className="flex flex-col gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-black tracking-widest text-gold-500"><Store className="h-4 w-4" />BUYMO加盟店募集</p>
-              <h2 className="h-accent text-2xl font-black leading-snug sm:text-3xl">未経験から、BUYMOの看板で車の買取を</h2>
+              <p className="flex items-center gap-1.5 text-xs font-black tracking-widest text-gold-500"><Store className="h-4 w-4" />BUYMO掲載店・加盟店募集</p>
+              <h2 className="h-accent text-2xl font-black leading-snug sm:text-3xl">販売店は無料登録・掲載無料から</h2>
               <p className="max-w-2xl text-sm leading-relaxed text-white/80">
-                買取のノウハウは本部がまるごとお教えします。査定は本部がジャッジ、資金は立て替え制度（要審査）、売り先はオークション代行とBUYMOダイレクト。
+                在庫の掲載は無料で、課金はお客様から問い合わせが来た分だけ。加盟店へ切り替えると問い合わせ単価が半額になり、買取案件の配分・研修・優先表示が付きます。
               </p>
             </div>
             <Link href="/recruit" className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-gold-500 px-6 py-4 text-sm font-black text-navy-900 hover:opacity-90">
-              無料セミナーに申し込む <ChevronRight className="h-4 w-4" />
+              無料登録・審査申込 <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
         </section>
