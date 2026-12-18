@@ -148,3 +148,10 @@ html.scrolled .site-header {
   box-shadow: 0 6px 22px -10px rgba(12, 58, 68, 0.28);
   background-color: rgba(255, 255, 255, 0.98);
 }
+
+/* 出品の写真フロー（1画面1カット）が画面の下半分にあるあいだは、
+   サポートチャットの浮遊ボタン（閉じているとき）を隠し、撮影ボタンに重ならないようにする。
+   ListingForm が html[data-photo-flow-active] を付け外しする。開いているチャットは隠さない。 */
+html[data-photo-flow-active] [data-chat-widget][data-open='false'] {
+  display: none;
+}

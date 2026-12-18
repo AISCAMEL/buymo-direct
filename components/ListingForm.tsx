@@ -255,6 +255,25 @@ export function ListingForm({
     return () => clearTimeout(t);
   }, [draftKey, draftReady, images, slotStatus, photoNav.view, photoNav.step, bufferFor]);
 
+  // 写真フローが画面の下半分にあるあいだは、サポートチャットの浮遊ボタンを隠す（撮影ボタンに重なるため）
+  useEffect(() => {
+    const el = photoSectionRef.current;
+    const root = document.documentElement;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) root.setAttribute('data-photo-flow-active', '');
+        else root.removeAttribute('data-photo-flow-active');
+      },
+      { rootMargin: '-45% 0px 0px 0px' },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      root.removeAttribute('data-photo-flow-active');
+    };
+  }, []);
+
   function discardDraft() {
     if (!window.confirm('撮った写真をすべて消して、フロントから撮り直しますか？')) return;
     if (draftKey) void clearPhotoDraft(draftKey);

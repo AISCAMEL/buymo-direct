@@ -185,7 +185,8 @@ export function AiChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-32 right-4 z-50 flex flex-col items-end sm:bottom-6">
+    // data-chat-widget / data-open：出品の写真フロー表示中は、閉じたボタンを隠す（globals.css）
+    <div data-chat-widget data-open={open ? 'true' : 'false'} className="fixed bottom-32 right-4 z-50 flex flex-col items-end sm:bottom-6">
       {open && (
         <div className="mb-3 flex h-[min(70dvh,520px)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
           {/* Header */}

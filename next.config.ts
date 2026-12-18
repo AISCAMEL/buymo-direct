@@ -44,8 +44,9 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           {
+            // camera=(self)：出品の写真撮影（自サイトのみ）。マイク等の制限はそのまま。
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(self), interest-cohort=()',
+            value: 'camera=(self), microphone=(), geolocation=(self), interest-cohort=()',
           },
         ],
       },
