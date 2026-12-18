@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { createServiceClient } from '@/lib/supabase/service';
+import { isSameOriginRequest, imageContentType } from '@/lib/appraisal-upload';
 
 // 正式査定フォームの写真アップロード（未ログインでも可）。
 // service role で公開バケット listing-images の appraisals/ 配下へ保存し、公開URLを返す。
@@ -8,18 +9,6 @@ export const runtime = 'nodejs';
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB
 const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']);
-
-/** 同一オリジンからのリクエストか（外部からの悪用を抑止）。 */
-function isSameOrigin(req: Request): boolean {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!site) return true; // 未設定（開発）時は許可
-  const origin = req.headers.get('origin') ?? req.headers.get('referer') ?? '';
-  try {
-    return !!origin && new URL(origin).host === new URL(site).host;
-  } catch {
-    return false;
-  }
-}
 
 /** 先頭バイトが実際に画像形式か検証（拡張子偽装を防ぐ）。 */
 function looksLikeImage(buf: Buffer): boolean {
@@ -36,49 +25,51 @@ function looksLikeImage(buf: Buffer): boolean {
 }
 
 export async function POST(req: Request) {
-  if (!isSameOrigin(req)) {
-    return NextResponse.json({ error: '不正なリクエストです' }, { status: 403 });
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json({ error: '写真を送れませんでした。ページを再読み込みして、もう一度お試しください。' }, { status: 403 });
   }
 
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    return NextResponse.json({ error: 'ファイルを確認してください' }, { status: 400 });
+    return NextResponse.json({ error: '写真を確認できませんでした。もう一度選び直してください。' }, { status: 400 });
   }
 
   const file = form.get('file');
   const sid = String(form.get('sid') ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40) || randomUUID();
 
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'ファイルがありません' }, { status: 400 });
-  }
-  if (!file.type.startsWith('image/')) {
-    return NextResponse.json({ error: '画像ファイルを選択してください' }, { status: 400 });
+    return NextResponse.json({ error: '写真が選ばれていません。もう一度選び直してください。' }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: '画像サイズは8MBまでです' }, { status: 400 });
+    return NextResponse.json({ error: '写真が大きすぎます（1枚8MBまで）。別の写真でお試しください。' }, { status: 400 });
   }
 
   let ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
   if (!ALLOWED_EXT.has(ext)) ext = 'jpg';
+  // iPhone の HEIC は file.type が空になることがあるため、拡張子からも判定する
+  const contentType = imageContentType(file.type, ext);
+  if (!contentType) {
+    return NextResponse.json({ error: 'この形式の写真は送れません。JPG・PNG・HEIC の写真を選んでください。' }, { status: 400 });
+  }
   const path = `appraisals/${sid}/${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
 
   try {
     const service = createServiceClient();
     const buffer = Buffer.from(await file.arrayBuffer());
     if (!looksLikeImage(buffer)) {
-      return NextResponse.json({ error: '有効な画像ファイルではありません' }, { status: 400 });
+      return NextResponse.json({ error: 'この写真は読み取れませんでした。別の写真でお試しください。' }, { status: 400 });
     }
     const { error } = await service.storage
       .from('listing-images')
-      .upload(path, buffer, { cacheControl: '3600', upsert: false, contentType: file.type });
+      .upload(path, buffer, { cacheControl: '3600', upsert: false, contentType });
     if (error) {
-      return NextResponse.json({ error: 'アップロードに失敗しました' }, { status: 500 });
+      return NextResponse.json({ error: '写真を送れませんでした。少し待って、もう一度お試しください。' }, { status: 500 });
     }
     const { data: pub } = service.storage.from('listing-images').getPublicUrl(path);
     return NextResponse.json({ url: pub.publicUrl });
   } catch {
-    return NextResponse.json({ error: 'アップロードに失敗しました' }, { status: 500 });
+    return NextResponse.json({ error: '写真を送れませんでした。少し待って、もう一度お試しください。' }, { status: 500 });
   }
 }
