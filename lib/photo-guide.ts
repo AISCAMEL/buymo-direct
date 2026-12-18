@@ -1,9 +1,9 @@
 // 出品・査定で使う撮影ガイド（推奨アングル）
 
-// 出品用（公開される写真）
-export const PHOTO_GUIDE: { label: string; hint: string }[] = [
-  { label: 'フロント（正面）', hint: '車の正面全体' },
-  { label: 'リア（背面）', hint: '車の後ろ全体' },
+// 出品用（公開される写真）。required=true は新規出品で必須（フロント・リア）。
+export const PHOTO_GUIDE: { label: string; hint: string; required?: boolean }[] = [
+  { label: 'フロント（正面）', hint: '車の正面全体', required: true },
+  { label: 'リア（背面）', hint: '車の後ろ全体', required: true },
   { label: '左サイド', hint: '左横から全体' },
   { label: '右サイド', hint: '右横から全体' },
   { label: '室内（前席）', hint: '運転席まわり' },

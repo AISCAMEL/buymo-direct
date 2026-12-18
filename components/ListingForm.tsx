@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DEAL_METHODS, isDealMethod, type DealMethod } from '@/lib/deal-method';
 import { Camera, ImagePlus, X, Loader2, Check, Wand2 } from 'lucide-react';
@@ -11,7 +11,10 @@ import type { Listing, ListingImage } from '@/lib/types';
 import { AiDescriptionButton } from '@/components/AiDescriptionButton';
 import { PriceGuide } from '@/components/PriceGuide';
 import { formatYen } from '@/lib/format';
-import { PHOTO_GUIDE, guideIndex } from '@/lib/photo-guide';
+import { guideIndex } from '@/lib/photo-guide';
+import { DRAFT_VERSION, initialFlow, missingRequired, type SlotStatus, type DraftPhoto } from '@/lib/photo-flow';
+import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '@/lib/photo-draft';
+import { PhotoStepFlow, type FlowNav } from '@/components/listing-photos/PhotoStepFlow';
 import { maskContacts } from '@/lib/moderation';
 import { LEVEL_LABEL, type CheckFinding, type CheckLevel } from '@/lib/listing-check';
 
@@ -112,6 +115,21 @@ export function ListingForm({
     }));
   });
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+
+  // ── 写真の撮影フロー（1画面1カット → 9枚の確認一覧）
+  const [slotStatus, setSlotStatus] = useState<Record<string, SlotStatus>>({});
+  // 既に写真がある（編集・査定からの引き継ぎ）なら一覧から、なければフロントから始める。
+  const [photoNav, setPhotoNav] = useState<FlowNav>(() =>
+    images.length > 0 ? { view: 'summary', step: 0, fromSummary: false } : { ...initialFlow([], {}), fromSummary: false },
+  );
+  const [photoMissingAlert, setPhotoMissingAlert] = useState(false);
+  const photoSectionRef = useRef<HTMLDivElement>(null);
+  // 新規出品（査定からの引き継ぎ以外）は、撮った写真と進み具合をこの端末（IndexedDB）に下書き保存する。
+  // サーバーへは送らない。出品が完了したら消す。
+  const draftKey = !isEdit && initialImages.length === 0 ? `listing-photos:${userId}:${dealerId ?? 'self'}` : null;
+  const [draftReady, setDraftReady] = useState(!draftKey);
+  const [restoredCount, setRestoredCount] = useState<number | null>(null);
+  const draftBuffers = useRef(new WeakMap<File, Promise<ArrayBuffer>>());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // AI出品チェック：送信前に点検し、見つかったことを表示。「このまま出品」で本保存へ進む。
@@ -165,17 +183,91 @@ export function ListingForm({
     }
   }
 
-  // ガイドスロット（角度指定）にアップロード。既に同じ角度があれば差し替え。
-  function onPickSlot(e: React.ChangeEvent<HTMLInputElement>, label: string) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // ガイドスロット（角度指定）に写真を入れる。既に同じ角度があれば差し替え。
+  function setSlotFile(label: string, file: File) {
     const existing = images.find((im) => im.caption === label);
     if (existing?.dbId) setRemovedIds((prev) => [...prev, existing.dbId!]);
     setImages((prev) => [
       ...prev.filter((im) => im.caption !== label),
       { key: `slot-${label}-${Date.now()}`, url: URL.createObjectURL(file), file, caption: label },
     ]);
-    e.target.value = '';
+    setSlotStatus((prev) => {
+      if (!(label in prev)) return prev;
+      const next = { ...prev };
+      delete next[label];
+      return next;
+    });
+    setPhotoMissingAlert(false);
+  }
+
+  // ── 下書き：開いたときに復元
+  useEffect(() => {
+    if (!draftKey) return;
+    let cancelled = false;
+    loadPhotoDraft(draftKey)
+      .then((d) => {
+        if (cancelled || !d) return;
+        const restored: ImageItem[] = d.photos.map((p, i) => {
+          const file = new File([p.data], `draft-${i}.jpg`, { type: p.type });
+          draftBuffers.current.set(file, Promise.resolve(p.data));
+          return { key: `draft-${i}-${Date.now()}`, url: URL.createObjectURL(file), file, caption: p.caption ?? undefined };
+        });
+        setImages((prev) => (prev.length > 0 ? prev : restored));
+        setSlotStatus(d.status);
+        setPhotoNav({ view: d.view, step: d.step, fromSummary: false });
+        setRestoredCount(restored.length);
+      })
+      .finally(() => {
+        if (!cancelled) setDraftReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftKey]);
+
+  // ── 下書き：変わるたびに保存（少し待ってまとめて）
+  const bufferFor = useCallback(async (file: File): Promise<ArrayBuffer> => {
+    let p = draftBuffers.current.get(file);
+    if (!p) {
+      p = compressImage(file).then((f) => f.arrayBuffer());
+      draftBuffers.current.set(file, p);
+    }
+    return p;
+  }, []);
+  useEffect(() => {
+    if (!draftKey || !draftReady) return;
+    const t = setTimeout(async () => {
+      try {
+        const photos: DraftPhoto[] = [];
+        for (const im of images) {
+          if (!im.file) continue;
+          photos.push({ caption: im.caption ?? null, type: 'image/jpeg', data: await bufferFor(im.file) });
+        }
+        if (photos.length === 0 && Object.keys(slotStatus).length === 0) {
+          await clearPhotoDraft(draftKey);
+          return;
+        }
+        await savePhotoDraft(draftKey, { v: DRAFT_VERSION, savedAt: Date.now(), view: photoNav.view, step: photoNav.step, status: slotStatus, photos });
+      } catch {
+        /* 保存できなくても撮影は続けられる */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [draftKey, draftReady, images, slotStatus, photoNav.view, photoNav.step, bufferFor]);
+
+  function discardDraft() {
+    if (!window.confirm('撮った写真をすべて消して、フロントから撮り直しますか？')) return;
+    if (draftKey) void clearPhotoDraft(draftKey);
+    setImages((prev) => prev.filter((im) => !im.file));
+    setSlotStatus({});
+    setRestoredCount(null);
+    setPhotoNav({ view: 'step', step: 0, fromSummary: false });
+  }
+
+  function continueToForm() {
+    const el = document.getElementById('listing-details');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el?.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
   }
 
   // その他の写真（自由・角度指定なし）
@@ -199,6 +291,17 @@ export function ListingForm({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    // 新規出品はフロント・リアの写真が必須（未撮影なら写真の一覧へ戻す）
+    const missing = !isEdit ? missingRequired(images.map((im) => im.caption)) : [];
+    if (missing.length > 0) {
+      setError(`${missing.join('・')}の写真が必要です。写真の一覧から撮影してください。`);
+      setPhotoMissingAlert(true);
+      setPhotoNav({ view: 'summary', step: 0, fromSummary: false });
+      checkedRef.current = false;
+      setCheck(null);
+      setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      return;
+    }
     setSubmitting(true);
     const supabase = createClient();
     const fd = new FormData(e.currentTarget);
@@ -385,6 +488,7 @@ export function ListingForm({
         }).catch(() => {});
       }
 
+      if (draftKey) await clearPhotoDraft(draftKey).catch(() => {});
       router.push(hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`);
       router.refresh();
     } catch (err) {
@@ -404,136 +508,75 @@ export function ListingForm({
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
-      {/* 画像 */}
-      <div className="card p-5">
-        <div className="mb-1 flex items-center gap-2">
-          <Camera className="h-4 w-4 text-navy-500" />
-          <label className="label mb-0">車両写真</label>
-        </div>
-        <p className="mb-3 text-xs text-slate-500">
-          下のガイドに沿って撮影・アップロードすると、購入者に伝わりやすくなります。
-          先頭（フロント）が一覧のサムネイルになります。すべて任意ですが、多いほど反応が上がります。
-        </p>
-
-        {/* 撮影達成度 */}
-        {(() => {
-          const filled = PHOTO_GUIDE.filter((g) => images.some((im) => im.caption === g.label)).length;
-          const total = PHOTO_GUIDE.length;
-          const pct = Math.round((filled / total) * 100);
-          const done = filled >= total;
-          return (
-            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="font-black text-navy-700">
-                  推奨カットの撮影状況：{filled} / {total} 枚
-                </span>
-                <span className={`font-bold ${done ? 'text-emerald-600' : 'text-slate-500'}`}>
-                  {done ? 'すべて撮影済み！' : `あと${total - filled}枚で反応アップ`}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                <div
-                  className={`h-full rounded-full transition-all ${done ? 'bg-emerald-500' : 'bg-teal-500'}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* 撮影ガイド スロット */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {PHOTO_GUIDE.map((g, i) => {
-            const img = images.find((im) => im.caption === g.label);
-            return (
-              <div key={g.label} className="space-y-1">
-                <label
-                  className={`group relative flex aspect-[4/3] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 transition ${
-                    img
-                      ? 'border-navy-300'
-                      : 'border-dashed border-slate-300 hover:border-navy-300 hover:bg-slate-50'
-                  }`}
-                >
-                  {img ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img.url} alt={g.label} className="h-full w-full object-cover" />
-                      {i === 0 && (
-                        <span className="badge absolute bottom-1 left-1 bg-navy-500 text-white">表紙</span>
-                      )}
-                      <span className="absolute right-1 top-1 rounded-full bg-navy-500 p-0.5 text-white">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="mb-1 grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-400 group-hover:bg-navy-50 group-hover:text-navy-500">
-                        <ImagePlus className="h-4 w-4" />
-                      </span>
-                      <span className="px-1 text-center text-[11px] font-bold text-slate-600">{g.label}</span>
-                      <span className="px-1 text-center text-[10px] leading-tight text-slate-400">{g.hint}</span>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => onPickSlot(e, g.label)}
-                  />
-                </label>
-                {img && (
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="truncate text-[11px] font-bold text-navy-700">{g.label}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeByKey(img.key)}
-                      className="rounded p-0.5 text-slate-400 hover:bg-red-50 hover:text-red-500"
-                      aria-label={`${g.label}を削除`}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+      {/* 画像：1画面1カットの撮影フロー → 9枚の確認一覧 */}
+      <div ref={photoSectionRef} className="card scroll-mt-24 p-4 sm:p-5" id="listing-photos">
+        <div className="mb-3 flex items-center gap-2">
+          <Camera className="h-4 w-4 text-navy-500" aria-hidden="true" />
+          <h2 className="label mb-0">車両写真</h2>
+          <span className="text-xs text-slate-500">{isEdit ? '9カット' : 'フロント・リアは必須'}</span>
         </div>
 
-        {/* その他の写真（自由） */}
+        {draftReady ? (
+          <PhotoStepFlow
+            images={images}
+            status={slotStatus}
+            nav={photoNav}
+            onNavigate={setPhotoNav}
+            onSetPhoto={setSlotFile}
+            onRemovePhoto={removeByKey}
+            onSetStatus={(label, st) => setSlotStatus((prev) => ({ ...prev, [label]: st }))}
+            onContinue={continueToForm}
+            requireFrontRear={!isEdit}
+            showMissingAlert={photoMissingAlert}
+            restoredCount={restoredCount}
+            onDiscardDraft={discardDraft}
+            draftEnabled={!!draftKey}
+          />
+        ) : (
+          <p className="flex min-h-[200px] items-center justify-center gap-2 text-sm text-slate-500" role="status">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            保存した写真を読み込み中…
+          </p>
+        )}
+
+        {/* その他の写真（自由）：一覧の画面、または既に追加済みのときに表示 */}
+        {(photoNav.view === 'summary' || images.some((im) => guideIndex(im.caption) >= 100)) && (
         <div className="mt-5 border-t border-slate-100 pt-4">
-          <p className="mb-2 text-xs font-bold text-slate-600">その他の写真（自由・任意）</p>
+          <p className="mb-2 text-sm font-bold text-slate-600">その他の写真（自由・任意）</p>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {images
               .filter((im) => guideIndex(im.caption) >= 100)
               .map((img) => (
                 <div
                   key={img.key}
-                  className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200"
+                  className="relative aspect-square overflow-hidden rounded-lg border border-slate-200"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <img src={img.url} alt="その他の写真" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => removeByKey(img.key)}
-                    className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100"
+                    className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white"
+                    aria-label="この写真を削除"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}
             {images.length < 15 && (
-              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
-                <ImagePlus className="h-6 w-6" />
-                <span className="mt-1 text-xs">追加</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={onPick} />
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-500 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-navy-400">
+                <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                <span className="mt-1 text-xs font-bold">追加</span>
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={onPick} aria-label="その他の写真を追加" />
               </label>
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* 型式・車体番号からAI自動入力 */}
-      <div className="card border-navy-100 bg-navy-50/40 p-5">
+      <div id="listing-details" className="card scroll-mt-24 border-navy-100 bg-navy-50/40 p-5">
         <div className="mb-1 flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-navy-500" />
           <label className="label mb-0">かんたん入力（型式・車体番号から下書き）</label>
