@@ -2,23 +2,19 @@
 
 import { useState } from 'react';
 import { Loader2, Building2, CreditCard, Landmark } from 'lucide-react';
-import { formatYen } from '@/lib/format';
-import { computeFranchiseFee, type FranchisePaymentMethod } from '@/lib/franchise';
+import { type FranchisePaymentMethod } from '@/lib/franchise';
 import { submitFranchise } from '@/app/franchise/actions';
 
+// 金額は表示しない（費用などの金額は審査OK後の資料でのみ案内。/fc と同じ方針）。
+// 加盟金の請求額はサーバー側（app/franchise/actions.ts）で料金設定から算出して記録する。
 export function FranchiseApplyForm({
-  joiningFee,
-  surchargeRate,
   surchargePercentLabel,
 }: {
-  joiningFee: number;
-  surchargeRate: number;
   surchargePercentLabel: string;
 }) {
   const [method, setMethod] = useState<FranchisePaymentMethod>('invoice');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const fee = computeFranchiseFee(joiningFee, surchargeRate, method);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,17 +50,9 @@ export function FranchiseApplyForm({
         </div>
       </div>
 
-      {/* 金額内訳 */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        <div className="flex justify-between py-1"><span className="text-slate-500">加盟金</span><span className="font-bold tabular-nums">{formatYen(fee.joiningFee)}</span></div>
-        {method === 'card' && (
-          <div className="flex justify-between py-1 text-slate-500">
-            <span>カード決済手数料（{surchargePercentLabel}）</span><span className="tabular-nums">＋{formatYen(fee.surcharge)}</span>
-          </div>
-        )}
-        <div className="mt-1 flex justify-between border-t border-slate-100 pt-2 text-base">
-          <span className="font-black">お支払い総額</span><span className="font-black tabular-nums text-navy-700">{formatYen(fee.total)}</span>
-        </div>
+      {/* 金額のご案内 */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        <p>費用などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。</p>
         {method === 'invoice'
           ? <p className="mt-2 text-xs text-slate-400">銀行振込は手数料の上乗せはありません。</p>
           : <p className="mt-2 text-xs text-slate-400">クレジット決済のみ {surchargePercentLabel} を上乗せして請求します。</p>}
@@ -85,7 +73,7 @@ export function FranchiseApplyForm({
         <Building2 className="h-4 w-4" />
         {saving ? '送信中…' : 'この内容で加盟を申し込む'}
       </button>
-      <p className="text-center text-xs text-slate-400">お申し込み後、本部より請求・お手続きのご案内をします。加盟後は月会費 {formatYen(33000)}（税込）です。</p>
+      <p className="text-center text-xs text-slate-400">お申し込み後、本部より審査・お手続きのご案内をします。</p>
     </form>
   );
 }

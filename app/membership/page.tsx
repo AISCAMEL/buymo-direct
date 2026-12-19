@@ -71,7 +71,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
 
       {/* 価格 */}
       <div className="card p-6 text-center">
-        <p className="text-xs font-bold text-slate-500">月額（税込）</p>
+        <p className="text-xs font-bold text-slate-500">月額（税別）</p>
         <p className="text-4xl font-black text-navy-700">{formatYen(cfg.membershipMonthlyFee)}</p>
         <p className="mt-1 text-xs text-slate-400">1台の買取で十分にペイする価格設定です。</p>
       </div>

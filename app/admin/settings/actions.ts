@@ -43,11 +43,13 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
     warrantyCap: n(formData, 'w_cap', 150000),
     warrantyAdjustPercent: sn(formData, 'w_adjust_pct', 0),
     // 加盟・会員・オークション
-    membershipMonthlyFee: n(formData, 'membership_monthly', 33000),
-    joiningFee: n(formData, 'joining_fee', 550000),
+    membershipMonthlyFee: n(formData, 'membership_monthly', before.membershipMonthlyFee),
+    joiningFee: n(formData, 'joining_fee', before.joiningFee),
+    franchiseSystemFee: n(formData, 'franchise_system_fee', before.franchiseSystemFee),
+    franchiseDeposit: n(formData, 'franchise_deposit', before.franchiseDeposit),
     squareSurchargeRate: n(formData, 'square_surcharge_pct', 3.6) / 100,
-    auctionListingFee: n(formData, 'auction_listing_fee', 10000),
-    dealCommissionRate: n(formData, 'deal_commission_pct', 5) / 100,
+    auctionListingFee: n(formData, 'auction_listing_fee', before.auctionListingFee),
+    dealCommissionRate: n(formData, 'deal_commission_pct', before.dealCommissionRate * 100) / 100,
     advanceCommissionRate: n(formData, 'advance_commission_pct', 50) / 100,
     directSaleFeeTiers: [
       { max: n(formData, 'dsf_max1', 500_000), fee: n(formData, 'dsf_fee1', 10000) },
