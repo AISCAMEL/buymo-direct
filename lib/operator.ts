@@ -23,9 +23,16 @@ export const OPERATOR = {
   representative: '吉田 一平',
   /** 公開用メールアドレス */
   email: 'kaitori@buymo.me',
-  /** 電話（BUYMO受付） */
-  /** 担当直通の電話（お問い合わせ窓口は lib/contact.ts の 050 番号） */
+  /** 担当直通の電話（Googleビジネスプロフィールに登録した番号。お問い合わせ窓口は lib/contact.ts の 050 番号） */
   phone: '080-6318-3532',
+  /** 同じ番号の国際表記（構造化データ用） */
+  phoneIntl: '+81-80-6318-3532',
+  /**
+   * Googleビジネスプロフィール（サービス提供エリア型・住所非公開・いわき市）。
+   * オーナー確認が済んだら、プロフィールのURLと「口コミを書いてもらう」リンクを入れる。
+   * 入れると、本店ページ・会社概要に口コミの導線が出て、構造化データの sameAs にも入る（空なら何も出ない）。
+   */
+  googleBusiness: { profileUrl: '', reviewUrl: '' } as { profileUrl: string; reviewUrl: string },
   /** 営業時間 */
   businessHours: '査定はオンラインで24時間・365日受付',
   /** 定休日 */
