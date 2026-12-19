@@ -84,7 +84,7 @@ export default async function AdminFranchisePage() {
               </div>
               <div className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">
                 <p>支払い：{PAYMENT_METHOD_LABEL[r.payment_method as 'invoice' | 'card'] ?? r.payment_method}</p>
-                <p>請求総額：<b className="tabular-nums">{formatYen(r.total)}</b>（加盟金 {formatYen(r.joining_fee)}{r.surcharge ? ` ＋手数料 ${formatYen(r.surcharge)}` : ''}）</p>
+                <p>請求総額（税別）：<b className="tabular-nums">{formatYen(r.total)}</b>（加盟金 {formatYen(r.joining_fee)}{r.surcharge ? ` ＋手数料 ${formatYen(r.surcharge)}` : ''}）</p>
                 {r.phone && <p>電話：{r.phone}</p>}
                 {r.prefecture && <p>地域：{r.prefecture}</p>}
                 {(r.utm_source || r.referrer) && (

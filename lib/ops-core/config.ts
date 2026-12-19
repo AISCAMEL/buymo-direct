@@ -58,7 +58,11 @@ export function undecided(s: Settings): { key: string; label: string; note: stri
   if (/未確定|draft/.test(s.contract_template_version)) out.push({ key: 'contract_template_version', label: '契約書の文面', note: '法務の最終確認前。版の名前だけ記録' });
   if (s.contract_provider === 'manual') out.push({ key: 'contract_provider', label: '電子契約サービス', note: '未選定。署名済み書面をアップロードして記録する方式で運用' });
   out.push({ key: 'accounts', label: '仕訳の勘定科目', note: '税理士の確認前の案' });
-  out.push({ key: 'franchise_fees', label: '加盟店の費用（加盟金・保証金・月額）', note: '未確定。台帳・請求には含めない' });
+  out.push({
+    key: 'franchise_fees',
+    label: '加盟店の費用（出品料・成約手数料）',
+    note: '出品料・成約手数料は別途（金額・率は未指定）のため、台帳・請求には含めない。なお加盟金 550,000円（税別）・保証金 100,000円（税込）・月額 55,000円（税別・システム利用料22,000円を含む）は確定済みで、料金設定（/admin/settings）で管理する（この台帳は問い合わせ課金専用のため、加盟店の費用は記録しない）',
+  });
   return out;
 }
 

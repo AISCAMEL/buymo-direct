@@ -10,7 +10,8 @@ export const metadata = { title: 'KPI（1億円目標）| 管理' };
 // 手数料率・目標（単価は料金設定から取得）
 const PARTS_FEE_RATE = 0.08;    // パーツAU 手数料率（暫定）
 const TARGET = 100_000_000;     // 年商1億円
-// 加盟店は手数料モデル（月額なし）。将来 月額会費を導入する場合はここを設定。
+// 加盟店（FC）の月額＝有料会員の会費＋システム利用料。会費分は有料会員数で計上済み。
+// システム利用料は承認済み加盟店（掲載店を含む）と区別できないため、ここでは計上しない（二重・過大計上の防止）。
 const DEALER_MONTHLY_FEE = 0;
 
 const man = (yen: number) => `${Math.round(yen / 10000).toLocaleString('ja-JP')}万円`;
@@ -142,7 +143,7 @@ export default async function AdminKpiPage() {
           <KpiCard title="推定 MRR（月次継続課金）" value={formatYen(mrr)} icon={Repeat} color="#D4AF65" />
           <KpiCard title="推定 ARR（年次）" value={man(arrStock)} icon={TrendingUp} color="#14B8A6" />
         </div>
-        <p className="text-xs text-slate-400">前提：有料会員 {MEMBER_PRICE.toLocaleString('ja-JP')}円/月（料金設定より）。加盟店は手数料モデル（月額なし・手数料はフローに計上）。申請中の加盟 {pendingDealers} 店。</p>
+        <p className="text-xs text-slate-400">前提：有料会員 {MEMBER_PRICE.toLocaleString('ja-JP')}円/月（税別・料金設定より）。FC加盟店のシステム利用料 {pricing.franchiseSystemFee.toLocaleString('ja-JP')}円/月（税別）はMRRに未計上。取引ごとの手数料はフローに計上。申請中の加盟 {pendingDealers} 店。</p>
       </section>
 
       {/* フロー（取引手数料） */}

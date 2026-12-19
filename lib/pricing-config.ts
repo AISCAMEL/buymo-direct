@@ -40,17 +40,21 @@ export interface PricingConfig {
   // 手数料の締め請求
   billingClosingDay: number;                          // 締め日（0=末日, 1〜28=その日）
   billingDueDays: number;                             // 締め後の支払期限（日数, 例 14）
-  // 有料会員
-  membershipMonthlyFee: number;                       // 有料会員 月額（税込, 例 33000）
-  // 買取加盟（フランチャイズ）
-  joiningFee: number;                                 // 買取加盟金（請求, 例 550000）
+  // 有料会員（加盟店の月額のうち会費部分）
+  membershipMonthlyFee: number;                       // 有料会員 月額＝会費（税別, 例 33000）
+  // 買取加盟（フランチャイズ）。加盟店の月額＝会費（membershipMonthlyFee）＋システム利用料（franchiseSystemFee）。
+  joiningFee: number;                                 // 買取加盟金（初回・税別, 例 550000）
+  franchiseSystemFee: number;                         // システム利用料 月額（税別, 例 22000）。加盟店の月額の内数
+  franchiseDeposit: number;                           // 保証金（税込, 例 100000）
+  // ※ 加盟店の出品料・成約手数料は別途（金額・率は未指定）。下のオークション出品料・成約手数料率は
+  //   オークション代行の決算書・加盟店向け画面で使う運用値（確定条件ではない。決まったら本部が料金設定で変える）。
   // カード決済（Square）の手数料上乗せ率。提示額に加算して請求（例 0.036 = 3.6%）
   squareSurchargeRate: number;
   // オークション
   auctionListingFee: number;                          // オークション出品料（1台, 例 10000）
   dealCommissionRate: number;                          // 成約手数料率＝利益に対して（例 0.03 = 3%）。オークション決算書で算出。
   advanceCommissionRate: number;                       // 本部が立て替えた車の手数料率＝利益に対して（例 0.5 = 50%）
-  // 加盟店の車がBUYMOダイレクトで売れたときの成約手数料（売価の価格帯ごと・税別）。利益の5%はかけない。
+  // 加盟店の車がBUYMOダイレクトで売れたときの成約手数料（売価の価格帯ごと・税別）。運用値（確定条件ではない）。
   directSaleFeeTiers: { max: number | null; fee: number }[];
   // 本部からの案件紹介料（買取額の価格帯ごと・税別）。全国の加盟店ページからの直接相談は対象外。
   hqReferralFeeTiers: { max: number | null; fee: number }[];
@@ -93,6 +97,8 @@ export const PRICING_DEFAULTS: PricingConfig = {
   billingDueDays: 14,
   membershipMonthlyFee: 33000,
   joiningFee: 550000,
+  franchiseSystemFee: 22000,
+  franchiseDeposit: 100000,
   squareSurchargeRate: 0.036,
   auctionListingFee: 10000,
   dealCommissionRate: 0.03,
@@ -164,6 +170,8 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     billingDueDays: num(partial.billingDueDays, PRICING_DEFAULTS.billingDueDays),
     membershipMonthlyFee: num(partial.membershipMonthlyFee, PRICING_DEFAULTS.membershipMonthlyFee),
     joiningFee: num(partial.joiningFee, PRICING_DEFAULTS.joiningFee),
+    franchiseSystemFee: num(partial.franchiseSystemFee, PRICING_DEFAULTS.franchiseSystemFee),
+    franchiseDeposit: num(partial.franchiseDeposit, PRICING_DEFAULTS.franchiseDeposit),
     squareSurchargeRate: rate(partial.squareSurchargeRate, PRICING_DEFAULTS.squareSurchargeRate),
     auctionListingFee: num(partial.auctionListingFee, PRICING_DEFAULTS.auctionListingFee),
     dealCommissionRate: rate(partial.dealCommissionRate, PRICING_DEFAULTS.dealCommissionRate),
@@ -171,6 +179,16 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     directSaleFeeTiers: tierList(partial.directSaleFeeTiers, PRICING_DEFAULTS.directSaleFeeTiers),
     hqReferralFeeTiers: tierList(partial.hqReferralFeeTiers, PRICING_DEFAULTS.hqReferralFeeTiers),
   };
+}
+
+/**
+ * 加盟店の月額（税別）の内訳。月額＝有料会員の会費＋システム利用料（システム利用料は月額の内数）。
+ * 例）33,000円＋22,000円＝55,000円（税別）。会費とシステム利用料を別々に足し直さないこと（二重計上の防止）。
+ */
+export function franchiseMonthlyBreakdown(cfg: PricingConfig = PRICING_DEFAULTS): { membership: number; system: number; total: number } {
+  const membership = Math.max(0, Math.round(cfg.membershipMonthlyFee));
+  const system = Math.max(0, Math.round(cfg.franchiseSystemFee));
+  return { membership, system, total: membership + system };
 }
 
 /** 設定からエスクロー手数料の規定を取り出す（計算は lib/escrow-fee.ts）。 */

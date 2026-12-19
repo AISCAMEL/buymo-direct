@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/admin';
 import { getPricingConfig, getBankAccount } from '@/lib/settings';
 import { Settings, Landmark } from 'lucide-react';
 import { savePricingConfig, saveBankAccount } from './actions';
-import { escrowFeeRuleOf } from '@/lib/pricing-config';
+import { escrowFeeRuleOf, franchiseMonthlyBreakdown } from '@/lib/pricing-config';
 import { escrowFeeRatePercent, escrowFeeRuleLabel, ESCROW_FEE_ROUNDING_LABEL } from '@/lib/escrow-fee';
 import { escrowFee } from '@/lib/fees';
 import { formatYen } from '@/lib/format';
@@ -35,6 +35,7 @@ export default async function AdminSettingsPage() {
   const c = await getPricingConfig();
   const bank = await getBankAccount();
   const escrowRule = escrowFeeRuleOf(c);
+  const fcMonthly = franchiseMonthlyBreakdown(c);
 
   return (
     <div className="space-y-6">
@@ -152,15 +153,22 @@ export default async function AdminSettingsPage() {
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">加盟・有料会員・オークション</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="membership_monthly" label="有料会員 月額（税込）" defaultValue={c.membershipMonthlyFee} suffix="円" />
-            <Field name="joining_fee" label="買取加盟金（初回）" defaultValue={c.joiningFee} suffix="円" />
+            <Field name="membership_monthly" label="有料会員 月額＝会費（税別）" defaultValue={c.membershipMonthlyFee} suffix="円" />
+            <Field name="franchise_system_fee" label="システム利用料 月額（税別・加盟店の月額の内数）" defaultValue={c.franchiseSystemFee} suffix="円" />
+            <Field name="joining_fee" label="買取加盟金（初回・税別）" defaultValue={c.joiningFee} suffix="円" />
+            <Field name="franchise_deposit" label="保証金（税込）" defaultValue={c.franchiseDeposit} suffix="円" />
             <Field name="square_surcharge_pct" label="カード決済の上乗せ率" defaultValue={Math.round(c.squareSurchargeRate * 1000) / 10} suffix="%" step="0.1" />
             <Field name="auction_listing_fee" label="オークション出品料（1台）" defaultValue={c.auctionListingFee} suffix="円" />
             <Field name="deal_commission_pct" label="成約手数料率（利益に対して）" defaultValue={Math.round(c.dealCommissionRate * 1000) / 10} suffix="%" step="0.1" />
             <Field name="advance_commission_pct" label="本部が立て替えた車の手数料率（利益に対して）" defaultValue={Math.round(c.advanceCommissionRate * 1000) / 10} suffix="%" step="0.1" />
           </div>
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            加盟店の月額（税別）：有料会員 月額 {formatYen(fcMonthly.membership)}＋システム利用料 {formatYen(fcMonthly.system)}＝<strong>{formatYen(fcMonthly.total)}</strong>
+            <span className="block text-xs text-slate-400">システム利用料は月額の内数です（会費とシステム利用料の合計が月額。別々に足し直さない）。</span>
+          </p>
           <p className="text-xs text-slate-400">
-            ※ カード決済の上乗せは<strong>買取加盟金のクレジット払い時のみ</strong>適用。月会費は上乗せなし。成約手数料は<strong>利益×料率</strong>（オークション決算書で算出）。
+            ※ カード決済の上乗せは<strong>買取加盟金のクレジット払い時のみ</strong>適用。月会費は上乗せなし。
+            加盟店の<strong>出品料・成約手数料は別途（金額・率は未指定）</strong>。上のオークション出品料・成約手数料率は、オークション代行の決算書と加盟店向け画面で使う運用値です（確定条件ではありません。金額・率が決まったらここで設定してください）。
           </p>
         </section>
 

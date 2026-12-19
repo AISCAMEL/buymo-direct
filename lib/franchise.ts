@@ -25,7 +25,7 @@ export const FRANCHISE_STATUS_CLS: Record<string, string> = {
   cancelled: 'bg-slate-100 text-slate-500',
 };
 
-/** 加盟金の内訳を計算。カード決済のときだけ上乗せ（surcharge）を加算。 */
+/** 加盟金の内訳を計算（金額はすべて税別。消費税は請求時に別途）。カード決済のときだけ上乗せ（surcharge）を加算。 */
 export function computeFranchiseFee(
   joiningFee: number,
   surchargeRate: number,

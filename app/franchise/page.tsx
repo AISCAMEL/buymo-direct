@@ -56,7 +56,7 @@ export default async function FranchisePage() {
   const steps = [
     { t: 'お申し込み', d: '加盟申込フォームから、店舗情報とご担当者情報をご入力ください。すでに中古車販売を営む事業者様が対象です。' },
     { t: '審査・ご面談', d: 'お申し込み内容をもとに審査を行います。あわせて、BUYMOの仕組みや費用についてご説明する機会を設け、ご不明点を解消したうえでご判断いただきます。' },
-    { t: 'ご契約・加盟金のお支払い', d: `契約内容にご納得いただいた場合のみ、ご契約に進みます。買取加盟金 ${formatYen(cfg.joiningFee)}（税込）をお支払いいただきます。` },
+    { t: '資料送付・ご契約', d: '審査OKの方に、費用などの金額を記載した資料をお渡しします。契約内容にご納得いただいた場合のみ、ご契約・加盟金のお支払いに進みます。' },
     { t: '店舗登録・研修', d: '加盟店ダッシュボードで店舗情報を登録します。研修コンテンツ（全6章）で、出品・やり取り・査定・買取・手数料の流れを学んでから運用を始める流れです。' },
     { t: '運用開始', d: '在庫の出品や買取査定の受付を開始します。運用後も本部サポート窓口をご利用いただけます。' },
   ];
@@ -71,12 +71,12 @@ export default async function FranchisePage() {
 
   const faqs = [
     { q: 'どんな店舗が加盟できますか？', a: '中古車販売を営む事業者様が対象です。古物商許可など、営業に必要な許可をお持ちであることが前提です。詳しい加盟条件は審査時にご案内します。' },
-    { q: '初期費用はいくらですか？', a: `買取加盟金 ${formatYen(cfg.joiningFee)}（税込）です。これに加えて、有料会員 ${formatYen(cfg.membershipMonthlyFee)}/月（税込）がかかります。案件ごとの手数料は、利益に対して 3% です。` },
+    { q: '費用はいくらかかりますか？', a: '具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。このページでは金額を表示していません。' },
     { q: '申し込んだら必ず契約しなければいけませんか？', a: 'いいえ。審査・ご面談で費用と条件をご確認いただき、ご納得いただいた場合のみご契約に進みます。' },
     { q: '研修はありますか？', a: '加盟店ポータルに全6章の研修コンテンツを準備中です。公開され次第、登録から出品、査定、買取、手数料の確認まで、実際の業務の流れに沿って学べます。' },
     { q: '買取保証とは何ですか？', a: '本部が査定額を確定した案件で利用できる保証の仕組みです。上限は保証買取価格の範囲内です。対象条件の詳細はご面談時にご説明します。' },
     { q: '解約はできますか？', a: 'はい。1か月前の申告で解約できます。違約金はなく、最低契約期間もありません。詳細は契約書に定めますので、ご契約前に必ずご確認ください。' },
-    { q: '手数料はいくらですか？', a: '成約・買取にかかる手数料は、利益に対して 3% です。ダッシュボードで案件ごとの手数料の見込みを確認できる仕組みがあります。' },
+    { q: '出品料・成約手数料はかかりますか？', a: '出品料・成約手数料は、加盟金・月額とは別途です。金額・率は審査OK後の資料と契約書でご案内します。' },
   ];
 
   return (
@@ -101,45 +101,30 @@ export default async function FranchisePage() {
             <Clock className="h-5 w-5 text-amber-500" /> お申し込みを受け付けました
           </p>
           <p className="text-sm text-slate-500">
-            お支払い方法：{PAYMENT_METHOD_LABEL[app.payment_method as 'invoice' | 'card'] ?? app.payment_method}／
-            請求総額：{formatYen(app.total ?? 0)}
+            お支払い方法：{PAYMENT_METHOD_LABEL[app.payment_method as 'invoice' | 'card'] ?? app.payment_method}
+            {['invoiced', 'paid', 'approved'].includes(app.status) && app.total ? <>／請求額（税別）：{formatYen(app.total)}</> : null}
           </p>
           <p className="text-xs text-slate-400">本部より請求・お手続きのご案内をします。今しばらくお待ちください。</p>
         </div>
       ) : (
         <>
-          {/* 価格 */}
-          <div className="card card-accent p-6 text-center">
-            <p className="text-xs font-bold text-slate-500">買取加盟金（初回のみ）</p>
-            <p className="text-4xl font-black text-navy-700">{formatYen(cfg.joiningFee)}</p>
-            <p className="mt-1 text-xs text-slate-400">＋ 加盟後の月会費 {formatYen(cfg.membershipMonthlyFee)}（税込）</p>
-          </div>
-
-          {/* 費用 */}
+          {/* 費用（金額は審査OK後の資料でのみ案内。/fc と同じ方針） */}
           <div className="card card-accent p-6">
             <p className="h-accent font-black text-slate-700">費用</p>
-            <dl className="mt-3 divide-y divide-slate-100 text-sm">
-              <div className="flex items-baseline justify-between gap-3 py-2">
-                <dt className="text-slate-600">買取加盟金</dt>
-                <dd className="text-right"><span className="font-bold text-slate-800">{formatYen(cfg.joiningFee)}（税込）</span><br /><span className="text-xs text-slate-400">ご契約時にお支払いいただく初期費用です</span></dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-2">
-                <dt className="text-slate-600">有料会員（月額）</dt>
-                <dd className="text-right"><span className="font-bold text-slate-800">{formatYen(cfg.membershipMonthlyFee)}/月（税込）</span><br /><span className="text-xs text-slate-400">加盟店向け機能・サポートの利用料です</span></dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-2">
-                <dt className="text-slate-600">成約・買取にかかる手数料</dt>
-                <dd className="text-right"><span className="font-bold text-slate-800">利益に対して 3%</span><br /><span className="text-xs text-slate-400">案件ごとに発生します。ダッシュボードで案件ごとの手数料の見込みを確認できます</span></dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-2">
-                <dt className="text-slate-600">その他の費用</dt>
-                <dd className="text-right"><span className="font-bold text-slate-800">なし</span><br /><span className="text-xs text-slate-400">加盟に関する追加費用はありません。オプション機能や追加サービスを利用する場合は、契約前に書面でご案内します</span></dd>
-              </div>
-            </dl>
+            <p className="mt-2 text-sm text-slate-600">
+              費用などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。このページでは金額を表示していません。
+            </p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-500">
+              <li>買取加盟金（初回のみ）</li>
+              <li>保証金</li>
+              <li>月額（システム利用料を含む）</li>
+              <li>出品料・成約手数料（別途）</li>
+            </ul>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-400">
-              <li>上記以外に必要な費用が発生する場合は、契約前に書面でご案内します</li>
+              <li>金額・条件は、審査OK後の資料と契約書でご確認いただけます。ご納得いただいた場合のみご契約に進みます</li>
               <li>費用の改定がある場合は、事前に加盟店へ通知します</li>
             </ul>
+            <Link href="/fc" className="mt-3 inline-block text-sm font-bold text-navy-700 underline">FC加盟店募集のご案内を見る</Link>
           </div>
 
           {/* ベネフィット */}
@@ -202,7 +187,6 @@ export default async function FranchisePage() {
               <li>エスクロー手数料：エスクロー利用時のみ・買い手のみ負担で{escrowFeeRuleLabel(escrowFeeRuleOf(cfg))}・税込（売り手は0円）</li>
               <li>ローン手数料：3.6%（下限 ¥11,000）</li>
               <li>名義変更代行：普通車 ¥49,800・軽 ¥39,800</li>
-              <li>オークション出品料：¥10,000/台</li>
             </ul>
           </div>
 
@@ -223,11 +207,7 @@ export default async function FranchisePage() {
           {user ? (
             <div className="card cta-strong p-6">
               <p className="h-accent mb-4 font-black text-slate-700">加盟を申し込む</p>
-              <FranchiseApplyForm
-                joiningFee={cfg.joiningFee}
-                surchargeRate={cfg.squareSurchargeRate}
-                surchargePercentLabel={pct}
-              />
+              <FranchiseApplyForm surchargePercentLabel={pct} />
             </div>
           ) : (
             <div className="card cta-strong space-y-3 p-6 text-center">
