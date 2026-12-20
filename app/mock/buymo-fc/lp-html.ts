@@ -6,13 +6,15 @@
 //   FV（対象・店舗/在庫を持たない形を明示）
 //   → problem   ：こんなお悩み
 //   → affinity  ：その不安は当然／一人で抱えない形／こんな方に向いています
-//   → solution  ：特長5つ → 5つの機能 → 集客2方法 → 仕事内容と流れ（本部と加盟者の分担）
+//   → solution  ：特長6つ → 初めてでも安心の2本柱（査定・契約） → 5つの機能 → 集客2方法 → 仕事内容と流れ（本部と加盟者の分担）
 //   → offer     ：費用・加盟条件（確定表記のみ）と、資料請求・相談で確認できること
 //   → narrowing ：はじめる前に確認していただきたいこと（審査・エリア・受付状況）
 //   → action    ：開業までのステップ → FAQ → CTAバナー → フォーム
 // 注意：
 // - 他サービスの説明、根拠のない数字・実績・口コミ・収益例・期限や残り枠などは入れない（禁止語は tests/mock-buymo-fc.test.ts で確認）。
 // - 料金は確定条件のみ（加盟金・保証金・月額）。出品料・成約手数料は金額を書かない。月額の内訳はシステム料のみ。
+// - 査定は「専用システムで相場を検索 → 本部と一緒に値決め」。相場どおりの売却や価格・収益は約束しない。
+// - 契約は「システムで入力・確認 → 電子契約 → AIの活用で手間を減らす」。電子契約サービスは未選定のため名前を出さない。AIは補助で、最終確認は人が行う。
 // - 集客・案件・収益は保証しない。配分の条件・対象エリア・費用の扱い・広告の媒体は資料請求・相談で確認する旨を書く。
 // - フォームは送信しない（action なし・ボタンは type="button"・送信時はモックである旨を表示）。
 // - 画像は自社の既存素材（/brand・/images・/hero-seminar.jpg）と、このモック用に作ったSVG（/mock/buymo-fc）だけを使う。
@@ -66,14 +68,16 @@ const WORRIES = [
   { icon: 'compass', t: '副業や新しいビジネスに挑戦したいが、何から始めればいいか分からない' },
   { icon: 'car', t: '車の知識や、査定の経験がない' },
   { icon: 'store', t: '店舗や在庫に、大きな資金はかけられない' },
-  { icon: 'users', t: 'お客さんを、どう集めればいいか分からない' },
+  { icon: 'users', t: 'お客さんを、どう集めればいいか<span class="ib">分からない</span>' },
   { icon: 'search', t: '査定価格の判断に、自信がない' },
+  { icon: 'file', t: '契約や書類の手続きが、難しそう' },
 ];
 
 // ── 共感：一人で抱えると → バイモFCでは ───────────────────────────
 const ALONE = [
   { a: '集客', bad: 'どこで、どうお客さんを集めるかを一から考える', good: '本部の集客2方法（本部専用の査定案件・本部の広告案件）を入口にする' },
-  { a: '査定', bad: '価格の判断基準がなく、毎回手探りになる', good: '手順と研修で学び、迷ったときは本部に相談できる' },
+  { a: '査定', bad: '価格の判断基準がなく、毎回手探りになる', good: '専用システムで相場を検索し、<span class="ib">本部と一緒に値決めする</span>' },
+  { a: '契約', bad: '契約書や書類を一から用意し、手続きを一人で進める', good: 'システムで入力・確認し、電子契約で手続きする（AIの活用で手間を減らす）' },
   { a: '資金', bad: '買取資金を、すべて自分で用意する', good: '必要な場合は、本部が買取資金を<span class="ib">立て替える（審査あり）</span>' },
   { a: '売り先', bad: '買い取った車をどこで売るかを自分で探す', good: '本部が用意する売り先（オークション出品の代行など）へつなぐ' },
 ];
@@ -87,25 +91,28 @@ const FOR_YOU = [
 
 // ── 特長 ─────────────────────────────────────────────────────
 const FEATURES = [
-  { icon: 'store', t: '店舗・在庫を持たずに始められる形', b: '店舗を構えて在庫を並べる形ではありません。買い取った車は、本部が用意する売り先へつなぎます。' },
+  { icon: 'store', t: '店舗・在庫を持たずに<span class="ib">始められる形</span>', b: '店舗を構えて在庫を並べる形ではありません。買い取った車は、本部が用意する売り先へつなぎます。' },
   { icon: 'mobile', t: 'スマホと車があれば動ける', b: '受付・写真撮影・案件の管理はスマホで。お客さまのもとへは車で伺います。開業に必要な準備は資料でご案内します。' },
-  { icon: 'layers', t: '査定から再販まで、5つの機能', b: '査定・契約・入金・在庫・再販／出口の5つを、仕組みとしてつないでいます。' },
+  { icon: 'search', t: '査定は、相場を見て<span class="ib">本部と一緒に値決め</span>', b: '専用の査定システムで相場を検索して根拠を確かめ、金額は本部と一緒に決めます。加盟者が一人で価格を決める形ではありません。' },
+  { icon: 'file', t: '契約は、システムと電子契約で', b: 'システム上で必要事項を入力・確認し、電子契約で手続きします。AIの活用で、入力や確認の手間を減らします。' },
   { icon: 'megaphone', t: '本部の集客2方法', b: '本部専用の査定案件と本部の広告案件を入口に、査定・相談の接点づくりを目指します。' },
-  { icon: 'learn', t: '研修と本部サポート', b: '加盟専用LINEの教育と本部研修で手順を学べます。迷ったときは本部に相談できます。' },
+  { icon: 'layers', t: '5つの機能と、<span class="ib">研修・本部サポート</span>', b: '査定・契約・入金・在庫・再販／出口の5つを仕組みとしてつなぎ、加盟専用LINEの教育と本部研修で手順を学べます。迷ったときは本部に相談できます。' },
 ];
 
 // ── 5つの機能 ─────────────────────────────────────────────────
 const FUNCS = [
-  { icon: 'search', t: '査定', fc: 'お客さまの車を、聞き取りと写真をもとに査定する', hq: '写真撮影フロー・チャット査定・査定の手順。迷ったときの本部への相談' },
-  { icon: 'file', t: '契約', fc: 'お客さまへの説明と、契約の手続き', hq: '契約までの流れと、契約の状況を管理する仕組み' },
+  { icon: 'search', t: '査定', fc: '車両情報と写真を専用システムに入力し、相場を検索して根拠を確かめる。本部と一緒に値決めし、お客さまに説明する', hq: '相場を検索できる査定システムと査定の手順。本部が内容を確認し、加盟者と一緒に値決め' },
+  { icon: 'file', t: '契約', fc: 'システムで必要事項を入力・確認し、お客さまに内容を説明して手続きする', hq: '契約を管理するシステムと電子契約の手続き。AIの活用で入力・確認の手間を減らし、進み具合も分かる' },
   { icon: 'wallet', t: '入金', fc: '代金のやり取りの確認と記録', hq: '入出金を記録・確認する会計管理。必要な場合の買取資金の立て替え（審査あり）' },
   { icon: 'car', t: '在庫', fc: '買い取った車の状態と、引き渡しまでの管理', hq: '買い取った車の情報を一か所で管理する仕組み' },
   { icon: 'out', t: '再販／出口', fc: '売り先への引き渡しの手配', hq: '本部が用意する売り先（オークション出品の代行など）' },
 ];
 const TOOLS = [
+  { icon: 'search', t: '相場の検索' },
   { icon: 'chat', t: 'チャット査定' },
   { icon: 'camera', t: '写真撮影フロー' },
   { icon: 'phone', t: 'AI電話受付' },
+  { icon: 'file', t: '電子契約' },
   { icon: 'board', t: '案件・契約・口コミ・会計の管理' },
   { icon: 'bubble', t: '加盟専用LINE教育' },
 ];
@@ -115,14 +122,14 @@ const WORK = [
   { who: 'fc', t: '案件を受け取る', b: '本部の集客2方法などから届いた案件を受け取ります。届く件数・時期はお約束できません。' },
   { who: 'fc', t: '連絡・聞き取り', b: 'お客さまに連絡し、車種・年式・走行距離・状態をうかがいます。' },
   { who: 'fc', t: '写真の確認', b: '写真撮影フローで、決まったカットを順番に確認します。' },
-  { who: 'fc', t: '査定・説明', b: '査定し、金額の考え方をお客さまに説明します。迷ったときは本部に相談できます。' },
-  { who: 'fc', t: '契約', b: 'ご納得いただけた場合に、契約の手続きを進めます。' },
+  { who: 'fc', t: '査定・説明', b: '専用システムで相場を検索して根拠を確かめ、本部と一緒に値決めしてから、金額の考え方をお客さまに説明します。' },
+  { who: 'fc', t: '契約', b: 'ご納得いただけた場合に、システムで必要事項を入力・確認し、電子契約で手続きします。進み具合はシステムで分かります。' },
   { who: 'hq', t: '本部が買取資金を立て替え', b: '資金が必要な場合は、本部が買取資金を立て替えます（審査・利用条件あり）。' },
   { who: 'hq', t: '再販', b: '買い取った車を、本部が用意する売り先へつなぎます。' },
 ];
 const SPLIT = [
   { a: '集客', hq: '本部専用の査定案件・本部の広告案件の運営と、案件のお渡し', fc: 'お渡しされた案件・問い合わせへの対応' },
-  { a: '査定・契約', hq: '写真撮影フロー・査定の手順・契約の流れの提供、迷ったときの相談', fc: '査定の実施、お客さまへの説明、契約の手続き' },
+  { a: '査定・契約', hq: '査定システム（相場の検索）と査定の手順、加盟者と一緒の値決め、契約の管理システムと電子契約の手続き、迷ったときの相談', fc: '車両情報・写真の入力、お客さまへの説明、契約の入力・確認と手続き' },
   { a: '資金・再販', hq: '必要な場合の買取資金の立て替え（審査あり）、売り先の用意', fc: '売り先への引き渡しの手配' },
   { a: '管理・教育', hq: '案件・契約・会計の管理システム、加盟専用LINE教育と研修の提供', fc: '日々の記録と確認、研修の受講' },
 ];
@@ -140,6 +147,8 @@ const CONFIRM = [
   '集客2方法の配分の条件・対象エリア・費用の扱い',
   '本部の広告案件の広告の媒体・内容',
   '副業として始める場合の進め方',
+  '査定で使うシステムと、本部との値決めの進め方',
+  '電子契約の手続きの流れと、利用するサービス',
   '買取資金の立て替えの審査・利用条件',
   '出品料・成約手数料の金額と発生条件',
   '保証金の取り扱い・お支払い方法',
@@ -171,7 +180,9 @@ const STEPS = [
 ];
 
 const FAQ = [
-  { q: '車の知識や査定の経験がなくても始められますか？', a: '加盟専用LINEでの教育と本部研修で、査定・受付・契約の手順を学べる体制を用意しています。迷ったときは本部に相談できます。ただし、お客さまへの説明や査定の判断は加盟者が担うため、学ぶ時間の確保が必要です。加盟の可否は審査のうえでご案内します。' },
+  { q: '車の知識や査定の経験がなくても始められますか？', a: '加盟専用LINEでの教育と本部研修で、査定・受付・契約の手順を学べる体制を用意しています。迷ったときは本部に相談できます。査定の金額は本部と一緒に決め、契約はシステムと電子契約で進めるため、一人で抱え込まずに進められます。ただし、お客さまへの連絡や説明は加盟者が担うため、学ぶ時間の確保が必要です。加盟の可否は審査のうえでご案内します。' },
+  { q: '査定の金額は、自分一人で決めるのですか？', a: 'いいえ。車両情報と写真を専用の査定システムに入力して相場を検索し、根拠を確かめたうえで、金額は本部と一緒に決めます。お客さまへの説明は加盟者が行います。相場は金額の考え方を確かめるための目安で、その金額での買取・売却や、価格・収益をお約束するものではありません。' },
+  { q: '契約の手続きは難しくありませんか？', a: '契約まわりはシステム上で進めます。画面の項目に沿って必要事項を入力・確認し、電子契約で手続きします。AIの活用で入力や確認の手間を減らしますが、AIが判断を下すものではなく、内容の最終確認は加盟者と本部が行います。利用する電子契約サービスや手続きの詳細は、資料請求・相談の際にご案内します。' },
   { q: '副業として始められますか？', a: '本業と並行して検討される方もご相談いただけます。副業として始める場合の進め方は、対応できる時間帯やエリアをうかがったうえで、資料請求・相談の際にご案内します。お客さまへの連絡・査定・契約は加盟者が担うため、そのための時間の確保が必要です。' },
   { q: '店舗や在庫は必要ですか？', a: '店舗を構えて在庫を並べる形ではなく、買い取った車は本部が用意する売り先（オークション出品の代行など）へつなぐ形です。開業に必要な準備・体制は、資料と個別説明でご案内します。' },
   { q: '集客は本部がしてくれますか？', a: '本部専用の査定案件と本部の広告案件の2つの方法で、接点づくりを目指します。集客や案件の獲得、件数・時期・収益をお約束するものではありません。配分の条件・対象エリア・費用の扱い・広告の媒体は、資料請求・相談でご確認ください。' },
@@ -259,6 +270,12 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 .fvp .ic{width:26px;height:26px;color:var(--blue3)}
 @media(max-width:559px){.fvp{grid-template-columns:1fr;gap:6px}.fvp li{flex-direction:row;justify-content:flex-start;text-align:left;padding:10px 14px;font-size:14.5px}.fvp .ic{width:22px;height:22px}}
 @media(min-width:560px){.fvp li{font-size:14px}}
+.fvsafe{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 18px;padding:10px 14px;background:var(--bluebg);border:1px solid var(--blueline);border-radius:14px;font-size:14px;line-height:1.6;color:var(--blue)}
+.fvsafe b{display:inline-flex;align-items:center;gap:6px;font-weight:900}
+.fvsafe b .ic{width:18px;height:18px;color:var(--blue3)}
+.fvsafe span{font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.fvsafe span .ic{width:15px;height:15px;color:var(--yellow2)}
+.fvsafe a{font-weight:700;font-size:13px}
 .fvprice{margin:14px 0 0;font-size:13px;color:var(--muted);line-height:1.7}
 .fvprice b{color:var(--blue)}
 .hero-photo{position:relative;margin:0}
@@ -293,7 +310,7 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 /* お悩み */
 .worries{display:grid;gap:12px;max-width:980px;margin:0 auto;padding:0;list-style:none}
 @media(min-width:700px){.worries{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1000px){.worries{grid-template-columns:repeat(6,1fr)}.worries li{grid-column:span 2}.worries li:nth-child(4){grid-column:2 / span 2}}
+@media(min-width:1000px){.worries{grid-template-columns:repeat(6,1fr)}.worries li{grid-column:span 2}}
 .worries li{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);font-weight:700;font-size:15.5px;line-height:1.65}
 .worries .wi{flex:none;width:46px;height:46px;border-radius:50%;background:var(--bluebg);color:var(--blue3);display:grid;place-items:center}
 .worries .wi .ic{width:22px;height:22px}
@@ -334,13 +351,47 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 /* 特長 */
 .feats{display:grid;gap:14px}
 @media(min-width:760px){.feats{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1060px){.feats{grid-template-columns:repeat(6,1fr)}.feat{grid-column:span 2}.feat:nth-child(4){grid-column:2 / span 2}}
+@media(min-width:1060px){.feats{grid-template-columns:repeat(6,1fr)}.feat{grid-column:span 2}}
 .feat{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:var(--shadow)}
 .feat .no{position:absolute;right:16px;top:14px;font-size:13px;font-weight:900;color:var(--blue);background:var(--yellow);border-radius:8px;padding:1px 8px;letter-spacing:.06em}
 .feat .fi{width:52px;height:52px;border-radius:14px;background:var(--bluebg);color:var(--blue3);display:grid;place-items:center;margin-bottom:12px}
 .feat .fi .ic{width:26px;height:26px}
 .feat h3{font-size:18px;font-weight:900;color:var(--blue);margin-bottom:6px;padding-right:40px}
 .feat p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.75}
+
+/* 初めてでも安心の2本柱 */
+.pillars{display:grid;gap:16px}
+.pillars > *{min-width:0}
+@media(min-width:960px){.pillars{grid-template-columns:1fr 1fr;gap:20px}}
+.pillar{position:relative;background:#fff;border:1px solid var(--line);border-top:6px solid var(--blue3);border-radius:20px;padding:20px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.pillar.ct{border-top-color:var(--yellow)}
+@media(min-width:600px){.pillar{padding:26px 26px 22px}}
+.pl-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.pl-ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--bluebg);color:var(--blue3)}
+.pl-ic .ic{width:26px;height:26px}
+.pillar.ct .pl-ic{background:var(--ybg);color:#8a6400}
+.pl-no{display:inline-block;font-size:12.5px;font-weight:900;letter-spacing:.06em;color:var(--blue3);background:var(--bluebg);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.pillar.ct .pl-no{color:#6b4f00;background:var(--ybg)}
+.pillar h3{font-size:clamp(19px,2.4vw,22px);font-weight:900;color:var(--blue);text-wrap:balance}
+.pl-lead{margin:0 0 16px;font-size:15px;color:var(--muted);line-height:1.75}
+.pl-flow{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pl-flow li{position:relative;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;border-radius:14px;padding:10px 12px;background:var(--bg)}
+.pl-flow li > *{min-width:0}
+.pl-flow li:not(:last-child):after{content:"";position:absolute;left:30px;bottom:-11px;width:10px;height:10px;border-right:2.5px solid var(--blue3);border-bottom:2.5px solid var(--blue3);transform:rotate(45deg);z-index:1}
+.pillar.ct .pl-flow li:not(:last-child):after{border-color:var(--yellow2)}
+.pl-flow .pn{width:40px;height:40px;border-radius:12px;background:var(--blue3);color:#fff;display:grid;place-items:center;font-weight:900;font-size:16px}
+.pillar.ct .pl-flow .pn{background:var(--yellow);color:var(--blue)}
+.pl-flow strong{display:block;font-size:15.5px;line-height:1.55;color:var(--blue)}
+.pl-flow small{display:block;font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:2px}
+.pl-flow li.key{background:var(--ybg);border:2px solid var(--yline)}
+.pl-flow li.key .pn{background:var(--blue);color:var(--yellow)}
+.pl-flow .tag{display:inline-block;font-style:normal;font-size:12.5px;font-weight:900;color:var(--blue);background:var(--yellow);border-radius:999px;padding:1px 10px;margin-top:6px}
+.pl-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.pl-st i{font-style:normal;font-weight:700;color:var(--blue);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.pl-st .ic{width:14px;height:14px;color:var(--yellow2)}
+.pl-key{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--blue);color:#fff;font-weight:900;font-size:15px;line-height:1.6}
+.pl-key .ic{color:var(--yellow);width:20px;height:20px;margin-top:2px}
+.pl-note{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.7}
 
 /* 5つの機能 */
 .funcs{display:grid;gap:10px}
@@ -757,6 +808,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <h1 id="hero-h"><span class="ib">未経験・副業から、</span><span class="ib"><em>店舗も在庫も持たずに</em></span><span class="ib">はじめる車買取。</span></h1>
       <p class="lead">バイモFCは、スマホと車があれば動ける形の車買取フランチャイズです。集客の入口・査定の手順・売り先は本部が用意し、必要な場合は買取資金の立て替え（審査あり）も相談できます。</p>
       <ul class="fvp">${fvPoints}</ul>
+      <p class="fvsafe"><b>${ic('shield')}初めてでも安心</b><span class="ib">${ic('check')}査定は本部と一緒に値決め</span><span class="ib">${ic('check')}契約はシステムと電子契約で</span><a href="#anshin">詳しく見る</a></p>
       ${cta()}
       <p class="fvprice">費用：<b>加盟金550,000円（税別）</b>・<b>月額55,000円（税別）</b>ほか。出品料・成約手数料は別途です。<a href="#price">費用の詳細を見る</a></p>
     </div>
@@ -806,14 +858,49 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   <div class="wrap">
     <div class="sh center">
       <span class="kicker">バイモFCの特長</span>
-      <h2 id="features-h"><span class="ib">未経験からでも進めやすい、</span><span class="ib">5つの特長</span></h2>
+      <h2 id="features-h"><span class="ib">未経験からでも進めやすい、</span><span class="ib">6つの特長</span></h2>
       <p>店舗や在庫を持たず、スマホと車で動ける形。集客の入口と、査定から再販までの仕組みは本部が用意します。</p>
     </div>
     <div class="feats">${feats}</div>
   </div>
 </section>
 
-<section class="sec" id="functions" data-pasona="solution" aria-labelledby="functions-h">
+<section class="sec" id="anshin" data-pasona="solution" aria-labelledby="anshin-h">
+  <div class="wrap">
+    <div class="sh center">
+      <span class="kicker">初めてでも安心の2本柱</span>
+      <h2 id="anshin-h"><span class="ib">査定も契約も、</span><span class="ib">一人で抱えずに進められます</span></h2>
+      <p>「査定価格の判断に自信がない」「契約の手続きが難しそう」。この2つの不安に、専用のシステムと本部のサポートで応えます。</p>
+    </div>
+    <div class="pillars">
+      <article class="pillar sa rv" aria-labelledby="pl1-h">
+        <div class="pl-h"><span class="pl-ic">${ic('search')}</span><div><span class="pl-no">安心 1｜査定</span><h3 id="pl1-h"><span class="ib">相場を検索し、</span><span class="ib">本部と一緒に値決め</span></h3></div></div>
+        <p class="pl-lead">専用の査定システムで相場を検索して根拠を確かめ、金額は本部と一緒に決めます。初めての方でも、価格の判断を一人で抱えません。</p>
+        <ol class="pl-flow" aria-label="査定の流れ">
+          <li><span class="pn">1</span><div><strong>車両情報・写真を<span class="ib">専用システムに入力</span></strong><small>車種・年式・走行距離などの情報と、決まったカットの写真を入力します</small></div></li>
+          <li><span class="pn">2</span><div><strong>相場を検索して、根拠を確認</strong><small>似た条件の車の相場を見て、金額の考え方を確かめます</small></div></li>
+          <li class="key"><span class="pn">3</span><div><strong>本部と一緒に値決め</strong><small>本部が内容を確認し、加盟者と一緒に金額を決めます</small><em class="tag">一人で決めません</em></div></li>
+          <li><span class="pn">4</span><div><strong>お客さまへ説明</strong><small>相場と、決めた金額の考え方をお客さまに説明します</small></div></li>
+        </ol>
+        <p class="pl-key">${ic('check')}<span>価格は、加盟者が一人で決めるのではなく、<span class="ib">本部と一緒に決めます。</span></span></p>
+        <p class="pl-note">※相場は金額の考え方を確かめるための目安です。その金額での買取・売却や、価格・収益をお約束するものではありません。</p>
+      </article>
+      <article class="pillar ct rv" aria-labelledby="pl2-h">
+        <div class="pl-h"><span class="pl-ic">${ic('file')}</span><div><span class="pl-no">安心 2｜契約</span><h3 id="pl2-h"><span class="ib">システムと電子契約で、</span><span class="ib">手続きを分かりやすく</span></h3></div></div>
+        <p class="pl-lead">契約まわりはシステムで進めます。電子契約とAIの活用で入力や確認の手間を減らし、初めての方でも手続きを進めやすくしています。</p>
+        <ol class="pl-flow" aria-label="契約の流れ">
+          <li><span class="pn">1</span><div><strong>システム上で必要事項を<span class="ib">入力・確認</span></strong><small>お客さま・車両・金額などを、画面の項目に沿って入力し、確認します</small></div></li>
+          <li><span class="pn">2</span><div><strong>電子契約で手続き</strong><small>紙の書類を一から用意するのではなく、電子契約で手続きを進めます</small></div></li>
+          <li><span class="pn">3</span><div><strong><span class="ib">AIの活用で手間を減らし、</span><span class="ib">進み具合も分かる</span></strong><small>入力や確認の手間をAIの活用で減らします。手続きの進み具合は、システムで確認できます</small><span class="pl-st" aria-label="進み具合の表示の例"><span>表示の例：</span><i>下書き</i>${ic('arrow')}<i>署名待ち</i>${ic('arrow')}<i>締結済み</i></span></div></li>
+        </ol>
+        <p class="pl-key">${ic('check')}<span>AIは手間を減らすための補助です。<span class="ib">内容の最終確認は、</span><span class="ib">加盟者と本部が行います。</span></span></p>
+        <p class="pl-note">※利用する電子契約サービスや手続きの詳細は、資料請求・相談の際にご案内します。画面の表示は開発中のもので、変更になる場合があります。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec alt" id="functions" data-pasona="solution" aria-labelledby="functions-h">
   <div class="wrap">
     <div class="sh">
       <span class="kicker">5つの機能</span>
@@ -906,7 +993,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
 
 <section class="ctaband" aria-labelledby="cb1-h">
   <div class="wrap">
-    <div><h2 id="cb1-h">仕組みの詳しい内容は、資料で確認できます</h2><p>資料請求・相談は、加盟の申し込みではありません。</p></div>
+    <div><h2 id="cb1-h">仕組みの詳しい内容は、資料で確認できます</h2><p>査定の値決めや契約の進め方も、資料と個別相談で確認できます。資料請求・相談は、加盟の申し込みではありません。</p></div>
     ${cta(true)}
   </div>
 </section>

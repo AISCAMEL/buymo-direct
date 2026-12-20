@@ -59,6 +59,8 @@ const BANNED = [
   '加盟者の声', '加盟店の声', 'オーナーの声', 'お客様の声', 'お客さまの声', '体験談',
   '収入例', '収益例', '収益モデル', '収益シミュレーション', '月商', '年商', '粗利', '平均単価',
   '選ばれる理由', '人気', '話題',
+  // AIや相場の誤解を招く表現
+  'すべて自動', '全自動', '完全自動', '自動で判断', 'AIが判断します', 'AIが決め', '相場どおり', '相場通り', '必ず売れ', '高く売れ',
 ];
 
 // 依頼文にあったが、確定表記を維持するため使わない数字・用語
@@ -74,7 +76,7 @@ test('保証・収益の表現は「保証しない」文脈だけ', () => {
   const hosho = [...TEXT.matchAll(/保証(?!金|はありません)/g)];
   assert.equal(hosho.length, 0, `保証の表現: ${hosho.map((m) => TEXT.slice(m.index! - 10, m.index! + 10)).join(' / ')}`);
   // 「収益」は否定の文の中だけ
-  const okRevenue = ['集客・案件・収益の保証はありません', '件数・時期・収益をお約束するものではありません', '集客や案件・収益が約束される'];
+  const okRevenue = ['価格・収益をお約束するものではありません', '集客・案件・収益の保証はありません', '件数・時期・収益をお約束するものではありません', '集客や案件・収益が約束される'];
   let rest = TEXT.replace(/\s+/g, '');
   for (const s of okRevenue) rest = rest.split(s).join('');
   assert.equal(rest.includes('収益'), false, '否定以外の文で「収益」を使わない');
@@ -87,7 +89,7 @@ test('PASONAの順でセクションが並ぶ（ページ上には構成名を�
   assert.deepEqual(seq, ['problem', 'affinity', 'solution', 'offer', 'narrowing', 'action']);
   // FV は先頭、フォームは最後
   assert.ok(HTML.indexOf('data-part="fv"') < HTML.indexOf('data-pasona="problem"'));
-  const ids = ['top', 'worries', 'empathy', 'features', 'functions', 'leads', 'work', 'price', 'before', 'steps', 'faq', 'apply'];
+  const ids = ['top', 'worries', 'empathy', 'features', 'anshin', 'functions', 'leads', 'work', 'price', 'before', 'steps', 'faq', 'apply'];
   const pos = ids.map((id) => HTML.indexOf(`id="${id}"`));
   for (const [i, p] of pos.entries()) assert.ok(p > 0, `セクションがない: ${ids[i]}`);
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] < pos[i], `順番: ${ids[i - 1]} → ${ids[i]}`);
@@ -109,18 +111,22 @@ test('FV：対象（未経験・副業・新しい挑戦）と、店舗・在庫
 
 test('お悩みと共感：5つの悩みと、一人で抱えない形', () => {
   const p = sectionById('worries');
-  for (const w of ['何から始めればいいか分からない', '査定の経験がない', '店舗や在庫に、大きな資金はかけられない', 'お客さんを、どう集めればいいか分からない', '査定価格の判断に、自信がない']) {
-    assert.ok(p.includes(w), `悩み: ${w}`);
+  const pPlain = toText(p).replace(/\s+/g, '');
+  for (const w of ['何から始めればいいか分からない', '査定の経験がない', '店舗や在庫に、大きな資金はかけられない', 'お客さんを、どう集めればいいか分からない', '査定価格の判断に、自信がない', '契約や書類の手続きが、難しそう']) {
+    assert.ok(pPlain.includes(w), `悩み: ${w}`);
   }
-  assert.equal((p.match(/<li class="rv">/g) ?? []).length, 5);
+  assert.equal((p.match(/<li class="rv">/g) ?? []).length, 6);
   const a = sectionById('empathy');
   assert.ok(a.includes('一人で抱える必要はありません'));
-  for (const w of ['集客', '査定', '資金']) assert.ok(a.includes(`<div class="a">${w}</div>`), `抱えない領域: ${w}`);
+  for (const w of ['集客', '査定', '契約', '資金']) assert.ok(a.includes(`<div class="a">${w}</div>`), `抱えない領域: ${w}`);
   assert.ok(a.includes('こんな方に向いています'));
 });
 
-test('解決策：特長5つ・5つの機能・仕事の流れ7つ', () => {
-  assert.equal((sectionById('features').match(/<article class="feat/g) ?? []).length, 5);
+test('解決策：特長6つ・5つの機能・仕事の流れ7つ', () => {
+  const feats = sectionById('features');
+  assert.equal((feats.match(/<article class="feat/g) ?? []).length, 6);
+  const fPlain = toText(feats).replace(/\s+/g, '');
+  assert.ok(fPlain.includes('査定は、相場を見て本部と一緒に値決め') && fPlain.includes('契約は、システムと電子契約で'));
   const fn = sectionById('functions');
   const names = [...fn.matchAll(/<div class="fn"><span>[\s\S]*?<\/span>([^<]+)<\/div>/g)].map((m) => m[1]);
   assert.deepEqual(names, ['査定', '契約', '入金', '在庫', '再販／出口']);
@@ -129,9 +135,46 @@ test('解決策：特長5つ・5つの機能・仕事の流れ7つ', () => {
   assert.deepEqual(steps, ['案件を受け取る', '連絡・聞き取り', '写真の確認', '査定・説明', '契約', '本部が買取資金を立て替え', '再販']);
   assert.ok(w.includes('届く件数・時期はお約束できません'));
   assert.ok(w.includes('審査・利用条件あり'));
+  assert.ok(w.includes('本部と一緒に値決めしてから、金額の考え方をお客さまに説明します'), '仕事の流れ：査定・説明');
+  assert.ok(w.includes('電子契約で手続きします。進み具合はシステムで分かります'), '仕事の流れ：契約');
+  // 5つの機能の査定・契約
+  assert.ok(fn.includes('相場を検索して根拠を確かめる。本部と一緒に値決め'));
+  assert.ok(fn.includes('契約を管理するシステムと電子契約の手続き。AIの活用で入力・確認の手間を減らし'));
   assert.ok(w.includes('本部が担うこと') && w.includes('加盟者が担うこと'));
-  assert.ok(HTML.includes('店舗・在庫を持たずに始められる形'));
+  assert.ok(fPlain.includes('店舗・在庫を持たずに始められる形'));
   assert.ok(HTML.includes('スマホと車があれば動ける'));
+});
+
+test('初めてでも安心の2本柱：査定は相場検索→本部と値決め、契約はシステム→電子契約→AIで手間を減らす', () => {
+  const sec = sectionById('anshin');
+  assert.ok(sec.includes('data-pasona="solution"'));
+  assert.ok(sec.includes('初めてでも安心の2本柱'));
+  const pillars = sec.match(/<article class="pillar[\s\S]*?<\/article>/g) ?? [];
+  assert.equal(pillars.length, 2);
+  const steps = (html: string) => [...html.matchAll(/<span class="pn">\d<\/span><div><strong>([\s\S]*?)<\/strong>/g)].map((m) => toText(m[1]).replace(/\s+/g, ''));
+  // 査定：入力 → 相場を検索して根拠 → 本部と一緒に値決め → お客さまへ説明
+  assert.deepEqual(steps(pillars[0]), ['車両情報・写真を専用システムに入力', '相場を検索して、根拠を確認', '本部と一緒に値決め', 'お客さまへ説明']);
+  assert.match(pillars[0], /<li class="key">[\s\S]*?本部と一緒に値決め[\s\S]*?一人で決めません/);
+  const plain = (h: string) => toText(h).replace(/\s+/g, '');
+  assert.ok(plain(pillars[0]).includes('加盟者が一人で決めるのではなく、本部と一緒に決めます'));
+  assert.ok(pillars[0].includes('価格・収益をお約束するものではありません'));
+  // 契約：入力・確認 → 電子契約 → AIで手間を減らし進み具合も分かる。最終確認は人
+  assert.deepEqual(steps(pillars[1]), ['システム上で必要事項を入力・確認', '電子契約で手続き', 'AIの活用で手間を減らし、進み具合も分かる']);
+  assert.ok(plain(pillars[1]).includes('内容の最終確認は、加盟者と本部が行います'));
+  assert.ok(pillars[1].includes('利用する電子契約サービスや手続きの詳細は、資料請求・相談の際にご案内します'));
+  // 確認できない具体（サービス名・精度・所要時間・法的効力）を書かない
+  const text = toText(sec);
+  assert.equal(/[0-9０-９]+\s*(分|秒|時間|日|営業日|%|％|割|倍)|精度|正確|法的|効力|クラウドサイン|ユーストカーハイパー|即日|即時|瞬時/.test(text), false, '確認できない具体');
+  // FV・中間CTA・FAQ に短く触れる
+  const fv = sectionById('top');
+  assert.ok(plain(fv).includes('査定は本部と一緒に値決め') && plain(fv).includes('契約はシステムと電子契約で') && fv.includes('href="#anshin"'));
+  assert.ok(HTML.includes('査定の値決めや契約の進め方も、資料と個別相談で確認できます'));
+  const faq = sectionById('faq');
+  assert.ok(faq.includes('査定の金額は、自分一人で決めるのですか？'));
+  assert.ok(faq.includes('契約の手続きは難しくありませんか？'));
+  assert.ok(faq.includes('内容の最終確認は加盟者と本部が行います'));
+  // 相談で確認できること
+  assert.ok(sectionById('price').includes('電子契約の手続きの流れと、利用するサービス'));
 });
 
 test('集客の2方法：接点→本部→加盟者→査定・相談の流れで示す', () => {
