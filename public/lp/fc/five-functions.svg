@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef3fc"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="#fff6d6"/></linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#1450b8" fill-opacity=".10"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1450b8"/></marker>
+  </defs>
+  <rect width="960" height="380" rx="28" fill="url(#bg)"/>
+  <rect width="960" height="380" rx="28" fill="url(#dots)"/>
+  <text x="40" y="66" text-anchor="start" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="40" font-weight="800" fill="#00225d">5つの機能で、買取から再販まで</text>
+  <path d="M92 158 H 828" stroke="#bcd0f5" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="92" cy="158" r="54" fill="#ffffff"/><circle cx="92" cy="158" r="48" fill="#1450b8"/>
+  <g transform="translate(63.2 129.2) scale(2.4)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g>
+  <text x="92" y="256" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">査定</text>
+  <path d="M148 158 H 214" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
+  <circle cx="276" cy="158" r="54" fill="#ffffff"/><circle cx="276" cy="158" r="48" fill="#1450b8"/>
+  <g transform="translate(247.2 129.2) scale(2.4)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></g>
+  <text x="276" y="256" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">契約</text>
+  <path d="M332 158 H 398" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
+  <circle cx="460" cy="158" r="54" fill="#ffffff"/><circle cx="460" cy="158" r="48" fill="#1450b8"/>
+  <g transform="translate(431.2 129.2) scale(2.4)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-4a2 2 0 0 0 0 4h4v2a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/></g>
+  <text x="460" y="256" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">入金</text>
+  <path d="M516 158 H 582" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
+  <circle cx="644" cy="158" r="54" fill="#ffffff"/><circle cx="644" cy="158" r="48" fill="#1450b8"/>
+  <g transform="translate(615.2 129.2) scale(2.4)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v3a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></g>
+  <text x="644" y="256" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">在庫</text>
+  <path d="M700 158 H 766" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
+  <circle cx="828" cy="158" r="54" fill="#ffffff"/><circle cx="828" cy="158" r="48" fill="#ffc629"/>
+  <g transform="translate(799.2 129.2) scale(2.4)" fill="none" stroke="#00225d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></g>
+  <text x="828" y="256" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="34" font-weight="700" fill="#00225d">再販／出口</text>
+  <rect x="30" y="292" width="510" height="56" rx="28" fill="#eef3fc" stroke="#bcd0f5" stroke-width="2"/>
+  <text x="285" y="333" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="34" font-weight="700" fill="#1450b8">買い取る</text>
+  <rect x="560" y="292" width="370" height="56" rx="28" fill="#fff6d6" stroke="#f2b705" stroke-width="2"/>
+  <text x="745" y="333" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="34" font-weight="700" fill="#7a5a00">売り先へつなぐ</text>
+</svg>
