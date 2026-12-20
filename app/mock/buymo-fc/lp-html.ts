@@ -39,6 +39,7 @@ const ICONS: Record<string, string> = {
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   minus: '<path d="M5 12h14"/>',
+  megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   car: '<path d="M3 16v-3l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v3a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
 };
 
@@ -438,6 +439,39 @@ h3,h4{text-wrap:balance}
 .pbase li{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 12px}
 .pbase li .ic{width:15px;height:15px;color:var(--mint)}
 
+/* 集客の方法（2つ） */
+.leads .ban{margin-bottom:24px}
+.lms{display:grid;gap:16px}
+.lms > *{min-width:0}
+@media(min-width:900px){.lms{grid-template-columns:1fr 1fr;gap:20px}}
+.lm{background:#fff;color:var(--ink);border-radius:20px;padding:20px 18px;box-shadow:0 14px 34px rgba(0,0,0,.22);display:flex;flex-direction:column}
+@media(min-width:600px){.lm{padding:24px}}
+.lm-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.lm-ic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--mintbg);color:var(--teal)}
+.lm-ic .ic{width:24px;height:24px}
+.lm.ad .lm-ic{background:var(--goldbg);color:#8a6400}
+.lm-no{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--teal2);background:var(--mintbg);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.lm.ad .lm-no{color:#6b4f00;background:var(--goldbg)}
+.lm h3{margin:0;font-size:clamp(19px,2.4vw,22px);line-height:1.45;font-weight:900;text-wrap:balance}
+.lm-lead{margin:0 0 16px;font-size:15px;color:var(--muted);line-height:1.75}
+.lm-flow{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.lm-flow li{position:relative;display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start;padding:0 0 18px}
+.lm-flow li:last-child{padding-bottom:0}
+.lm-flow li:not(:last-child):after{content:"";position:absolute;left:45px;top:30px;bottom:4px;width:2px;background:repeating-linear-gradient(var(--line) 0 6px,transparent 6px 10px)}
+.lm-flow .k{position:relative;z-index:1;display:block;text-align:center;font-size:12.5px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:4px 0;line-height:1.5}
+.lm-flow .k.pt{background:var(--goldbg);color:#6b4f00;border:1px solid #efd99a}
+.lm-flow .k.hq{background:var(--navy3);color:var(--mint)}
+.lm-flow .k.fc{background:var(--teal);color:#fff}
+.lm-flow .k.go{background:var(--mintbg);color:var(--teal2);border:1px solid #a7e4db}
+.lm-flow strong{display:block;font-size:15px;line-height:1.55}
+.lm-flow small{display:block;font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:2px}
+.lm-chk{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+.lm-chk b{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.lm-chk b .ic{width:16px;height:16px;color:var(--teal)}
+.lm-chk ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lm-chk li{font-size:13px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
+.leads .note{color:rgba(255,255,255,.72);font-size:13px}
+
 /* 仕組み：構成要素の仕様 */
 .mods{display:grid;gap:12px}
 @media(min-width:760px){.mods{grid-template-columns:repeat(2,1fr)}}
@@ -824,7 +858,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   <div class="wrap">
     <a class="brand" href="#top" aria-label="バイモFC トップへ"><img src="/brand/buymo-logo-white.png" alt="BUYMO" width="104" height="26"><span class="fc">FC</span></a>
     <nav class="nav" aria-label="ページ内">
-      <a href="#issues">課題の構造</a><a href="#system">仕組み</a><a href="#roles">分担</a><a href="#price">費用</a><a href="#judge">判断材料</a><a href="#faq">よくある質問</a>
+      <a href="#issues">課題の構造</a><a href="#system">仕組み</a><a href="#leads">集客</a><a href="#roles">分担</a><a href="#price">費用</a><a href="#judge">判断材料</a><a href="#faq">よくある質問</a>
     </nav>
     <div class="hd-cta">
       <a class="btn btn-line btn-sm" href="#apply" data-kind="consult">個別相談</a>
@@ -1028,10 +1062,48 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   </div>
 </section>
 
+<section class="sec dark leads" id="leads" aria-labelledby="leads-h">
+  <div class="wrap">
+    <div class="sh center">
+      <span class="kicker"><span class="no">04</span>集客の方法</span>
+      <h2 id="leads-h"><span class="ib">本部がつくる2つの接点から、</span><span class="ib">査定・相談につなげる</span></h2>
+      <p>仕組みの「入力」にあたる、問い合わせ・案件の入口です。本部が用意する2つの方法で、査定や相談の接点づくりを目指します。</p>
+    </div>
+    <figure class="ban">
+      <img src="/mock/buymo-fc/leads-banner.svg" alt="図：本部専用の査定案件と、本部の広告案件の2つの接点から、本部を経て加盟者へ。加盟者が査定・相談に対応する。" width="960" height="360" loading="lazy" decoding="async">
+    </figure>
+    <div class="lms">
+      <article class="lm rv" aria-labelledby="lm1-h">
+        <div class="lm-h"><span class="lm-ic">${ic('search')}</span><div><span class="lm-no">方法 1</span><h3 id="lm1-h">本部専用の査定案件から</h3></div></div>
+        <p class="lm-lead">本部専用の査定案件を接点に、査定を希望する方とのつながりをつくり、加盟者の対応につなげる方法です。</p>
+        <ol class="lm-flow" aria-label="方法1の流れ">
+          <li><span class="k pt">接点</span><span><strong><span class="ib">査定を希望する方からの</span><span class="ib">申し込み</span></strong><small>本部専用の査定案件として、本部が受け付けます</small></span></li>
+          <li><span class="k hq">本部</span><span><strong>受付・内容の確認とお渡し</strong><small>エリアや対応状況に応じて、加盟者へお渡しします</small></span></li>
+          <li><span class="k fc">加盟者</span><span><strong><span class="ib">連絡・聞き取り・</span><span class="ib">写真の確認</span></strong><small>車種・年式・状態などを、決まった手順で確認します</small></span></li>
+          <li><span class="k go">査定・相談</span><span><strong>査定とお客さまへの説明</strong><small>ご納得いただけた場合に、契約の手続きへ進みます</small></span></li>
+        </ol>
+        <div class="lm-chk"><b>${ic('help')}資料請求・相談で確認すること</b><ul><li>配分の条件</li><li>対象エリア</li><li>費用の扱い</li></ul></div>
+      </article>
+      <article class="lm ad rv" aria-labelledby="lm2-h">
+        <div class="lm-h"><span class="lm-ic">${ic('megaphone')}</span><div><span class="lm-no">方法 2</span><h3 id="lm2-h">本部の広告案件から</h3></div></div>
+        <p class="lm-lead">本部の広告案件を接点に、広告を見た方からの問い合わせ・査定のご希望を、加盟者への相談につなげる方法です。</p>
+        <ol class="lm-flow" aria-label="方法2の流れ">
+          <li><span class="k pt">接点</span><span><strong><span class="ib">広告を見た方からの</span><span class="ib">問い合わせ・査定のご希望</span></strong><small>本部の広告案件をきっかけに寄せられます</small></span></li>
+          <li><span class="k hq">本部</span><span><strong><span class="ib">広告の運用と、</span><span class="ib">問い合わせの受付・確認</span></strong><small>エリアや対応状況に応じて、加盟者へお渡しします</small></span></li>
+          <li><span class="k fc">加盟者</span><span><strong>相談への連絡・聞き取り</strong><small>お渡しされた相談に連絡し、車の情報を確認します</small></span></li>
+          <li><span class="k go">査定・相談</span><span><strong>査定とお客さまへの説明</strong><small>ご納得いただけた場合に、契約の手続きへ進みます</small></span></li>
+        </ol>
+        <div class="lm-chk"><b>${ic('help')}資料請求・相談で確認すること</b><ul><li>広告の媒体・内容</li><li>配分の条件</li><li>対象エリア</li><li>費用の扱い</li></ul></div>
+      </article>
+    </div>
+    <p class="note">※どちらの方法も、集客や案件の獲得、案件の件数・時期・収益をお約束するものではありません。配分の条件・対象エリア・費用の扱い・広告の媒体や内容は、このページでは定めていません。詳細は資料請求・相談で確認してください。</p>
+  </div>
+</section>
+
 <section class="sec" id="roles" aria-labelledby="roles-h">
   <div class="wrap">
     <div class="sh">
-      <span class="kicker"><span class="no">04</span>本部と加盟者の分担</span>
+      <span class="kicker"><span class="no">05</span>本部と加盟者の分担</span>
       <h2 id="roles-h"><span class="ib">仕組みは本部が用意し、</span><span class="ib">お客さま対応は加盟者が担う</span></h2>
       <p>加盟すればすべてを任せられる、という制度ではありません。誰が何を担うのかを、領域ごとに分けて示します。</p>
     </div>
@@ -1060,7 +1132,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <img src="/mock/buymo-fc/price-band.svg" alt="費用の見方：金額・含まれるもの・別途費用" width="960" height="260" loading="lazy" decoding="async">
     </figure>
     <div class="sh">
-      <span class="kicker"><span class="no">05</span>費用と含まれるもの</span>
+      <span class="kicker"><span class="no">06</span>費用と含まれるもの</span>
       <h2 id="price-h">費用は、表のとおりです</h2>
       <p>決まっている金額はそのまま掲示し、ここで金額を示していない費用は「別途」と明記しています。</p>
     </div>
@@ -1080,7 +1152,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
 <section class="sec" id="judge" aria-labelledby="judge-h">
   <div class="wrap">
     <div class="sh">
-      <span class="kicker"><span class="no">06</span>判断材料</span>
+      <span class="kicker"><span class="no">07</span>判断材料</span>
       <h2 id="judge-h"><span class="ib">向いている人、</span><span class="ib">向いていない人</span></h2>
       <p>合わない方に加盟をおすすめすることはしません。判断の材料として、正直に分けて示します。</p>
     </div>
@@ -1110,7 +1182,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
 <section class="sec alt" id="faq" aria-labelledby="faq-h">
   <div class="wrap">
     <div class="sh center">
-      <span class="kicker"><span class="no">07</span>よくある質問</span>
+      <span class="kicker"><span class="no">08</span>よくある質問</span>
       <h2 id="faq-h">よくある質問</h2>
     </div>
     <div class="faq">${faq}</div>
@@ -1142,7 +1214,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   <div class="wrap ctabox">
     <div>
       <div class="sh">
-        <span class="kicker"><span class="no">08</span>資料請求・個別相談</span>
+        <span class="kicker"><span class="no">09</span>資料請求・個別相談</span>
         <h2 id="apply-h"><span class="ib">まずは、条件を</span><span class="ib">資料で確かめる</span></h2>
         <p>資料請求・相談は、加盟の申し込みではありません。お申し込みのあとは、次の順番で進みます。</p>
       </div>

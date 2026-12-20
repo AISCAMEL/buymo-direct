@@ -38,6 +38,7 @@ const ALLOWED_IMAGES = new Set([
   '/mock/buymo-fc/roles-banner.svg',
   '/mock/buymo-fc/price-band.svg',
   '/mock/buymo-fc/flow-banner.svg',
+  '/mock/buymo-fc/leads-banner.svg',
 ]);
 
 const BANNED = [
@@ -90,6 +91,39 @@ test('必要な構成がそろっている', () => {
   assert.ok(HTML.includes('件数・時期・収益をお約束するものではありません'));
 });
 
+test('集客の方法：2つの方法を、接点→本部→加盟者→査定・相談の流れで示す', () => {
+  const sec = sectionById('leads');
+  assert.ok(sec, '集客の方法のセクションがない');
+  // 仕組みの直後、分担の前に置く
+  const at = HTML.indexOf('id="leads"');
+  assert.ok(HTML.indexOf('id="system"') < at && at < HTML.indexOf('id="roles"'), '仕組みと分担のあいだに置く');
+  assert.ok(HTML.includes('<a href="#leads">集客</a>'), 'ページ内ナビに追加');
+  // 2つの方法
+  assert.ok(sec.includes('本部専用の査定案件から'));
+  assert.ok(sec.includes('本部の広告案件から'));
+  const cards = sec.match(/<article class="lm[\s\S]*?<\/article>/g) ?? [];
+  assert.equal(cards.length, 2);
+  for (const c of cards) {
+    const keys = [...c.matchAll(/<span class="k [a-z]+">([^<]+)<\/span>/g)].map((m) => m[1]);
+    assert.deepEqual(keys, ['接点', '本部', '加盟者', '査定・相談'], '流れの順番');
+    assert.ok(c.includes('資料請求・相談で確認すること'));
+    for (const w of ['配分の条件', '対象エリア', '費用の扱い']) assert.ok(c.includes(w), `確認事項: ${w}`);
+  }
+  assert.ok(cards[1].includes('広告を見た方からの問い合わせ'));
+  assert.ok(cards[1].includes('広告の媒体・内容'));
+  // 保証しない旨と、未確定事項を相談で確認する旨
+  assert.ok(sec.includes('集客や案件の獲得、案件の件数・時期・収益をお約束するものではありません'));
+  assert.ok(sec.includes('詳細は資料請求・相談で確認してください'));
+  // 保証・成果・数字をうかがわせる表現を書かない
+  const text = sec.replace(/<[^>]+>/g, ' ');
+  assert.equal(/必ず|保証|確約|確実|成果|見込め|安定|集客できます|獲得できます|円|％|%|[0-9０-９][0-9０-９,]*\s*(万|件|台|社|店|人|倍|割)/.test(text), false, `保証・数字の表現: ${text.match(/必ず|保証|確約|確実|成果|見込め|安定|円|％|%|[0-9０-９]+\s*(万|件|台|社|店|人|倍|割)/)?.[0]}`);
+});
+
+test('見出し番号が順に並ぶ', () => {
+  const nos = [...HTML.matchAll(/<span class="no">(\d+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(nos, ['01', '02', '03', '04', '05', '06', '07', '08', '09']);
+});
+
 test('noindex とモック表示・送信しないフォーム', () => {
   assert.ok(HTML.includes('<meta name="robots" content="noindex, nofollow'));
   assert.ok(HTML.includes('確認用モック'));
@@ -99,7 +133,7 @@ test('noindex とモック表示・送信しないフォーム', () => {
 });
 
 test('画像：自社素材とモック用SVGだけを使い、ファイルが実在する', () => {
-  assert.ok(IMGS.length >= 12, `画像が少ない: ${IMGS.length}`);
+  assert.ok(IMGS.length >= 13, `画像が少ない: ${IMGS.length}`);
   for (const img of IMGS) {
     assert.ok(img.src, `src がない: ${img.tag}`);
     assert.ok(img.src.startsWith('/'), `外部の画像を参照しない: ${img.src}`);
@@ -137,7 +171,7 @@ test('画像：alt・サイズ指定・遅延読み込み', () => {
 });
 
 test('画像：各セクションに画像・バナーが入っている', () => {
-  for (const id of ['top', 'issues', 'check', 'system', 'roles', 'price', 'judge', 'apply']) {
+  for (const id of ['top', 'issues', 'check', 'system', 'leads', 'roles', 'price', 'judge', 'apply']) {
     assert.match(sectionById(id), /<img\s/, `画像がないセクション: ${id}`);
   }
   // フォームの直前に CTA バナー
@@ -148,7 +182,7 @@ test('画像：各セクションに画像・バナーが入っている', () =>
 
 test('モック用SVG：禁止語・金額・外部参照・スクリプトを含まない', () => {
   const files = readdirSync(MOCK_ASSETS).filter((f) => f.endsWith('.svg'));
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 6);
   for (const f of files) {
     const svg = readFileSync(path.join(MOCK_ASSETS, f), 'utf8');
     assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'), `SVG の形式: ${f}`);
