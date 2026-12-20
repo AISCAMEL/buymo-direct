@@ -7,9 +7,12 @@ import { createNotification } from '@/lib/notifications';
 
 // 申込の動線は2つに分かれている（混ぜない）。
 // - 掲載店（Direct側）: source=for-shops / wish=dealer_listing
-// - FC加盟店（LP側）:   source=fc, fc-seminar / wish=dealer_franchise
-const DEALER_SOURCES = new Set(['for-shops', 'fc', 'fc-seminar', 'recruit', 'seminar']);
-const FRANCHISE_SOURCES = new Set(['fc', 'fc-seminar']);
+// - FC加盟店（LP側）:   source=fc, fc-seminar, fc-lp / wish=dealer_franchise
+//   fc-lp はバイモFC LP（/lp/fc）の資料請求・個別相談フォーム（app/lp/fc/apply/route.ts から送る）。
+const DEALER_SOURCES = new Set(['for-shops', 'fc', 'fc-seminar', 'fc-lp', 'recruit', 'seminar']);
+const FRANCHISE_SOURCES = new Set(['fc', 'fc-seminar', 'fc-lp']);
+/** /lp/fc の資料請求・個別相談。会社名・エリアは任意、電話は必須。案内文は「資料をお送りする」前提。 */
+const FC_LP_SOURCE = 'fc-lp';
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -38,22 +41,29 @@ async function notifyLead(params: {
   const label = trackLabel(params.source, params.wish);
   const isDealer = label === '掲載店' || label === 'FC加盟店';
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
-  const pagePath = label === 'FC加盟店' ? '/fc' : label === '掲載店' ? '/for-shops' : '/recruit';
+  const isFcLp = params.source === FC_LP_SOURCE;
+  const pagePath = isFcLp ? '/lp/fc' : label === 'FC加盟店' ? '/fc' : label === '掲載店' ? '/for-shops' : '/recruit';
+  const replyTitle = isFcLp ? 'FC加盟店の資料請求・個別相談を受け付けました' : `${label}のお申し込みを受け付けました`;
 
   // 1) 申込者への自動返信
   const replyBody =
     `<p style="margin:0 0 12px;line-height:1.7">${esc(params.name)} 様</p>` +
-    `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}のお申し込みを受け付けました。ありがとうございます。</p>` +
-    (isDealer
+    (isFcLp
+      ? `<p style="margin:0 0 12px;line-height:1.7">バイモFC（車買取フランチャイズ）の資料請求・個別相談のお申し込みを受け付けました。ありがとうございます。</p>` +
+        `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、資料のお送りや個別相談の日程をご案内します。お申し込みは、加盟の申し込みではありません。</p>`
+      : `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}のお申し込みを受け付けました。ありがとうございます。</p>`) +
+    (isFcLp
+      ? ''
+      : isDealer
       ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。最初から資料はお送りしません。</p>`
-      : `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡します。</p>`) +
+        : `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡します。</p>`) +
     `<p style="margin:0 0 12px;line-height:1.7">お急ぎの場合は、電話（050-1721-5674・24時間受付）でもご相談いただけます。</p>` +
-    `<p style="margin:20px 0"><a href="${site}${pagePath}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${label}の案内を見る</a></p>` +
+    `<p style="margin:20px 0"><a href="${site}${pagePath}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${isFcLp ? 'バイモFCの案内を見る' : `${label}の案内を見る`}</a></p>` +
     `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">このメールに心当たりがない場合は破棄してください。</p>`;
   const reply = await sendEmail({
     to: params.email,
-    subject: `【BUYMO】${label}のお申し込みを受け付けました`,
-    html: emailLayout(`${label}のお申し込みを受け付けました`, replyBody),
+    subject: `【BUYMO】${replyTitle}`,
+    html: emailLayout(replyTitle, replyBody),
   });
   if (!reply.ok) console.error('[join] autoreply failed', { source: params.source, skipped: reply.skipped, error: reply.error });
 
@@ -77,7 +87,9 @@ async function notifyLead(params: {
       .map(([k, v]) => `<tr><th style="text-align:left;padding:6px 12px 6px 0;color:#64748b;white-space:nowrap">${esc(k)}</th><td style="padding:6px 0">${esc(v)}</td></tr>`)
       .join('');
     const opsBody =
-      `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}の申込が入りました。管理画面で確認し、審査書類の案内へ進めてください。</p>` +
+      (isFcLp
+        ? `<p style="margin:0 0 12px;line-height:1.7">バイモFC LP（/lp/fc）から資料請求・個別相談の申込が入りました。管理画面で確認し、資料のお送り・相談日程のご案内へ進めてください。</p>`
+        : `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}の申込が入りました。管理画面で確認し、審査書類の案内へ進めてください。</p>`) +
       `<table style="border-collapse:collapse;font-size:14px">${rows}</table>` +
       `<p style="margin:20px 0"><a href="${site}/admin/leads" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">管理画面でリードを見る</a></p>` +
       (reply.ok ? '' : `<p style="color:#b91c1c;font-size:13px">※ 申込者への自動返信メールが送信できませんでした（${esc(reply.skipped ? 'メール未設定' : (reply.error ?? '送信失敗'))}）。手動でご連絡ください。</p>`);
@@ -97,8 +109,10 @@ async function notifyLead(params: {
       await createNotification(
         params.userId,
         'system',
-        `${label}のお申し込みを受け付けました`,
-        '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。',
+        replyTitle,
+        isFcLp
+          ? '担当より通常1〜3営業日でご連絡し、資料のお送りや個別相談の日程をご案内します。'
+          : '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。',
         pagePath,
         { line: false },
       );
@@ -129,7 +143,9 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   const message = [dealerInfo, rawMessage].filter(Boolean).join('\n---\n') || null;
 
   if (!name || !email) return { ok: false, error: 'お名前とメールアドレスをご入力ください。' };
-  if (DEALER_SOURCES.has(source) && (!company || !area)) {
+  if (source === FC_LP_SOURCE) {
+    if (!phone) return { ok: false, error: '電話番号をご入力ください。' };
+  } else if (DEALER_SOURCES.has(source) && (!company || !area)) {
     return { ok: false, error: '会社名・屋号とエリアをご入力ください。' };
   }
   if (!String(formData.get('privacy_consent') || '').trim()) {
@@ -178,6 +194,19 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
       // 区分（掲載店/FC/プロ）ごとに送る。担当対応済み（status変更）・見送りでは止まる。
     });
     if (error) return { ok: false, error: error.message };
+
+    // /lp/fc の申込は、既存のFC向けステップメール（/fc 用の文面）を送らない。
+    // 列（campaign_status）が無い環境でも申込は成功扱いにするため、失敗は無視する。
+    if (source === FC_LP_SOURCE) {
+      try {
+        await svc
+          .from('dealer_leads')
+          .update({ campaign_status: 'stopped' })
+          .eq('email', email)
+          .eq('source', source)
+          .gte('created_at', since);
+      } catch { /* best effort */ }
+    }
 
     // ログイン済みユーザーが申し込んだら業者トラックへ（買取系を利用可能に）。
     if (userId) {

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef3fc"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="#fff6d6"/></linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#1450b8" fill-opacity=".10"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1450b8"/></marker>
+  </defs>
+  <rect width="960" height="320" rx="28" fill="url(#bg)"/>
+  <rect width="960" height="320" rx="28" fill="url(#dots)"/>
+  <text x="40" y="66" text-anchor="start" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="40" font-weight="800" fill="#00225d">資料請求・相談から、開始まで</text>
+  <path d="M96 162 H 864" stroke="#1450b8" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <rect x="46" y="112" width="100" height="100" rx="24" fill="#ffffff"/><rect x="51" y="117" width="90" height="90" rx="20" fill="#1450b8"/>
+  <text x="96" y="178" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="48" font-weight="800" fill="#ffffff">1</text>
+  <text x="96" y="268" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">相談</text>
+  <rect x="238" y="112" width="100" height="100" rx="24" fill="#ffffff"/><rect x="243" y="117" width="90" height="90" rx="20" fill="#1450b8"/>
+  <text x="288" y="178" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="48" font-weight="800" fill="#ffffff">2</text>
+  <text x="288" y="268" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">審査</text>
+  <rect x="430" y="112" width="100" height="100" rx="24" fill="#ffffff"/><rect x="435" y="117" width="90" height="90" rx="20" fill="#1450b8"/>
+  <text x="480" y="178" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="48" font-weight="800" fill="#ffffff">3</text>
+  <text x="480" y="268" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">契約</text>
+  <rect x="622" y="112" width="100" height="100" rx="24" fill="#ffffff"/><rect x="627" y="117" width="90" height="90" rx="20" fill="#1450b8"/>
+  <text x="672" y="178" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="48" font-weight="800" fill="#ffffff">4</text>
+  <text x="672" y="268" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">準備</text>
+  <rect x="814" y="112" width="100" height="100" rx="24" fill="#ffffff"/><rect x="819" y="117" width="90" height="90" rx="20" fill="#ffc629"/>
+  <text x="864" y="178" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="48" font-weight="800" fill="#00225d">5</text>
+  <text x="864" y="268" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#00225d">開始</text>
+</svg>
