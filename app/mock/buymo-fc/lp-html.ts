@@ -240,8 +240,9 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 
 /* FV */
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#f3f7ff 0%,#ffffff 70%)}
-.hero:before{content:"";position:absolute;right:-180px;top:-200px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(255,198,41,.28),rgba(255,198,41,0) 65%)}
-.hero .wrap{position:relative;display:grid;gap:26px;padding-top:28px;padding-bottom:56px}
+.hero:before{content:"";position:absolute;z-index:0;pointer-events:none;right:-130px;top:-150px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,198,41,.22),rgba(255,198,41,0) 65%)}
+@media(min-width:960px){.hero:before{right:-180px;top:-200px;width:620px;height:620px;background:radial-gradient(circle,rgba(255,198,41,.28),rgba(255,198,41,0) 65%)}}
+.hero .wrap{position:relative;z-index:1;display:grid;gap:26px;padding-top:28px;padding-bottom:56px}
 .hero .wrap > *{min-width:0}
 @media(min-width:960px){.hero .wrap{grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding-top:64px;padding-bottom:80px}}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:900;letter-spacing:.1em;color:var(--blue3);margin-bottom:12px}
