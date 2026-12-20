@@ -33,6 +33,7 @@ const TEXT = toText(HTML);
 
 // 使ってよい画像（自社の既存素材と、このモック用に作ったSVG）
 const LOGOS = new Set(['/brand/buymo-logo.png', '/brand/buymo-logo-white.png']);
+const PERK_IMAGES = ['hp', 'meishi', 'hanso', 'uniform', 'satei'].map((k) => `/mock/buymo-fc/perks/perk-${k}.webp`);
 const ALLOWED_IMAGES = new Set([
   ...LOGOS,
   '/images/buymo/buy-card.webp',
@@ -47,6 +48,8 @@ const ALLOWED_IMAGES = new Set([
   '/mock/buymo-fc/roles-banner.svg',
   '/mock/buymo-fc/price-band.svg',
   '/mock/buymo-fc/steps-banner.svg',
+  // 加盟プレゼント特典の生成イメージ（文字・ロゴなし）
+  ...PERK_IMAGES,
 ]);
 
 const BANNED = [
@@ -89,7 +92,7 @@ test('PASONAの順でセクションが並ぶ（ページ上には構成名を�
   assert.deepEqual(seq, ['problem', 'affinity', 'solution', 'offer', 'narrowing', 'action']);
   // FV は先頭、フォームは最後
   assert.ok(HTML.indexOf('data-part="fv"') < HTML.indexOf('data-pasona="problem"'));
-  const ids = ['top', 'worries', 'empathy', 'features', 'anshin', 'functions', 'leads', 'work', 'price', 'before', 'steps', 'faq', 'apply'];
+  const ids = ['top', 'worries', 'empathy', 'features', 'anshin', 'functions', 'leads', 'work', 'price', 'perks', 'before', 'steps', 'faq', 'apply'];
   const pos = ids.map((id) => HTML.indexOf(`id="${id}"`));
   for (const [i, p] of pos.entries()) assert.ok(p > 0, `セクションがない: ${ids[i]}`);
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] < pos[i], `順番: ${ids[i - 1]} → ${ids[i]}`);
@@ -240,6 +243,49 @@ test('費用：確定表記のまま（指定外の円表記なし）', () => {
   }
 });
 
+test('加盟プレゼント特典：費用の直後に5つ、画像はイメージ表記つき', () => {
+  const sec = sectionById('perks');
+  assert.ok(sec, '特典のセクションがない');
+  assert.ok(sec.includes('data-pasona="offer"'));
+  const p = HTML.indexOf('id="price"'), k = HTML.indexOf('id="perks"'), cb2 = HTML.indexOf('id="cb2-h"');
+  assert.ok(p < k && k < cb2, '費用の直後・中間CTAの前');
+  const n = toText(sec).replace(/\s+/g, '');
+  assert.ok(n.includes('加盟プレゼント特典'));
+  assert.ok(n.includes('開業時の準備がそろう'));
+  const cards = sec.match(/<li class="perk[\s\S]*?<\/li>/g) ?? [];
+  assert.equal(cards.length, 5);
+  const names = cards.map((c) => (c.match(/<h3>([^<]+)<\/h3>/) ?? [])[1]);
+  assert.deepEqual(names, ['紹介HP制作', '名刺制作', '販促ツール', 'ユニフォーム', '査定グッズ']);
+  cards.forEach((c, i) => {
+    assert.ok(c.includes(`src="${PERK_IMAGES[i]}"`), `特典${i + 1}の画像`);
+    assert.match(c, /alt="[^"]*（イメージ）"/, `特典${i + 1}の alt`);
+    assert.ok(c.includes('<span class="img-note">イメージ</span>'), `特典${i + 1}のイメージ表記`);
+    assert.match(c, /<p>[^<]{10,}<\/p>/, `特典${i + 1}の説明`);
+  });
+  assert.ok(n.includes('特典の詳しい内容や条件は資料請求・相談で確認してください'));
+  // 具体的な内容・数量・範囲・時期・対象を断定しない／「無料」を使わない
+  assert.equal(/無料|0円|[0-9０-９]+\s*(枚|着|部|点|ページ|セット|個|ヶ月|か月|日)|全員|必ず|もれなく|すべての方/.test(n), false, `断定・数量: ${n}`);
+  // FV・中間CTA・FAQ・確認事項でも触れる
+  const fv = toText(sectionById('top')).replace(/\s+/g, '');
+  assert.ok(fv.includes('加盟プレゼント特典紹介HP・名刺・販促ツール・ユニフォーム・査定グッズ'));
+  assert.ok(sectionById('top').includes('href="#perks"'));
+  assert.ok(TEXT.replace(/\s+/g, '').includes('加盟プレゼント特典の詳しい内容や、集客の2つの入口の条件'), '中間CTA');
+  assert.ok(sectionById('faq').includes('加盟プレゼント特典には、何がありますか？'));
+  assert.ok(sectionById('price').includes('加盟プレゼント特典の詳しい内容や条件'));
+});
+
+test('加盟プレゼント特典の画像：実在・4:3・軽量', () => {
+  for (const src of PERK_IMAGES) {
+    const file = path.join(PUBLIC, src);
+    assert.ok(existsSync(file), `ファイルがない: ${src}`);
+    const size = statSync(file).size;
+    assert.ok(size > 2000 && size < 120_000, `サイズ: ${src} ${size}`);
+    const buf = readFileSync(file);
+    assert.equal(buf.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(buf.subarray(8, 12).toString(), 'WEBP');
+  }
+});
+
 test('絞り込みと行動：審査・エリア・受付状況、5つのステップ、CTAの繰り返し', () => {
   const n = toText(sectionById('before')).replace(/\s+/g, '');
   for (const w of ['加盟には審査があります', '対応エリア・受付状況の確認が必要です', '集客・案件・収益の保証はありません', 'おすすめしていません']) {
@@ -292,13 +338,13 @@ test('画像：alt・サイズ指定・遅延読み込み', () => {
   assert.equal(hero[0].src, '/images/buymo/buy-card.webp');
   assert.equal(hero[0].loading, undefined, 'ヒーロー画像は遅延させない');
   for (const img of content) if (img !== hero[0]) assert.equal(img.loading, 'lazy', `loading="lazy" がない: ${img.src}`);
-  const photos = content.filter((i) => !i.src.endsWith('.svg'));
+  const photos = content.filter((i) => !i.src.endsWith('.svg') && !PERK_IMAGES.includes(i.src));
   for (const img of photos) assert.ok(img.alt.includes('イメージ'), `写真の alt にイメージ表記: ${img.src}`);
   assert.ok((TEXT.match(/写真はイメージです/g) ?? []).length >= photos.length, '写真ごとに「写真はイメージです」');
 });
 
 test('画像：主要セクションに画像・バナーが入っている', () => {
-  for (const id of ['top', 'empathy', 'functions', 'leads', 'work', 'price', 'before', 'steps']) {
+  for (const id of ['top', 'empathy', 'functions', 'leads', 'work', 'price', 'perks', 'before', 'steps']) {
     assert.match(sectionById(id), /<img\s/, `画像がないセクション: ${id}`);
   }
   const cta = HTML.indexOf('class="ctaban"');

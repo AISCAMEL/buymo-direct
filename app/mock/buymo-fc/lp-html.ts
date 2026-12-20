@@ -21,6 +21,7 @@
 // - 画像は自社の既存素材（/brand・/images・/hero-seminar.jpg）と、このモック用に作ったSVG（/mock/buymo-fc）だけを使う。
 
 const ICONS: Record<string, string> = {
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 8 12 8s3-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
@@ -154,6 +155,18 @@ const CONFIRM = [
   '出品料・成約手数料の金額と発生条件',
   '保証金の取り扱い・お支払い方法',
   '開業までに必要な準備・体制',
+  '加盟プレゼント特典の詳しい内容や条件',
+];
+
+// ── 加盟プレゼント特典（Offer の直後） ─────────────────────────────────
+// 内容・数量・範囲・時期・対象は書かない。詳しい内容や条件は資料請求・相談で確認する旨を書く。
+// 画像は文字・ロゴを含まない生成イメージ。名称・説明は HTML 側に書く。
+const PERKS = [
+  { img: 'perk-hp', t: '紹介HP制作', alt: 'ノートパソコンとスマホに表示された紹介ページの画面（イメージ）', b: 'お客さまに、あなたのことを知ってもらうための紹介ページ。開業時の準備のひとつです。' },
+  { img: 'perk-meishi', t: '名刺制作', alt: '青と黄色のデザインの名刺（イメージ）', b: 'お客さまとの最初のあいさつに使う名刺。開業時から渡せるように準備できます。' },
+  { img: 'perk-hanso', t: '販促ツール', alt: 'チラシ・スタンド看板・ステッカーなどの販促ツール（イメージ）', b: 'お客さまに知ってもらうためのツール。開業時の案内づくりに使えます。' },
+  { img: 'perk-uniform', t: 'ユニフォーム', alt: '紺色のポロシャツとキャップ（イメージ）', b: '査定やお客さま対応のときに着るユニフォーム。身だしなみの準備がそろいます。' },
+  { img: 'perk-satei', t: '査定グッズ', alt: 'チェックシート・タブレット・ライト・メジャーなどの査定グッズ（イメージ）', b: '車の状態を確かめるときに使う道具。査定の準備をそろえる助けになります。' },
 ];
 
 // ── はじめる前に（対象を絞る） ─────────────────────────────────────
@@ -193,6 +206,7 @@ const FAQ = [
   { q: '保証金はどのような扱いになりますか？', a: '保証金は100,000円（税込）です。取り扱いの詳細は、資料と契約内容でご確認いただけます。' },
   { q: '審査はありますか？', a: 'はい。事業者情報や必要書類を確認する加盟審査があります。ご希望のエリアや受付状況によっては、ご希望に沿えない場合があります。' },
   { q: '開業までどれくらいかかりますか？', a: '審査・契約・研修・準備の進み具合によって異なります。目安は個別相談でご案内します。' },
+  { q: '加盟プレゼント特典には、何がありますか？', a: '紹介HP制作・名刺制作・販促ツール・ユニフォーム・査定グッズの5つです。開業時の準備がそろうように用意しています。詳しい内容や条件は、資料請求・相談でご確認ください。' },
 ];
 
 const css = `
@@ -277,6 +291,11 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 .fvsafe span{font-weight:700;display:inline-flex;align-items:center;gap:4px}
 .fvsafe span .ic{width:15px;height:15px;color:var(--yellow2)}
 .fvsafe a{font-weight:700;font-size:13px}
+.fvperk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 18px;padding:10px 14px;background:var(--ybg);border:1px solid var(--yline);border-radius:14px;font-size:14px;line-height:1.6}
+.fvperk b{display:inline-flex;align-items:center;gap:6px;font-weight:900;color:#5a4200}
+.fvperk b .ic{width:18px;height:18px;color:var(--yellow2)}
+.fvperk span{font-weight:700}
+.fvperk a{font-weight:700;font-size:13px}
 .fvprice{margin:14px 0 0;font-size:13px;color:var(--muted);line-height:1.7}
 .fvprice b{color:var(--blue)}
 .hero-photo{position:relative;margin:0}
@@ -500,6 +519,18 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 }
 
 /* CTA帯（中間） */
+.perks{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.perk{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
+.perk figure{position:relative;margin:0}
+.perk img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--bluebg)}
+.img-note{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:700;line-height:1.4;color:var(--muted);background:rgba(255,255,255,.9);border-radius:6px;padding:0 6px}
+.perk-no{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.06em;color:var(--blue);background:var(--yellow);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.perk h3{font-size:17px;font-weight:900;color:var(--blue);margin:0 0 4px}
+.perk p{margin:0;font-size:14px;color:var(--muted);line-height:1.7}
+@media(min-width:640px){.perks{grid-template-columns:repeat(2,1fr)}.perk{grid-template-columns:1fr;align-items:start;padding:14px}}
+@media(min-width:900px){.perks{grid-template-columns:repeat(6,1fr)}.perk{grid-column:span 2}.perk:nth-child(4){grid-column:2/span 2}}
+@media(min-width:1100px){.perks{grid-template-columns:repeat(5,1fr)}.perk,.perk:nth-child(4){grid-column:auto}}
+.note.center{text-align:center}
 .ctaband{background:var(--blue);color:#fff;padding:36px 0}
 .ctaband .wrap{display:grid;gap:16px;align-items:center}
 .ctaband .wrap > *{min-width:0}
@@ -672,6 +703,7 @@ const cta = (dark = false) =>
   `<div class="cta-row"><a class="btn btn-y btn-lg" href="#apply" data-kind="doc">${ic('file')}資料を請求する</a><a class="btn ${dark ? 'btn-ow' : 'btn-o'} btn-lg" href="#apply" data-kind="consult">${ic('users')}個別相談をする</a></div>`;
 
 const targets = `<li class="lb">こんな方へ</li>` + TARGETS.map((t) => `<li class="t">${t}</li>`).join('');
+const perkCards = PERKS.map((k, i) => `<li class="perk rv"><figure><img src="/mock/buymo-fc/perks/${k.img}.webp" alt="${k.alt}" width="800" height="600" loading="lazy" decoding="async"><span class="img-note">イメージ</span></figure><div class="perk-b"><span class="perk-no">特典 ${i + 1}</span><h3>${k.t}</h3><p>${k.b}</p></div></li>`).join('');
 const fvPoints = FV_POINTS.map((p) => `<li>${ic(p.icon)}<span>${p.t}</span></li>`).join('');
 const worries = WORRIES.map((w) => `<li class="rv"><span class="wi">${ic(w.icon)}</span><span>${w.t}</span></li>`).join('');
 const alone =
@@ -811,6 +843,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <p class="lead">バイモFCは、スマホと車があれば動ける形の車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定の手順・売り先は本部が用意し、必要な場合は買取資金の立て替え（審査あり）も相談できます。</p>
       <ul class="fvp">${fvPoints}</ul>
       <p class="fvsafe"><b>${ic('shield')}初めてでも安心</b><span class="ib">${ic('check')}査定は本部と一緒に値決め</span><span class="ib">${ic('check')}契約はシステムと電子契約で</span><a href="#anshin">詳しく見る</a></p>
+      <p class="fvperk"><b>${ic('gift')}加盟プレゼント特典</b><span>紹介HP・名刺・販促ツール・ユニフォーム・査定グッズ</span><a href="#perks">特典を見る</a></p>
       ${cta()}
       <p class="fvprice">費用：<b>加盟金550,000円（税別）</b>・<b>月額55,000円（税別）</b>ほか。出品料・成約手数料は別途です。<a href="#price">費用の詳細を見る</a></p>
     </div>
@@ -1023,9 +1056,21 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   </div>
 </section>
 
+<section class="sec alt" id="perks" data-pasona="offer" aria-labelledby="perks-h">
+  <div class="wrap">
+    <div class="sh center">
+      <span class="kicker">${ic('gift')}加盟プレゼント特典</span>
+      <h2 id="perks-h"><span class="ib">開業時の準備がそろう、</span><span class="ib">5つの加盟プレゼント特典</span></h2>
+      <p>加盟いただいた方へのプレゼントとして、開業時に必要になりやすいものを用意しています。</p>
+    </div>
+    <ul class="perks">${perkCards}</ul>
+    <p class="note center">※特典の詳しい内容や条件は資料請求・相談で確認してください。画像はイメージです。</p>
+  </div>
+</section>
+
 <section class="ctaband" aria-labelledby="cb2-h">
   <div class="wrap">
-    <div><h2 id="cb2-h">費用と条件を、資料でゆっくり確かめる</h2><p>集客の2つの入口の条件や、副業として始める場合の進め方もご相談いただけます。</p></div>
+    <div><h2 id="cb2-h">費用と条件を、資料でゆっくり確かめる</h2><p>加盟プレゼント特典の詳しい内容や、集客の2つの入口の条件、副業として始める場合の進め方もご相談いただけます。</p></div>
     ${cta(true)}
   </div>
 </section>
