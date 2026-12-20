@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf5f2"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#0f766e" stroke-opacity=".08"/></pattern>
+    <linearGradient id="road" x1="0" x2="1"><stop offset="0" stop-color="#0f766e"/><stop offset=".45" stop-color="#d4a017"/><stop offset="1" stop-color="#d4a017" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3a44"/><stop offset="1" stop-color="#071e24"/></linearGradient>
+  </defs>
+  <rect width="960" height="400" rx="28" fill="url(#bg)"/>
+  <rect width="960" height="400" rx="28" fill="url(#grid)"/>
+  <text x="48" y="76" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="40" font-weight="700" fill="#071e24">止まるのは、「作る」の後ろ。</text>
+
+  <!-- 工程A：作る（ノートPCと歯車） -->
+  <rect x="48" y="112" width="300" height="252" rx="24" fill="#e6faf6" stroke="#a7e4db" stroke-width="2"/>
+  <rect x="88" y="138" width="220" height="140" rx="12" fill="url(#scr)"/>
+  <path d="M128 182l-22 22 22 22M188 182l22 22-22 22M168 172l-20 64" fill="none" stroke="#2de1bc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="226" y="176" width="58" height="9" rx="4.5" fill="#d4a017"/>
+  <rect x="226" y="198" width="44" height="9" rx="4.5" fill="#2de1bc" opacity=".7"/>
+  <rect x="226" y="220" width="52" height="9" rx="4.5" fill="#ffffff" opacity=".35"/>
+  <path d="M70 278h256l-14 20H84z" fill="#0a2c34"/>
+  <g transform="translate(300 150)">
+    <circle r="30" fill="#0f766e"/>
+    <g fill="#ffffff"><rect x="-5" y="-38" width="10" height="14" rx="3"/><rect x="-5" y="24" width="10" height="14" rx="3"/><rect x="-38" y="-5" width="14" height="10" rx="3"/><rect x="24" y="-5" width="14" height="10" rx="3"/></g>
+    <circle r="30" fill="#0f766e"/><circle r="11" fill="#e6faf6"/>
+  </g>
+  <circle cx="96" cy="334" r="20" fill="#0f766e"/>
+  <path d="M86 334l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="128" y="347" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#0b5a54">A 作る</text>
+
+  <!-- 工程B〜D：後回しになりやすい工程（ゲート） -->
+  <g transform="translate(0 34)">
+  <path d="M352 260 C 470 260, 520 236, 640 248 S 820 266, 930 250" fill="none" stroke="url(#road)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M352 260 C 470 260, 520 236, 640 248 S 820 266, 930 250" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="14 14" stroke-linecap="round"/>
+
+  <g>
+    <rect x="432" y="150" width="14" height="128" rx="5" fill="#0a2c34"/><rect x="530" y="150" width="14" height="128" rx="5" fill="#0a2c34"/>
+    <rect x="424" y="142" width="128" height="22" rx="8" fill="#d4a017"/>
+    <g transform="rotate(-8 488 226)"><rect x="438" y="216" width="104" height="18" rx="9" fill="#fbf3dc" stroke="#d4a017" stroke-width="3"/><path d="M458 216l-10 18M482 216l-10 18M506 216l-10 18M530 216l-10 18" stroke="#d4a017" stroke-width="5"/></g>
+    <circle cx="488" cy="110" r="26" fill="#d4a017"/>
+    <text x="488" y="123" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#2e2408">B</text>
+  </g>
+  <g opacity=".72">
+    <rect x="602" y="160" width="14" height="118" rx="5" fill="#0a2c34"/><rect x="694" y="160" width="14" height="118" rx="5" fill="#0a2c34"/>
+    <rect x="594" y="152" width="122" height="20" rx="8" fill="#d4a017"/>
+    <circle cx="655" cy="120" r="26" fill="#d4a017"/>
+    <text x="655" y="133" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#2e2408">C</text>
+  </g>
+  <g opacity=".45">
+    <rect x="770" y="168" width="14" height="110" rx="5" fill="#0a2c34"/><rect x="856" y="168" width="14" height="110" rx="5" fill="#0a2c34"/>
+    <rect x="762" y="160" width="116" height="20" rx="8" fill="#d4a017"/>
+    <circle cx="820" cy="128" r="26" fill="#d4a017"/>
+    <text x="820" y="141" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#2e2408">D</text>
+  </g>
+  <g transform="translate(392 196)">
+    <path d="M0-30L28 18H-28Z" fill="#b42318"/>
+    <rect x="-3" y="-14" width="6" height="18" rx="3" fill="#fff"/><circle cy="10" r="3.6" fill="#fff"/>
+  </g>
+  </g>
+  <text x="640" y="376" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="34" font-weight="700" fill="#7a5a00">B〜D 後回しになりやすい</text>
+</svg>

@@ -39,6 +39,7 @@ const ICONS: Record<string, string> = {
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   minus: '<path d="M5 12h14"/>',
+  car: '<path d="M3 16v-3l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v3a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M9 17h6M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
 };
 
 function ic(name: string, cls = 'ic'): string {
@@ -215,9 +216,25 @@ a{color:inherit}
 /* ヒーロー */
 .hero{position:relative;overflow:hidden;background:radial-gradient(1100px 520px at 85% -10%,rgba(45,225,188,.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy2) 55%,var(--navy3) 100%);color:#fff}
 .hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(to bottom,#000 35%,transparent)}
-.hero .wrap{position:relative;display:grid;gap:40px;padding-top:48px;padding-bottom:56px}
+.hero .wrap{position:relative;display:grid;gap:28px;padding-top:0;padding-bottom:56px;grid-template-areas:"photo" "txt" "sys"}
 .hero .wrap > *{min-width:0}
-@media(min-width:960px){.hero .wrap{grid-template-columns:.92fr 1.08fr;align-items:center;padding-top:80px;padding-bottom:96px}}
+.hero-txt{grid-area:txt}
+.hero-photo{grid-area:photo;position:relative;margin:0 -20px;overflow:hidden}
+.hero-photo img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:58% 62%}
+.hero-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(7,30,36,0) 55%,rgba(7,30,36,.96) 100%);pointer-events:none}
+.hero-photo .tag{position:absolute;left:20px;top:16px;z-index:1;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--navy);background:var(--mint);border-radius:999px;padding:5px 12px}
+.hero-photo .tag .ic{width:16px;height:16px}
+.hero-photo .credit{position:absolute;right:14px;bottom:10px;z-index:1;font-size:12px;color:rgba(255,255,255,.78)}
+.hero .sys{grid-area:sys}
+@media(min-width:960px){
+  .hero .wrap{grid-template-columns:.92fr 1.08fr;grid-template-areas:"txt photo" "txt sys";column-gap:44px;row-gap:0;padding-top:72px;padding-bottom:88px}
+  .hero-txt{align-self:center}
+  .hero-photo{margin:0;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.35);outline:1px solid rgba(255,255,255,.14)}
+  .hero-photo img{aspect-ratio:16/10}
+  .hero-photo:after{background:linear-gradient(to bottom,rgba(7,30,36,0) 50%,rgba(7,30,36,.7) 100%)}
+  .hero-photo .credit{top:20px;bottom:auto;right:18px;background:rgba(7,30,36,.55);border-radius:999px;padding:2px 10px}
+  .hero .sys{align-self:start;margin:-64px 0 0;background:rgba(7,30,36,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:900;letter-spacing:.14em;color:var(--mint)}
 .eyebrow:before{content:"";width:22px;height:2px;background:var(--mint)}
 .hero h1{font-size:clamp(29px,6.4vw,44px);line-height:1.34;margin:14px 0 18px;font-weight:900;letter-spacing:.01em}
@@ -249,6 +266,51 @@ a{color:inherit}
 .sys-base{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;border:1px dashed rgba(45,225,188,.5);border-radius:12px;padding:9px 12px;color:rgba(255,255,255,.9)}
 .sys-base .ic{width:16px;height:16px;color:var(--mint)}
 .sys-base b{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--mint);margin-right:4px}
+
+/* 画像・バナー */
+figure{margin:0}
+.ban{margin:0 0 36px}
+.ban img{display:block;width:100%;height:auto;border-radius:22px;box-shadow:var(--shadow);background:#e9f1ef}
+.ban figcaption,.photo figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:right}
+.dark .ban figcaption{color:rgba(255,255,255,.66)}
+.dark .ban img{background:var(--navy2);box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.photo{margin:20px 0}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px;background:#e9f1ef}
+.duo-h{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;margin:40px 0 14px}
+.duo-h .ic{color:var(--teal)}
+.duo{display:grid;gap:16px}
+@media(min-width:760px){.duo{grid-template-columns:1fr 1fr;gap:20px}}
+.duo figure{position:relative;border-radius:18px;overflow:hidden;background:#e9f1ef}
+.duo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.duo figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;background:linear-gradient(to bottom,rgba(7,30,36,0),rgba(7,30,36,.88));color:#fff}
+.duo figcaption b{display:block;font-size:15.5px;line-height:1.5}
+.duo figcaption span{display:block;font-size:12px;color:rgba(255,255,255,.75)}
+.wide{position:relative;border-radius:22px;overflow:hidden;margin:0 0 28px;background:#e9f1ef}
+.wide img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 40%}
+@media(min-width:760px){.wide img{aspect-ratio:21/8}}
+.wide figcaption{position:absolute;inset:auto 0 0 0;padding:56px 20px 16px;background:linear-gradient(to bottom,rgba(7,30,36,0),rgba(7,30,36,.9));color:#fff}
+@media(min-width:760px){.wide figcaption{inset:0 auto 0 0;width:62%;display:flex;flex-direction:column;justify-content:center;padding:28px 40px;background:linear-gradient(90deg,rgba(7,30,36,.92),rgba(7,30,36,.6) 70%,rgba(7,30,36,0))}}
+.wide figcaption b{display:block;font-size:clamp(19px,3vw,28px);font-weight:900;line-height:1.45}
+.wide figcaption span{display:block;font-size:12.5px;color:rgba(255,255,255,.75);margin-top:6px}
+.band{margin:0 0 36px}
+.band img{display:block;width:100%;height:auto;border-radius:22px;box-shadow:var(--shadow);background:var(--navy2)}
+
+/* CTAバナー */
+.ctaban{position:relative;overflow:hidden;background:var(--navy);color:#fff}
+.ctaban .bg{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:55% 60%}
+.ctaban .wrap{position:relative;z-index:1;padding-top:32px;padding-bottom:56px}
+.ctaban .k{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:900;letter-spacing:.12em;color:var(--mint)}
+.ctaban .k:before{content:"";width:22px;height:2px;background:var(--mint)}
+.ctaban h2{font-size:clamp(24px,4.2vw,36px);line-height:1.45;font-weight:900;margin:10px 0 12px;text-wrap:balance}
+.ctaban p{margin:0 0 24px;color:rgba(255,255,255,.85);font-size:clamp(15px,2vw,17px);max-width:34em}
+.ctaban .credit{position:absolute;right:14px;top:10px;z-index:2;font-size:12px;color:#fff;background:rgba(7,30,36,.62);border-radius:999px;padding:2px 10px}
+@media(min-width:900px){
+  .ctaban .bg{position:absolute;inset:0;height:100%;aspect-ratio:auto;object-position:80% 60%}
+  .ctaban:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,30,36,.96) 0%,rgba(7,30,36,.86) 42%,rgba(7,30,36,.25) 75%,rgba(7,30,36,.05))}
+  .ctaban .wrap{padding-top:96px;padding-bottom:96px}
+  .ctaban .in{max-width:540px}
+  .ctaban .credit{top:auto;bottom:12px}
+}
 
 /* セクション共通 */
 section{scroll-margin-top:72px}
@@ -774,7 +836,12 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
 <main>
 <section class="hero" id="top" aria-labelledby="hero-h">
   <div class="wrap">
-    <div>
+    <figure class="hero-photo">
+      <img src="/images/buymo/hero-premium.webp" alt="夕暮れの店舗の前に停まる大型SUV（イメージ）" width="1672" height="941" fetchpriority="high" decoding="async">
+      <span class="tag">${ic('car')}車買取フランチャイズ</span>
+      <figcaption class="credit">写真はイメージです</figcaption>
+    </figure>
+    <div class="hero-txt">
       <span class="eyebrow">バイモFC｜車買取フランチャイズ 加盟店募集</span>
       <h1 id="hero-h">作る力はある。<br>足りないのは、<br><em>売れる仕組み</em>の<span class="nw">設計図。</span></h1>
       <p class="lead">バイモFCは、車買取の「受付→査定→契約→管理」を、手順の決まった仕組みとして提供する加盟店制度です。何が用意されていて、何を自分が担い、いくらかかるのか。判断に必要な情報を、図と表で示します。</p>
@@ -811,6 +878,9 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <h2 id="issues-h">技術も商品もある。<br><span class="ib">それでも事業が止まるのは、</span><span class="ib">「作る」の後ろの工程です。</span></h2>
       <p>事業を工程に分けると、詰まりどころが見えてきます。技術・商品をつくる工程Aに力を注ぐほど、問い合わせを生み、契約につなげ、運営を回し続ける工程B〜Dの設計は後回しになりがちです。</p>
     </div>
+    <figure class="ban">
+      <img src="/mock/buymo-fc/issue-banner.svg" alt="図：止まるのは「作る」の後ろ。工程Aの「作る」は進んでいるが、その先の工程B・C・Dのゲートは後回しになりやすい。" width="960" height="400" loading="lazy" decoding="async">
+    </figure>
     <div class="stages rv">${stages}</div>
     <div class="stage-legend"><span><i style="background:var(--mintbg);border:1px solid #a7e4db"></i>力を入れやすい工程</span><span><i style="background:var(--goldbg);border:1px solid #efd99a"></i>設計が後回しになりやすい工程</span></div>
 
@@ -829,6 +899,10 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       </div>
       <p>「良いものをつくれば伝わる」。技術に向き合ってきた人ほど、自然にそう考えます。品質の改善には終わりがなく、集客や業務の手順づくりは、いつも「あとで」に回りがちです。</p>
       <p class="muted">それは能力の問題ではなく、時間の配分と設計の順番の問題です。まずは、いまの状況を点検してみてください。</p>
+      <figure class="photo">
+        <img src="/hero-seminar.jpg" alt="窓際の机でノートパソコンに向かって作業する人（イメージ）" width="1376" height="768" loading="lazy" decoding="async">
+        <figcaption>写真はイメージです</figcaption>
+      </figure>
       <div class="loop">
         <h3>${ic('alert')}よくある進み方</h3>
         <ol>
@@ -860,6 +934,10 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <h2 id="system-h"><span class="ib">受付から管理までを、</span><span class="ib">入力→処理→出力で定義する</span></h2>
       <p>バイモFCが提供するのは、工程B〜Dを回すための仕組みです。何が入り、どう処理され、何が残るのかを示します。</p>
     </div>
+    <figure class="ban">
+      <img src="/mock/buymo-fc/system-screens.svg" alt="画面イメージ：受付→査定→契約→管理。チャット査定・写真撮影フロー・AI電話受付・案件の管理を、パソコンとスマートフォンの画面で扱い、記録は一か所に残る。" width="960" height="520" loading="lazy" decoding="async">
+      <figcaption>画面は開発中のイメージです。表示項目・名称は変更になる場合があります。</figcaption>
+    </figure>
 
     <div class="pipe rv">
       <div class="pcol">
@@ -957,13 +1035,30 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <h2 id="roles-h"><span class="ib">仕組みは本部が用意し、</span><span class="ib">お客さま対応は加盟者が担う</span></h2>
       <p>加盟すればすべてを任せられる、という制度ではありません。誰が何を担うのかを、領域ごとに分けて示します。</p>
     </div>
+    <figure class="ban">
+      <img src="/mock/buymo-fc/roles-banner.svg" alt="図：本部は仕組みを用意し、仕組み・教育・案件の配分を加盟者へ。加盟者はお客さま対応を担う。分担は契約で確認。" width="960" height="420" loading="lazy" decoding="async">
+    </figure>
     <div class="split">${split}</div>
+    <h3 class="duo-h">${ic('users')}加盟者が担う業務のイメージ</h3>
+    <div class="duo">
+      <figure>
+        <img src="/images/buymo/sell-appraisal.webp" alt="車の横でお客さまにタブレットを見せながら説明するスタッフ（イメージ）" width="1448" height="1086" loading="lazy" decoding="async">
+        <figcaption><b>査定・お客さまへの説明</b><span>写真はイメージです</span></figcaption>
+      </figure>
+      <figure>
+        <img src="/images/buymo/quality-inspection.webp" alt="ボンネットを開けてエンジンルームを確認する整備士（イメージ）" width="1448" height="1086" loading="lazy" decoding="async">
+        <figcaption><b>車両の状態の確認</b><span>写真はイメージです</span></figcaption>
+      </figure>
+    </div>
     <p class="note">※分担の詳細は契約内容によります。資料請求・ご相談の際にご案内します。買取案件の配分は、件数・時期・収益をお約束するものではありません。</p>
   </div>
 </section>
 
 <section class="sec alt" id="price" aria-labelledby="price-h">
   <div class="wrap">
+    <figure class="band">
+      <img src="/mock/buymo-fc/price-band.svg" alt="費用の見方：金額・含まれるもの・別途費用" width="960" height="260" loading="lazy" decoding="async">
+    </figure>
     <div class="sh">
       <span class="kicker"><span class="no">05</span>費用と含まれるもの</span>
       <h2 id="price-h">費用は、表のとおりです</h2>
@@ -989,6 +1084,10 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
       <h2 id="judge-h"><span class="ib">向いている人、</span><span class="ib">向いていない人</span></h2>
       <p>合わない方に加盟をおすすめすることはしません。判断の材料として、正直に分けて示します。</p>
     </div>
+    <figure class="wide">
+      <img src="/images/kaitori/blog/takaku-uru-consult.webp" alt="スマートフォンの画面を一緒に見ながら話す3人（イメージ）" width="1264" height="848" loading="lazy" decoding="async">
+      <figcaption><b>判断材料をそろえてから、決める</b><span>写真はイメージです</span></figcaption>
+    </figure>
     <div class="fitcmp">
       <div class="fbox yes rv"><h3><span>${ic('check')}</span>向いている人</h3><ul>${li(FIT_YES, 'check')}</ul></div>
       <div class="fbox no rv"><h3><span>${ic('close')}</span>向いていない人</h3><ul>${li(FIT_NO, 'minus')}</ul></div>
@@ -1018,7 +1117,28 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
   </div>
 </section>
 
+<section class="ctaban" aria-labelledby="ctaban-h">
+  <img class="bg" src="/images/buymo/buy-card.webp" alt="住宅の前に停まるシルバーのミニバン（イメージ）" width="1448" height="998" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="in">
+      <span class="k">資料請求・個別相談</span>
+      <h2 id="ctaban-h">条件は、資料と相談で確かめる</h2>
+      <p>仕組み・分担・費用を、資料と個別相談でご確認いただけます。資料請求・相談は、加盟の申し込みではありません。</p>
+      <div class="cta-row">
+        <a class="btn btn-gold btn-lg" href="#apply" data-kind="doc">${ic('file')}資料を請求する</a>
+        <a class="btn btn-line btn-lg" href="#apply" data-kind="consult">${ic('users')}個別相談をする</a>
+      </div>
+    </div>
+  </div>
+  <span class="credit">写真はイメージです</span>
+</section>
+
 <section class="sec dark" id="apply" aria-labelledby="apply-h">
+  <div class="wrap">
+    <figure class="ban">
+      <img src="/mock/buymo-fc/flow-banner.svg" alt="図：資料請求から開業までの7ステップ。1 資料請求・相談から、7 開業まで。各ステップの内容は下の一覧のとおり。" width="960" height="380" loading="lazy" decoding="async">
+    </figure>
+  </div>
   <div class="wrap ctabox">
     <div>
       <div class="sh">
