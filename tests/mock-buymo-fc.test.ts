@@ -177,26 +177,46 @@ test('初めてでも安心の2本柱：査定は相場検索→本部と値決�
   assert.ok(sectionById('price').includes('電子契約の手続きの流れと、利用するサービス'));
 });
 
-test('集客の2方法：接点→本部→加盟者→査定・相談の流れで示す', () => {
+test('集客の入口は2つ：方法1は本部専用の査定案件、方法2は外部の広告案件', () => {
   const sec = sectionById('leads');
   assert.ok(sec, '集客の方法のセクションがない');
   assert.ok(HTML.includes('<a href="#leads">集客</a>'), 'ページ内ナビ');
-  assert.ok(sec.includes('本部専用の査定案件から'));
-  assert.ok(sec.includes('本部の広告案件から'));
+  assert.ok(sec.includes('<span class="kicker">集客の入口は2つ</span>'));
+  assert.ok(sec.includes('<h3 id="lm1-h">本部専用の査定案件から</h3>'), '方法1の見出しは変えない');
+  assert.ok(sec.includes('<h3 id="lm2-h">外部の広告案件から</h3>'));
   const cards = sec.match(/<article class="lm[\s\S]*?<\/article>/g) ?? [];
   assert.equal(cards.length, 2);
-  for (const c of cards) {
-    const keys = [...c.matchAll(/<span class="k [a-z]+">([^<]+)<\/span>/g)].map((m) => m[1]);
-    assert.deepEqual(keys, ['接点', '本部', '加盟者', '査定・相談'], '流れの順番');
-    assert.ok(c.includes('資料請求・相談で確認すること'));
-    for (const w of ['配分の条件', '対象エリア', '費用の扱い']) assert.ok(c.includes(w), `確認事項: ${w}`);
-  }
-  assert.ok(cards[1].includes('広告を見た方からの'));
-  assert.ok(cards[1].includes('広告の媒体・内容'));
+  const keys = (c: string) => [...c.matchAll(/<span class="k [a-z]+">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(keys(cards[0]), ['接点', '本部', '加盟者', '査定・相談'], '方法1の流れ');
+  assert.deepEqual(keys(cards[1]), ['接点', '相談へ', '加盟者', '査定・相談'], '方法2の流れ（本部を経由する書き方にしない）');
+  for (const c of cards) assert.ok(c.includes('資料請求・相談で確認すること'));
+  for (const w of ['配分の条件', '対象エリア', '費用の扱い']) assert.ok(cards[0].includes(w), `方法1の確認事項: ${w}`);
+  for (const w of ['外部の広告案件の内容', '条件', '対象エリア', '費用の扱い']) assert.ok(cards[1].includes(w), `方法2の確認事項: ${w}`);
+  const c2 = toText(cards[1]).replace(/\s+/g, '');
+  assert.ok(c2.includes('外部の広告案件を接点に、広告を見た方からの問い合わせ・査定のご希望を、加盟者への相談・査定につなげる方法です'));
+  // 方法2を本部が運用・用意する広告として書かない。媒体名・運営者・費用負担・配分・エリアを創作しない
+  assert.equal(/本部|運用|媒体/.test(c2), false, `方法2に本部主体・媒体の記述: ${c2}`);
   assert.ok(sec.includes('集客や案件の獲得、案件の件数・時期・収益をお約束するものではありません'));
   assert.ok(sec.includes('詳細は資料請求・相談で確認してください'));
   const text = toText(sec);
   assert.equal(/成果|安定|円|％|%|[0-9０-９][0-9０-９,]*\s*(万|件|台|社|店|人|倍|割)/.test(text), false, '成果・数字の表現');
+});
+
+test('訂正：「本部の広告案件」などの旧表記がページ・図解に残っていない', () => {
+  const svg = readFileSync(path.join(MOCK_ASSETS, 'leads-banner.svg'), 'utf8');
+  for (const src of [HTML, svg]) {
+    for (const w of ['本部の広告案件', '本部の集客2方法', '集客2方法', '本部がつくる2つの接点', '広告の運用', '広告の媒体']) {
+      assert.equal(src.includes(w), false, `旧表記が残っている: ${w}`);
+    }
+  }
+  assert.ok(svg.includes('外部の広告'), '図解に外部の広告');
+  // まとめの表記・分担表・費用の確認事項も整合
+  const n = TEXT.replace(/\s+/g, '');
+  assert.ok(n.includes('本部専用の査定案件と外部の広告案件の2つの入口から'), 'FV');
+  assert.ok(n.includes('入口は2つです。1つは本部専用の査定案件、もう1つは外部の広告案件'), 'FAQ');
+  const work = toText(sectionById('work')).replace(/\s+/g, '');
+  assert.ok(work.includes('本部専用の査定案件の受付と、案件のお渡し'), '分担表：本部');
+  assert.ok(work.includes('外部の広告案件からの問い合わせ・査定のご希望への対応'), '分担表：加盟者');
 });
 
 test('費用：確定表記のまま（指定外の円表記なし）', () => {
@@ -215,7 +235,7 @@ test('費用：確定表記のまま（指定外の円表記なし）', () => {
   // 資料請求・相談で確認できること
   const price = sectionById('price');
   assert.ok(price.includes('data-pasona="offer"'));
-  for (const w of ['集客2方法の配分の条件・対象エリア・費用の扱い', '本部の広告案件の広告の媒体・内容', '副業として始める場合の進め方', '買取資金の立て替えの審査・利用条件']) {
+  for (const w of ['本部専用の査定案件の配分の条件・対象エリア・費用の扱い', '外部の広告案件の内容・条件・対象エリア・費用の扱い', '副業として始める場合の進め方', '買取資金の立て替えの審査・利用条件']) {
     assert.ok(price.includes(w), `確認できること: ${w}`);
   }
 });
