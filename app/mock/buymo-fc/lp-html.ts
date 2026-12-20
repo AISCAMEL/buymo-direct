@@ -474,6 +474,10 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
 .lm-chk b{display:flex;align-items:center;gap:6px;font-size:13px}
 .lm-chk b .ic{width:16px;height:16px;color:var(--blue3)}
 .lm-chk ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lm-mock{margin:14px 0 0;padding:12px 14px;background:var(--bg);border:1px dashed var(--blueline);border-radius:12px;font-size:14px;line-height:1.6}
+.lm-mock .tag{display:inline-block;font-size:12px;font-weight:900;color:#5a4200;background:var(--ybg);border:1px solid var(--yline);border-radius:6px;padding:0 6px;margin-right:6px}
+.lm-mock a{font-weight:700}
+.lm-mock small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
 .lm-chk li{font-size:13px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
 
 /* 仕事内容と流れ */
@@ -992,6 +996,7 @@ export const BUYMO_FC_MOCK_HTML = `<!DOCTYPE html>
           <li><span class="k go">査定・相談</span><span><strong>査定とお客さまへの説明</strong><small>ご納得いただけた場合に、契約の手続きへ進みます</small></span></li>
         </ol>
         <div class="lm-chk"><b>${ic('help')}資料請求・相談で確認すること</b><ul><li>外部の広告案件の内容</li><li>条件</li><li>対象エリア</li><li>費用の扱い</li></ul></div>
+        <p class="lm-mock"><span class="tag">モック確認用</span><a href="/mock/buymo-ad-lp">外部の広告案件の受け皿となる広告LP（モック）を見る</a><small>モック同士の確認用リンクです。公開ページからはリンクしていません。</small></p>
       </article>
     </div>
     <p class="note">※どちらの方法も、集客や案件の獲得、案件の件数・時期・収益をお約束するものではありません。配分の条件・対象エリア・費用の扱い、外部の広告案件の内容・条件は、このページでは定めていません。詳細は資料請求・相談で確認してください。</p>
