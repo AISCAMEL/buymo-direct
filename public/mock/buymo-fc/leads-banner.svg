@@ -1,63 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6faf6"/><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#fbf3dc"/></linearGradient>
-    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#0f766e" fill-opacity=".12"/></pattern>
-    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef3fc"/><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#fff6d6"/></linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#1450b8" fill-opacity=".12"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1450b8"/></marker>
   </defs>
   <rect width="960" height="360" rx="28" fill="url(#bg)"/>
   <rect width="960" height="360" rx="28" fill="url(#dots)"/>
 
-  <text x="40" y="66" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="40" font-weight="800" fill="#0a2c34">2つの接点から、査定・相談へ</text>
+  <text x="40" y="66" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="40" font-weight="800" fill="#00225d">2つの接点から、査定・相談へ</text>
 
   <!-- 接点A：査定案件 -->
   <g>
-    <rect x="30" y="104" width="250" height="86" rx="18" fill="#ffffff" stroke="#0f766e" stroke-width="2.5"/>
-    <circle cx="78" cy="147" r="26" fill="#e6faf6"/>
-    <circle cx="74" cy="143" r="11" fill="none" stroke="#0f766e" stroke-width="4"/>
-    <path d="M82 151l11 11" stroke="#0f766e" stroke-width="4.5" stroke-linecap="round"/>
-    <text x="118" y="160" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#0f1f24">査定案件</text>
+    <rect x="30" y="104" width="250" height="86" rx="18" fill="#ffffff" stroke="#1450b8" stroke-width="2.5"/>
+    <circle cx="78" cy="147" r="26" fill="#eef3fc"/>
+    <circle cx="74" cy="143" r="11" fill="none" stroke="#1450b8" stroke-width="4"/>
+    <path d="M82 151l11 11" stroke="#1450b8" stroke-width="4.5" stroke-linecap="round"/>
+    <text x="118" y="160" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#0f1b33">査定案件</text>
   </g>
   <!-- 接点B：広告案件 -->
   <g>
-    <rect x="30" y="228" width="250" height="86" rx="18" fill="#ffffff" stroke="#d4a017" stroke-width="2.5"/>
-    <circle cx="78" cy="271" r="26" fill="#fbf3dc"/>
-    <path d="M63 266v10l10 1 20 9v-30l-20 9z" fill="#d4a017"/>
-    <path d="M70 277l3 11h6l-2-10" fill="none" stroke="#d4a017" stroke-width="3.5" stroke-linejoin="round"/>
-    <text x="118" y="284" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#0f1f24">広告案件</text>
+    <rect x="30" y="228" width="250" height="86" rx="18" fill="#ffffff" stroke="#f2b705" stroke-width="2.5"/>
+    <circle cx="78" cy="271" r="26" fill="#fff6d6"/>
+    <path d="M63 266v10l10 1 20 9v-30l-20 9z" fill="#f2b705"/>
+    <path d="M70 277l3 11h6l-2-10" fill="none" stroke="#f2b705" stroke-width="3.5" stroke-linejoin="round"/>
+    <text x="118" y="284" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#0f1b33">広告案件</text>
   </g>
 
   <!-- 合流 -->
-  <path d="M280 147 C 318 147, 316 209, 342 209" fill="none" stroke="#0f766e" stroke-width="4" marker-end="url(#ah)"/>
-  <path d="M280 271 C 318 271, 316 209, 342 209" fill="none" stroke="#0f766e" stroke-width="4"/>
+  <path d="M280 147 C 318 147, 316 209, 342 209" fill="none" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
+  <path d="M280 271 C 318 271, 316 209, 342 209" fill="none" stroke="#1450b8" stroke-width="4"/>
 
   <!-- 本部 -->
   <g>
-    <rect x="350" y="150" width="140" height="118" rx="18" fill="#0a2c34"/>
-    <g fill="#2de1bc">
+    <rect x="350" y="150" width="140" height="118" rx="18" fill="#00225d"/>
+    <g fill="#ffc629">
       <rect x="402" y="166" width="36" height="34" rx="4" fill-opacity=".25"/>
       <rect x="408" y="172" width="8" height="8" rx="1.5"/><rect x="424" y="172" width="8" height="8" rx="1.5"/>
       <rect x="408" y="186" width="8" height="8" rx="1.5"/><rect x="424" y="186" width="8" height="8" rx="1.5"/>
     </g>
-    <text x="420" y="248" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#2de1bc">本部</text>
+    <text x="420" y="248" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#ffc629">本部</text>
   </g>
-  <path d="M492 209 H 526" stroke="#0f766e" stroke-width="4" marker-end="url(#ah)"/>
+  <path d="M492 209 H 526" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
 
   <!-- 加盟者 -->
   <g>
-    <rect x="536" y="150" width="150" height="118" rx="18" fill="#0f766e"/>
+    <rect x="536" y="150" width="150" height="118" rx="18" fill="#1450b8"/>
     <circle cx="611" cy="176" r="9" fill="none" stroke="#ffffff" stroke-width="3.5"/>
     <path d="M595 202c2-9 9-13 16-13s14 4 16 13" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
     <text x="611" y="248" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="36" font-weight="700" fill="#ffffff">加盟者</text>
   </g>
-  <path d="M688 209 H 722" stroke="#0f766e" stroke-width="4" marker-end="url(#ah)"/>
+  <path d="M688 209 H 722" stroke="#1450b8" stroke-width="4" marker-end="url(#ah)"/>
 
   <!-- 査定・相談 -->
   <g>
-    <rect x="732" y="150" width="200" height="118" rx="18" fill="#d4a017"/>
+    <rect x="732" y="150" width="200" height="118" rx="18" fill="#f2b705"/>
     <rect x="818" y="164" width="28" height="36" rx="4" fill="none" stroke="#2e2408" stroke-width="3.5"/>
     <path d="M824 183l5 5 10-11" fill="none" stroke="#2e2408" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="832" y="248" text-anchor="middle" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif" font-size="34" font-weight="700" fill="#2e2408">査定・相談</text>
   </g>
 
-  <path d="M350 312 H 932" stroke="#0a2c34" stroke-opacity=".14" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <path d="M350 312 H 932" stroke="#00225d" stroke-opacity=".14" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
 </svg>
