@@ -341,7 +341,7 @@ button{font:inherit;color:inherit}
 .chat-choices button{border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
 .chat-choices button[aria-pressed="true"]{background:var(--mint-50)}
 .chat-choices .done{background:var(--teal);color:#fff}
-.chat-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+.chat-quick{display:flex;flex:none;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
 .chat-quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;min-height:34px}
 .chat-form{display:flex;gap:6px;padding:8px 12px}
 .chat-form input{flex:1;min-width:0;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px}
@@ -512,6 +512,7 @@ body{background:#fff}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6s5.9-3.5 8-5.9c1.5-1.6 2-3.2 2-5C22 6.6 17.5 3 12 3z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4V5z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5 5L20 6.5"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
 </svg>
@@ -649,8 +650,8 @@ body{background:#fff}
                       <option value="other">ご家族・法人名義など</option>
                     </select>
                   </label>
-                  <label>ご要望<textarea name="notes" placeholder="例：駐車場が狭い、平日の夕方希望 など"></textarea></label>
                 </details>
+                <label>備考<span class="opt">任意</span><textarea name="remarks" rows="3" maxlength="600" placeholder="例：駐車場が狭い、平日の夕方希望、鍵がない など"></textarea></label>
                 <p class="err" id="hsErr" hidden></p>
                 <button type="submit" class="btn btn-cta" id="hsSubmit">申し込む（無料）</button>
                 <p class="note">金額は、お車を確認したうえで確定します。送信いただいた情報は、廃車買取のご案内のためだけに使います。</p>
@@ -781,6 +782,7 @@ body{background:#fff}
           <a class="btn btn-tel" href="tel:+815017215674"><svg width="18" height="18"><use href="#i-tel"/></svg>電話で相談</a>
         </div>
         <a class="tel-big" href="tel:+815017215674"><small>お電話は24時間受付</small>050-1721-5674</a>
+        <button type="button" class="chat-link" data-open-chat>チャットで質問する</button>
       </div>
     </div>
   </section>
@@ -801,6 +803,17 @@ body{background:#fff}
   <a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#i-line"/></svg><span>LINEで相談<small>写真を送るだけ</small></span></a>
 </div>
 
+<!-- チャットで相談（回答と受付は /lp/chat.js） -->
+<button type="button" class="chat-fab" id="chatFab" aria-haspopup="dialog" aria-expanded="false"><svg width="18" height="18"><use href="#i-chat"/></svg>チャット</button>
+<div class="chat-panel" id="chatPanel" role="dialog" aria-label="チャットで相談" aria-hidden="true">
+  <div class="chat-head"><div><b>チャットで相談</b><small>廃車・引取りについて、その場で質問できます</small></div><button type="button" class="chat-close" id="chatClose" aria-label="チャットを閉じる">×</button></div>
+  <div class="chat-body" id="chatBody"><div class="msg staff">こんにちは。廃車買取・引取りのご相談を承っています。費用のこと、還付金のこと、動かない車のことなど、お気軽にどうぞ。</div></div>
+  <div class="chat-quick"></div>
+  <form class="chat-form" id="chatForm"><input type="text" id="chatInput" placeholder="メッセージを入力" autocomplete="off" aria-label="メッセージ" /><button type="submit">送信</button></form>
+  <p class="chat-note">詳しいご相談は <a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">LINE</a> やお電話（<a href="tel:+815017215674">050-1721-5674</a>・24時間受付）でも承っています。</p>
+</div>
+
+<script src="/lp/chat.js"></script>
 <script>
 (function(){
   var REGIONS = [
@@ -1001,12 +1014,22 @@ body{background:#fff}
         pref: st.pref, side: SIDE_PREFS.indexOf(st.pref) >= 0 ? st.side : undefined, dispIdx: st.dispIdx,
         run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing,
         name: name, phone: phone, email: email || undefined,
-        preferredDate: fd.get('preferredDate') || '', notes: memo + (fd.get('notes') ? '／' + fd.get('notes') : '')
+        preferredDate: fd.get('preferredDate') || '', notes: memo, remarks: String(fd.get('remarks') || '').trim() || undefined
       })
     }).then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || '送信に失敗しました'); return d; }); })
-      .then(function(){ apply.hidden = true; done.hidden = false; done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' }); try { window.dispatchEvent(new CustomEvent('buymo:lead', { detail: { genre: 'haisha' } })); } catch(e){} })
+      .then(function(d){ apply.hidden = true; done.hidden = false; if (window.buymoReceipt) window.buymoReceipt(done, d); done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'nearest' }); try { window.dispatchEvent(new CustomEvent('buymo:lead', { detail: { genre: 'haisha' } })); } catch(e){} })
       .catch(function(x){ err.textContent = ((x && x.message) || '送信に失敗しました') + '。お電話（050-1721-5674・24時間受付）でもお受けしています。'; err.hidden = false; sb.disabled = false; sb.textContent = '申し込む（無料）'; });
   });
+
+  /* チャット（読み込めなかったときも、計算と申込は動くようにする） */
+  if (window.buymoChat){
+    var chatUi = window.buymoChat.mount({ kind: 'haisha' });
+    if (location.hash === '#chat') chatUi.open(true);
+    var fab = document.getElementById('chatFab');
+    var onFab = function(){ fab.classList.toggle('on', window.scrollY > 520 || document.getElementById('chatPanel').classList.contains('open')); };
+    window.addEventListener('scroll', onFab, { passive:true }); onFab();
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') chatUi.open(false); });
+  }
 
   var targets = document.querySelectorAll('[data-reveal]');
   if ('IntersectionObserver' in window && !reduce){

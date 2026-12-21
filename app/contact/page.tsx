@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Mail, MessageCircle, Phone, CheckCircle2, Banknote, Tag, Loader2 } from 'lucide-react';
+import { Mail, MessageCircle, Phone, CheckCircle2, Banknote, Tag, Loader2, Sparkles } from 'lucide-react';
 import { submitContact } from './actions';
+import { ReceiptNotice } from '@/components/ReceiptNotice';
+import { toReceipt, type Receipt } from '@/lib/receipt';
 import { OPERATOR } from '@/lib/operator';
 import { PHONE_DISPLAY, PHONE_HOURS, PHONE_TEL } from '@/lib/contact';
 type Category = 'general' | 'buyback' | 'listing' | 'payment' | 'account' | 'dealer' | 'repair' | 'other';
@@ -47,7 +49,7 @@ export default function ContactPage() {
   const [email, setEmail] = useState('');
   const [category, setCategory] = useState<Category>('general');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<Receipt | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,7 +88,7 @@ export default function ContactPage() {
     try {
       const res = await submitContact({ name, email, category, message });
       if (res.ok) {
-        setSubmitted(true);
+        setSubmitted(toReceipt(res));
       } else {
         setError(res.error ?? '送信に失敗しました。時間をおいて再度お試しください。');
       }
@@ -107,7 +109,7 @@ export default function ContactPage() {
       </div>
 
       {/* クイックアクション（買取・ダイレクト） */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Link
           href="/listings/valuation"
           className="flex items-center gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-4 transition hover:border-gold-400 hover:shadow-sm"
@@ -130,6 +132,18 @@ export default function ContactPage() {
           <div>
             <p className="font-black text-slate-800">出品する（ダイレクト販売）</p>
             <p className="text-xs text-slate-500">買取保証つき・出品無料でより高く売る</p>
+          </div>
+        </Link>
+        <Link
+          href="/sell/omakase"
+          className="flex items-center gap-3 rounded-2xl border border-navy-200 bg-navy-50 p-4 transition hover:border-navy-400 hover:shadow-sm"
+        >
+          <div className="rounded-xl bg-navy-600 p-2.5">
+            <Sparkles className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <p className="font-black text-slate-800">おまかせ出品を申し込む</p>
+            <p className="text-xs text-slate-500">写真と情報を送るだけ。出品はスタッフが代行（ログイン不要）</p>
           </div>
         </Link>
       </div>
@@ -205,7 +219,8 @@ export default function ContactPage() {
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <CheckCircle2 className="h-12 w-12 text-emerald-500" />
             <p className="font-bold">お問い合わせを受け付けました</p>
-            <p className="text-sm text-slate-500">2営業日以内にご登録のメールアドレスへご返信します。</p>
+            <p className="text-sm text-slate-500">担当者が内容を確認し、2営業日以内にご入力のメールアドレスへご返信します。</p>
+            <ReceiptNotice receipt={submitted} email={email} status={false} />
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">

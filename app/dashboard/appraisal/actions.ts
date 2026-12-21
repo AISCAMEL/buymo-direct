@@ -80,7 +80,7 @@ export async function chooseBuyback(formData: FormData): Promise<void> {
 
   await service.from('appraisal_requests').update({ customer_choice: 'buyback', chosen_at: new Date().toISOString() }).eq('id', id);
 
-  // 一元管理：同じお客様の案件にまとめて社内に知らせ（自動返信は最初の受付の1回だけ）、状態を「成約」へ（声かけメールは止まる）
+  // 一元管理：同じお客様の案件にまとめて社内に知らせ（自動返信も申込ごとに送る）、状態を「成約」へ（声かけメールは止まる）
   const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
   let lineAck = true; // 新しい案件になったときは、一元管理の自動返信（LINE）が届くので二重に送らない
   try {
@@ -99,7 +99,7 @@ export async function chooseBuyback(formData: FormData): Promise<void> {
       register: true,
       source: 'マイページ',
     }, deps);
-    lineAck = r.duplicate;
+    lineAck = !r.jobs.some((j) => j.kind === 'autoreply_line' && j.status === 'sent');
     await syncStatusByRef('appraisal_requests', id, 'won', deps);
   } catch (err) {
     console.error('[chooseBuyback] 受付後の動線に失敗:', err instanceof Error ? err.message : err);

@@ -11,6 +11,7 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
     links: [
       { label: '車を探す', href: '/listings' },
       { label: '車を出品する', href: '/sell' },
+      { label: 'おまかせ出品', href: '/sell/omakase' },
       { label: 'エスクロー決済', href: '/escrow' },
       { label: '名義変更代行', href: '/transfer' },
     ],

@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getDealerForUser } from '@/lib/dealer';
 import { ListingForm, type ListingInitial } from '@/components/ListingForm';
 import { PRIVATE_CAPTIONS } from '@/lib/photo-guide';
+import { SellIntro } from '@/components/SellIntro';
 import { Suspense } from 'react';
 
 export const dynamic = 'force-dynamic';
@@ -24,9 +25,11 @@ export default async function SellPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect('/login?redirect=/sell');
-
   const sp = await searchParams;
+  if (!user) {
+    if (sp.fromAppraisal) redirect(`/login?redirect=${encodeURIComponent(`/sell?fromAppraisal=${sp.fromAppraisal}`)}`);
+    return <SellIntro />;
+  }
   const fromAppraisalId = sp.fromAppraisal;
 
   // 加盟店オーナー/スタッフなら販売店(B2C)出品として dealer_id を付与

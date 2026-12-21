@@ -3,10 +3,13 @@
 // 照合：メールアドレス＋携帯番号の下4桁（旧会員ページと同じ）
 //   - 案件ボード（GAS）：authcheck（メール＋下4桁）→ mycase（そのメールの案件）
 //   - サイトの査定受付（Supabase appraisal_requests）：メールが一致し、電話番号の下4桁が一致するもの
-// どちらかで照合できれば、そのお客様の案件だけを返す（電話番号・メモなどの内部情報は返さない）。
+//   - サイトの廃車・おまかせ出品など（haisha_requests・inquiries）：同じ照合
+// メールを入力しなかった方は、受付番号＋電話番号（全桁）でも確認できる（受付番号は連番なので、下4桁だけでは見せない）。
+// どちらかで照合できれば、そのお客様の案件だけを返す（氏名・電話番号・メール・メモなどは返さない）。
 import { createServiceClient } from '@/lib/supabase/service';
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
 import { validRange } from '@/lib/appraisal-display';
+import { normPhone, type LeadStatus } from '@/lib/leads/types';
 
 /** 案件ボードのステージ（お客様向けの表示順） */
 export const STAGES = ['新規受付', '査定中', '査定額提示', '商談中', '契約', '入金待ち', '完了'] as const;
@@ -32,6 +35,12 @@ export type StatusCase = {
   title: string;
   amount?: number | null;
   range?: { low: number; high: number } | null;
+  /** 受付番号（サイトの申込。例：WB-00012） */
+  no?: string | null;
+  /** 進み具合の段階（廃車・おまかせ出品など、買取と段階が違うもの） */
+  steps?: readonly string[];
+  /** いまの状況の説明（steps を使うもの） */
+  text?: string;
 };
 
 export function last4(v: unknown): string {
@@ -78,7 +87,7 @@ export function boardCase(c: GasCase): StatusCase | null {
   return { kind: 'board', id: String(c.id), date: String(c.date ?? ''), stage, step: stepOf(stage), title: car || (c.genre ? String(c.genre).split('｜')[0] : '車買取のお申し込み'), amount };
 }
 
-type SiteRow = { id: string; created_at: string; status: string; maker: string; model: string; year: number; contact_phone: string | null; price_low?: number | null; price_high?: number | null };
+type SiteRow = { id: string; created_at: string; status: string; maker: string; model: string; year: number; contact_email?: string | null; contact_phone: string | null; price_low?: number | null; price_high?: number | null };
 
 export function siteCase(r: SiteRow): StatusCase {
   // 査定完了でも金額が無い・0円・下限と上限が逆なら、金額を出さず「査定中」のまま見せる（「査定額をお知らせしました」と金額なしが食い違わないように）
@@ -88,6 +97,108 @@ export function siteCase(r: SiteRow): StatusCase {
     kind: 'site', id: r.id.slice(0, 8).toUpperCase(), date: r.created_at.slice(0, 10).replace(/-/g, '/'), stage, step: stepOf(stage),
     title: [r.maker, r.model && r.model !== '(未指定)' ? r.model : '', r.year ? `${r.year}年` : ''].filter(Boolean).join(' '), range,
   };
+}
+
+// ── 受付番号・その後の段階（申込の一元管理 inquiries から補う） ─────────────
+
+export type LeadRow = { case_id: string | null; kind: string; status: LeadStatus; summary: string | null; phone_norm: string | null; created_at: string; refs: { table: string; id: string | null; source: string; at: string }[] | null };
+const LEAD_COLS = 'case_id, kind, status, summary, phone_norm, created_at, refs';
+
+/** 検索（ilike）の「%」「_」「*」は何にでも当たる記号なので、DB の結果をもう一度、文字どおりに照合する */
+export function sameContact(r: { contact_email?: string | null; contact_phone: string | null }, email: string, pin: string): boolean {
+  return String(r.contact_email ?? '').trim().toLowerCase() === email && last4(r.contact_phone) === pin;
+}
+
+/** 成約・見送り・完了の段階と受付番号を足す。1つの受付番号に何台かまとまっているときは、どの車の結果か決められないので番号だけ */
+export function withLead(c: StatusCase, table: string, id: string, leads: LeadRow[]): StatusCase {
+  const lead = leads.find((l) => (l.refs ?? []).some((r) => r.table === table && r.id === id));
+  if (!lead) return c;
+  const alone = (lead.refs ?? []).filter((r) => r.table === table).length === 1;
+  const stage = c.steps || !alone ? null : lead.status === 'won' ? '契約' : lead.status === 'closed' ? '完了' : lead.status === 'lost' ? '見送り' : null;
+  return { ...c, no: lead.case_id, ...(stage ? { stage, step: stepOf(stage) } : {}) };
+}
+
+export const HAISHA_STEPS = ['新規受付', '確認中', '引取りの手配', '引取り完了', 'お支払い', '廃車の手続き完了'] as const;
+const HAISHA_VIEW: Record<string, [number, string]> = {
+  pending: [0, 'お申し込みを受け付けました。担当者が内容を確認しています。'],
+  assessing: [1, '担当者がお車の状態と金額を確認しています。'],
+  arranged: [2, 'お引取りの日程を調整しています。必要書類のご準備をお願いします。'],
+  picked_up: [3, 'お車をお引取りしました。書類を確認のうえ、お支払いの手続きをします。'],
+  paid: [4, '買取代金をお振り込みしました。廃車（抹消）の手続きを進めています。'],
+  erased: [5, '廃車（抹消）の手続きが完了しました。還付金がある場合は別にご案内します。'],
+  refunded: [5, '廃車（抹消）と還付金の手続きが完了しました。ありがとうございました。'],
+};
+type HaishaRow = { id: string; created_at: string; status: string; maker: string | null; model: string | null; year: number | null; contact_email?: string | null; contact_phone: string | null };
+
+export function haishaCase(r: HaishaRow): StatusCase {
+  const base = { kind: 'site' as const, id: r.id.slice(0, 8).toUpperCase(), date: r.created_at.slice(0, 10).replace(/-/g, '/'), title: `廃車買取：${[r.maker, r.model, r.year ? `${r.year}年` : ''].filter(Boolean).join(' ') || 'お車'}`, steps: HAISHA_STEPS };
+  if (r.status === 'cancelled') return { ...base, stage: '見送り', step: -1 };
+  const [step, text] = HAISHA_VIEW[r.status] ?? HAISHA_VIEW.pending;
+  return { ...base, stage: HAISHA_STEPS[step], step, text };
+}
+
+export const CONTACT_STEPS = ['受付', '対応中', '完了'] as const;
+/** お問い合わせ・おまかせ出品：書かれた本文は出さず、種類と進み具合だけ */
+export function contactCase(l: LeadRow): StatusCase {
+  const step = l.status === 'new' ? 0 : l.status === 'closed' || l.status === 'won' ? 2 : 1;
+  const omakase = (l.refs ?? []).some((r) => r.table === 'ops_applications');
+  return {
+    kind: 'site', id: l.case_id ?? '', no: l.case_id, date: l.created_at.slice(0, 10).replace(/-/g, '/'), title: omakase ? 'おまかせ出品のお申し込み' : 'お問い合わせ',
+    steps: CONTACT_STEPS, stage: l.status === 'lost' ? '見送り' : CONTACT_STEPS[step], step: l.status === 'lost' ? -1 : step,
+    text: ['受け付けました。担当者が内容を確認しています。', '担当者が対応しています。メールまたはお電話でご連絡します。', '対応が完了しました。ありがとうございました。'][step],
+  };
+}
+
+/** 査定・廃車の申込を含まない案件（お問い合わせ・おまかせ出品・チャットの相談だけ） */
+function contactOnly(l: LeadRow): boolean {
+  return l.kind === 'contact' || !(l.refs ?? []).some((r) => r.table === 'appraisal_requests' || r.table === 'haisha_requests');
+}
+
+async function leadsByEmail(email: string): Promise<LeadRow[]> {
+  try {
+    const { data } = await createServiceClient().from('inquiries').select(LEAD_COLS).eq('email_norm', email).order('created_at', { ascending: false }).limit(30);
+    return (data ?? []) as LeadRow[];
+  } catch { return []; }
+}
+
+const HAISHA_COLS = 'id, created_at, status, maker, model, year, contact_email, contact_phone';
+
+async function otherSiteCases(email: string, pin: string): Promise<StatusCase[]> {
+  const out: StatusCase[] = [];
+  const leads = await leadsByEmail(email);
+  try {
+    const { data } = await createServiceClient().from('haisha_requests').select(HAISHA_COLS).ilike('contact_email', email).order('created_at', { ascending: false }).limit(20);
+    out.push(...((data ?? []) as HaishaRow[]).filter((r) => sameContact(r, email, pin)).map((r) => withLead(haishaCase(r), 'haisha_requests', r.id, leads)));
+  } catch { /* 表が無ければ出さない */ }
+  out.push(...leads.filter((l) => contactOnly(l) && l.phone_norm && last4(l.phone_norm) === pin).map(contactCase));
+  return out;
+}
+
+/** 受付番号＋電話番号（全桁）で探す（メールを入力しなかった方向け） */
+export async function lookupByNumber(noRaw: string, telRaw: string): Promise<LookupResult> {
+  const no = String(noRaw ?? '').normalize('NFKC').trim().toUpperCase();
+  const phone = normPhone(String(telRaw ?? '').normalize('NFKC'));
+  if (!/^[A-Z]{2,4}-\d{1,8}$/.test(no) || !phone || phone.length < 10) return { ok: false, reason: 'input' };
+  try {
+    const db = createServiceClient();
+    const { data } = await db.from('inquiries').select(LEAD_COLS).eq('case_id', no).limit(1);
+    const lead = ((data ?? []) as LeadRow[])[0];
+    if (!lead || lead.phone_norm !== phone) return { ok: false, reason: 'not_found' };
+    if (contactOnly(lead)) return { ok: true, cases: [contactCase(lead)] };
+    const ids = (t: string) => (lead.refs ?? []).filter((r) => r.table === t && r.id).map((r) => r.id as string);
+    const mine = <T extends { contact_phone: string | null }>(rows: unknown) => ((rows ?? []) as T[]).filter((r) => normPhone(r.contact_phone) === phone);
+    const [a, h] = [ids('appraisal_requests'), ids('haisha_requests')];
+    const cases: StatusCase[] = [];
+    if (a.length) {
+      const { data: rows } = await db.from('appraisal_requests').select('id, created_at, status, maker, model, year, contact_phone, price_low, price_high').in('id', a).order('created_at', { ascending: false });
+      cases.push(...mine<SiteRow>(rows).map((r) => withLead(siteCase(r), 'appraisal_requests', r.id, [lead])));
+    }
+    if (h.length) {
+      const { data: rows } = await db.from('haisha_requests').select(HAISHA_COLS).in('id', h).order('created_at', { ascending: false });
+      cases.push(...mine<HaishaRow>(rows).map((r) => withLead(haishaCase(r), 'haisha_requests', r.id, [lead])));
+    }
+    return cases.length ? { ok: true, cases } : { ok: false, reason: 'not_found' };
+  } catch { return { ok: false, reason: 'not_found' }; }
 }
 
 export type LookupResult = { ok: true; cases: StatusCase[] } | { ok: false; reason: 'input' | 'not_found' | 'badpw' };
@@ -103,12 +214,14 @@ export async function lookupStatus(emailRaw: string, telRaw: string): Promise<Lo
   try {
     const { data } = await createServiceClient()
       .from('appraisal_requests')
-      .select('id, created_at, status, maker, model, year, contact_phone, price_low, price_high')
+      .select('id, created_at, status, maker, model, year, contact_email, contact_phone, price_low, price_high')
       .ilike('contact_email', email)
       .order('created_at', { ascending: false })
       .limit(20);
-    site = ((data ?? []) as SiteRow[]).filter((r) => last4(r.contact_phone) === pin).map(siteCase);
+    const leads = await leadsByEmail(email);
+    site = ((data ?? []) as SiteRow[]).filter((r) => sameContact(r, email, pin)).map((r) => withLead(siteCase(r), 'appraisal_requests', r.id, leads));
   } catch { /* 表が読めないときは案件ボードだけ */ }
+  site = [...site, ...(await otherSiteCases(email, pin))];
 
   // 案件ボード（GAS）：authcheck で照合してから mycase
   let board: StatusCase[] = [];

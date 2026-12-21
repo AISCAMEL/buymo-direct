@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 
 const CATEGORY_LABELS: Record<string, string> = {
   general: '一般的なお問い合わせ',
@@ -15,7 +15,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'その他',
 };
 
-export type ContactResult = { ok: boolean; error?: string };
+export type ContactResult = { ok: boolean; error?: string; caseId?: string | null; mail?: MailState; member?: boolean };
 
 export async function submitContact(input: {
   name: string;
@@ -63,10 +63,12 @@ export async function submitContact(input: {
     console.error('[contact] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 一元管理（lib/leads）：重複判定 → 自動返信（1回だけ）→ 社内通知。買取の相談は案件ボードにも登録し、買取の申込とまとめて追う
+  // 一元管理（lib/leads）：重複判定 → 自動返信（申込ごと）→ 社内通知。買取の相談は案件ボードにも登録し、買取の申込とまとめて追う
   const buyback = category === 'buyback';
+  let caseId: string | null = null;
+  let mail: MailState = 'delayed';
   try {
-    await intakeLead({
+    const r = await intakeLead({
       kind: buyback ? 'kaitori' : 'contact',
       replyKind: 'contact',
       entry: `お問い合わせフォーム（${CATEGORY_LABELS[category]}）`,
@@ -78,9 +80,11 @@ export async function submitContact(input: {
       register: buyback,
       source: 'お問い合わせフォーム',
     }, await liveDeps());
+    caseId = r.caseId;
+    mail = r.mail;
   } catch (err) {
     console.error('[contact] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
 
-  return { ok: true };
+  return { ok: true, caseId, mail, member: !!userId };
 }

@@ -94,6 +94,9 @@ export default async function HomePage() {
                 無料で買取査定
               </Link>
             </div>
+            <Link href="/sell/omakase" className="self-start text-sm font-bold text-white underline underline-offset-4 hover:text-accent-200 sm:text-base">
+              おまかせ出品：写真と情報を送るだけ →
+            </Link>
             <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />
           </div>
         </section>

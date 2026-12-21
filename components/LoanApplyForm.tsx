@@ -1,5 +1,6 @@
 'use client';
 
+import { mailNote, type ReceiptMail } from '@/lib/receipt';
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, ShieldCheck, Info } from 'lucide-react';
@@ -84,6 +85,7 @@ export function LoanApplyForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneId, setDoneId] = useState<string | null>(null);
+  const [mail, setMail] = useState<ReceiptMail>('none');
 
   function breakdownText(): string {
     const lines = [
@@ -131,6 +133,7 @@ export function LoanApplyForm({
       setError(res.error);
       setBusy(false);
     } else {
+      setMail(res.mail ?? 'none');
       setDoneId(res.id ?? 'ok');
     }
   }
@@ -144,6 +147,7 @@ export function LoanApplyForm({
           この内容で受付しました。<strong>担当が正式な申請フォームをメールでお送りします</strong>ので、
           ご記入・ご返送ください。審査状況はマイページでも確認できます。
         </p>
+        {mail !== 'none' && <p className="text-sm text-slate-600">{mailNote(mail)}</p>}
         <div className="flex justify-center gap-2 pt-2">
           <Link href="/dashboard/loans" className="btn-primary">申込状況を見る</Link>
           <Link href="/listings" className="btn-outline">車を探す</Link>

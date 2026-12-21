@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { calcHaishaPrice, calcHaishaRefund, type HaishaInput } from '@/lib/haisha';
-import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 
@@ -50,6 +50,9 @@ export async function POST(req: Request) {
   }
 
   const str = (v: unknown, max = 100) => { const s = String(v ?? '').trim(); return s ? s.slice(0, max) : null; };
+  // お客様が書いた備考（廃車LP）。notes（査定条件の要約）と分けて受け取り、保存は同じ列にまとめる
+  const remarks = str(body.remarks, 600);
+  const notes = [str(body.notes, remarks ? 380 : 1000), remarks && `【お客様の備考】${remarks}`].filter(Boolean).join('\n') || null;
   const numOrNull = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
 
   let haishaId: string | null = null;
@@ -82,7 +85,7 @@ export async function POST(req: Request) {
       contact_phone: phone,
       contact_email: email || null,
       preferred_date: str(body.preferredDate, 20),
-      notes: str(body.notes, 1000),
+      notes,
       status: 'pending',
     }).select('id').maybeSingle();
     if (ins.error) throw new Error(ins.error.message);
@@ -91,28 +94,32 @@ export async function POST(req: Request) {
     console.error('[haisha] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 受付後の動線は一元管理（lib/leads）：重複判定 → 案件ボード登録 → 自動返信（1回だけ）→ 社内通知。失敗は記録して再送
+  // 受付後の動線は一元管理（lib/leads）：重複判定 → 案件ボード登録 → 自動返信（申込ごと）→ 社内通知。失敗は記録して再送
   const vehicle = `${str(body.maker, 40) ?? ''} ${str(body.model, 60) ?? ''}`.trim() || '廃車車両';
   const car = `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`;
   const offerTxt = price.outOfTable ? '別途お見積り' : `${price.offer.toLocaleString('ja-JP')}円`;
   const needs = price.blocked || price.outOfTable;
   // お客様あての自動返信：別途査定（水没・火災・エンジン欠品など）では、価格表の金額を提示額として書かない（画面の表示と同じ）
   const customerOfferTxt = needs ? '別途お見積り（お車を確認してお知らせします）' : offerTxt;
+  let caseId: string | null = null;
+  let mail: MailState = email ? 'delayed' : 'none';
   try {
-    await intakeLead({
+    const r = await intakeLead({
       kind: 'haisha',
       entry: '廃車買取LP',
       name, phone, email: email || null, userId,
       summary: car,
       lines: [`車両：${car}`, `地域：${input.pref}`, `提示額：${offerTxt}`, `還付金（概算）：${refund.total.toLocaleString('ja-JP')}円`, needs ? '要別途査定（引取不可・水没・火災・エンジン欠品 等）' : null,
-        body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null].filter(Boolean) as string[],
-      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${customerOfferTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`],
-      internalNotes: str(body.notes, 1000),
+        body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null, remarks ? `備考（お客様）：${remarks}` : null].filter(Boolean) as string[],
+      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${customerOfferTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`, ...(remarks ? [`備考：${remarks}`] : [])],
+      internalNotes: notes,
       ref: { table: 'haisha_requests', id: haishaId },
       register: true,
       source: '廃車買取LP',
       photos: [],
     }, await liveDeps());
+    caseId = r.caseId;
+    mail = r.mail;
   } catch (err) {
     console.error('[haisha] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
@@ -136,5 +143,6 @@ export async function POST(req: Request) {
     offer: price.outOfTable ? null : price.offer,
     refund: refund.total,
     needsAssessment: price.blocked || price.outOfTable,
+    caseId, mail, member: !!userId,
   });
 }
