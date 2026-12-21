@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { syncInquiryStatus } from '@/lib/leads/pipeline';
 import { isUuid } from '@/lib/appraisal-input';
 
 // 査定 → ダイレクト出品への移行を記録（appraisal に listing_id / converted_at を紐付け）。
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
     if (!Array.isArray(data) || data.length !== 1) {
       return NextResponse.json({ error: '対象の査定が見つかりません' }, { status: 403 });
     }
+    // 出品に進んだので、受付一覧も「成約」にする（査定額の声かけメールを止める）
+    await syncInquiryStatus('appraisal_requests', appraisalId, 'won');
   } catch (err) {
     console.error('[appraisal/convert] 失敗:', err instanceof Error ? err.message : err);
   }

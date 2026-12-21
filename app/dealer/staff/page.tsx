@@ -1,6 +1,8 @@
 import { UserPlus, Shield, Trash2 } from 'lucide-react';
 import { requireDealer } from '@/lib/dealer';
 import { formatDate } from '@/lib/format';
+import { createServiceClient } from '@/lib/supabase/service';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 import { inviteStaff, removeStaff, updateStaffRole } from '@/app/dealer/actions';
 
 export const dynamic = 'force-dynamic';
@@ -17,9 +19,16 @@ export default async function DealerStaffPage() {
 
   const { data: staffRows } = await (supabase as any)
     .from('dealer_staff')
-    .select('*, profiles(id, display_name, avatar_url)')
+    .select('id, user_id, role, created_at')
     .eq('dealer_id', dealer.dealerId)
     .order('created_at');
+
+  // 名前は別に引いて合成する（dealer_staff と profiles は直接つながっておらず、まとめて引くと一覧が空になる）
+  const staffIds = ((staffRows ?? []) as { user_id: string }[]).map((s) => s.user_id);
+  const { data: profs } = staffIds.length
+    ? await createServiceClient().from('profiles').select('id, display_name').in('id', staffIds)
+    : { data: [] };
+  const nameById = new Map(((profs ?? []) as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name]));
 
   const { data: invites } = await (supabase as any)
     .from('dealer_invitations')
@@ -29,6 +38,7 @@ export default async function DealerStaffPage() {
     .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false });
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
   const canManage = ['owner', 'manager'].includes(dealer.role);
 
   return (
@@ -48,15 +58,14 @@ export default async function DealerStaffPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {(staffRows ?? []).map((s: any) => {
-              const p = s.profiles;
               const isCurrentOwner = s.role === 'owner';
               return (
                 <tr key={s.id}>
                   <td className="px-4 py-3 font-bold">
-                    {p?.display_name ?? '—'}
+                    {nameById.get(s.user_id) || '（名前未設定）'}
                   </td>
                   <td className="px-4 py-3">
-                    {canManage && !isCurrentOwner ? (
+                    {dealer.isOwner && !isCurrentOwner ? (
                       <form action={updateStaffRole.bind(null, s.id, s.role === 'manager' ? 'staff' : 'manager')} className="inline">
                         <button type="submit" className={`badge cursor-pointer ${ROLE_CLASS[s.role]} hover:opacity-80`}>
                           {ROLE_LABEL[s.role]}
@@ -97,9 +106,9 @@ export default async function DealerStaffPage() {
               <option value="staff">スタッフ</option>
               <option value="manager">マネージャー</option>
             </select>
-            <button type="submit" className="btn-accent">招待メールを送信</button>
+            <PendingSubmitButton className="btn-accent" pendingText="送信中…">招待メールを送信</PendingSubmitButton>
           </form>
-          <p className="mt-2 text-xs text-slate-400">招待リンクは7日間有効です。</p>
+          <p className="mt-2 text-xs text-slate-400">招待リンクは7日間有効です。メールが届かないときは、下の「招待待ち」のリンクをコピーして本人に送ってください。</p>
         </div>
       )}
 
@@ -109,12 +118,20 @@ export default async function DealerStaffPage() {
           <h2 className="mb-3 font-bold text-sm text-slate-700">招待待ち</h2>
           <ul className="space-y-2 text-sm">
             {(invites ?? []).map((inv: any) => (
-              <li key={inv.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
+              <li key={inv.id} className="space-y-2 rounded-lg bg-slate-50 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>{inv.email}</span>
                 <div className="flex items-center gap-3">
                   <span className={`badge ${ROLE_CLASS[inv.role]}`}>{ROLE_LABEL[inv.role]}</span>
                   <span className="text-xs text-slate-400">期限 {formatDate(inv.expires_at)}</span>
                 </div>
+                </div>
+                {canManage && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="shrink-0 text-slate-500">招待リンク</span>
+                    <code className="min-w-0 flex-1 select-all break-all rounded bg-white px-2 py-1">{`${siteUrl}/dealer/invite/${inv.token}`}</code>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

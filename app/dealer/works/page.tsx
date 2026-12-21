@@ -13,7 +13,7 @@ export default async function DealerWorksPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dealer/works');
-  const { data: dealer } = await supabase.from('dealers').select('id').eq('owner_id', user.id).maybeSingle();
+  const { data: dealer } = await supabase.from('dealers').select('id').eq('owner_id', user.id).order('created_at').limit(1).maybeSingle();
   if (!dealer) redirect('/dealer/register');
 
   const { data, error } = await supabase

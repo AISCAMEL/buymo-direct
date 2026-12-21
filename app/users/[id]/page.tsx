@@ -114,7 +114,10 @@ export default async function UserProfilePage({ params }: { params: Params }) {
                   <span className="text-xs text-slate-400">{formatDate(r.created_at)}</span>
                 </div>
                 {r.comment && <p className="mt-2 text-sm text-slate-700">{r.comment}</p>}
-                <p className="mt-1 text-xs text-slate-400">— {r.reviewer?.display_name ?? '匿名'}</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-xs text-slate-400">— {r.reviewer?.display_name ?? '匿名'}</p>
+                  <ReportDialog targetType="review" targetId={r.id} loggedIn={!!user} label="この評価を通報" />
+                </div>
               </li>
             ))}
           </ul>

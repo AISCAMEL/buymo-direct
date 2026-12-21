@@ -4,7 +4,7 @@ const yen = (n: number) => `${Math.round(n).toLocaleString('ja-JP')}円`;
 
 /** 申込1件の進み具合（受付 → 査定中 → 査定額 → … → 完了） */
 export function StatusCard({ c }: { c: StatusCase }) {
-  const steps = c.kind === 'site' ? STAGES.slice(0, 3) : STAGES;
+  const steps = c.kind === 'site' && c.step < 3 ? STAGES.slice(0, 3) : STAGES;
   return (
     <div className="card space-y-3 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

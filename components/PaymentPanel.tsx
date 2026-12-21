@@ -8,7 +8,7 @@ import { setPaymentMethod, confirmEscrowPayment } from '@/app/escrow/actions';
 import { PAYMENT_METHODS, LOAN_APR_FROM, CARD_MAX_YEN, isCardAllowed } from '@/lib/constants';
 import { LoanSimulator } from '@/components/LoanSimulator';
 import { CouponInput } from '@/components/CouponInput';
-import { cn } from '@/lib/format';
+import { cn, formatYen } from '@/lib/format';
 import type { PaymentMethod } from '@/lib/types';
 import type { BankAccount } from '@/lib/settings';
 
@@ -28,7 +28,11 @@ const ICONS: Record<PaymentMethod, typeof CreditCard> = {
 export function PaymentPanel({
   escrowId,
   currentMethod,
-  loanPrincipal,
+  subtotal,
+  total,
+  couponDiscount,
+  installments,
+  locked,
   squareConfigured,
   squareAppId,
   squareLocationId,
@@ -38,7 +42,14 @@ export function PaymentPanel({
 }: {
   escrowId: string;
   currentMethod: PaymentMethod | null;
-  loanPrincipal: number;
+  /** 小計（車両代金＋手数料＋名義変更＋オプション）。カードの上限とローン試算に使う */
+  subtotal: number;
+  /** 実際のお支払い額 */
+  total: number;
+  couponDiscount: number;
+  installments: number;
+  /** 2回払いの1回目が入金済み */
+  locked: boolean;
   squareConfigured: boolean;
   squareAppId?: string;
   squareLocationId?: string;
@@ -49,22 +60,22 @@ export function PaymentPanel({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [couponId, setCouponId] = useState<string | null>(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
 
   const cardRef = useRef<any>(null);
   const [cardReady, setCardReady] = useState(false);
-  const useSquareCard = currentMethod === 'credit' && squareConfigured && !!squareAppId;
+  const useSquareCard = currentMethod === 'credit' && installments !== 2 && squareConfigured && !!squareAppId;
 
   // 高額取引はカード不可（本体＋手数料の小計が上限超なら銀行振込へ誘導）
-  const cardAllowed = isCardAllowed(loanPrincipal);
+  const cardAllowed = isCardAllowed(subtotal);
 
   async function chooseMethod(method: PaymentMethod) {
     if (method === currentMethod) return;
     if (method === 'credit' && !cardAllowed) return;
     setBusy(true);
-    await setPaymentMethod(escrowId, method);
+    setError(null);
+    const res = await setPaymentMethod(escrowId, method);
     setBusy(false);
+    if (res.error) setError(res.error);
     router.refresh();
   }
 
@@ -119,8 +130,9 @@ export function PaymentPanel({
         }
         sourceId = result.token;
       }
-      const res = await confirmEscrowPayment(escrowId, sourceId, couponId, couponDiscount);
+      const res = await confirmEscrowPayment(escrowId, sourceId);
       if (res.error) throw new Error(res.error);
+      setBusy(false);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : '入金に失敗しました');
@@ -135,10 +147,7 @@ export function PaymentPanel({
       {/* クーポン */}
       <div>
         <p className="mb-1.5 text-sm font-bold text-slate-700">クーポンコード</p>
-        <CouponInput
-          totalAmount={loanPrincipal}
-          onApply={(disc, cid) => { setCouponDiscount(disc); setCouponId(cid); }}
-        />
+<CouponInput escrowId={escrowId} discount={couponDiscount} disabled={locked || !!transferReported} />
       </div>
 
       <div className="space-y-2">
@@ -152,7 +161,7 @@ export function PaymentPanel({
               key={key}
               type="button"
               onClick={() => chooseMethod(key)}
-              disabled={busy || disabledCard}
+              disabled={busy || disabledCard || locked || transferReported}
               className={cn(
                 'flex w-full items-center gap-3 rounded-lg border p-3 text-left transition',
                 selected ? 'border-navy-400 bg-navy-50' : 'border-slate-200 hover:bg-slate-50',
@@ -209,11 +218,11 @@ export function PaymentPanel({
           <p className="text-xs text-slate-600">
             ※ 提携ローンの年率は <span className="font-bold">{LOAN_APR_FROM}%〜</span>（審査により決定）。
             分割金利は提携ローン会社との契約となり、エスクロー合計（現金価格）には含まれません。
-            「入金を確定する」でローン利用の意思表示として記録します。
+            「ローンの利用を申告する」で運営にお知らせします。ローン会社からの入金を運営が確認すると、取引が次へ進みます。
           </p>
           <div className="border-t border-slate-200 pt-3">
             <p className="mb-2 text-sm font-bold text-slate-700">返済シミュレーション</p>
-            <LoanSimulator principal={loanPrincipal} aprFrom={LOAN_APR_FROM} />
+            <LoanSimulator principal={subtotal} aprFrom={LOAN_APR_FROM} />
             <Link href="/loan/apply" className="mt-2 inline-block text-xs font-bold text-accent-600 hover:underline">
               提携ローンの仮審査を申し込む →
             </Link>
@@ -222,7 +231,7 @@ export function PaymentPanel({
       )}
 
       {/* クレジット：Square カードフォーム or デモ */}
-      {currentMethod === 'credit' && (
+      {currentMethod === 'credit' && installments !== 2 && (
         <div className="rounded-lg bg-slate-50 p-3">
           {useSquareCard ? (
             <>
@@ -244,14 +253,21 @@ export function PaymentPanel({
 
       {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-600">{error}</p>}
 
-      {currentMethod && !(currentMethod === 'cash' && transferReported) && (
+      {currentMethod === 'loan' && transferReported && (
+        <p className="rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-700">ローン利用の申告を受け付けました。運営の入金確認をお待ちください。</p>
+      )}
+      {currentMethod === 'credit' && installments === 2 && (
+        <p className="text-sm text-slate-600">2回払いは、下の「Squareの決済ページで支払う」からお手続きください。</p>
+      )}
+
+      {currentMethod && !transferReported && !(currentMethod === 'credit' && installments === 2) && (
         <button onClick={pay} disabled={busy || (useSquareCard && !cardReady)} className="btn-accent w-full py-3 text-base">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {currentMethod === 'credit'
-            ? useSquareCard ? 'カードで支払う' : 'デモで入金を確定'
+            ? useSquareCard ? `カードで${formatYen(total)}を支払う` : 'デモで入金を確定'
             : currentMethod === 'cash'
             ? '振込みました（運営が確認します）'
-            : '入金を確定する'}
+            : 'ローンの利用を申告する（運営が確認します）'}
         </button>
       )}
     </div>

@@ -1,86 +1,26 @@
-// KYC Auto-scoring system
+// 本人確認の審査で見る参考情報。書類の中身は機械で読んでいないため、点数や合否は出さない。
+// 承認・差し戻しは、必ず人が書類を見て決める。
 
-export interface KycScoreInput {
-  hasDriversLicense: boolean;  // from kyc_verifications table
-  hasMyNumber: boolean;
-  hasPassport: boolean;
+export interface KycReferenceInput {
+  hasSelfie: boolean;
   phoneVerified: boolean;
-  emailVerified: boolean;
   accountAgeDays: number;
-  priorTransactions: number;
+  completedDeals: number;
+  /** この会員への通報の件数 */
+  reports: number;
+  /** 取引メッセージの重大な検知の件数 */
+  severeFlags: number;
 }
 
-export interface KycScoreResult {
-  score: number;        // 0-100
-  grade: 'A' | 'B' | 'C' | 'D';
-  autoDecision: 'approved' | 'manual_review' | 'rejected';
-  reasons: string[];
-}
+export type KycReferenceItem = { label: string; value: string; caution: boolean };
 
-export function calculateKycScore(input: KycScoreInput): KycScoreResult {
-  let score = 0;
-  const reasons: string[] = [];
-
-  // Document scoring
-  if (input.hasDriversLicense) {
-    score += 30;
-    reasons.push('運転免許証あり (+30)');
-  }
-  if (input.hasMyNumber) {
-    score += 25;
-    reasons.push('マイナンバーカードあり (+25)');
-  }
-  if (input.hasPassport) {
-    score += 20;
-    reasons.push('パスポートあり (+20)');
-  }
-
-  // Verification scoring
-  if (input.phoneVerified) {
-    score += 10;
-    reasons.push('電話番号確認済み (+10)');
-  }
-  if (input.emailVerified) {
-    score += 5;
-    reasons.push('メールアドレス確認済み (+5)');
-  }
-
-  // Account maturity
-  if (input.accountAgeDays > 30) {
-    score += 5;
-    reasons.push('アカウント開設30日以上 (+5)');
-  }
-
-  // Prior transaction history
-  if (input.priorTransactions > 0) {
-    score += 5;
-    reasons.push(`取引実績あり (${input.priorTransactions}件) (+5)`);
-  }
-
-  // Clamp to 0-100
-  score = Math.min(100, Math.max(0, score));
-
-  // Grade determination
-  let grade: KycScoreResult['grade'];
-  if (score >= 80) {
-    grade = 'A';
-  } else if (score >= 60) {
-    grade = 'B';
-  } else if (score >= 40) {
-    grade = 'C';
-  } else {
-    grade = 'D';
-  }
-
-  // Auto decision
-  let autoDecision: KycScoreResult['autoDecision'];
-  if (grade === 'A' || grade === 'B') {
-    autoDecision = 'approved';
-  } else if (grade === 'C') {
-    autoDecision = 'manual_review';
-  } else {
-    autoDecision = 'rejected';
-  }
-
-  return { score, grade, autoDecision, reasons };
+export function kycReference(i: KycReferenceInput): KycReferenceItem[] {
+  return [
+    { label: '自撮り', value: i.hasSelfie ? '提出あり' : '提出なし', caution: !i.hasSelfie },
+    { label: '電話番号の確認', value: i.phoneVerified ? '済み' : 'まだ', caution: !i.phoneVerified },
+    { label: '会員登録から', value: `${i.accountAgeDays}日`, caution: i.accountAgeDays < 3 },
+    { label: '完了した取引', value: `${i.completedDeals}件`, caution: false },
+    { label: '通報された件数', value: `${i.reports}件`, caution: i.reports > 0 },
+    { label: 'メッセージの重大な検知', value: `${i.severeFlags}件`, caution: i.severeFlags > 0 },
+  ];
 }

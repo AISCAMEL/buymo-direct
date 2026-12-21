@@ -2,8 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-
-const ALLOWED = ['q', 'maker', 'model', 'body', 'pref', 'price', 'year', 'mileage', 'fuel', 'transmission', 'norepair', 'sort'];
+import { pickSearchParams } from '@/lib/search';
 
 /** 現在の検索条件を保存（要ログイン）。 */
 export async function saveSearch(
@@ -16,12 +15,8 @@ export async function saveSearch(
   } = await supabase.auth.getUser();
   if (!user) return { error: '保存にはログインが必要です' };
 
-  // 許可キーのみ抽出
-  const clean: Record<string, string> = {};
-  for (const k of ALLOWED) {
-    const v = params[k];
-    if (v) clean[k] = String(v);
-  }
+  // 検索条件のキーのみ抽出
+  const clean = pickSearchParams(params);
 
   const { error } = await supabase.from('saved_searches').insert({
     user_id: user.id,

@@ -92,7 +92,7 @@ export default async function ColumnArticlePage({ params }: { params: Params }) 
         {/* CTA */}
         <div className="mt-8 rounded-2xl bg-navy-50 p-6 text-center">
           <p className="font-black text-navy-800">まずは無料査定から</p>
-          <p className="mt-1 text-sm text-slate-600">写真を送るだけ。手数料0円・買取保証つき・エスクロー決済で安心。</p>
+          <p className="mt-1 text-sm text-slate-600">写真を送るだけ。直接取引は手数料0円・買取保証つき。エスクロー決済も選べます（利用時は手数料あり）。</p>
           <div className="mt-4 flex justify-center gap-2">
             <Link href="/listings/valuation" className="btn-gold">無料査定を申し込む</Link>
             <Link href="/sell" className="btn-outline">クルマを出品する</Link>

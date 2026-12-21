@@ -17,6 +17,9 @@ import { formatYen } from '@/lib/format';
 import { EscrowPayButton } from '@/components/EscrowPayButton';
 import { ExportButton } from '@/components/ExportButton';
 import { ESCROW_NEXT_ACTION as NEXT_ACTION } from '@/lib/escrow';
+import { escrowBuyerTotal, escrowSubtotal, splitInTwo } from '@/lib/escrow-total';
+import { dealKycBlock } from '@/lib/kyc-gate';
+import { createServiceClient } from '@/lib/supabase/service';
 import { judgeTitleTransfer } from '@/lib/title-region';
 import { defaultTitleService, isKeiBody, titleOptionOf, titleServiceChoices, titleServiceFee, titleServiceLabel } from '@/lib/title-service';
 import { PurchaseRoles } from '@/components/PurchaseRoles';
@@ -64,9 +67,10 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const couponDiscount = (tx as any).coupon_discount ?? 0;
   const loanFeeAmt = (tx as any).loan_fee ?? 0;
   // 追加オプション（保証・車庫証明など）
-  const optionsTotal = (tx as any).options_total ?? 0;
   const savedOptions = (Array.isArray((tx as any).options) ? (tx as any).options : []) as { key: string; label: string; amount: number }[];
-  const total = tx.amount + tx.escrow_fee + tx.title_fee + optionsTotal + tx.installment_fee + loanFeeAmt - couponDiscount;
+  const total = escrowBuyerTotal(tx);
+  // カードが使えるか（1回・2回払いとも、小計で判定。サーバー側と同じ基準）
+  const cardOk = isCardAllowed(escrowSubtotal(tx));
   // 売り手の受取内訳：取引作成時に記録した売り手負担のエスクロー手数料（seller_fee）を受取額から差し引く。
   // 個人の出品は買い手と同額。作成済みの取引は記録した金額のまま表示（遡って変えない）。
   const sellerFeeAmt = (tx as any).seller_fee ?? 0;
@@ -89,8 +93,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const paid1 = (tx as any).installment_1_paid ?? false;
   const paid2 = (tx as any).installment_2_paid ?? false;
   const installmentLocked = paid1 || paid2; // 一部入金後は回数変更不可
-  const half1 = Math.ceil(total / 2);
-  const half2 = total - half1;
+  const [half1, half2] = splitInTwo(total);
   let nextCharge = total;
   let payStage = '';
   if (installmentCount === 2) {
@@ -98,6 +101,13 @@ export default async function EscrowPage({ params }: { params: Params }) {
     else if (!paid2) { nextCharge = half2; payStage = '2回のうち 2回目'; }
     else { nextCharge = 0; }
   }
+
+  // 本人確認が済むまで、お支払いには進めない（2回払いの途中は止めない）
+  const kycBlock = status === 'initiated' && !paid1
+    ? await dealKycBlock(createServiceClient(), { buyerId: tx.buyer_id, sellerId: tx.seller_id, listingId: tx.listing_id, viewerId: user.id })
+    : null;
+  const canPay = status === 'initiated' && isBuyer && hasConsent && !kycBlock;
+  const editable = status === 'initiated' && isBuyer && !transferReported && !installmentLocked;
 
   const next = NEXT_ACTION[status];
   const canAct = next && (next.by === 'both' || next.by === role);
@@ -107,7 +117,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const canCancel = status === 'initiated' || status === 'funds_held';
   const isTerminal = status === 'completed' || status === 'cancelled' || status === 'disputed';
 
-  const advanceBound = advanceEscrow.bind(null, id);
+  const advanceBound = advanceEscrow.bind(null, id, status);
   const cancelBound = cancelEscrow.bind(null, id);
 
   // Square 設定（クライアントのカードフォーム用）
@@ -160,7 +170,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
           ))}
           {tx.installment_fee > 0 && (
             <div className="flex justify-between">
-              <dt className="text-slate-500">クレジット分割手数料（4.2%）</dt>
+              <dt className="text-slate-500">{installmentCount === 2 ? '2回払いの手数料' : 'クレジット決済手数料（4.2%）'}</dt>
               <dd className="font-bold">{formatYen(tx.installment_fee)}</dd>
             </div>
           )}
@@ -206,7 +216,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
 
       {/* 名義変更代行（エスクローでは必須・買い手負担。取引開始前・買主のみ区分を変更可）。
           「自分で手続き」は選べない。軽自動車は区分1つ、普通車は遠隔（標準）／近隣・封印不要。 */}
-      {status === 'initiated' && isBuyer && (
+      {editable && (
         <div className="card p-6">
           <h2 className="mb-1 font-bold">名義変更代行（エスクロー利用時は必須）</h2>
           <p className="mb-3 text-xs text-slate-500">行政書士が書類作成・運輸支局での移転登録を代行します（買い手負担・外せません）。必要書類のご用意・ご返送はお客様に行っていただきます。</p>
@@ -231,7 +241,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
             </div>
           )}
           <div className="space-y-2">
-            {titleServiceChoices(isKeiCar).map((svc) => {
+            {titleServiceChoices(isKeiCar).filter((c) => !(c === 'standard' && titleJudge.distance === 'far')).map((svc) => {
               const key = titleOptionOf(svc);
               const opt = { label: titleServiceLabel(svc), desc: svc === 'remote' ? '遠方前提の標準。出張封印と行政書士の手続きを含みます' : svc === 'standard' ? '同一地方（近隣）で出張封印が不要な場合' : '軽自動車（封印なし）', fee: titleServiceFee(svc, pricing) };
               const selected = isKeiCar || tx.title_option === key;
@@ -267,7 +277,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
       </div>
 
       {/* 追加オプション（保証・車庫証明）。取引開始前・買主のみ。支払総額へ反映。 */}
-      {status === 'initiated' && isBuyer && (
+      {editable && (
         <EscrowOptionsPicker
           escrowId={id}
           vehicle={{
@@ -288,11 +298,22 @@ export default async function EscrowPage({ params }: { params: Params }) {
       )}
 
       {/* 入金（取引開始前・買主のみ・同意後）：支払い方法選択＋Square決済 */}
-      {status === 'initiated' && isBuyer && hasConsent && (
+      {kycBlock && (
+        <div className="card border-amber-200 bg-amber-50 p-6">
+          <h2 className="mb-1 font-bold text-amber-900">お支払いの前に本人確認が必要です</h2>
+          <p className="text-sm text-amber-900">{kycBlock.message}</p>
+          {kycBlock.self && <Link href="/dashboard/kyc" className="btn-accent mt-3 inline-flex">本人確認へ進む</Link>}
+        </div>
+      )}
+      {canPay && (
         <PaymentPanel
           escrowId={id}
           currentMethod={paymentMethod}
-          loanPrincipal={tx.amount + tx.escrow_fee + tx.title_fee + optionsTotal}
+          subtotal={escrowSubtotal(tx)}
+          total={total}
+          couponDiscount={couponDiscount}
+          installments={installmentCount}
+          locked={installmentLocked}
           squareConfigured={squareConfigured}
           squareAppId={squareAppId}
           squareLocationId={squareLocationId}
@@ -303,7 +324,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
       )}
 
       {/* 支払い回数（カードの1回あたり上限が不安な場合に2回へ分割） */}
-      {status === 'initiated' && isBuyer && hasConsent && (
+      {canPay && cardOk && !transferReported && (
         <div className="card p-6">
           <h2 className="mb-1 font-bold">お支払い回数</h2>
           <p className="mb-3 text-sm text-slate-500">
@@ -341,7 +362,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
       )}
 
       {/* Square Checkout Link による支払い（カード上限内かつ同意後のみ表示） */}
-      {status === 'initiated' && isBuyer && hasConsent && nextCharge > 0 && isCardAllowed(nextCharge) && (
+      {canPay && !transferReported && paymentMethod === 'credit' && nextCharge > 0 && cardOk && (
         <div className="card p-6">
           <h2 className="mb-2 font-bold">Squareの決済ページで支払う</h2>
           <p className="mb-4 text-sm text-slate-500">
@@ -353,7 +374,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
       )}
 
       {/* カード上限超：事前に「カード不可・銀行振込へ」を明示 */}
-      {status === 'initiated' && isBuyer && hasConsent && nextCharge > 0 && !isCardAllowed(nextCharge) && (
+      {canPay && nextCharge > 0 && !cardOk && (
         <div className="card p-6">
           <h2 className="mb-1 font-bold">お支払いについて</h2>
           <p className="text-sm text-slate-600">

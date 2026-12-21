@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createNotification } from '@/lib/notifications';
+import { formatYen } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -40,7 +42,7 @@ export async function POST(req: Request) {
     // 出品の確認
     const { data: listing, error: listingError } = await supabase
       .from('listings')
-      .select('seller_id, status, price')
+      .select('seller_id, status, title, expires_at')
       .eq('id', listingId)
       .maybeSingle();
     if (listingError) {
@@ -48,7 +50,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: '出品の確認に失敗しました' });
     }
     if (!listing) return NextResponse.json({ error: '出品が見つかりません' });
-    if (listing.status !== 'active') {
+    const expired = !!listing.expires_at && new Date(listing.expires_at).getTime() <= Date.now();
+    if (listing.status !== 'active' || expired) {
       return NextResponse.json({ error: 'この出品は現在受付できません' });
     }
     if (listing.seller_id === user.id) {
@@ -74,6 +77,21 @@ export async function POST(req: Request) {
       console.error('[api/offers] upsert error:', error);
       return NextResponse.json({ error: error.message });
     }
+
+    // 売主へのお知らせ（失敗してもオファーは成立）
+    after(async () => {
+      try {
+        await createNotification(
+          listing.seller_id,
+          'message',
+          '価格のオファーが届きました',
+          `「${listing.title}」に ${formatYen(amount)} のオファーが届きました。内容を確認して返信してください。`,
+          '/dashboard/offers',
+        );
+      } catch (e) {
+        console.error('[api/offers] 売主への通知に失敗:', e);
+      }
+    });
 
     return NextResponse.json({ error: null });
   } catch (err) {

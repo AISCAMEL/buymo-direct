@@ -9,6 +9,8 @@ export type DealerContext = {
   isOwner: boolean;
 };
 
+// 1人に複数の登録があっても落ちないよう、いちばん古い登録を使う。
+
 /** 加盟店スタッフか確認。未認証 or 非スタッフは redirect。 */
 export async function requireDealer(): Promise<{ supabase: ReturnType<typeof createClient> extends Promise<infer T> ? T : never; user: { id: string }; dealer: DealerContext }> {
   const supabase = await createClient();
@@ -20,6 +22,8 @@ export async function requireDealer(): Promise<{ supabase: ReturnType<typeof cre
     .from('dealer_staff')
     .select('dealer_id, role')
     .eq('user_id', user.id)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
 
   if (staffRow) {
@@ -35,6 +39,8 @@ export async function requireDealer(): Promise<{ supabase: ReturnType<typeof cre
     .from('dealers')
     .select('id, status')
     .eq('owner_id', user.id)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
 
   if (dealerRow) {
@@ -56,6 +62,8 @@ export async function getDealerForUser(userId: string): Promise<DealerContext | 
     .from('dealer_staff')
     .select('dealer_id, role')
     .eq('user_id', userId)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
 
   if (staffRow) {
@@ -66,6 +74,8 @@ export async function getDealerForUser(userId: string): Promise<DealerContext | 
     .from('dealers')
     .select('id')
     .eq('owner_id', userId)
+    .order('created_at')
+    .limit(1)
     .maybeSingle();
 
   if (dealerRow) {
@@ -89,12 +99,13 @@ export async function verifyApiKey(key: string): Promise<string | null> {
   const supabase = createServiceClient();
   const { data } = await supabase
     .from('dealer_api_keys')
-    .select('dealer_id, dealer_id(status)')
+    .select('dealer_id')
     .eq('key_hash', hash)
     .maybeSingle();
   if (!data) return null;
-  // 最終使用日時を更新（fire-and-forget）
-  supabase.from('dealer_api_keys').update({ last_used_at: new Date().toISOString() }).eq('key_hash', hash);
+  // 最終使用日時を更新（失敗しても認証は通す）。待たないと実行されない
+  const { error: usedErr } = await supabase.from('dealer_api_keys').update({ last_used_at: new Date().toISOString() }).eq('key_hash', hash);
+  if (usedErr) console.error('[dealer] APIキーの最終使用日時の更新に失敗:', usedErr.message);
   return data.dealer_id as string;
 }
 

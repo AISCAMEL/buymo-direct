@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/admin';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
+import { setContactStatus } from './actions';
 import { Mail, Inbox } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   payment: '決済・エスクロー',
   account: 'アカウント',
   dealer: '加盟店',
+  repair: '故障・修理',
   other: 'その他',
 };
 
@@ -105,7 +107,14 @@ export default async function AdminContactPage() {
                 </span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{r.message}</p>
-              <div className="mt-2 text-right">
+              <div className="mt-2 flex flex-wrap items-center justify-end gap-3">
+                {(['new', 'in_progress', 'resolved'] as const).filter((s) => s !== r.status).map((s) => (
+                  <form key={s} action={setContactStatus}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <input type="hidden" name="status" value={s} />
+                    <button className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50">「{STATUS_LABEL[s]}」にする</button>
+                  </form>
+                ))}
                 <a
                   href={`mailto:${r.email}?subject=${encodeURIComponent('【BUYMO】お問い合わせの件')}`}
                   className="text-xs font-bold text-navy-600 hover:underline"

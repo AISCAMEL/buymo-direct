@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { Search, Car, JapaneseYen } from 'lucide-react';
-import { MAKERS, BODY_TYPES, YEAR_OPTIONS } from '@/lib/constants';
+import { BODY_TYPES, YEAR_OPTIONS } from '@/lib/constants';
+import { formMakers, formModels, searchMakers } from '@/lib/maker-options';
 
 // トップのヒーロー内「タブ切替の検索ボックス」。
 // ・購入タブ … メーカー/車種(ボディ)/年式 → /listings（既存の検索パラメータ）
@@ -12,8 +13,8 @@ export function HeroSearchTabs() {
   const [tab, setTab] = useState<'buy' | 'sell'>('buy');
   const [maker, setMaker] = useState('');
 
-  const makerList = Object.keys(MAKERS);
-  const models = maker && MAKERS[maker] ? MAKERS[maker] : [];
+  const makerList = tab === 'buy' ? searchMakers(maker) : formMakers(maker);
+  const models = formModels(maker);
 
   return (
     <div className="mx-auto mt-6 max-w-xl rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5 lg:mx-0">

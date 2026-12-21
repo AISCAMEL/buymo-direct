@@ -22,6 +22,9 @@ const APPRAISAL_LABEL: Record<string, string> = {
   pending: '受付済み',
   in_review: '査定中',
   completed: '結果が届きました',
+  won: 'ご成約',
+  lost: '見送り',
+  closed: '完了',
 };
 
 const OA_ID = process.env.NEXT_PUBLIC_LINE_OA_ID || '@964nkhyl';

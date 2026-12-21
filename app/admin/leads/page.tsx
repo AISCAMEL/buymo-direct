@@ -53,7 +53,7 @@ function campaignTextOf(r: Row): string {
 
 const FILTERS = ['all', 'need', ...PIPELINE_STAGES.map((s) => s.key), 'unreachable', 'lost', 'other'] as const;
 
-export default async function AdminLeadsPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+export default async function AdminLeadsPage({ searchParams }: { searchParams: Promise<{ f?: string; error?: string }> }) {
   const sp = await searchParams;
   const filter = (FILTERS as readonly string[]).includes(sp.f ?? '') ? (sp.f as string) : 'all';
   const supabase = await createClient();
@@ -97,6 +97,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-4">
       <h1 className="flex items-center gap-2 text-2xl font-black"><UserPlus className="h-6 w-6 text-navy-500" />加盟店・プロ希望</h1>
+      {sp.error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-700">{sp.error}</p>}
 
       {!pipelineReady && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-bold text-red-700">

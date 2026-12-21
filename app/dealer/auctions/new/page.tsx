@@ -3,14 +3,17 @@ import { ArrowLeft } from 'lucide-react';
 import { requireDealer } from '@/lib/dealer';
 import { getPricingConfig } from '@/lib/settings';
 import { formatYen } from '@/lib/format';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 import { createAuctionListing } from '../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'オークションに出品 | 加盟店' };
 
 export default async function NewAuctionPage() {
-  await requireDealer();
+  const { dealer, supabase } = await requireDealer();
   const cfg = await getPricingConfig();
+  const { data: d } = await supabase.from('dealers').select('status').eq('id', dealer.dealerId).maybeSingle();
+  const approved = (d as { status?: string } | null)?.status === 'approved';
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -22,6 +25,11 @@ export default async function NewAuctionPage() {
         出品料 <b>{formatYen(cfg.auctionListingFee)}</b>／台（出品時に発生）。
       </p>
 
+      {!approved ? (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-800">
+          出品は、本部の承認後（停止中の場合は解除後）に使えます。
+        </p>
+      ) : (
       <form action={createAuctionListing} className="card space-y-4 p-6">
         <div><label className="label">車名 *</label><input name="car_name" required className="input" placeholder="例）プリウス S 2019年式" /></div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -30,8 +38,9 @@ export default async function NewAuctionPage() {
           <div><label className="label">走行距離（km）</label><input name="mileage" type="number" className="input" placeholder="45000" /></div>
           <div><label className="label">希望落札価格（円）</label><input name="reserve_price" type="number" className="input" placeholder="1200000" /></div>
         </div>
-        <button type="submit" className="btn-accent w-full">この内容で出品する</button>
+        <PendingSubmitButton className="btn-accent w-full">この内容で出品する</PendingSubmitButton>
       </form>
+      )}
     </div>
   );
 }

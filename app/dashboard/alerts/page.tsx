@@ -39,19 +39,19 @@ export default function AlertsPage() {
     <div className="space-y-5 max-w-2xl">
       <div className="flex items-center gap-2">
         <Bell className="h-6 w-6 text-amber-500" />
-        <h1 className="text-2xl font-black">値下げ通知</h1>
+        <h1 className="text-2xl font-black">目標価格のメモ</h1>
       </div>
 
       <p className="text-sm text-slate-500">
-        設定した価格以下になった車両をお知らせします。通知はこのデバイスに保存されます。
+        買いたい価格をこの端末に残しておくメモです。値下げのお知らせは届きません。いまの価格は「見る」から車のページでご確認ください。
       </p>
 
       {alerts.length === 0 ? (
         <div className="card p-10 text-center">
           <Bell className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-bold text-slate-500">値下げ通知はまだ設定されていません</p>
+          <p className="text-sm font-bold text-slate-500">目標価格のメモはまだありません</p>
           <p className="text-xs text-slate-400 mt-1 mb-4">
-            気になる車両のページから「値下げ通知」ボタンで設定できます
+            気になる車両のページから「目標価格をメモ」ボタンで残せます
           </p>
           <Link href="/listings" className="btn-primary text-sm">
             車を探す
@@ -71,16 +71,16 @@ export default function AlertsPage() {
                   <p className="font-bold text-navy-800 truncate">{a.title}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
                     <span className="text-slate-500">
-                      現在 <span className="font-bold text-navy-700">{formatYen(a.currentPrice)}</span>
+                      メモしたときの価格 <span className="font-bold text-navy-700">{formatYen(a.currentPrice)}</span>
                     </span>
                     <span className="text-slate-300">→</span>
                     <span className="text-slate-500">
-                      通知 <span className="font-bold text-amber-600">{formatYen(a.targetPrice)}</span>
+                      目標 <span className="font-bold text-amber-600">{formatYen(a.targetPrice)}</span>
                       <span className="ml-1 text-xs text-slate-400">(-{pct}% / -{formatYen(saving)})</span>
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    設定日: {new Date(a.createdAt).toLocaleDateString('ja-JP')}
+                    メモした日: {new Date(a.createdAt).toLocaleDateString('ja-JP')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -94,7 +94,7 @@ export default function AlertsPage() {
                     onClick={() => remove(a.id)}
                     className="flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
                   >
-                    <BellOff className="h-3.5 w-3.5" /> 解除
+                    <BellOff className="h-3.5 w-3.5" /> 消す
                   </button>
                 </div>
               </div>
@@ -104,10 +104,9 @@ export default function AlertsPage() {
       )}
 
       <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
-        <p className="font-bold mb-1">通知について</p>
+        <p className="font-bold mb-1">ご注意</p>
         <p className="text-xs text-amber-700">
-          値下げ通知はこのデバイスのブラウザに保存されます。
-          プッシュ通知を有効にすると、価格変更時にスマートフォンにも通知が届きます。
+          メモはこの端末のブラウザにだけ保存されます。ほかの端末では見られず、価格が変わってもお知らせは届きません。
         </p>
       </div>
     </div>

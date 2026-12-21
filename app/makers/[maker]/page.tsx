@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const BASE = SITE_BASE;
   return {
     title: `${maker}の中古車`,
-    description: `${maker}の中古車を個人間で直接売買。BUYMO ダイレクトで${maker}の出品車両を探しましょう。手数料0円・エスクロー決済で安心。`,
+    description: `${maker}の中古車を個人間で直接売買。BUYMO ダイレクトで${maker}の出品車両を探しましょう。直接取引は手数料0円。エスクロー決済も選べます（利用時は手数料あり）。`,
     alternates: { canonical: `${BASE}/makers/${encodedMaker}` },
     openGraph: {
       title: `${maker}の中古車`,

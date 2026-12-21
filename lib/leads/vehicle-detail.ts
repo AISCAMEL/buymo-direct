@@ -1,6 +1,7 @@
 // 申込の詳細画面の「車両詳細」：元の受付データ（査定依頼・廃車）や受付時の記録から、入力された全項目を画面用に並べる。
 // 副作用なし（読み取りは画面側）。値がない項目は null にし、画面で「未入力」と出す。
 import { diagnosisLabel, DIAGNOSIS_QUESTIONS, sellTimingLabel } from '@/lib/appraisal-diagnosis';
+import { CONDITION_LABEL } from '@/lib/appraisal-input';
 import { DISP_CLASSES, MISSING_LABELS, OWNER_LABELS, RUN_LABELS, WEIGHT_CLASSES } from '@/lib/haisha';
 import type { Job, Lead } from './types';
 
@@ -35,7 +36,7 @@ const photosOf = (v: unknown): DetailPhoto[] => (Array.isArray(v) ? v : [])
   .map((p) => (typeof p === 'string' ? { url: p, caption: null } : { url: String((p as DetailPhoto | null)?.url ?? ''), caption: text((p as DetailPhoto | null)?.caption) }))
   .filter((p) => /^https?:\/\//.test(p.url));
 
-const COND: Record<string, string> = { excellent: '極上', good: '良好', fair: '普通', poor: '難あり' };
+const COND = CONDITION_LABEL;
 const LP_LABEL: Record<string, string> = { lp_mileage: '走行距離（選んだ範囲）', lp_page: '申込ページのジャンル' };
 
 export function appraisalRows(r: DbRow): DetailRow[] {

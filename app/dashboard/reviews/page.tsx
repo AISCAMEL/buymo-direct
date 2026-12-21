@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Star, MessageSquare } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { RatingStars } from '@/components/RatingStars';
+import { ReportDialog } from '@/components/ReportDialog';
 import { formatDate, formatYen } from '@/lib/format';
 import type { ReviewWithReviewer } from '@/lib/types';
 
@@ -158,6 +159,7 @@ export default async function ReviewsDashboardPage() {
                     {r.comment}
                   </p>
                 )}
+                <div className="mt-2 text-right"><ReportDialog targetType="review" targetId={r.id} loggedIn label="この評価を通報" /></div>
               </li>
             ))}
           </ul>

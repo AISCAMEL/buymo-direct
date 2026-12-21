@@ -110,7 +110,7 @@ const SERVICES = [
     href: '/dashboard/favorites',
     icon: Heart,
     label: 'お気に入り',
-    desc: '気になる車をブックマーク。価格変動の通知も受け取れます。',
+    desc: '気になる車をブックマーク。あとからまとめて見比べられます。',
     badge: null,
     color: 'text-red-600 bg-red-50',
   },

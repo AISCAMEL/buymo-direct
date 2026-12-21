@@ -97,7 +97,7 @@ export default async function DashboardHaishaPage() {
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-navy-200 p-3 text-sm">
                     <p className="text-xs text-slate-500">その場提示 買取額</p>
-                    <p className="text-xl font-black text-accent-600 tabular-nums">{r.offer_price != null ? formatYen(r.offer_price) : '別途見積'}</p>
+                    <p className="text-xl font-black text-accent-600 tabular-nums">{r.offer_price != null && !r.needs_assessment ? formatYen(r.offer_price) : '別途見積'}</p>
                   </div>
                   <div className="rounded-xl border border-gold-200 p-3 text-sm">
                     <p className="text-xs text-slate-500">還付金（別枠・概算）</p>

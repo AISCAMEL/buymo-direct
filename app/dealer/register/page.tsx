@@ -3,10 +3,12 @@ import { createClient } from '@/lib/supabase/server';
 import { getDealerForUser } from '@/lib/dealer';
 import { applyDealer } from '@/app/dealer/actions';
 import { PREFECTURES } from '@/lib/constants';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 
 export const dynamic = 'force-dynamic';
 
-export default async function DealerRegisterPage() {
+export default async function DealerRegisterPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dealer/register');
@@ -16,6 +18,12 @@ export default async function DealerRegisterPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6 py-8">
       <h1 className="text-2xl font-black">加盟店 申込フォーム</h1>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
+          {error === 'input' ? '店舗名と都道府県を入れてください。' : '申し込みを保存できませんでした。時間をおいて、もう一度お試しください。'}
+        </p>
+      )}
 
       <form action={applyDealer} className="card space-y-5 p-6">
         <div>
@@ -56,7 +64,7 @@ export default async function DealerRegisterPage() {
           申込後、本部が審査を行います（1〜3営業日）。承認されると加盟店ダッシュボードが使用可能になります。
         </div>
 
-        <button type="submit" className="btn-accent w-full py-3">申し込む</button>
+        <PendingSubmitButton className="btn-accent w-full py-3" pendingText="送信中…">申し込む</PendingSubmitButton>
       </form>
     </div>
   );

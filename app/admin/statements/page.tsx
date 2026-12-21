@@ -3,6 +3,7 @@ import { CalendarClock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getPricingConfig } from '@/lib/settings';
 import { formatYen, formatDate } from '@/lib/format';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 import { closeAllBilling } from '@/app/admin/statements/actions';
 import { STATEMENT_STATUS_LABEL, STATEMENT_STATUS_CLS, formatStatementNo, closingDateFor, type StatementStatus } from '@/lib/fee-statement';
 
@@ -13,7 +14,8 @@ type Row = {
   dealer?: { name: string | null } | null;
 };
 
-export default async function AdminStatementsPage() {
+export default async function AdminStatementsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
+  const { notice, error } = await searchParams;
   const supabase = await createClient();
   const cfg = await getPricingConfig();
   const defaultClosing = closingDateFor(new Date(), cfg.billingClosingDay);
@@ -30,6 +32,9 @@ export default async function AdminStatementsPage() {
     <div className="space-y-5">
       <h1 className="flex items-center gap-2 text-2xl font-black"><CalendarClock className="h-6 w-6 text-navy-500" />手数料の締め請求</h1>
 
+      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+
       {/* 締め処理 */}
       <div className="card space-y-3 p-5">
         <h2 className="font-bold text-slate-700">締めを実行</h2>
@@ -42,7 +47,7 @@ export default async function AdminStatementsPage() {
             <label className="label">締め日</label>
             <input name="period_end" type="date" defaultValue={defaultClosing} className="input w-48" />
           </div>
-          <button className="btn-accent">この締め日で全加盟店を締める</button>
+          <PendingSubmitButton className="btn-accent">この締め日で全加盟店を締める</PendingSubmitButton>
         </form>
       </div>
 

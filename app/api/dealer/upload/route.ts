@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'ログインが必要です' }, { status: 401 });
 
   // 自社の加盟店を特定（オーナーのみ）
-  const { data: dealer } = await supabase.from('dealers').select('id').eq('owner_id', user.id).maybeSingle();
+  const { data: dealer } = await supabase.from('dealers').select('id').eq('owner_id', user.id).order('created_at').limit(1).maybeSingle();
   const dealerId = (dealer as { id: string } | null)?.id;
   if (!dealerId) return NextResponse.json({ error: '加盟店オーナーのみアップロードできます' }, { status: 403 });
 

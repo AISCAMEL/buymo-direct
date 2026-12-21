@@ -1,13 +1,18 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { adminContext, logAdminAction, logAdminChange } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
 import { recordDealerSaleCommission } from '@/lib/sale-commission';
-import { sendEmail, emailLayout, sendPaymentConfirmedEmail } from '@/lib/email';
+import { sendEmail, emailLayout, sendKycApprovedEmail } from '@/lib/email';
+import { after } from 'next/server';
+import { cancelEscrowTx, notifyPaymentHeld } from '@/lib/escrow-service';
+import { escrowBuyerTotal } from '@/lib/escrow-total';
+import { escapeHtml } from '@/lib/ops-alert';
 import { createNotification } from '@/lib/notifications';
 import { issueDealerForLead } from '@/app/admin/leads/issue-dealer';
-import type { ListingStatus, EscrowStatus, LoanAppStatus, ReportStatus, AnnouncementLevel } from '@/lib/types';
+import type { ListingStatus, LoanAppStatus, ReportStatus, AnnouncementLevel } from '@/lib/types';
 
 const LOAN_STATUS_JA: Record<LoanAppStatus, string> = {
   submitted: '受付', reviewing: '審査中', approved: '承認', rejected: '否決',
@@ -27,66 +32,106 @@ export async function adminSetListingStatus(listingId: string, status: ListingSt
 export async function adminDeleteListing(listingId: string) {
   const ctx = await adminContext();
   if (!ctx) return;
+  // 取引の記録がある出品を消すと、取引・会話・評価もまとめて消えてしまうため、非公開にとどめる
+  const { count, error } = await createServiceClient().from('escrow_transactions').select('id', { count: 'exact', head: true }).eq('listing_id', listingId);
+  if (error || (count ?? 0) > 0) {
+    await ctx.supabase.from('listings').update({ status: 'closed' }).eq('id', listingId);
+    await logAdminAction(ctx, 'listing.status.closed', 'listing', listingId, '取引の記録があるため、削除せず非公開にしました');
+    revalidatePath('/admin/listings');
+    return;
+  }
   await ctx.supabase.from('listings').delete().eq('id', listingId);
   await logAdminAction(ctx, 'listing.delete', 'listing', listingId);
   revalidatePath('/admin/listings');
 }
 
-/** 取引ステータスの管理者上書き（係争/キャンセル等）。 */
-export async function adminSetEscrowStatus(escrowId: string, status: EscrowStatus) {
-  const ctx = await adminContext();
-  if (!ctx) return;
-  await ctx.supabase.from('escrow_transactions').update({ status }).eq('id', escrowId);
-  // 完了に変更した場合、加盟店の自社在庫なら成果報酬を記録
-  if (status === 'completed') {
-    await recordDealerSaleCommission(escrowId);
-  }
-  await logAdminAction(ctx, `escrow.status.${status}`, 'escrow', escrowId);
+/** 取引画面に結果の案内つきで戻る。 */
+function escrowBack(error?: string | null): never {
   revalidatePath('/admin/escrow');
+  redirect(error ? `/admin/escrow?error=${encodeURIComponent(error)}` : '/admin/escrow');
 }
 
-/** 銀行振込の着金を確認し、エスクローを funds_held に遷移（＋当事者へ通知）。 */
+/** 取引を係争中にする。解除したときに戻せるよう、いまの状態を記録しておく。 */
+export async function adminDisputeEscrow(escrowId: string) {
+  const ctx = await adminContext();
+  if (!ctx) return;
+  const svc = createServiceClient();
+  const { data: tx } = await svc.from('escrow_transactions').select('status, buyer_id, seller_id').eq('id', escrowId).maybeSingle();
+  if (!tx || ['completed', 'cancelled', 'disputed'].includes(tx.status)) escrowBack('この取引は、いまの状態では係争にできません');
+  const { error: evErr } = await svc.from('escrow_events').insert({
+    escrow_id: escrowId, type: 'dispute_opened', actor_role: 'admin', created_by: ctx.userId,
+    title: '⚠️ 本部が取引を一時停止しました', body: null, meta: { previous: tx.status },
+  });
+  if (evErr) escrowBack('記録に失敗したため、変更しませんでした。もう一度お試しください。');
+  const { data: ok } = await svc.from('escrow_transactions').update({ status: 'disputed' }).eq('id', escrowId).eq('status', tx.status).select('id').maybeSingle();
+  if (!ok) escrowBack('ほかの操作で状態が変わりました。画面を確認してください。');
+  await logAdminAction(ctx, 'escrow.status.disputed', 'escrow', escrowId);
+  after(() => Promise.all([tx.buyer_id, tx.seller_id].map((u: string) =>
+    createNotification(u, 'escrow', '取引を一時停止しました', '本部が内容を確認しています。確認が終わるまでお待ちください。', `/escrow/${escrowId}`).catch(() => {}))));
+  revalidatePath(`/escrow/${escrowId}`);
+  escrowBack();
+}
+
+/** 係争を解除し、係争にする前の状態へ戻す（未入金の取引を先に進めない）。 */
+export async function adminResolveDispute(escrowId: string) {
+  const ctx = await adminContext();
+  if (!ctx) return;
+  const svc = createServiceClient();
+  const [{ data: tx }, { data: ev }] = await Promise.all([
+    svc.from('escrow_transactions').select('status, buyer_id, seller_id, installment_count, installment_1_paid, installment_2_paid').eq('id', escrowId).maybeSingle(),
+    svc.from('escrow_events').select('meta').eq('escrow_id', escrowId).eq('type', 'dispute_opened').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (!tx || tx.status !== 'disputed') escrowBack('この取引は係争中ではありません');
+  const prev = (ev as { meta?: { previous?: string } } | null)?.meta?.previous;
+  // 記録のない古い係争は、カードの入金記録があれば「入金・保全」、なければ「取引開始」に戻す
+  const cardPaid = tx.installment_1_paid && (tx.installment_count !== 2 || tx.installment_2_paid);
+  const back = prev && ['initiated', 'funds_held', 'inspection', 'title_transfer'].includes(prev) ? prev : cardPaid ? 'funds_held' : 'initiated';
+  const { data: ok } = await svc.from('escrow_transactions').update({ status: back }).eq('id', escrowId).eq('status', 'disputed').select('id').maybeSingle();
+  if (!ok) escrowBack('ほかの操作で状態が変わりました。画面を確認してください。');
+  await logAdminAction(ctx, `escrow.dispute_resolved.${back}`, 'escrow', escrowId);
+  after(() => Promise.all([tx.buyer_id, tx.seller_id].map((u: string) =>
+    createNotification(u, 'escrow', '取引を再開しました', '本部の確認が終わりました。取引画面からお手続きを続けてください。', `/escrow/${escrowId}`).catch(() => {}))));
+  revalidatePath(`/escrow/${escrowId}`);
+  escrowBack();
+}
+
+/** 本部による取引のキャンセル（カードの返金・出品の公開・当事者への通知まで行う）。 */
+export async function adminCancelEscrow(escrowId: string) {
+  const ctx = await adminContext();
+  if (!ctx) return;
+  const r = await cancelEscrowTx(createServiceClient(), escrowId, {
+    from: ['initiated', 'funds_held', 'inspection', 'title_transfer', 'disputed'], actorId: ctx.userId, byAdmin: true,
+  });
+  if (!r.error) {
+    await logAdminAction(ctx, 'escrow.status.cancelled', 'escrow', escrowId);
+  }
+  revalidatePath(`/escrow/${escrowId}`);
+  escrowBack(r.error);
+}
+
+/** 銀行振込・ローンの入金を確認し、保全（funds_held）に進める（＋当事者へ通知）。 */
 export async function adminConfirmBankTransfer(escrowId: string) {
   const ctx = await adminContext();
   if (!ctx) return;
 
   const svc = createServiceClient();
-  const { data: tx } = await svc
-    .from('escrow_transactions')
-    .select('status, payment_method, buyer_id, seller_id, listing_id, amount')
-    .eq('id', escrowId)
-    .maybeSingle();
-  if (!tx) return;
-  if (tx.status !== 'initiated' || tx.payment_method !== 'cash') return; // 対象外
-
-  const { error } = await svc
+  const { data: tx } = await svc.from('escrow_transactions').select('*').eq('id', escrowId).maybeSingle();
+  if (!tx || tx.status !== 'initiated' || tx.payment_method === 'credit' || !tx.transfer_reported_at) {
+    escrowBack('この取引は入金確認の対象ではありません');
+  }
+  const { data: held } = await svc
     .from('escrow_transactions')
     .update({ status: 'funds_held' })
     .eq('id', escrowId)
-    .eq('status', 'initiated');
-  if (error) return;
+    .eq('status', 'initiated')
+    .select('id')
+    .maybeSingle();
+  if (!held) escrowBack('入金確認を保存できませんでした。画面を更新してお試しください。');
 
-  // 当事者へ入金確認を通知（fire-and-forget）
-  ;(async () => {
-    try {
-      const [listingRes, buyerRes, sellerRes] = await Promise.all([
-        svc.from('listings').select('title').eq('id', tx.listing_id).maybeSingle(),
-        svc.auth.admin.getUserById(tx.buyer_id),
-        svc.auth.admin.getUserById(tx.seller_id),
-      ]);
-      const listingTitle = (listingRes.data as { title?: string } | null)?.title ?? '';
-      const buyerEmail = buyerRes.data?.user?.email;
-      const sellerEmail = sellerRes.data?.user?.email;
-      if (buyerEmail) await sendPaymentConfirmedEmail(buyerEmail, { listingTitle, amount: tx.amount, escrowId, role: 'buyer' });
-      if (sellerEmail) await sendPaymentConfirmedEmail(sellerEmail, { listingTitle, amount: tx.amount, escrowId, role: 'seller' });
-      await createNotification(tx.seller_id, 'escrow', '入金を確認しました', `「${listingTitle}」の入金（銀行振込）が確認されました。取引を進めてください。`, `/escrow/${escrowId}`);
-      await createNotification(tx.buyer_id, 'escrow', '入金が確認されました', `「${listingTitle}」のご入金を確認しました。現車確認・お引渡しへ進みます。`, `/escrow/${escrowId}`);
-    } catch { /* 通知失敗は無視 */ }
-  })().catch(() => {});
-
-  await logAdminAction(ctx, 'escrow.bank_transfer.confirmed', 'escrow', escrowId);
-  revalidatePath('/admin/escrow');
+  after(() => notifyPaymentHeld(escrowId));
+  await logAdminAction(ctx, 'escrow.bank_transfer.confirmed', 'escrow', escrowId, `${escrowBuyerTotal(tx)}円`);
   revalidatePath(`/escrow/${escrowId}`);
+  escrowBack();
 }
 
 /** ローン仮審査のステータス変更。 */
@@ -181,73 +226,87 @@ export async function adminSetAnnouncementPinned(id: string, pinned: boolean) {
   revalidatePath('/announcements');
 }
 
-/** KYC 書類を承認。profiles.kyc_status を 'verified' に更新。 */
-export async function adminApproveKyc(userId: string) {
-  const ctx = await adminContext();
-  if (!ctx) return;
-
+/** 本人確認の結果を反映する。書類・会員の状態とも、本人以外は書き換えられない決まりのため、本部の権限（service role）で保存する。 */
+async function saveKycDecision(userId: string, docId: string, submittedAt: string, status: 'verified' | 'rejected', note: string | null): Promise<string | null> {
+  const svc = createServiceClient();
   const now = new Date().toISOString();
-
-  // 承認前の状態を確認（ポイント二重付与の防止）
-  const { data: beforeRow } = await ctx.supabase
-    .from('profiles')
-    .select('kyc_status')
-    .eq('id', userId)
-    .maybeSingle();
-  const alreadyVerified = (beforeRow as { kyc_status?: string } | null)?.kyc_status === 'verified';
-
-  await ctx.supabase
-    .from('kyc_documents')
-    .update({ status: 'verified', reviewed_at: now, note: null })
-    .eq('user_id', userId);
-  await ctx.supabase
-    .from('profiles')
-    .update({ kyc_status: 'verified', kyc_verified_at: now })
-    .eq('id', userId);
-
-  // 初回承認時のみ 100 ポイントを付与（対象ユーザーへの書き込みは service role）
-  if (!alreadyVerified) {
-    try {
-      const service = createServiceClient();
-      const { data: existing } = await service
-        .from('user_points')
-        .select('points')
-        .eq('user_id', userId)
-        .maybeSingle();
-      const currentPoints = (existing as { points?: number } | null)?.points ?? 0;
-      await service
-        .from('user_points')
-        .upsert({ user_id: userId, points: currentPoints + 100, updated_at: now }, { onConflict: 'user_id' });
-      await service.from('point_transactions').insert({
-        user_id: userId,
-        amount: 100,
-        reason: 'kyc_verified',
-        ref_id: crypto.randomUUID(),
-      });
-    } catch { /* ポイント付与の失敗は本人確認の承認を妨げない */ }
+  // 審査した書類と同じ提出分だけを確定する（審査中に出し直された書類を、見ないまま承認しない）
+  const { data: doc, error } = await svc.from('kyc_documents')
+    .update({ status, reviewed_at: now, note })
+    .eq('id', docId).eq('user_id', userId).eq('status', 'pending').eq('submitted_at', submittedAt)
+    .select('id').maybeSingle();
+  if (error) return '保存に失敗しました。もう一度お試しください。';
+  if (!doc) return '書類が出し直されたか、すでに審査済みです。画面を更新してご確認ください。';
+  const { data: prof, error: pErr } = await svc.from('profiles')
+    .update({ kyc_status: status, kyc_verified_at: status === 'verified' ? now : null })
+    .eq('id', userId).select('id').maybeSingle();
+  if (pErr || !prof) {
+    await svc.from('kyc_documents').update({ status: 'pending', reviewed_at: null, note: null }).eq('id', docId);
+    return '会員の状態を更新できませんでした。もう一度お試しください。';
   }
-
-  await logAdminAction(ctx, 'kyc.approve', 'user', userId);
-  revalidatePath('/admin/kyc');
+  return null;
 }
 
-/** KYC 書類を却下。profiles.kyc_status を 'rejected' に更新。 */
-export async function adminRejectKyc(userId: string, note?: string) {
+function kycBack(error: string | null): never {
+  revalidatePath('/admin/kyc');
+  redirect(error ? `/admin/kyc?error=${encodeURIComponent(error)}` : '/admin/kyc');
+}
+
+/** 本人確認の書類を承認する（人が書類を見て行う）。 */
+export async function adminApproveKyc(userId: string, docId: string, submittedAt: string) {
   const ctx = await adminContext();
   if (!ctx) return;
+  const error = await saveKycDecision(userId, docId, submittedAt, 'verified', null);
+  if (error) kycBack(error);
 
-  const now = new Date().toISOString();
-  await ctx.supabase
-    .from('kyc_documents')
-    .update({ status: 'rejected', reviewed_at: now, note: note ?? null })
-    .eq('user_id', userId);
-  await ctx.supabase
-    .from('profiles')
-    .update({ kyc_status: 'rejected' })
-    .eq('id', userId);
+  // 初回承認時のみ 100 ポイントを付与
+  try {
+    const service = createServiceClient();
+    const { data: given } = await service.from('point_transactions').select('id').eq('user_id', userId).in('reason', ['kyc_verified', 'kyc_auto_approved']).limit(1);
+    if (!given?.length) {
+      const { data: existing } = await service.from('user_points').select('points').eq('user_id', userId).maybeSingle();
+      const currentPoints = (existing as { points?: number } | null)?.points ?? 0;
+      await service.from('user_points')
+        .upsert({ user_id: userId, points: currentPoints + 100, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      await service.from('point_transactions').insert({ user_id: userId, amount: 100, reason: 'kyc_verified', ref_id: docId });
+    }
+  } catch { /* ポイント付与の失敗は本人確認の承認を妨げない */ }
 
-  await logAdminAction(ctx, 'kyc.reject', 'user', userId, note);
-  revalidatePath('/admin/kyc');
+  await logAdminAction(ctx, 'kyc.approve', 'user', userId);
+  after(async () => {
+    try {
+      await createNotification(userId, 'kyc', '本人確認が完了しました', 'ご購入・ご売却のお手続きに進めるようになりました。', '/dashboard/kyc');
+      const { data } = await createServiceClient().auth.admin.getUserById(userId);
+      if (data?.user?.email) await sendKycApprovedEmail(data.user.email);
+    } catch (e) { console.error('[kyc] 承認のお知らせに失敗:', e instanceof Error ? e.message : e); }
+  });
+  kycBack(null);
+}
+
+/** 本人確認の書類を差し戻す。理由は本人に伝わる。 */
+export async function adminRejectKyc(userId: string, docId: string, submittedAt: string, note: string) {
+  const ctx = await adminContext();
+  if (!ctx) return;
+  const reason = note.trim().slice(0, 300);
+  if (!reason) kycBack('差し戻す理由を入力してください（ご本人に伝わります）');
+  const error = await saveKycDecision(userId, docId, submittedAt, 'rejected', reason);
+  if (error) kycBack(error);
+
+  await logAdminAction(ctx, 'kyc.reject', 'user', userId, reason);
+  after(async () => {
+    try {
+      await createNotification(userId, 'kyc', '本人確認の書類をもう一度ご提出ください', `理由：${reason}`, '/dashboard/kyc');
+      const { data } = await createServiceClient().auth.admin.getUserById(userId);
+      if (data?.user?.email) {
+        await sendEmail({
+          to: data.user.email,
+          subject: '【BUYMO】本人確認の書類をもう一度ご提出ください',
+          html: emailLayout('本人確認の書類について', `<p>ご提出いただいた書類では確認ができませんでした。</p><p>理由：${escapeHtml(reason)}</p><p>マイページの「本人確認」から、もう一度ご提出をお願いします。</p>`),
+        });
+      }
+    } catch (e) { console.error('[kyc] 差し戻しのお知らせに失敗:', e instanceof Error ? e.message : e); }
+  });
+  kycBack(null);
 }
 
 /** マッチング手数料の請求ステータスを変更（請求済み/入金済み/免除/取消）。 */
@@ -286,11 +345,11 @@ export async function adminConvertLeadToDealer(leadId: string): Promise<void> {
     const { error } = await ctx.supabase.from('dealer_leads').update(withNote).eq('id', leadId);
     if (error) await ctx.supabase.from('dealer_leads').update({ status: 'contacted', updated_at: now }).eq('id', leadId);
     revalidatePath('/admin/leads');
-    return;
+    redirect(`/admin/leads?error=${encodeURIComponent('発行には、ご本人の会員登録が必要です。申込と同じメールアドレスでの登録をご案内ください。')}`);
   }
 
   const issued = await issueDealerForLead(l);
-  if (!issued.ok) return;
+  if (!issued.ok) redirect(`/admin/leads?error=${encodeURIComponent(issued.error)}`);
 
   await ctx.supabase.from('dealer_leads').update({ status: 'converted', updated_at: new Date().toISOString() }).eq('id', leadId);
   await logAdminAction(ctx, 'lead.convert', 'dealer_lead', leadId, issued.dealerId ?? undefined);
@@ -325,14 +384,19 @@ export async function adminDecideMembership(appId: string, approve: boolean) {
   const { data: app } = await ctx.supabase.from('membership_applications').select('user_id').eq('id', appId).maybeSingle();
   const userId = (app as { user_id?: string } | null)?.user_id;
   const now = new Date().toISOString();
-  await ctx.supabase
+  const { error } = await ctx.supabase
     .from('membership_applications')
     .update({ status: approve ? 'approved' : 'rejected', decided_by: ctx.userId, decided_at: now, updated_at: now })
     .eq('id', appId);
+  if (error) return;
   if (approve && userId) {
-    await ctx.supabase.from('profiles').update({ member_tier: 'paid' }).eq('id', userId);
+    await createServiceClient().from('profiles').update({ member_tier: 'paid' }).eq('id', userId);
   }
   await logAdminAction(ctx, `membership.${approve ? 'approve' : 'reject'}`, 'user', userId ?? appId);
+  if (userId) {
+    await createNotification(userId, 'system', '有料会員のお申し込みの結果', approve ? '承認されました。有料会員としてご利用いただけます。' : '今回は承認されませんでした。', '/membership')
+      .catch((e) => console.error('[membership] 結果の通知に失敗:', e instanceof Error ? e.message : e));
+  }
   revalidatePath('/admin/members');
 }
 
@@ -342,7 +406,7 @@ export async function adminSetMemberTier(userId: string, tier: string) {
   if (!ctx) return;
   const t = tier === 'paid' ? 'paid' : 'free';
   const { data: old } = await ctx.supabase.from('profiles').select('member_tier').eq('id', userId).maybeSingle();
-  await ctx.supabase.from('profiles').update({ member_tier: t }).eq('id', userId);
+  await createServiceClient().from('profiles').update({ member_tier: t }).eq('id', userId);
   await logAdminChange(ctx, `member.tier.${t}`, 'user', userId, { member_tier: (old as { member_tier?: string } | null)?.member_tier ?? 'free' }, { member_tier: t });
   revalidatePath('/admin/leads');
   revalidatePath('/admin/members');

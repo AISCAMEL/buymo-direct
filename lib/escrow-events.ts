@@ -27,7 +27,8 @@ export type EscrowEventDef = {
 };
 
 export const ESCROW_EVENT_DEFS: EscrowEventDef[] = [
-  { type: 'payment_reported',          emoji: '💴', label: '入金（振込）を報告', roles: ['buyer', 'admin'], notify: '買主より入金（お振込み）の報告がありました。' },
+  // 買主の振込報告は「お支払い方法」の画面から（運営の入金確認に出るのはそちらだけのため、ここからは選べない）
+  { type: 'payment_reported',          emoji: '💴', label: '入金（振込）を報告', roles: ['admin'], notify: '買主より入金（お振込み）の報告がありました。' },
   { type: 'transport_arranged',        emoji: '🚚', label: '陸送を手配しました', roles: ['seller', 'admin'], hasEta: true, notify: '車両の陸送が手配されました。' },
   { type: 'docs_submitted',            emoji: '📤', label: '書類を提出・発送しました', roles: ['buyer', 'seller', 'admin'], notify: '必要書類が提出・発送されました。到着までしばらくお待ちください。' },
   { type: 'docs_ready',                emoji: '📄', label: '必要書類が届き、揃いました', roles: ['admin'], notify: '必要書類がすべて届き、揃いました。名義変更の準備が整いました。' },

@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { StatementDocument, type StatementLine } from '@/components/StatementDocument';
 import { setStatementStatus } from '@/app/admin/statements/actions';
 import { formatCaseNo } from '@/lib/cases';
+import { canSetStatementStatus } from '@/lib/fee-statement';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,10 +44,10 @@ export default async function AdminStatementDetailPage({ params }: { params: Pro
 
       <div className="no-print flex flex-wrap gap-2">
         <form action={setStatementStatus.bind(null, id, 'paid')}>
-          <button disabled={st.status === 'paid'} className="rounded-md border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-30">入金済にする</button>
+          <button disabled={!canSetStatementStatus(st.status, 'paid')} className="rounded-md border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-30">入金済にする</button>
         </form>
         <form action={setStatementStatus.bind(null, id, 'cancelled')}>
-          <button disabled={st.status === 'cancelled'} className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-30">キャンセル（差し戻し）</button>
+          <button disabled={!canSetStatementStatus(st.status, 'cancelled')} className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-30">キャンセル（差し戻し）</button>
         </form>
       </div>
     </div>

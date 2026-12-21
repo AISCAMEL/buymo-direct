@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { PREFECTURES } from '@/lib/constants';
+import { maskContacts } from '@/lib/moderation';
 import type { Profile } from '@/lib/types';
 
 export function ProfileForm({ profile }: { profile: Profile }) {
@@ -25,7 +26,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       .update({
         display_name: String(fd.get('display_name')).trim() || '名無しユーザー',
         prefecture: String(fd.get('prefecture')) || null,
-        bio: String(fd.get('bio')) || null,
+        bio: maskContacts(String(fd.get('bio'))) || null,
       })
       .eq('id', profile.id);
     if (error) setError(error.message);

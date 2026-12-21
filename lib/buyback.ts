@@ -36,6 +36,20 @@ export function buybackPriceOf(aiMin: number, aiMax: number): number {
   return Math.round((mid * BUYBACK_GUARANTEE_RATIO) / 10000) * 10000;
 }
 
+export type GuaranteeSource = { hq_guarantee?: number | null; price_low?: number | null; price_high?: number | null; ai_price_low?: number | null; ai_price_high?: number | null };
+
+/**
+ * 買取保証額。どの画面でも同じ金額になるよう、ここだけで決める。
+ * お客様に提示した保証額 → 提示した買取額（なければAI査定）の中央値×90% → 渡された幅（出品のAI査定）の順。
+ */
+export function guaranteeOf(appraisal: GuaranteeSource | null | undefined, min: number, max: number): number {
+  const ok = (l?: number | null, h?: number | null) => !!l && !!h && l > 0 && h >= l;
+  if (appraisal?.hq_guarantee && appraisal.hq_guarantee > 0) return appraisal.hq_guarantee;
+  if (appraisal && ok(appraisal.price_low, appraisal.price_high)) return buybackPriceOf(appraisal.price_low!, appraisal.price_high!);
+  if (appraisal && ok(appraisal.ai_price_low, appraisal.ai_price_high)) return buybackPriceOf(appraisal.ai_price_low!, appraisal.ai_price_high!);
+  return buybackPriceOf(min, max);
+}
+
 /** 保証期限を算出（guarantee_until 優先、なければ created_at + 既定日数）。 */
 export function guaranteeUntil(createdAt: string, guaranteeUntilCol: string | null): Date {
   if (guaranteeUntilCol) return new Date(guaranteeUntilCol);

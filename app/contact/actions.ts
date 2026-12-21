@@ -2,7 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { intakeAccepted, intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { INTAKE_FAILED } from '@/lib/leads/types';
 
 const CATEGORY_LABELS: Record<string, string> = {
   general: '一般的なお問い合わせ',
@@ -65,8 +66,9 @@ export async function submitContact(input: {
 
   // 一元管理（lib/leads）：重複判定 → 自動返信（1回だけ）→ 社内通知。買取の相談は案件ボードにも登録し、買取の申込とまとめて追う
   const buyback = category === 'buyback';
+  let accepted = false;
   try {
-    await intakeLead({
+    accepted = intakeAccepted(await intakeLead({
       kind: buyback ? 'kaitori' : 'contact',
       replyKind: 'contact',
       entry: `お問い合わせフォーム（${CATEGORY_LABELS[category]}）`,
@@ -77,10 +79,12 @@ export async function submitContact(input: {
       ref: { table: 'contact_messages', id: contactId },
       register: buyback,
       source: 'お問い合わせフォーム',
-    }, await liveDeps());
+    }, await liveDeps()));
   } catch (err) {
     console.error('[contact] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
 
+  // 保存も社内への通知もできなかったときは、受け付けたと見せない
+  if (!contactId && !accepted) return { ok: false, error: INTAKE_FAILED };
   return { ok: true };
 }

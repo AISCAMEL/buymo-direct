@@ -6,7 +6,9 @@ import { DEAL_METHODS, isDealMethod, type DealMethod } from '@/lib/deal-method';
 import { Camera, ImagePlus, X, Loader2, Check, Wand2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { compressImage } from '@/lib/image';
-import { MAKERS, BODY_TYPES, TRANSMISSIONS, FUELS, PREFECTURES, DRIVETRAINS, COLORS, EQUIPMENT_GROUPS } from '@/lib/constants';
+import { BODY_TYPES, TRANSMISSIONS, FUELS, PREFECTURES, DRIVETRAINS, COLORS, EQUIPMENT_GROUPS } from '@/lib/constants';
+import { formMakers, formModels } from '@/lib/maker-options';
+import { isoToJstInput, jstInputToIso } from '@/lib/jst-datetime';
 import type { Listing, ListingImage } from '@/lib/types';
 import { AiDescriptionButton } from '@/components/AiDescriptionButton';
 import { PriceGuide } from '@/components/PriceGuide';
@@ -21,6 +23,7 @@ import { VideoUploadField, videoDraftStorageKey, clearVideoDraft } from '@/compo
 import { ownVideoPath, resolveVideoUrl, VIDEO_BUCKET } from '@/lib/listing-video';
 
 const CURRENT_YEAR = new Date().getFullYear();
+const OTHER_MODEL = '__other';
 const STORAGE_MARKER = '/listing-images/';
 
 function pathFromUrl(url: string): string | null {
@@ -89,10 +92,12 @@ export function ListingForm({
   const wizardModel       = sp.get('model') ?? initial?.model ?? '';
   const wizardYear        = sp.get('year') ? Number(sp.get('year')) : (initial?.year ?? null);
   const wizardMileage     = sp.get('mileage_km') ? Number(sp.get('mileage_km')) : (initial?.mileage_km ?? null);
-  const wizardAiMin       = sp.get('ai_price_min') ? Number(sp.get('ai_price_min')) : (initial?.price ?? null);
+  const wizardAiMin       = sp.get('ai_price_min') ? Number(sp.get('ai_price_min')) : null;
   const wizardAiMax       = sp.get('ai_price_max') ? Number(sp.get('ai_price_max')) : null;
   const wizardType        = (sp.get('listing_type') ?? initial?.listing_type ?? 'direct') as 'direct' | 'proxy';
 
+  const [extraModels, setExtraModels] = useState<string[]>([]);
+  const [otherModel, setOtherModel] = useState(false);
   const priceRef = useRef<HTMLInputElement>(null);
   const [maker, setMaker] = useState(listing?.maker ?? wizardMaker);
   const [modelVal, setModelVal] = useState(listing?.model ?? wizardModel);
@@ -140,6 +145,18 @@ export function ListingForm({
   // AI出品チェック：送信前に点検し、見つかったことを表示。「このまま出品」で本保存へ進む。
   const [check, setCheck] = useState<{ findings: CheckFinding[]; polished: string | null } | null>(null);
   const checkedRef = useRef(false);
+
+  // メーカーに応じた車種の候補を足す（かんたん出品と同じ候補）
+  useEffect(() => {
+    setExtraModels([]);
+    if (!maker) return;
+    let cancelled = false;
+    fetch(`/api/models?maker=${encodeURIComponent(maker)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { models?: string[] } | null) => { if (!cancelled && d?.models?.length) setExtraModels(d.models); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [maker]);
 
   // 型式/グレードからAIで仕様・装備を自動入力
   const formRef = useRef<HTMLFormElement>(null);
@@ -358,12 +375,12 @@ export function ListingForm({
       vin: String(fd.get('vin') || '').trim() || null,
       // アップロードした動画を優先。なければ動画URL（YouTube など）
       video_url: resolveVideoUrl(String(fd.get('video_upload_url') || ''), String(fd.get('video_url') || '')),
-      expires_at: expiresVal ? new Date(expiresVal).toISOString() : null,
+      expires_at: jstInputToIso(expiresVal),
       listing_type: listingType,
       // 個人のダイレクト販売は手数料0円（エスクロー利用時のみ別途）。加盟店（業販）は従来どおり。
       fee_rate: dealerId ? 3.00 : 0,
-      ai_price_min: wizardAiMin,
-      ai_price_max: wizardAiMax,
+      // 相場の目安は出品時だけ保存（編集で消さない）
+      ...(isEdit ? {} : { ai_price_min: wizardAiMin, ai_price_max: wizardAiMax }),
       ...(dealerId ? {} : { deal_method: dealMethod }),
       // 加盟店の出品なら販売店(B2C)として分類。ダイレクト販売の価格内訳も保存。
       ...(dealerId
@@ -469,10 +486,11 @@ export function ListingForm({
         const img = ordered[sortOrder];
         try {
           if (img.dbId) {
-            await supabase
+            const { error: imgErr } = await supabase
               .from('listing_images')
               .update({ sort_order: sortOrder, caption: img.caption ?? null })
               .eq('id', img.dbId);
+            if (imgErr) throw imgErr;
           } else if (img.file) {
             const file = await compressImage(img.file);
             const path = `${userId}/${listingId}/${Date.now()}-${sortOrder}.jpg`;
@@ -525,6 +543,12 @@ export function ListingForm({
       if (oldVideoPath && fields.video_url !== listing?.video_url) {
         await supabase.storage.from(VIDEO_BUCKET).remove([oldVideoPath]).catch(() => {});
       }
+      if (imageErrors > 0) {
+        // 出品は保存済み。編集画面を開き直して、足りない写真を追加してもらう
+        // （この画面のまま送り直すと写真や出品が二重になるため、読み込み直す）
+        window.location.assign(`/listings/${listingId}/edit?photo_failed=${imageErrors}${hold ? '&held=1' : ''}`);
+        return;
+      }
       router.push(hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`);
       router.refresh();
     } catch (err) {
@@ -540,7 +564,10 @@ export function ListingForm({
     }
   }
 
-  const models = maker && MAKERS[maker] ? MAKERS[maker] : [];
+  // いまの値（以前の一覧で登録したメーカー・車種）は一覧になくても選択肢に残す
+  const makers = formMakers(maker);
+  const models = formModels(maker, listing && maker === listing.maker ? listing.model : null, extraModels);
+  const freeModel = !!maker && (otherModel || models.length === 0 || (!!modelVal && !models.includes(modelVal)));
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
@@ -675,10 +702,10 @@ export function ListingForm({
               required
               className="input"
               value={maker}
-              onChange={(e) => { setMaker(e.target.value); setModelVal(''); }}
+              onChange={(e) => { setMaker(e.target.value); setModelVal(''); setOtherModel(false); }}
             >
               <option value="">選択してください</option>
-              {Object.keys(MAKERS).map((m) => (
+              {makers.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
             </select>
@@ -686,18 +713,35 @@ export function ListingForm({
           <div>
             <label className="label">モデル *</label>
             <select
-              name="model"
+              name={freeModel ? undefined : 'model'}
+              aria-label="モデル"
               required
               className="input"
               disabled={!maker}
-              value={modelVal}
-              onChange={(e) => setModelVal(e.target.value)}
+              value={freeModel ? OTHER_MODEL : modelVal}
+              onChange={(e) => {
+                const other = e.target.value === OTHER_MODEL;
+                setOtherModel(other);
+                setModelVal(other ? '' : e.target.value);
+              }}
             >
               <option value="">{maker ? '選択してください' : '先にメーカーを選択'}</option>
               {models.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
+              {maker && <option value={OTHER_MODEL}>その他（一覧にない）</option>}
             </select>
+            {freeModel && (
+              <input
+                name="model"
+                required
+                aria-label="モデル（車種名）"
+                value={modelVal}
+                onChange={(e) => { setOtherModel(true); setModelVal(e.target.value); }}
+                className="input mt-2"
+                placeholder="車種名を入力"
+              />
+            )}
           </div>
         </div>
 
@@ -741,7 +785,7 @@ export function ListingForm({
               type="number"
               required
               min={1}
-              defaultValue={listing?.price ?? (wizardAiMin && wizardAiMax ? Math.round((wizardAiMin + wizardAiMax) / 2) : undefined)}
+              defaultValue={listing?.price ?? (wizardAiMin && wizardAiMax ? Math.round((wizardAiMin + wizardAiMax) / 2) : initial?.price)}
               className="input"
               placeholder="1500000"
             />
@@ -978,7 +1022,7 @@ export function ListingForm({
               placeholder="JTEBx3FJ900XXXXXX"
               maxLength={17}
             />
-            <p className="mt-0.5 text-xs text-slate-400">入力すると車台番号確認済みバッジが表示されます</p>
+            <p className="mt-0.5 text-xs text-slate-400">入力すると、出品ページに車台番号が表示されます</p>
           </div>
         </div>
 
@@ -990,12 +1034,12 @@ export function ListingForm({
         />
 
         <div>
-          <label className="label">出品期限（タイマー）</label>
+          <label className="label">出品期限（日本時間）</label>
           <input
             name="expires_at"
             type="datetime-local"
             className="input"
-            defaultValue={listing?.expires_at ? listing.expires_at.slice(0, 16) : ''}
+            defaultValue={isoToJstInput(listing?.expires_at)}
           />
           <p className="mt-0.5 text-xs text-slate-400">設定すると期限後に自動的に非表示になります（空欄は無期限）</p>
         </div>

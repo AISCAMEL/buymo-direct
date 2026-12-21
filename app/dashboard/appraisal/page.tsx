@@ -23,7 +23,15 @@ const CONDITIONS = [
   { value: 'poor', label: '難あり（修復歴・不具合あり）' },
 ];
 
-export default async function AppraisalPage() {
+const RESULT: Record<string, { ok: boolean; text: string }> = {
+  sent: { ok: true, text: '査定のご依頼を受け付けました。金額が決まりしだいお知らせします。' },
+  input: { ok: false, text: '入力内容をご確認ください（車種名・年式・走行距離）。' },
+  error: { ok: false, text: '査定のご依頼を保存できませんでした。時間をおいてもう一度お試しいただくか、お電話（050-1721-5674）でご連絡ください。' },
+};
+
+export default async function AppraisalPage({ searchParams }: { searchParams: Promise<{ r?: string }> }) {
+  const { r: resultKey } = await searchParams;
+  const result = resultKey && Object.prototype.hasOwnProperty.call(RESULT, resultKey) ? RESULT[resultKey] : null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dashboard/appraisal');
@@ -54,6 +62,10 @@ export default async function AppraisalPage() {
         <ClipboardList className="h-6 w-6 text-navy-400" />
         <h1 className="text-2xl font-black">無料車両査定</h1>
       </div>
+
+      {result && (
+        <p role={result.ok ? 'status' : 'alert'} className={`rounded-xl px-4 py-3 text-sm font-bold ${result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{result.text}</p>
+      )}
 
       {/* 申込状況はこちら（LINE の「進み具合を見る」から旧URLで来た方のため、いちばん上に出す） */}
       <a href="/status" className="card flex items-center justify-between gap-3 border-accent-200 bg-accent-50 p-4 hover:bg-accent-100">
@@ -119,7 +131,7 @@ export default async function AppraisalPage() {
           <textarea name="notes" rows={2} className="input w-full" placeholder="オプション装備、気になる箇所など" />
         </div>
         <button type="submit" className="btn-accent">無料で査定を依頼する</button>
-        <p className="text-xs text-slate-400">査定結果は登録メールアドレスに最短当日中にお送りします。費用は一切かかりません。</p>
+        <p className="text-xs text-slate-400">査定結果は最短当日中に、このページ・メール・LINE（連携済みの方）でお知らせします。費用は一切かかりません。</p>
       </form>
 
       {/* Past requests */}
@@ -180,6 +192,14 @@ export default async function AppraisalPage() {
                         </div>
                       );
                     }
+                    if (d.kind === 'ended') {
+                      return (
+                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                          {d.outcome === 'won' ? 'ご成約いただきました。お手続きは担当者からご案内します。' : d.outcome === 'lost' ? '今回は見送りとなりました。またいつでもご相談ください。' : 'この査定の対応は完了しました。'}
+                          {d.range && d.outcome !== 'lost' && <> （ご提示した金額：{formatYen(d.range.low)}〜{formatYen(d.range.high)}）</>}
+                        </p>
+                      );
+                    }
                     if (d.kind === 'range') {
                       return (
                         <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2">
@@ -211,7 +231,7 @@ export default async function AppraisalPage() {
                     <Link href={`/listings/${r.listing_id}`} className="mt-2 inline-block text-xs font-bold text-navy-600 hover:underline">
                       ダイレクト出品を見る →
                     </Link>
-                  ) : d.kind === 'quote' ? null : (
+                   ) : d.kind === 'quote' || (d.kind === 'ended' && d.outcome !== 'lost') ? null : (
                     <Link href={`/sell?fromAppraisal=${r.id}`} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold text-gold-600 hover:bg-gold-100">
                       この情報でダイレクト販売に出品する →
                     </Link>

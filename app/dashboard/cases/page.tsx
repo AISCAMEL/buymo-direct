@@ -17,8 +17,8 @@ type CaseRow = {
   partner?: { name?: string | null } | null;
 };
 
-export default async function DashboardCasesPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
-  const { created } = await searchParams;
+export default async function DashboardCasesPage({ searchParams }: { searchParams: Promise<{ created?: string; error?: string }> }) {
+  const { created, error } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dashboard/cases');
@@ -36,6 +36,8 @@ export default async function DashboardCasesPage({ searchParams }: { searchParam
         <ClipboardList className="h-6 w-6 text-navy-500" />
         <h1 className="text-2xl font-black">依頼中の案件（{cases.length}）</h1>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">依頼を送れませんでした。時間をおいて、もう一度お試しください。</p>}
 
       {created && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">

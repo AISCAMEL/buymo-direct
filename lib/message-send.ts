@@ -24,7 +24,7 @@ export type SendInput = {
 
 export type SendOutcome =
   | { ok: false; error: string }
-  | { ok: true; message: Message; duplicate: boolean; warning: string | null; recipientId: string; listingTitle: string | null };
+  | { ok: true; message: Message; duplicate: boolean; warning: string | null; recipientId: string; listingTitle: string | null; severe?: boolean };
 
 /**
  * 参加者の確認 → ブロックの確認 → 保存。
@@ -61,7 +61,7 @@ export async function deliverMessage(
   const mod = text ? analyzeMessage(text) : { level: 0 as const, reasons: [], masked: '', flagged: false };
   const id = clientMessageId && UUID.test(clientMessageId) ? clientMessageId : null;
   const warning = mod.flagged
-    ? '安全のため、外部の連絡先や直接取引のご案内は自動で保護されました。お取引はBUYMO内で行ってください。'
+    ? '安全のため、外部の連絡先は自動で伏せました。直接取引や、BUYMOを通さない前払い・振込のご案内はできません。お取引はBUYMO内で行ってください。'
     : null;
 
   // RLS（messages_insert_party）により、本人かつ当事者のみ保存できる
@@ -110,7 +110,7 @@ export async function deliverMessage(
   // 送信者側は既読（自分の送信が自分の未読にならないように）
   await bestEffort('既読の更新', () => supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId }));
 
-  return { ok: true, message, duplicate: false, warning, recipientId, listingTitle };
+  return { ok: true, message, duplicate: false, warning, recipientId, listingTitle, severe: mod.level >= 3 };
 }
 
 async function bestEffort(label: string, run: () => PromiseLike<{ error?: { message?: string } | null }>) {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { adminContext, isAdminUser, logAdminChange } from '@/lib/admin';
 import { liveDeps, registerBlock, releaseBlock, resendJob, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
+import { reflectToSources } from '@/lib/leads/reflect';
 import { retryAuditFailure } from '@/lib/leads/audit';
 import { STATUS_LABEL, type LeadStatus } from '@/lib/leads/types';
 import { blocksResultUrl, inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
@@ -33,8 +34,14 @@ export async function setInquiryStatus(formData: FormData): Promise<void> {
   if (!o && !VALID.includes(status)) o = { msg: '操作の内容を確認できませんでした', ok: false };
   if (!o) {
     try {
-      const changed = await setLeadStatus(id, status, await liveDeps());
-      o = { msg: changed ? `状態を「${STATUS_LABEL[status]}」にしました` : 'すでにその状態です（変更なし）', ok: changed, anchor: id };
+      const deps = await liveDeps();
+      const changed = await setLeadStatus(id, status, deps);
+      const lead = await deps.store.getLead(id);
+      // 元の受付（査定・廃車・お問い合わせ・おまかせ出品）にも反映する。お客様への自動メールは出さない
+      const r = lead ? await reflectToSources(lead, status) : { updated: 0, notes: [] };
+      if (r.updated) for (const p of ['/admin/appraisals', '/admin/haisha', '/admin/contact', '/admin', '/dashboard/appraisal', '/dashboard/haisha']) revalidatePath(p);
+      const head = changed ? `状態を「${STATUS_LABEL[status]}」にしました` : r.updated ? '元の受付の状態をそろえました' : 'すでにその状態です（変更なし）';
+      o = { msg: [head, ...r.notes].join('。'), ok: changed || r.updated > 0, anchor: id };
     } catch (e) {
       o = { msg: `状態を変えられませんでした（${errText(e)}）`, ok: false, anchor: id };
     }
@@ -124,6 +131,11 @@ export async function blockInquiry(formData: FormData): Promise<void> {
     else {
       const what = r.blocks.map((b) => `${BLOCK_KIND_LABEL[b.kind]} ${b.value}${b.created ? '' : '（登録済み）'}`).join('・');
       const st2 = status ? (r.statusChanged ? `申込を「${STATUS_LABEL[status]}」にしました` : `申込はすでに「${STATUS_LABEL[status]}」です`) : '申込の状態は変えていません';
+      // 見送り・完了にしたときは、元の受付も「未対応」に残さない
+      if (r.statusChanged && status) {
+        const lead = await (await liveDeps()).store.getLead(id);
+        if (lead) await reflectToSources(lead, status);
+      }
       o = { msg: `ブロックしました：${what}。${st2}`, ok: true };
       await logAdminChange(ctx!, 'inquiry.block', 'inquiry', id, null, { blocks: r.blocks, status }).catch(() => {});
     }

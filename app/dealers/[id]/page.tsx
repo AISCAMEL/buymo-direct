@@ -70,7 +70,7 @@ export default async function DealerShopPage({ params }: { params: Promise<{ id:
 
   const { data: listings } = await s
     .from('listings')
-    .select('id, title, maker, model, year, mileage_km, price, prefecture, status, boosted_until, created_at, listing_images(id, url, position)')
+    .select('id, title, maker, model, year, mileage_km, price, prefecture, status, boosted_until, created_at, listing_images(id, url, sort_order)')
     .eq('dealer_id', id)
     .eq('status', 'active')
     .order('boosted_until', { ascending: false, nullsFirst: false })

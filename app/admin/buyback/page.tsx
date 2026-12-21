@@ -38,7 +38,7 @@ export default async function AdminBuybackPage({
   try {
     const { data, error } = await service
       .from('buyback_requests')
-      .select('id, seller_id, maker, model, year, mileage_km, ai_price_min, ai_price_max, buyback_price, status, created_at, from_pref, transport_fee, payout_amount')
+      .select('id, seller_id, maker, model, year, mileage_km, ai_price_min, ai_price_max, buyback_price, status, created_at, from_pref, transport_fee, payout_amount, appraisal_id')
       .order('created_at', { ascending: false })
       .limit(300);
     if (error) tableMissing = true;
@@ -55,6 +55,16 @@ export default async function AdminBuybackPage({
       (profs ?? []).forEach((p) => nameMap.set(p.id, p.display_name));
     }
 
+    // 会員ではない方の査定から送った申請は、査定の連絡先を出す
+    const apIds = reqs.map((r) => (r as { appraisal_id?: string | null }).appraisal_id).filter((x): x is string => !!x);
+    const contactMap = new Map<string, string>();
+    if (apIds.length > 0) {
+      const { data: aps } = await service.from('appraisal_requests').select('id, contact_name, contact_phone, contact_email').in('id', apIds);
+      for (const a of (aps ?? []) as { id: string; contact_name: string | null; contact_phone: string | null; contact_email: string | null }[]) {
+        contactMap.set(a.id, [a.contact_name, a.contact_phone, a.contact_email].filter(Boolean).join(' / '));
+      }
+    }
+
     rows = reqs.map((r) => {
       const fromPref = (r as { from_pref?: string | null }).from_pref ?? null;
       const savedTransport = (r as { transport_fee?: number | null }).transport_fee;
@@ -69,7 +79,7 @@ export default async function AdminBuybackPage({
         ai_price_max: r.ai_price_max,
         buyback_price: r.buyback_price,
         status: r.status,
-        seller_name: (r.seller_id && nameMap.get(r.seller_id)) || '（不明）',
+        seller_name: (r.seller_id && nameMap.get(r.seller_id)) || contactMap.get((r as { appraisal_id?: string | null }).appraisal_id ?? '') || '（不明）',
         created_at: r.created_at,
         from_pref: fromPref,
         base_pref: BUYBACK_BASE_PREF,

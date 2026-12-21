@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { formatYen, formatDate } from '@/lib/format';
-import { adminSetEscrowStatus, adminConfirmBankTransfer } from '@/app/admin/actions';
+import { adminCancelEscrow, adminConfirmBankTransfer, adminDisputeEscrow, adminResolveDispute } from '@/app/admin/actions';
+import { escrowBuyerTotal } from '@/lib/escrow-total';
 import { ESCROW_STEPS } from '@/lib/constants';
 import { EscrowTimeline } from '@/components/EscrowTimeline';
 import { loadEscrowEventsBulk } from '@/lib/escrow-events-data';
@@ -14,7 +15,10 @@ const STATUS_LABEL: Record<string, string> = {
   disputed: '係争中',
 };
 
-export default async function AdminEscrowPage() {
+const PAY_LABEL: Record<string, string> = { cash: '銀行振込', credit: 'カード', loan: 'ローン' };
+
+export default async function AdminEscrowPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error: notice } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
     .from('escrow_transactions')
@@ -26,12 +30,13 @@ export default async function AdminEscrowPage() {
   return (
     <div>
       <h1 className="mb-4 text-xl font-black">取引監視（{txs.length}）</h1>
+      {notice && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">{notice}</p>}
       {txs.length === 0 ? (
         <p className="card p-8 text-center text-sm text-slate-500">取引はありません。</p>
       ) : (
         <ul className="space-y-2">
           {txs.map((t) => {
-            const total = t.amount + t.escrow_fee + t.title_fee + t.installment_fee;
+            const total = escrowBuyerTotal(t);
             const terminal = t.status === 'completed' || t.status === 'cancelled';
             return (
               <li key={t.id} className="card p-4">
@@ -40,7 +45,7 @@ export default async function AdminEscrowPage() {
                     <p className="font-bold">{t.listings?.title ?? '車両'}</p>
                     <p className="text-sm text-slate-600">
                       {t.listings?.maker} {t.listings?.model} ・ 合計 {formatYen(total)}
-                      {t.payment_method ? ` ・ ${t.payment_method}` : ''}
+                      {t.payment_method ? ` ・ ${PAY_LABEL[t.payment_method] ?? t.payment_method}` : ''}
                     </p>
                     <p className="text-xs text-slate-500">
                       車両 {formatYen(t.amount)} ・ エスクロー手数料（買主負担）{formatYen(t.escrow_fee)} ・ 同（売主負担）{formatYen((t as any).seller_fee ?? 0)} ・ 売主受取 {formatYen(Math.max(0, t.amount - ((t as any).seller_fee ?? 0)))}
@@ -53,26 +58,26 @@ export default async function AdminEscrowPage() {
                     <span className={`badge ${t.status === 'disputed' ? 'bg-red-100 text-red-700' : 'bg-navy-50 text-navy-600'}`}>
                       {STATUS_LABEL[t.status] ?? t.status}
                     </span>
-                    {t.payment_method === 'cash' && t.status === 'initiated' && t.transfer_reported_at && (
+                    {t.payment_method !== 'credit' && t.status === 'initiated' && t.transfer_reported_at && (
                       <form action={adminConfirmBankTransfer.bind(null, t.id)}>
                         <button className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-black text-white hover:bg-emerald-700">
-                          入金を確認して保全する
+                          {formatYen(total)} の入金を確認して保全する
                         </button>
                       </form>
                     )}
                     {!terminal && (
                       <div className="flex gap-1">
                         {t.status !== 'disputed' && (
-                          <form action={adminSetEscrowStatus.bind(null, t.id, 'disputed')}>
+                          <form action={adminDisputeEscrow.bind(null, t.id)}>
                             <button className="rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-700">係争にする</button>
                           </form>
                         )}
                         {t.status === 'disputed' && (
-                          <form action={adminSetEscrowStatus.bind(null, t.id, 'inspection')}>
+                          <form action={adminResolveDispute.bind(null, t.id)}>
                             <button className="rounded-md border border-emerald-300 px-2 py-1 text-xs font-bold text-emerald-700">係争解除</button>
                           </form>
                         )}
-                        <form action={adminSetEscrowStatus.bind(null, t.id, 'cancelled')}>
+                        <form action={adminCancelEscrow.bind(null, t.id)}>
                           <button className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-600">キャンセル</button>
                         </form>
                       </div>

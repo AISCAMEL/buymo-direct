@@ -11,7 +11,7 @@ const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: '初めての方へ｜BUYMO ダイレクトの使い方・安心の仕組み',
-  description: 'BUYMO ダイレクトが初めての方へ。買取保証つき・手数料0円・エスクロー決済で安心の中古車ダイレクト売買。売る・買うの流れと安心の仕組みをわかりやすくご案内します。',
+  description: 'BUYMO ダイレクトが初めての方へ。買取保証つきの中古車ダイレクト売買。直接取引は手数料0円、エスクロー決済も選べます（利用時は手数料あり）。売る・買うの流れと安心の仕組みをわかりやすくご案内します。',
   alternates: { canonical: `${BASE}/about` },
 };
 
@@ -43,7 +43,7 @@ export default function AboutPage() {
         <span className="mb-2 inline-block rounded-full bg-gold-500 px-3 py-1 text-xs font-black text-[#2E2408]">買取保証つき ダイレクト販売</span>
         <h1 className="text-3xl font-black sm:text-4xl">初めての方へ</h1>
         <p className="mt-2 max-w-2xl text-white/85">
-          BUYMO ダイレクトは、<strong>買取保証つき</strong>で安心の中古車ダイレクト（直接）売買プラットフォーム。手数料0円・エスクロー決済で、個人間でも安全に売買できます。
+          BUYMO ダイレクトは、<strong>買取保証つき</strong>で安心の中古車ダイレクト（直接）売買プラットフォーム。直接取引は手数料0円。代金をお預かりするエスクロー決済も選べます（利用時は手数料あり）。
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/listings" className="inline-flex items-center gap-1 rounded-xl bg-white/20 px-5 py-2.5 text-sm font-bold hover:bg-white/30">車を探す <ArrowRight className="h-4 w-4" /></Link>

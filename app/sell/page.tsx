@@ -18,16 +18,21 @@ export const metadata = {
 export default async function SellPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fromAppraisal?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect('/login?redirect=/sell');
-
   const sp = await searchParams;
-  const fromAppraisalId = sp.fromAppraisal;
+  if (!user) {
+    // かんたん出品・査定から渡された内容（車種・価格の目安など）をログイン後も引き継ぐ
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string') q.set(k, v);
+    const qs = q.toString();
+    redirect(`/login?redirect=${encodeURIComponent(qs ? `/sell?${qs}` : '/sell')}`);
+  }
+  const fromAppraisalId = typeof sp.fromAppraisal === 'string' ? sp.fromAppraisal : undefined;
 
   // 加盟店オーナー/スタッフなら販売店(B2C)出品として dealer_id を付与
   const dealerCtx = await getDealerForUser(user.id);

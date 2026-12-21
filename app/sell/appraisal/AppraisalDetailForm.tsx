@@ -10,6 +10,7 @@ import { APPRAISAL_PHOTO_GUIDE, appraisalGuideIndex } from '@/lib/photo-guide';
 import { DIAGNOSIS_QUESTIONS, SELL_TIMING_OPTIONS } from '@/lib/appraisal-diagnosis';
 import { MILEAGE_OPTIONS, mileageToOption } from '@/lib/mileage';
 import { formatYen } from '@/lib/format';
+import { MAX_APPRAISAL_PHOTOS } from '@/lib/appraisal-input';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
 import { PhoneButton } from '@/components/PhoneButton';
 
@@ -39,7 +40,7 @@ export function AppraisalDetailForm() {
   const [otherModel, setOtherModel] = useState('');
   const [year, setYear] = useState<number>(sp.get('year') ? Number(sp.get('year')) : CURRENT_YEAR - 5);
   const [mileageKm, setMileageKm] = useState<number>(sp.get('mileageKm') ? mileageToOption(Number(sp.get('mileageKm'))) : 0);
-  const [prefecture, setPrefecture] = useState(sp.get('prefecture') ?? '');
+  const [prefecture, setPrefecture] = useState(sp.get('prefecture') ?? sp.get('region') ?? '');
   const aiLow = sp.get('aiLow') ? Number(sp.get('aiLow')) : null;
   const aiHigh = sp.get('aiHigh') ? Number(sp.get('aiHigh')) : null;
   const retailLow = sp.get('retailLow') ? Number(sp.get('retailLow')) : null;
@@ -59,21 +60,23 @@ export function AppraisalDetailForm() {
   }, [maker]);
 
   // 詳細
-  const [grade, setGrade] = useState('');
+  const [grade, setGrade] = useState(sp.get('grade') ?? '');
   const [typeCode, setTypeCode] = useState('');
   const [vin, setVin] = useState('');
   const [transmission, setTransmission] = useState('');
   const [fuel, setFuel] = useState('');
   const [bodyType, setBodyType] = useState('');
-  const [colorChoice, setColorChoice] = useState('');
-  const [colorOther, setColorOther] = useState('');
+  const colorParam = sp.get('color') ?? '';
+  const [colorChoice, setColorChoice] = useState(!colorParam || COLORS.includes(colorParam) ? colorParam : 'その他');
+  const [colorOther, setColorOther] = useState(COLORS.includes(colorParam) ? '' : colorParam);
   const [shakenUntil, setShakenUntil] = useState('');
-  const [repair, setRepair] = useState<'none' | 'yes'>('none');
+  const [shakenOut, setShakenOut] = useState(sp.get('shaken') === 'none');
+  const [repair, setRepair] = useState<'none' | 'yes'>(sp.get('accident') === 'repaired' ? 'yes' : 'none');
   const [repairDetail, setRepairDetail] = useState('');
   const [oneOwner, setOneOwner] = useState(false);
   const [hasRecords, setHasRecords] = useState(false);
   const [nonSmoking, setNonSmoking] = useState(false);
-  const [equipment, setEquipment] = useState('');
+  const [equipment, setEquipment] = useState(sp.get('options') ?? '');
   const [notes, setNotes] = useState('');
 
   // 問診・売却時期
@@ -114,11 +117,13 @@ export function AppraisalDetailForm() {
   }
   function onSlot(e: React.ChangeEvent<HTMLInputElement>, label: string) {
     const file = e.target.files?.[0];
-    if (file) uploadFile(file, label);
+    const full = photos.length >= MAX_APPRAISAL_PHOTOS && !photos.some((p) => p.caption === label);
+    if (file && full) setError(`写真は${MAX_APPRAISAL_PHOTOS}枚までです。不要な写真を消してから追加してください。`);
+    else if (file) uploadFile(file, label);
     e.target.value = '';
   }
   function onExtra(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []).slice(0, 25 - photos.length);
+    const files = Array.from(e.target.files ?? []).slice(0, MAX_APPRAISAL_PHOTOS - photos.length);
     files.forEach((f) => uploadFile(f));
     e.target.value = '';
   }
@@ -161,8 +166,8 @@ export function AppraisalDetailForm() {
           maker, model: finalModel || undefined, year, mileageKm, condition, prefecture,
           name, phone, email: email.trim() || undefined, preferredContact,
           notes,
-          grade, typeCode, vin, transmission, fuel, bodyType, color: finalColor, shakenUntil,
-          repairDetail: repair === 'yes' ? repairDetail : '',
+          grade, typeCode, vin, transmission, fuel, bodyType, color: finalColor, shakenUntil: shakenOut ? '車検切れ' : shakenUntil,
+          repairDetail: repair === 'yes' ? repairDetail.trim() || 'あり（詳細は未記入）' : '',
           equipment,
           oneOwner, hasRecords, nonSmoking,
           diagnosis, sellTiming,
@@ -349,8 +354,11 @@ export function AppraisalDetailForm() {
               </div>
               <div>
                 <label className="label">車検満了</label>
-                <input className="input" type="month" value={shakenUntil} onChange={(e) => setShakenUntil(e.target.value)} />
-                <p className="mt-0.5 text-xs text-slate-400">車検切れ・不明の場合は空欄でOK</p>
+                <input className="input" type="month" value={shakenOut ? '' : shakenUntil} disabled={shakenOut} onChange={(e) => setShakenUntil(e.target.value)} />
+                <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={shakenOut} onChange={(e) => setShakenOut(e.target.checked)} />車検は切れている
+                </label>
+                <p className="mt-0.5 text-xs text-slate-400">分からない場合は空欄でOK</p>
               </div>
             </div>
             <div>
@@ -480,7 +488,7 @@ export function AppraisalDetailForm() {
                     </button>
                   </div>
                 ))}
-                {photos.length < 25 && (
+                {photos.length < MAX_APPRAISAL_PHOTOS && (
                   <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
                     <ImagePlus className="h-6 w-6" />
                     <span className="mt-1 text-xs">追加</span>
