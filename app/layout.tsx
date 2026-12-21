@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -22,16 +21,10 @@ import { SITE_BASE } from '@/lib/seo';
 // Throws immediately on missing vars so misconfigured deployments fail fast.
 validateEnv();
 
-const noto = Noto_Sans_JP({
-  subsets: ['latin'],
-  weight: ['400', '500', '700', '900'],
-  variable: '--font-noto',
-  display: 'swap',
-});
-
-// 上質化：見出しのアクセントに使う明朝（ディスプレイ）。
-// next/font での Noto Serif JP 取得がビルド時に失敗する（Google Fonts 応答の解析エラー）ため、
-// ブラウザ側で Google Fonts から読み込む（<head> の link）。--font-serif は globals.css で定義。
+// 本文の Noto Sans JP と、見出しのアクセントに使う明朝（Noto Serif JP）。
+// next/font での Google Fonts 取得がビルド時に失敗する（Vercel のビルドで Google Fonts 応答の解析エラー：
+// "Cannot read properties of null (reading '1')"）ため、どちらもブラウザ側で Google Fonts から読み込む（<head> の link）。
+// --font-noto・--font-serif は globals.css で定義。
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_BASE),
@@ -84,10 +77,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } = await supabase.auth.getUser();
 
   return (
-    <html lang="ja" className={noto.variable}>
+    <html lang="ja">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&display=swap" />
       </head>
       <body className="pb-28 sm:pb-0">
