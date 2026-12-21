@@ -117,8 +117,10 @@ const nextConfig: NextConfig = {
       { source: '/store/iwaki/index.html', destination: '/store/iwaki', permanent: true },
       { source: '/store/:slug((?!iwaki$).*)', destination: '/dealers', permanent: true },
       { source: '/register', destination: '/signup', permanent: true },
-      // キャンセルポリシーの公開ページは /cancellation。別名のURLで開かれても404にしない
+      // フッターの公開ページ（キャンセルポリシー・掲載店／加盟店一覧・FC説明会）が、別名のURLで開かれても404にしない
       { source: '/cancellation-policy', destination: '/cancellation', permanent: false },
+      { source: '/shops', destination: '/dealers', permanent: false },
+      { source: '/fc/seminar', destination: '/seminar', permanent: false },
       // 旧 buymo.me（静的サイト）URL からの引き継ぎ（SEO 301）
       // 旧サイトのエリア・ジャンルのページ（/area/<県>/index.html など。正規URLが末尾スラッシュ付きだった）は、
       // 新しいページ（末尾スラッシュなしが正規）へ転送する。旧ページが裏で表示され続けると、正規URLの指定が食い違う
