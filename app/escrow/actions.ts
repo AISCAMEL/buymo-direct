@@ -15,6 +15,7 @@ import {
   applyCoupon, cancelEscrowTx, isPendingPayment, notifyEscrowStarted, notifyPaymentHeld, PENDING_PREFIX, recalcEscrow, releaseCoupon, startEscrow,
 } from '@/lib/escrow-service';
 import { dealKycBlock } from '@/lib/kyc-gate';
+import { cancelEscrowContract, escrowContractGate } from '@/lib/contracts/service';
 import { judgeTitleTransfer } from '@/lib/title-region';
 import { isKeiBody, titleOptionOf, titleServiceFee, type TitleService } from '@/lib/title-service';
 import { warrantyFeesFor } from '@/lib/warranty-check';
@@ -353,6 +354,9 @@ export async function confirmEscrowPayment(escrowId: string, sourceId?: string):
     revalidatePath(`/escrow/${escrowId}`);
     return { error: 'お支払い金額が更新されました。内訳をご確認のうえ、もう一度お進みください。' };
   }
+  // 売買契約書（電子契約）が完了しているか
+  const contract = await escrowContractGate(escrowId, svc);
+  if (contract.active && !contract.ok) return { error: contract.message };
 
   if (method !== 'credit') {
     const { data: reported, error } = await svc
@@ -479,6 +483,7 @@ export async function cancelEscrow(escrowId: string) {
   if (!tx || (tx.buyer_id !== user.id && tx.seller_id !== user.id)) redirect('/messages');
 
   const r = await cancelEscrowTx(svc, escrowId, { from: ['initiated', 'funds_held'], actorId: user.id });
+  if (!r.error) await cancelEscrowContract(escrowId, tx.buyer_id === user.id ? '買主' : '売主', svc).catch((e) => console.error('[contracts] 契約書の取消に失敗:', e instanceof Error ? e.message : e));
   if (r.error) console.warn(`[escrow] キャンセルできず escrow=${escrowId}: ${r.error}`);
   revalidatePath(`/escrow/${escrowId}`);
 }

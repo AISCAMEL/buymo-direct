@@ -215,7 +215,7 @@ test('設定：未確定は null のまま・壊れた値は既定・未確定�
   assert.equal(s.tax_rate, 0.1);
   assert.equal(s.duplicate_days, 30);
   assert.ok(undecided(s).some((u) => u.key === 'inquiry_unit_price'));
-  assert.ok(undecided(s).some((u) => u.key === 'contract_provider'));
+  assert.ok(!undecided(s).some((u) => u.key === 'contract_provider')); // BUYMOの電子契約に決定済み
 });
 
 test('画面の操作（rpc）で一通り通る', async () => {

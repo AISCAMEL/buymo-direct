@@ -8,6 +8,7 @@ import {
   canResumeCampaign, fmtJst, fmtJstDay, nextActionOf, stageIndex, stageTitle, stayOf, toJstLocal,
   type FormKind, type Op, type OpInput, type PipelineLead, type TemplateKey, type Track,
 } from '@/lib/lead-pipeline';
+import Link from 'next/link';
 import { fillTemplate } from '@/lib/lead-templates';
 
 export type CardLead = PipelineLead & {
@@ -144,6 +145,10 @@ export function LeadPipelineCard({ lead, now }: { lead: CardLead; now: number })
             <button key={x.label} type="button" disabled={pending || x.disabled} onClick={() => click(x)} data-op={x.op ?? x.form}
               className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">{x.label}</button>
           ))}
+          {!lead.side_state && lead.stage === 'contract' && (
+            <Link href={`/admin/contracts/new?type=${lead.track === 'listing' ? 'listing_shop' : 'franchise'}&from=dealer_leads:${lead.id}`} data-part="make-contract"
+              className="rounded-md border border-navy-300 px-2.5 py-1 text-xs font-bold text-navy-700 hover:bg-slate-50">電子契約書を作る</Link>
+          )}
           {next.templates.map((t) => (
             <button key={t} type="button" onClick={() => setTpl(t)} data-tpl={t}
               className="rounded-md border border-teal-300 px-2.5 py-1 text-xs font-bold text-teal-700 hover:bg-teal-50">文面：{fillTemplate(t, { name: lead.name, track: lead.track, records: lead.records }).name}</button>

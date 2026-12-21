@@ -264,7 +264,7 @@ export function nextActionOf(l: PipelineLead, now = Date.now()): NextAction {
       return { what: '審査書類と条件を確認する', why: '本人確認書類（法人は登記簿・印鑑証明）・古物商許可・活動エリア・費用と契約内容の合意を確認します。書類が未確認のときは、理由を残すと進めます。', primary: { label: '審査OK・条件確定 → 契約へ', form: 'review' }, extra: [], templates: [] };
     case 'contract':
       if (r.contract?.sent_at) return { what: '契約の締結を確認する', why: `契約書を送付済み（${fmtJst(r.contract.sent_at)}${r.contract.service ? `・${r.contract.service}` : ''}）。署名が済んだら締結日を記録します。`, primary: { label: '締結を確認した → 発行へ', form: 'contract_signed' }, extra: [], templates: [] };
-      return { what: '契約書を送る', why: '条件が確定した内容で契約書を送り、送った日を記録します（電子契約サービスは未導入。今は記録だけ）。', primary: { label: '契約書を送った（記録）', form: 'contract_sent' }, extra: [], templates: [] };
+      return { what: '契約書を送る', why: '条件が確定した内容で契約書を送り、送った日を記録します（「電子契約書を作る」からBUYMOの電子契約で送れます。紙で交わすときも、ここに記録します）。', primary: { label: '契約書を送った（記録）', form: 'contract_sent' }, extra: [], templates: [] };
     case 'issue':
       return l.user_id
         ? { what: '加盟店として発行する', why: '加盟店アカウントを作成し、業者メニューを開放します（今までの「加盟店として発行」と同じ処理）。', primary: { label: '加盟店として発行', op: 'issue' }, extra: [], templates: [] }

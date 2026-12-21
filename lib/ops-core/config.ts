@@ -56,7 +56,6 @@ export function undecided(s: Settings): { key: string; label: string; note: stri
   if (s.inquiry_unit_price == null) out.push({ key: 'inquiry_unit_price', label: '問い合わせ1件の単価', note: '未確定。決まるまで台帳の金額は「未確定」で記録し、請求・仕訳に出さない' });
   if (s.monthly_cap == null) out.push({ key: 'monthly_cap', label: '月の課金上限', note: '未確定（上限なしとして扱う）' });
   if (/未確定|draft/.test(s.contract_template_version)) out.push({ key: 'contract_template_version', label: '契約書の文面', note: '法務の最終確認前。版の名前だけ記録' });
-  if (s.contract_provider === 'manual') out.push({ key: 'contract_provider', label: '電子契約サービス', note: '未選定。署名済み書面をアップロードして記録する方式で運用' });
   out.push({ key: 'accounts', label: '仕訳の勘定科目', note: '税理士の確認前の案' });
   out.push({
     key: 'franchise_fees',
