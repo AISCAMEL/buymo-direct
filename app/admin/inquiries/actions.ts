@@ -2,11 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { isAdminUser } from '@/lib/admin';
-import { liveDeps, resendJob, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
+import { adminContext, isAdminUser, logAdminChange } from '@/lib/admin';
+import { liveDeps, registerBlock, releaseBlock, resendJob, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
 import { retryAuditFailure } from '@/lib/leads/audit';
 import { STATUS_LABEL, type LeadStatus } from '@/lib/leads/types';
-import { inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
+import { blocksResultUrl, inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
+import { BLOCK_KIND_LABEL, type BlockKind } from '@/lib/leads/blocks';
 
 const VALID: LeadStatus[] = ['new', 'contacted', 'in_review', 'quoted', 'won', 'lost', 'closed'];
 const isId = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -91,4 +92,63 @@ export async function resendAuditFailure(formData: FormData): Promise<void> {
     }
   }
   show(o);
+}
+
+// ── ブロック ─────────────────────────────────────────────────────────
+
+const BLOCK_KINDS: BlockKind[] = ['email', 'domain', 'phone'];
+
+function backTo(url: string): never {
+  revalidatePath('/admin/inquiries', 'layout');
+  redirect(url);
+}
+
+/** 確認画面から：選んだ対象をブロックに登録し、申込を見送り／完了にする（申込は消さない） */
+export async function blockInquiry(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  const kinds = formData.getAll('kind').map(String).filter((k): k is BlockKind => (BLOCK_KINDS as string[]).includes(k));
+  const st = String(formData.get('status') ?? 'lost');
+  const status = st === 'lost' || st === 'closed' ? st : null;
+  const reason = String(formData.get('reason') ?? '').trim().slice(0, 200) || null;
+  const ctx = await adminContext();
+  let o: Outcome | null = null;
+  if (!ctx) o = { msg: '管理者だけが操作できます', ok: false };
+  else if (!isId(id)) o = { msg: '操作の内容を確認できませんでした', ok: false };
+  else if (formData.get('confirm') !== '1') o = { msg: '「内容を確認しました」にチェックを入れてください', ok: false };
+  else if (!kinds.length) o = { msg: 'ブロックする対象を1つ以上選んでください', ok: false };
+  if (o) backTo(id && isId(id) ? `/admin/inquiries/${id}/block?r=${encodeURIComponent(`ng:${o.msg}`)}` : blocksResultUrl(o));
+  try {
+    const r = await registerBlock(id, kinds, { reason, status, by: ctx!.userId }, await liveDeps());
+    if (!r) o = { msg: '申込が見つかりませんでした', ok: false };
+    else if (!r.blocks.length) o = { msg: `ブロックできませんでした（${r.skipped.map((s) => `${BLOCK_KIND_LABEL[s.kind]}：${s.reason}`).join('／')}）`, ok: false };
+    else {
+      const what = r.blocks.map((b) => `${BLOCK_KIND_LABEL[b.kind]} ${b.value}${b.created ? '' : '（登録済み）'}`).join('・');
+      const st2 = status ? (r.statusChanged ? `申込を「${STATUS_LABEL[status]}」にしました` : `申込はすでに「${STATUS_LABEL[status]}」です`) : '申込の状態は変えていません';
+      o = { msg: `ブロックしました：${what}。${st2}`, ok: true };
+      await logAdminChange(ctx!, 'inquiry.block', 'inquiry', id, null, { blocks: r.blocks, status }).catch(() => {});
+    }
+  } catch (e) {
+    o = { msg: `ブロックできませんでした（${errText(e)}）`, ok: false };
+  }
+  backTo(o!.ok ? blocksResultUrl(o!) : `/admin/inquiries/${id}/block?r=${encodeURIComponent(`ng:${o!.msg}`)}`);
+}
+
+/** ブロック一覧から：解除する（これから届く申込はふだんどおり受け付ける） */
+export async function releaseInquiryBlock(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  const label = String(formData.get('label') ?? '').slice(0, 200);
+  const ctx = await adminContext();
+  let o: Outcome;
+  if (!ctx) o = { msg: '管理者だけが操作できます', ok: false };
+  else if (!isId(id)) o = { msg: '操作の内容を確認できませんでした', ok: false };
+  else {
+    try {
+      const done = await releaseBlock(id, ctx.userId, await liveDeps());
+      o = done ? { msg: `ブロックを解除しました：${label}`, ok: true } : { msg: 'すでに解除されています（変更なし）', ok: false };
+      if (done) await logAdminChange(ctx, 'inquiry.unblock', 'inquiry_block', id, null, { label }).catch(() => {});
+    } catch (e) {
+      o = { msg: `解除できませんでした（${errText(e)}）`, ok: false };
+    }
+  }
+  backTo(blocksResultUrl(o));
 }

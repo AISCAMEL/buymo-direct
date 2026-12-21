@@ -1,5 +1,6 @@
 // 申込の一元管理の保存先。本番は Supabase（leads・lead_outbox）、テストはメモリ。
 import { createServiceClient } from '@/lib/supabase/service';
+import { leadMatches, type BlockKind } from '@/lib/leads/blocks';
 import { caseIdFor, DEDUPE_DAYS, OPEN_STATUSES, type Job, type JobKind, type Lead, type LeadStatus } from '@/lib/leads/types';
 
 export interface LeadStore {
@@ -18,6 +19,10 @@ export interface LeadStore {
   dueJobs(now: Date, limit: number): Promise<Job[]>;
   listJobs(statuses: string[], limit: number): Promise<Job[]>;
   getJob(id: string): Promise<Job | null>;
+  /** ブロックの印（followups.blocked）が付いた申込（新しい順） */
+  listBlockedLeads(limit: number): Promise<Lead[]>;
+  /** 連絡先がこの対象に当たる申込（ブロック登録の影響範囲の表示用・新しい順） */
+  listLeadsMatching(kind: BlockKind, value: string, limit: number): Promise<Lead[]>;
 }
 
 // ── メモリ（テスト用） ────────────────────────────────────────────────
@@ -58,6 +63,8 @@ export class MemoryStore implements LeadStore {
   async dueJobs(now: Date, limit: number) { return this.jobs.filter((j) => (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit); }
   async listJobs(statuses: string[], limit: number) { return this.jobs.filter((j) => statuses.includes(j.status)).slice(-limit).reverse(); }
   async getJob(id: string) { return this.jobs.find((j) => j.id === id) ?? null; }
+  async listBlockedLeads(limit: number) { return this.leads.filter((l) => !!(l.followups as Record<string, unknown>)?.blocked).slice(-limit).reverse(); }
+  async listLeadsMatching(kind: BlockKind, value: string, limit: number) { return this.leads.filter((l) => leadMatches(l, kind, value)).slice(-limit).reverse(); }
 }
 
 // ── Supabase（本番） ─────────────────────────────────────────────────
@@ -118,4 +125,19 @@ export class SupabaseStore implements LeadStore {
     return (data ?? []) as Job[];
   }
   async getJob(id: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('id', id).maybeSingle(); return (data as Job | null) ?? null; }
+  async listBlockedLeads(limit: number) {
+    const { data, error } = await this.db().from('inquiries').select('*').not('followups->blocked', 'is', null).order('created_at', { ascending: false }).limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Lead[];
+  }
+  async listLeadsMatching(kind: BlockKind, value: string, limit: number) {
+    let q = this.db().from('inquiries').select('*').order('created_at', { ascending: false }).limit(Math.min(500, limit * 5));
+    // value は blocks.ts で正規化・検証済み（メール：小文字／ドメイン：英数字・点・ハイフンだけ／電話：数字だけ）
+    if (kind === 'email') q = q.eq('email_norm', value);
+    else if (kind === 'phone') q = q.eq('phone_norm', value);
+    else q = q.or(`email_norm.ilike.%@${value},email_norm.ilike.%.${value}`);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Lead[]).filter((l) => leadMatches(l, kind, value)).slice(0, limit);
+  }
 }

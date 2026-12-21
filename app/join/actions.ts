@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
+import { BLOCK_KIND_LABEL, findBlock } from '@/lib/leads/blocks';
 import { createNotification } from '@/lib/notifications';
 
 // 申込の動線は2つに分かれている（混ぜない）。
@@ -163,6 +164,29 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   } catch { /* 未ログインでも可 */ }
 
   const notifyParams = { name, email, phone, company, storeName, area, rawMessage, source, wish, userId };
+
+  // ブロック中の相手（業者の営業など・/admin/inquiries/blocks）：申込は記録するが「見送り」にして、
+  // 自動返信・運営通知・マイページ通知・ステップメールは送らない。確認に失敗したら null（ふだんどおり）。
+  const block = await findBlock({ email, phone });
+  if (block) {
+    try {
+      const svc = createServiceClient();
+      const { data: row, error } = await svc.from('dealer_leads').insert({
+        user_id: userId, name, email, phone, business_type_wish: wish, message, source, status: 'closed',
+      }).select('id').single();
+      if (error) throw new Error(error.message);
+      const id = (row as { id: string }).id;
+      const now = new Date().toISOString();
+      const note = `ブロック中の相手（${BLOCK_KIND_LABEL[block.kind]}）からの申込のため、通知・自動返信を送っていません（${now}）`;
+      // 段取りの列が無い環境でも止まらないよう、だめなら止めるだけにする
+      const full = await svc.from('dealer_leads').update({ campaign_status: 'stopped', side_state: 'lost', side_prev_stage: 'new', side_at: now, note }).eq('id', id);
+      if (full.error) await svc.from('dealer_leads').update({ campaign_status: 'stopped' }).eq('id', id);
+    } catch (e) {
+      console.error('[join] ブロック中の相手の申込の記録に失敗:', e instanceof Error ? e.message : e);
+    }
+    console.warn(`[join] ブロック中の相手（${block.kind}）からの申込：通知なしで記録しました（${source}）`);
+    return { ok: true };
+  }
 
   try {
     const svc = createServiceClient();

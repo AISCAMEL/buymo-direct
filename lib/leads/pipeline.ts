@@ -16,13 +16,18 @@ import {
   type CustomerSnapshot, type DigestItem, type InternalSnapshot,
 } from '@/lib/leads/messages';
 import { isBusinessDay, jstParts } from '@/lib/kaitori-lead';
+import { blockChoices, blockedMark, findBlock, type BlockKind, type BlockStore, type BlockedMark, type InquiryBlock } from '@/lib/leads/blocks';
 
 export type AuditSink = {
   /** 送信の失敗を残す（申込テーブルが無いときの記録先） */
   failed(job: Job, lead: Lead | null): Promise<void>;
 };
 
-export type Deps = { store: LeadStore; tx: Transport; now: () => Date; audit?: AuditSink };
+export type Deps = {
+  store: LeadStore; tx: Transport; now: () => Date; audit?: AuditSink;
+  /** ブロック（業者の営業など）の一覧。無ければブロックの確認をしない */
+  blocks?: BlockStore;
+};
 
 export type IntakeResult = {
   leadId: string | null;
@@ -32,6 +37,8 @@ export type IntakeResult = {
   /** 一元管理（DB）に記録できたか。false＝申込テーブル未作成のため、その場で送信だけした */
   persistent: boolean;
   jobs: { kind: JobKind; status: Job['status']; error?: string | null }[];
+  /** ブロック済みの相手からの申込（見送り・ブロック済みとして記録し、何も送らない） */
+  blocked?: boolean;
 };
 
 const DAY = 86_400_000;
@@ -53,6 +60,11 @@ export async function intakeLead(input: LeadInput, deps: Deps): Promise<IntakeRe
     const same = await store.findLeadByRef(input.ref.table, input.ref.id);
     if (same) return { leadId: same.id, caseId: same.case_id, duplicate: true, persistent, jobs: [] };
   }
+
+  // ブロック済みの相手（業者の営業など）：記録だけ残し（見送り・ブロック済み）、自動返信・社内通知・Slack・LINE・案件ボードは送らない。
+  // 確認に失敗したときは findBlock が null を返す（ふだんどおり受け付ける）。
+  const block = deps.blocks ? await findBlock({ email: input.email, phone: input.phone }, deps.blocks) : null;
+  if (block) return intakeBlocked(input, block, { store, persistent, phone, email, refEntry, now });
 
   const existing = await store.findOpen(phone, email, input.kind, now);
   const queued: Job[] = [];
@@ -100,6 +112,21 @@ export async function intakeLead(input: LeadInput, deps: Deps): Promise<IntakeRe
     persistent,
     jobs: mine.map((j) => ({ kind: j.kind, status: j.status, error: j.last_error })),
   };
+}
+
+async function intakeBlocked(
+  input: LeadInput, block: InquiryBlock,
+  c: { store: LeadStore; persistent: boolean; phone: string | null; email: string | null; refEntry: Lead['refs'][number]; now: Date },
+): Promise<IntakeResult> {
+  console.warn(`[inquiry-block] ブロック済み（${block.kind}）の相手からの申込を、通知なしで記録しました：${input.entry}`);
+  if (!c.persistent) return { leadId: null, caseId: null, duplicate: false, persistent: false, jobs: [], blocked: true };
+  const lead = await c.store.createLead({
+    kind: input.kind, name: input.name, phone_norm: c.phone, email_norm: c.email, user_id: input.userId ?? null,
+    summary: input.summary.slice(0, 200), refs: [c.refEntry],
+  }, c.now);
+  const mark: BlockedMark = { block_id: block.id, kind: block.kind, value: block.value, at: c.now.toISOString(), via: 'arrival' };
+  await c.store.updateLead(lead.id, { status: 'lost', status_at: c.now.toISOString(), followups: { ...(lead.followups ?? {}), blocked: mark } }, c.now);
+  return { leadId: lead.id, caseId: lead.case_id, duplicate: false, persistent: true, jobs: [], blocked: true };
 }
 
 // ── 送信 ────────────────────────────────────────────────────────────
@@ -211,7 +238,9 @@ export async function processJob(job: Job, deps: Deps): Promise<Job['status']> {
   const now = deps.now();
   const lead = job.lead_id ? await deps.store.getLead(job.lead_id) : null;
   let r: SendResult;
-  try { r = await send(job, lead, deps); } catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  // ブロック済みの相手には何も送らない（社内リマインドは申込に紐づかないので対象外）
+  if (lead && blockedMark(lead)) r = { ok: false, skipped: true, error: 'ブロック済みの相手のため送らない' };
+  else try { r = await send(job, lead, deps); } catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   const attempts = job.attempts + 1;
   if (r.ok) {
     await deps.store.updateJob(job.id, { status: 'sent', attempts, sent_at: now.toISOString(), last_error: null }, now);
@@ -324,6 +353,7 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
   const items: DigestItem[] = [];
   let followups = 0;
   for (const l of await deps.store.listLeads(OPEN_STATUSES, 500)) {
+    if (blockedMark(l)) continue; // ブロック済みの相手には声かけしない・社内リマインドにも出さない
     const since = (now.getTime() - new Date(l.status_at).getTime()) / DAY;
     const base = { case_id: l.case_id, name: l.name, summary: l.summary, status: l.status, days: Math.floor(since) };
     if (l.status === 'new' && new Date(l.created_at) < startUtc) items.push({ ...base, reason: '未対応' });
@@ -355,7 +385,8 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
 export async function liveDeps(): Promise<Deps> {
   const { SupabaseStore } = await import('@/lib/leads/store');
   const { auditSink } = await import('@/lib/leads/audit');
-  return { store: new SupabaseStore(), tx: liveTransport, now: () => new Date(), audit: auditSink };
+  const { SupabaseBlockStore } = await import('@/lib/leads/blocks');
+  return { store: new SupabaseStore(), tx: liveTransport, now: () => new Date(), audit: auditSink, blocks: new SupabaseBlockStore() };
 }
 
 /** 管理画面の操作から、一元管理の状態を進める（ベストエフォート・失敗しても元の操作は止めない） */
@@ -368,3 +399,57 @@ export async function syncInquiryStatus(table: string, id: string, status: LeadS
 export const HAISHA_TO_LEAD: Record<string, LeadStatus> = {
   pending: 'new', assessing: 'in_review', arranged: 'won', picked_up: 'won', paid: 'closed', erased: 'closed', refunded: 'closed', cancelled: 'lost',
 };
+
+// ── ブロック ─────────────────────────────────────────────────────────
+
+export type RegisterBlockResult = {
+  blocks: { kind: BlockKind; value: string; created: boolean }[];
+  /** 選んだが申込に値が無い・フリーメール等で登録しなかったもの */
+  skipped: { kind: BlockKind; reason: string }[];
+  statusChanged: boolean;
+};
+
+/**
+ * 申込からブロックを登録する（管理画面の確認画面から）。
+ * - 対象の値は申込の連絡先から作る（画面から送られた値は使わない）。
+ * - この申込に「ブロック登録済み」の印を付け、まだ送っていない連絡（自動返信の再送・後追い等）を止める。
+ * - status を渡すと、申込を見送り／完了にする（申込は消さない）。
+ */
+export async function registerBlock(
+  leadId: string, kinds: BlockKind[],
+  opts: { reason: string | null; status: 'lost' | 'closed' | null; by: string | null },
+  deps: Deps,
+): Promise<RegisterBlockResult | null> {
+  if (!deps.blocks) throw new Error('ブロックの保存先がありません');
+  const lead = await deps.store.getLead(leadId);
+  if (!lead) return null;
+  const now = deps.now();
+  const choices = blockChoices(lead);
+  const out: RegisterBlockResult = { blocks: [], skipped: [], statusChanged: false };
+  let first: InquiryBlock | null = null;
+  for (const kind of [...new Set(kinds)]) {
+    const c = choices.find((x) => x.kind === kind);
+    if (!c || !c.value || c.disabled) { out.skipped.push({ kind, reason: c?.disabled ?? '対象がありません' }); continue; }
+    const r = await deps.blocks.add({ kind, value: c.value, reason: opts.reason, source_lead_id: lead.id, source_case_id: lead.case_id, created_by: opts.by }, now);
+    first ??= r.block;
+    out.blocks.push({ kind, value: c.value, created: r.created });
+  }
+  if (!first) return out;
+  if (!blockedMark(lead)) {
+    const mark: BlockedMark = { block_id: first.id, kind: first.kind, value: first.value, at: now.toISOString(), via: 'registered' };
+    await deps.store.updateLead(lead.id, { followups: { ...(lead.followups ?? {}), blocked: mark } }, now);
+  }
+  for (const j of await deps.store.jobsForLead(lead.id)) {
+    if (j.status === 'pending' || j.status === 'failed' || j.status === 'dead') {
+      await deps.store.updateJob(j.id, { status: 'skipped', last_error: 'ブロックしたため送らない' }, now);
+    }
+  }
+  if (opts.status) out.statusChanged = await setLeadStatus(lead.id, opts.status, deps);
+  return out;
+}
+
+/** ブロックを解除する（これから届く申込はふだんどおり受け付ける。すでに見送りにした申込の状態は変えない） */
+export async function releaseBlock(blockId: string, by: string | null, deps: Deps): Promise<boolean> {
+  if (!deps.blocks) throw new Error('ブロックの保存先がありません');
+  return deps.blocks.release(blockId, by, deps.now());
+}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { STATUS_LABEL, type Job, type Lead } from '@/lib/leads/types';
 import { followupsStopped } from '@/lib/leads/pipeline';
+import { blockedMark } from '@/lib/leads/blocks';
 import { LeadActions } from './LeadActions';
 import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt } from './labels';
 
@@ -15,6 +16,7 @@ export function LeadCard({ lead: l, jobs, just }: { lead: Lead; jobs: Job[]; jus
         <span className="font-bold text-teal-800 underline decoration-teal-300 underline-offset-2">{l.name ?? '—'} 様</span>
         <span className="text-slate-600">{l.summary}</span>
         {l.entries > 1 && <span className="rounded bg-violet-50 px-2 py-0.5 text-xs text-violet-700">受付{l.entries}回</span>}
+        {blockedMark(l) && <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">ブロック済み</span>}
         {followupsStopped(l) && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">後追い停止中</span>}
         <span className="ml-auto rounded bg-teal-50 px-2 py-0.5 text-xs text-teal-800" data-part="lead-status">{STATUS_LABEL[l.status]}（{fmt(l.status_at)}〜）</span>
         <span className="whitespace-nowrap text-xs font-bold text-teal-700">詳細を見る ›</span>

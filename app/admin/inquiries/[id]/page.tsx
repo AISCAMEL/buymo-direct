@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/admin';
 import { SupabaseStore } from '@/lib/leads/store';
 import { STATUS_LABEL } from '@/lib/leads/types';
 import { followupsStopped } from '@/lib/leads/pipeline';
+import { BLOCK_KIND_LABEL, blockedMark } from '@/lib/leads/blocks';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
 import { LeadActions } from '../LeadActions';
 import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt } from '../labels';
@@ -26,6 +27,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
   const jobs = await store.jobsForLead(lead.id);
   const result = parseInquiryResult(sp.r);
   const tel = lead.phone_norm ?? '';
+  const mark = blockedMark(lead);
 
   return (
     <div className="space-y-4 text-sm">
@@ -39,10 +41,16 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-slate-500">{lead.case_id}</span>
           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{KIND[lead.kind] ?? lead.kind}</span>
+          {mark && <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">ブロック済み</span>}
           {followupsStopped(lead) && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">後追い停止中</span>}
           <span className="ml-auto rounded bg-teal-50 px-2 py-0.5 text-xs text-teal-800" data-part="lead-status">{STATUS_LABEL[lead.status]}（{fmt(lead.status_at)}〜）</span>
         </div>
         <h1 className="text-xl font-bold">{lead.name ?? '—'} 様</h1>
+        {mark && (
+          <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-800" data-part="blocked-note">
+            {mark.via === 'arrival' ? 'ブロック中の相手から届いた申込です。自動返信・社内通知・案件ボード登録は送っていません' : 'この申込からブロックを登録しました'}（{BLOCK_KIND_LABEL[mark.kind]} {mark.kind === 'domain' ? `@${mark.value}` : mark.value}・{fmt(mark.at)}）。<Link className="underline" href="/admin/inquiries/blocks">ブロック一覧</Link>
+          </p>
+        )}
         {lead.summary && <p className="text-slate-700">{lead.summary}</p>}
         <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
           <dt className="text-slate-500">電話</dt>

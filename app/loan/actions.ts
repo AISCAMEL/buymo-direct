@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { LOAN_APR_FROM } from '@/lib/constants';
 import { LOAN_TERMS, monthlyPayment } from '@/lib/loan';
 import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
+import { findBlock } from '@/lib/leads/blocks';
 import { formatYen } from '@/lib/format';
 
 export interface LoanApplyInput {
@@ -67,8 +68,10 @@ export async function submitLoanApplication(
 
   if (error || !data) return { error: error?.message ?? '申込の保存に失敗しました' };
 
-  // 運営へ通知（ベストエフォート）
-  const ops = opsEmail();
+  // 運営へ通知（ベストエフォート）。ブロック中の相手（/admin/inquiries/blocks）からの申込は通知しない（申込は記録する）
+  const block = await findBlock({ email: input.email, phone: input.phone });
+  if (block) console.warn(`[loan] ブロック中の相手（${block.kind}）からの申込：運営通知を送りません（${data.id}）`);
+  const ops = block ? null : opsEmail();
   if (ops) {
     await sendEmail({
       to: ops,
