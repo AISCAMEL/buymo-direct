@@ -37,7 +37,7 @@ function mom(series: { value: number }[]): number | undefined {
   return Math.round(((cur - prev) / prev) * 1000) / 10;
 }
 
-type Escrow = { status: string; amount: number | null; escrow_fee: number | null; title_fee: number | null; installment_fee: number | null; created_at: string | null };
+type Escrow = { status: string; amount: number | null; escrow_fee: number | null; seller_fee?: number | null; title_fee: number | null; installment_fee: number | null; created_at: string | null };
 type Buyback = { status: string; buyback_price: number | null; created_at: string | null };
 type Dealer = { id: string; name: string | null; company_name: string | null; status: string };
 type Listing = { dealer_id: string | null; status: string; price: number | null };
@@ -53,7 +53,7 @@ export default async function AdminAnalyticsPage() {
   try {
     const s = createServiceClient();
     const [e, p, b, d, l] = await Promise.all([
-      s.from('escrow_transactions').select('status, amount, escrow_fee, title_fee, installment_fee, created_at'),
+      s.from('escrow_transactions').select('status, amount, escrow_fee, seller_fee, title_fee, installment_fee, created_at'),
       s.from('profiles').select('created_at'),
       s.from('buyback_requests').select('status, buyback_price, created_at'),
       s.from('dealers').select('id, name, company_name, status'),
@@ -79,7 +79,7 @@ export default async function AdminAnalyticsPage() {
   const totalGmv6 = gmvMonthly.reduce((s, d) => s + d.value, 0);
   const dealCount = completed.length;
   const feeRevenue = completed.reduce(
-    (s, e) => s + (e.escrow_fee ?? 0) + (e.title_fee ?? 0) + (e.installment_fee ?? 0),
+    (s, e) => s + (e.escrow_fee ?? 0) + (e.seller_fee ?? 0) + (e.title_fee ?? 0) + (e.installment_fee ?? 0),
     0,
   );
 

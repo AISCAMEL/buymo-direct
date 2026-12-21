@@ -4,13 +4,14 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { TITLE_OPTIONS, installmentFeeFor, INSTALLMENT_FEE, isCardAllowed, CARD_MAX_YEN } from '@/lib/constants';
+import { installmentFeeFor, INSTALLMENT_FEE, isCardAllowed, CARD_MAX_YEN } from '@/lib/constants';
 import { escrowFee, sellerSideEscrowFee, loanFee } from '@/lib/fees';
 import { getPricingConfig } from '@/lib/settings';
 import { createSquarePayment, refundByStoredIds, isSquareConfigured } from '@/lib/square';
 import type { EscrowStatus, TitleTransferOption, PaymentMethod } from '@/lib/types';
 import { ESCROW_NEXT_ACTION } from '@/lib/escrow';
 import { judgeTitleTransfer } from '@/lib/title-region';
+import { defaultTitleService, isKeiBody, titleOptionOf, titleServiceFee, type TitleService } from '@/lib/title-service';
 import { dispatchWebhook } from '@/lib/dealer';
 import { recordDealerSaleCommission } from '@/lib/sale-commission';
 import { sendPaymentConfirmedEmail, sendDealCompletedEmail, sendEmail, opsEmail, emailLayout } from '@/lib/email';
@@ -27,7 +28,7 @@ export async function createEscrow(conversationId: string) {
 
   const { data: conv } = await supabase
     .from('conversations')
-    .select('id, listing_id, buyer_id, seller_id, listings(price, status, prefecture, dealer_id)')
+    .select('id, listing_id, buyer_id, seller_id, listings(price, status, prefecture, dealer_id, body_type)')
     .eq('id', conversationId)
     .maybeSingle();
   if (!conv || conv.buyer_id !== user.id) redirect(`/messages/${conversationId}`);
@@ -41,13 +42,17 @@ export async function createEscrow(conversationId: string) {
   if (existing) redirect(`/escrow/${existing.id}`);
 
   const price = (conv as any).listings?.price ?? 0;
-  // エスクロー手数料は買い手のみ負担（売買代金の料率・上限あり・1円未満切り捨て）。売り手は0円。
+  // エスクロー手数料は買い手・売り手の双方（価格帯ごとの定額・税込）。個人の出品は双方同額、
+  // 加盟店の出品の売り手側は現行の扱いのまま（lib/escrow-fee.ts）。
   // ここで作る取引はエスクローを選んだ取引。作成時の金額を取引行に記録し、あとから計算し直さない。
   const cfg = await getPricingConfig();
   const fee = escrowFee(price, cfg, true);
-  // 名義変更オプションを地域から自動判定（買主の登録地域 × 車両の所在地）。
+  const isDealerListing = !!(conv as any).listings?.dealer_id;
+  // 名義変更代行はエスクローでは必須（買い手負担）。区分は軽／普通車、普通車は地域判定（買主の登録地域 × 車両の所在地）：
+  // 近距離＝通常（封印不要）、遠距離・判定不能＝遠方前提の遠隔（出張封印・行政書士込み）。
   const { data: buyerProf } = await supabase.from('profiles').select('prefecture').eq('id', conv.buyer_id).maybeSingle();
   const judged = judgeTitleTransfer((buyerProf as { prefecture?: string | null } | null)?.prefecture, (conv as any).listings?.prefecture);
+  const titleSvc = defaultTitleService(isKeiBody((conv as any).listings?.body_type), judged.distance);
   const { data: created, error } = await supabase
     .from('escrow_transactions')
     .insert({
@@ -57,9 +62,9 @@ export async function createEscrow(conversationId: string) {
       seller_id: conv.seller_id,
       amount: price,
       escrow_fee: fee,
-      seller_fee: sellerSideEscrowFee(),
-      title_option: judged.option,
-      title_fee: TITLE_OPTIONS[judged.option].fee,
+      seller_fee: sellerSideEscrowFee(price, cfg, isDealerListing),
+      title_option: titleOptionOf(titleSvc),
+      title_fee: titleServiceFee(titleSvc, cfg),
       status: 'initiated',
     })
     .select('id')
@@ -177,12 +182,18 @@ export async function setTitleOption(escrowId: string, option: TitleTransferOpti
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
-  // エスクローでは当事者間の自己手続き（self）は不可。代行のみ許可。
+  // エスクローでは名義変更代行は必須。当事者間の自己手続き（self）は不可。代行のみ許可。
   if (option === 'self') redirect(`/escrow/${escrowId}`);
+
+  // 軽自動車は区分が1つ（封印なし）。普通車は remote（遠隔）／standard（近隣・封印不要）。
+  const { data: txRow } = await supabase.from('escrow_transactions').select('listings(body_type)').eq('id', escrowId).maybeSingle();
+  const kei = isKeiBody((txRow as any)?.listings?.body_type);
+  const cfg = await getPricingConfig();
+  const svc: TitleService = kei ? 'kei' : option === 'remote' ? 'remote' : 'standard';
 
   await supabase
     .from('escrow_transactions')
-    .update({ title_option: option, title_fee: TITLE_OPTIONS[option].fee })
+    .update({ title_option: titleOptionOf(svc), title_fee: titleServiceFee(svc, cfg) })
     .eq('id', escrowId)
     .eq('status', 'initiated')
     .eq('buyer_id', user.id);

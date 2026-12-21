@@ -26,7 +26,7 @@ export default async function AdminDashboard() {
   const [{ count: userCount }, listingsRes, escrowRes, loansRes, reviewsRes, reportsRes, buybackRes, riskRes] = await Promise.all([
     supabase.from('profiles').select('*', { count: 'exact', head: true }),
     supabase.from('listings').select('status'),
-    supabase.from('escrow_transactions').select('status, amount, escrow_fee, title_fee, installment_fee'),
+    supabase.from('escrow_transactions').select('status, amount, escrow_fee, seller_fee, title_fee, installment_fee'),
     supabase.from('loan_applications').select('status'),
     supabase.from('reviews').select('rating'),
     supabase.from('reports').select('status'),
@@ -40,7 +40,7 @@ export default async function AdminDashboard() {
   const escrows = (escrowRes.data ?? []) as any[];
   const completed = escrows.filter((e) => e.status === 'completed');
   const gmv = completed.reduce((s, e) => s + (e.amount ?? 0), 0);
-  const feeRevenue = completed.reduce((s, e) => s + (e.escrow_fee ?? 0) + (e.title_fee ?? 0) + (e.installment_fee ?? 0), 0);
+  const feeRevenue = completed.reduce((s, e) => s + (e.escrow_fee ?? 0) + (e.seller_fee ?? 0) + (e.title_fee ?? 0) + (e.installment_fee ?? 0), 0);
   const activeEscrow = escrows.filter((e) => !['completed', 'cancelled'].includes(e.status)).length;
   const disputed = escrows.filter((e) => e.status === 'disputed').length;
 

@@ -22,13 +22,26 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
   if (!ctx) return;
   const before = await getPricingConfig();
 
+  const bt = before.escrowFeeTiers;
+  const escTiers = [
+    { max: Math.floor(n(formData, 'esc_max1', bt[0]?.max ?? 1_000_000)), fee: Math.floor(n(formData, 'esc_fee1', bt[0]?.fee ?? 19800)) },
+    { max: Math.floor(n(formData, 'esc_max2', bt[1]?.max ?? 2_000_000)), fee: Math.floor(n(formData, 'esc_fee2', bt[1]?.fee ?? 39800)) },
+    { max: Math.floor(n(formData, 'esc_max3', bt[2]?.max ?? 4_000_000)), fee: Math.floor(n(formData, 'esc_fee3', bt[2]?.fee ?? 59800)) },
+    { max: null, fee: Math.floor(n(formData, 'esc_fee4', bt[3]?.fee ?? 79800)) },
+  ];
+
   // フォームにある項目のみ上書き。フォーム外の設定（手数料/締め/有料会員 等）は既存値を維持。
   const cfg: PricingConfig = mergePricingConfig({
     ...before,
-    // エスクロー手数料：料率（%入力→小数）・上限額（円）。負担者は買い手で固定。
-    escrowFeeRate: n(formData, 'esc_rate_pct', before.escrowFeeRate * 100) / 100,
-    escrowFeeCap: Math.floor(n(formData, 'esc_cap', before.escrowFeeCap)),
-    escrowFeePayer: 'buyer',
+    // エスクロー手数料：価格帯ごとの定額（買い手・売り手それぞれ同額・税込）。不正な並びは mergePricingConfig で既定値に戻る。
+    escrowFeeTiers: escTiers,
+    // キャンペーン：ON/OFF・終了日（日本時間・この日を含む）・金額（境界は通常と同じ）。
+    escrowFeeCampaign: {
+      enabled: formData.get('esc_cp_enabled') === '1',
+      endDate: String(formData.get('esc_cp_end') || before.escrowFeeCampaign.endDate),
+      name: String(formData.get('esc_cp_name') || before.escrowFeeCampaign.name),
+      tiers: escTiers.map((t, i) => ({ max: t.max, fee: Math.floor(n(formData, `esc_cp_fee${i + 1}`, before.escrowFeeCampaign.tiers[i]?.fee ?? t.fee)) })),
+    },
     loanRate: n(formData, 'loan_rate_pct', 3.6) / 100,
     loanFeeMin: n(formData, 'loan_fee_min', 11000),
     transferNormal: n(formData, 'transfer_normal', 19800),
@@ -77,6 +90,9 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
   revalidatePath('/escrow');
   revalidatePath('/tokushoho');
   revalidatePath('/loan/apply');
+  revalidatePath('/');
+  revalidatePath('/questions');
+  revalidatePath('/transfer');
   revalidatePath('/listings', 'layout');
   revalidatePath('/membership');
   revalidatePath('/franchise');

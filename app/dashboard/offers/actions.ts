@@ -3,9 +3,32 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { TITLE_OPTIONS } from '@/lib/constants';
 import { escrowFee, sellerSideEscrowFee } from '@/lib/fees';
 import { getPricingConfig } from '@/lib/settings';
+import { createServiceClient as svcForFee } from '@/lib/supabase/service';
+import { judgeTitleTransfer } from '@/lib/title-region';
+import { defaultTitleService, isKeiBody, titleOptionOf, titleServiceFee, type TitleService } from '@/lib/title-service';
+
+/**
+ * エスクロー取引を作るときの出品の属性：
+ * - 加盟店の車か（加盟店の出品は売り手側のエスクロー手数料を現行の扱いのままにする）
+ * - 名義変更代行の区分（エスクローでは必須。軽／普通車、普通車は買主の地域 × 車両の所在地で近隣か遠方か。
+ *   判定不能は遠方前提の遠隔）。会話からの申込（app/escrow/actions.ts createEscrow）と同じ決め方。
+ */
+async function listingEscrowInfo(listingId: string, buyerId: string): Promise<{ isDealerListing: boolean; titleSvc: TitleService }> {
+  try {
+    const svc = svcForFee();
+    const [{ data: l }, { data: b }] = await Promise.all([
+      svc.from('listings').select('dealer_id, body_type, prefecture').eq('id', listingId).maybeSingle(),
+      svc.from('profiles').select('prefecture').eq('id', buyerId).maybeSingle(),
+    ]);
+    const row = l as { dealer_id?: string | null; body_type?: string | null; prefecture?: string | null } | null;
+    const judged = judgeTitleTransfer((b as { prefecture?: string | null } | null)?.prefecture, row?.prefecture);
+    return { isDealerListing: !!row?.dealer_id, titleSvc: defaultTitleService(isKeiBody(row?.body_type), judged.distance) };
+  } catch {
+    return { isDealerListing: false, titleSvc: 'remote' };
+  }
+}
 
 async function getAuth() {
   const supabase = await createClient();
@@ -113,9 +136,10 @@ export async function sellerAcceptOffer(offerId: string): Promise<{ error: strin
     convId = newConv.id;
   }
 
-  // エスクロー取引を作成（合意額で）。エスクロー手数料は買い手のみ（料率・上限あり）、売り手は0円。
+  // エスクロー取引を作成（合意額で）。エスクロー手数料は買い手・売り手の双方（価格帯ごとの定額）。
   const cfgA = await getPricingConfig();
   const feeA = escrowFee(agreedAmount, cfgA);
+  const infoA = await listingEscrowInfo(offer.listing_id, offer.buyer_id);
   const { data: escrow, error: escrowErr } = await supabase
     .from('escrow_transactions')
     .insert({
@@ -125,9 +149,9 @@ export async function sellerAcceptOffer(offerId: string): Promise<{ error: strin
       seller_id: user.id,
       amount: agreedAmount,
       escrow_fee: feeA,
-      seller_fee: sellerSideEscrowFee(),
-      title_option: 'standard',
-      title_fee: TITLE_OPTIONS.standard.fee,
+      seller_fee: sellerSideEscrowFee(agreedAmount, cfgA, infoA.isDealerListing),
+      title_option: titleOptionOf(infoA.titleSvc),
+      title_fee: titleServiceFee(infoA.titleSvc, cfgA),
       status: 'initiated',
     })
     .select('id')
@@ -240,9 +264,10 @@ export async function buyerAcceptCounter(offerId: string): Promise<{ error: stri
     convId = newConv.id;
   }
 
-  // エスクロー取引を作成（反対提示額で）。エスクロー手数料は買い手のみ（料率・上限あり）、売り手は0円。
+  // エスクロー取引を作成（反対提示額で）。エスクロー手数料は買い手・売り手の双方（価格帯ごとの定額）。
   const cfgB = await getPricingConfig();
   const feeB = escrowFee(agreedAmount, cfgB);
+  const infoB = await listingEscrowInfo(offer.listing_id, user.id);
   const { data: escrow, error: escrowErr } = await supabase
     .from('escrow_transactions')
     .insert({
@@ -252,9 +277,9 @@ export async function buyerAcceptCounter(offerId: string): Promise<{ error: stri
       seller_id: offer.seller_id,
       amount: agreedAmount,
       escrow_fee: feeB,
-      seller_fee: sellerSideEscrowFee(),
-      title_option: 'standard',
-      title_fee: TITLE_OPTIONS.standard.fee,
+      seller_fee: sellerSideEscrowFee(agreedAmount, cfgB, infoB.isDealerListing),
+      title_option: titleOptionOf(infoB.titleSvc),
+      title_fee: titleServiceFee(infoB.titleSvc, cfgB),
       status: 'initiated',
     })
     .select('id')

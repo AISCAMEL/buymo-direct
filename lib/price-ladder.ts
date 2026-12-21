@@ -19,14 +19,15 @@ export type PriceLadder = {
   aiUpper: number;
   guarantee: number;     // 買取保証（売れなかったときの最低保証）
   directGain: number;    // 直接やりとりの差益（ダイレクト − AI査定）
-  escrowFee: number;     // 売り手のエスクロー手数料（常に0円。手数料はエスクロー利用時に買い手が負担）
-  escrowNet: number;     // エスクロー利用時の売り手の受け取り目安（ダイレクト − 売り手のエスクロー手数料0円）
+  escrowFee: number;     // 売り手のエスクロー手数料（エスクロー利用時。買い手と同額の価格帯定額）
+  escrowNet: number;     // エスクロー利用時の売り手の受け取り目安（ダイレクト − 売り手のエスクロー手数料）
   escrowGain: number;    // エスクロー利用時の差益（受け取り − AI査定）
 };
 
 export function priceLadder(
   r: { est: number; lower: number; upper: number; retailEst: number },
   cfg: PricingConfig = PRICING_DEFAULTS,
+  now: Date = new Date(),
 ): PriceLadder {
   const market = Math.max(0, Math.round(r.retailEst));
   const ai = Math.max(0, r.est);
@@ -34,8 +35,8 @@ export function priceLadder(
   const direct = Math.max(roundMan(market * DIRECT_FROM_MARKET), ai + 10000);
   // 買取保証は必ず AI査定より下
   const guarantee = Math.min(buybackPriceOf(r.lower, r.upper), Math.max(0, ai - 10000));
-  void cfg; // 売り手のエスクロー手数料は設定によらず0円（買い手のみ負担）
-  const fee = sellerSideEscrowFee();
+  // 売り手（個人）のエスクロー手数料：買い手と同額の価格帯定額（エスクロー利用時・送金額から差し引く）
+  const fee = sellerSideEscrowFee(direct, cfg, false, true, now);
   const escrowNet = Math.max(0, direct - fee);
   return {
     market,

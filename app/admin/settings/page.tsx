@@ -3,7 +3,7 @@ import { getPricingConfig, getBankAccount } from '@/lib/settings';
 import { Settings, Landmark } from 'lucide-react';
 import { savePricingConfig, saveBankAccount } from './actions';
 import { escrowFeeRuleOf, franchiseMonthlyBreakdown } from '@/lib/pricing-config';
-import { escrowFeeRatePercent, escrowFeeRuleLabel, ESCROW_FEE_ROUNDING_LABEL } from '@/lib/escrow-fee';
+import { escrowFeeRuleLabel, escrowFeeRegularLabel, isEscrowFeeCampaignActive, campaignEndLabel } from '@/lib/escrow-fee';
 import { escrowFee } from '@/lib/fees';
 import { formatYen } from '@/lib/format';
 
@@ -50,24 +50,46 @@ export default async function AdminSettingsPage() {
       <form action={savePricingConfig} className="space-y-6">
         {/* エスクロー */}
         <section className="card space-y-3 p-5">
-          <h2 className="font-bold text-slate-700">エスクロー手数料（買い手のみ負担・料率と上限）</h2>
+          <h2 className="font-bold text-slate-700">エスクロー手数料（買い手・売り手の双方・価格帯ごとの定額・税込）</h2>
           <p className="text-sm text-slate-500">
-            エスクロー決済を希望・選択した取引にだけかかります。<strong>買い手のみ負担</strong>（売り手は0円）で、
-            売買代金 × 料率（税込・{ESCROW_FEE_ROUNDING_LABEL}・最低手数料なし）を上限額で頭打ちにします。
+            エスクロー決済を希望・選択した取引にだけかかります。個人の出品は<strong>買い手・売り手それぞれ同額</strong>（売り手分は送金額から差し引き）。
+            車両価格が区分の上限「以下」ならその区分（100万・200万・400万円ちょうどは下の区分）。加盟店の出品の売り手側はこの表を使いません（現行の扱いのまま）。
             変更は新しく作られるエスクロー取引から適用され、作成済みの取引の金額は変わりません。
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field name="esc_rate_pct" label="料率" defaultValue={Number(escrowFeeRatePercent(escrowRule))} suffix="%" step="0.01" />
-            <Field name="esc_cap" label="上限額（税込）" defaultValue={c.escrowFeeCap} suffix="円" />
-            <label className="block">
-              <span className="mb-1 block text-xs font-bold text-slate-600">負担者</span>
-              <select name="esc_payer" defaultValue="buyer" className="input h-9 text-sm">
-                <option value="buyer">買い手（売り手は0円）</option>
-              </select>
-            </label>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Field name="esc_max1" label="区分1の上限（円以下）" defaultValue={(c.escrowFeeTiers[0]?.max as number) ?? 1000000} />
+            <Field name="esc_max2" label="区分2の上限（円以下）" defaultValue={(c.escrowFeeTiers[1]?.max as number) ?? 2000000} />
+            <Field name="esc_max3" label="区分3の上限（円以下）" defaultValue={(c.escrowFeeTiers[2]?.max as number) ?? 4000000} />
+            <div />
+            <Field name="esc_fee1" label="通常：区分1（1者あたり）" defaultValue={c.escrowFeeTiers[0]?.fee ?? 19800} suffix="円" />
+            <Field name="esc_fee2" label="通常：区分2" defaultValue={c.escrowFeeTiers[1]?.fee ?? 39800} suffix="円" />
+            <Field name="esc_fee3" label="通常：区分3" defaultValue={c.escrowFeeTiers[2]?.fee ?? 59800} suffix="円" />
+            <Field name="esc_fee4" label="通常：それ以上" defaultValue={c.escrowFeeTiers[3]?.fee ?? 79800} suffix="円" />
+          </div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+            <p className="text-sm font-bold text-rose-700">キャンペーン（エスクロー手数料のみ・名義変更代行／車庫証明代行は対象外）</p>
+            <p className="mt-0.5 text-xs text-rose-700">終了日（日本時間・この日を含む）を過ぎると自動で通常料金に戻ります。すぐ通常料金に戻すときは「キャンペーンを適用する」のチェックを外して保存。</p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-4">
+              <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                <input type="checkbox" name="esc_cp_enabled" value="1" defaultChecked={c.escrowFeeCampaign.enabled} className="h-4 w-4" />キャンペーンを適用する
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-slate-600">終了日（この日まで適用）</span>
+                <input name="esc_cp_end" type="date" defaultValue={c.escrowFeeCampaign.endDate} className="input h-9 text-sm" />
+              </label>
+              <TextField name="esc_cp_name" label="キャンペーン名" defaultValue={c.escrowFeeCampaign.name} />
+              <div />
+              <Field name="esc_cp_fee1" label="キャンペーン：区分1" defaultValue={c.escrowFeeCampaign.tiers[0]?.fee ?? 9900} suffix="円" />
+              <Field name="esc_cp_fee2" label="キャンペーン：区分2" defaultValue={c.escrowFeeCampaign.tiers[1]?.fee ?? 19900} suffix="円" />
+              <Field name="esc_cp_fee3" label="キャンペーン：区分3" defaultValue={c.escrowFeeCampaign.tiers[2]?.fee ?? 29900} suffix="円" />
+              <Field name="esc_cp_fee4" label="キャンペーン：それ以上" defaultValue={c.escrowFeeCampaign.tiers[3]?.fee ?? 39900} suffix="円" />
+            </div>
+            <p className="mt-2 text-xs font-bold text-rose-700">
+              現在：{isEscrowFeeCampaignActive(escrowRule) ? `キャンペーン適用中（${campaignEndLabel(escrowRule.campaign)}まで）` : 'キャンペーンなし（通常料金）'}
+            </p>
           </div>
           <p className="text-xs text-slate-500">
-            現在の設定：{escrowFeeRuleLabel(escrowRule)}・買い手負担。例）50万円 → {formatYen(escrowFee(500_000, c))}／100万円 → {formatYen(escrowFee(1_000_000, c))}／300万円 → {formatYen(escrowFee(3_000_000, c))}／500万円 → {formatYen(escrowFee(5_000_000, c))}
+            現在適用される金額：{escrowFeeRuleLabel(escrowRule)}。通常料金：{escrowFeeRegularLabel(escrowRule)}。例）50万円 → 各{formatYen(escrowFee(500_000, c))}／100万円 → 各{formatYen(escrowFee(1_000_000, c))}／138万円 → 各{formatYen(escrowFee(1_380_000, c))}／400万円 → 各{formatYen(escrowFee(4_000_000, c))}／500万円 → 各{formatYen(escrowFee(5_000_000, c))}
           </p>
           <p className="text-xs text-slate-400">※ 掲載店・加盟店の問い合わせ課金とは別の料金です（問い合わせ課金の設定は運用画面で扱い、ここでは変わりません）。</p>
         </section>
@@ -127,7 +149,7 @@ export default async function AdminSettingsPage() {
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">加盟店の手数料（価格帯ごと・税別）</h2>
           <p className="text-xs text-slate-500">BUYMOダイレクトで売れた車（売価で判定。利益の%はかけません）</p>
-          <p className="text-xs text-amber-700">※ 2026-12-18 以降、エスクロー取引の売主受取額からは控除しません（エスクロー手数料は買い手のみ負担・売り手0円のため）。</p>
+          <p className="text-xs text-amber-700">※ この表は現在、エスクロー取引の売主受取額からの控除には使っていません（加盟店の出品の売り手側エスクロー手数料は現行の扱いのまま。成約報酬は加盟店の業販レートで別計上）。</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field name="dsf_max1" label="区分1の上限（円未満）" defaultValue={(c.directSaleFeeTiers[0]?.max as number) ?? 500000} />
             <Field name="dsf_fee1" label="区分1の手数料" defaultValue={c.directSaleFeeTiers[0]?.fee ?? 10000} suffix="円" />

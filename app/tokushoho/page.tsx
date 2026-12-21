@@ -1,16 +1,17 @@
 import { LegalLayout } from '@/components/LegalLayout';
-import { TITLE_OPTIONS, INSTALLMENT_RATE, LOAN_APR_FROM } from '@/lib/constants';
+import { INSTALLMENT_RATE, LOAN_APR_FROM } from '@/lib/constants';
 import { formatYen } from '@/lib/format';
 import { OPERATOR } from '@/lib/operator';
 import { getPricingConfig } from '@/lib/settings';
-import { escrowFeeRuleOf } from '@/lib/pricing-config';
-import { escrowFeeRuleLabel, ESCROW_FEE_ROUNDING_LABEL } from '@/lib/escrow-fee';
+import { escrowFeeRuleOf, type PricingConfig } from '@/lib/pricing-config';
+import { escrowFeeRuleLabel, escrowFeeRegularLabel, isEscrowFeeCampaignActive, campaignEndLabel } from '@/lib/escrow-fee';
+import { titleServiceFee } from '@/lib/title-service';
 import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '特定商取引法に基づく表記' };
 
-function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
+function buildRows(escrowFeeLabel: string, cfg: PricingConfig, campaignText = ''): { label: string; value: string }[] {
   return [
   { label: '販売事業者', value: OPERATOR.corporateNumber ? `${OPERATOR.companyName}（法人番号 ${OPERATOR.corporateNumber}）` : OPERATOR.companyName },
   { label: '運営統括責任者', value: OPERATOR.representative },
@@ -29,7 +30,11 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
   },
   {
     label: '商品代金以外の必要料金',
-    value: `エスクロー手数料 ${escrowFeeLabel}（税込・${ESCROW_FEE_ROUNDING_LABEL}・最低手数料なし。エスクロー決済をご希望・ご選択いただいた取引のみ、買主のご負担。売主の負担は0円。エスクローを利用しない取引は0円）／名義変更代行 普通車 ${formatYen(TITLE_OPTIONS.standard.fee)}・軽自動車 ${formatYen(39800)}（遠隔 ${formatYen(TITLE_OPTIONS.remote.fee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
+    value: `エスクロー手数料（税込・エスクロー決済をご希望・ご選択いただいた取引のみ。買主・売主の双方から同額）：${escrowFeeLabel}（100万円・200万円・400万円ちょうどは下の区分）${campaignText}。買主分は代金とは別にお支払い、売主分は売主への送金額から差し引き。加盟店出品の売主側は加盟店契約による。エスクローを利用しない取引は0円／名義変更代行（エスクロー利用時は必須・買主負担・税込）：普通車 遠隔（出張封印・行政書士込み・標準）${formatYen(titleServiceFee('remote', cfg))}、近隣で封印不要の場合 ${formatYen(titleServiceFee('standard', cfg))}、軽自動車 ${formatYen(titleServiceFee('kei', cfg))}／車庫証明：原則お客様が取得し本部へ送付（取得代行は任意 ${formatYen(cfg.garageProofFee)}）／クレジット分割手数料 ${(INSTALLMENT_RATE * 100).toFixed(1)}%／提携ローン 年率${LOAN_APR_FROM}%〜（審査により決定）・ローン手数料 3.6%（下限 ¥11,000）。陸送費等は別途。`,
+  },
+  {
+    label: '役務の分担（エスクロー利用時）',
+    value: `BUYMOが行うこと：代金の保全と名義変更完了後の売主への送金、名義変更代行（必須）、車庫証明の取得代行（任意・ご希望の方のみ）。お客様が行うこと：車庫証明の取得と本部への送付（原則お客様）、名義変更に必要な書類のご用意・ご返送、任意保険の手配、車両の受け取り。BUYMOがすべての手続きを行うものではありません。`,
   },
   { label: '支払方法', value: '現金、クレジットカード（Square）、提携ローン。' },
   { label: '支払時期', value: 'エスクロー決済：購入手続き時に代金を保全。現金：受け渡し時。' },
@@ -59,9 +64,13 @@ function buildRows(escrowFeeLabel: string): { label: string; value: string }[] {
 export default async function TokushohoPage() {
   const cfg = await getPricingConfig();
   const escrowFeeLabel = escrowFeeRuleLabel(escrowFeeRuleOf(cfg));
-  const ROWS = buildRows(escrowFeeLabel);
+  const rule = escrowFeeRuleOf(cfg);
+  const campaignText = isEscrowFeeCampaignActive(rule)
+    ? `。キャンペーン期間（日本時間 ${campaignEndLabel(rule.campaign)}まで）に開始したエスクロー取引に適用し、終了後は通常料金（${escrowFeeRegularLabel(rule)}）。キャンペーンはエスクロー手数料のみが対象`
+    : '';
+  const ROWS = buildRows(escrowFeeLabel, cfg, campaignText);
   return (
-    <LegalLayout title="特定商取引法に基づく表記" updated="2026-12-18">
+    <LegalLayout title="特定商取引法に基づく表記" updated="2026-12-21">
       <p>
         当サービスは個人間（C2C）売買を仲介するプラットフォームです。各取引の売主は出品者個人ですが、
         プラットフォーム運営および当社が提供する役務（エスクロー・名義変更代行等）について、以下のとおり表示します。

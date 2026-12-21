@@ -65,7 +65,7 @@ export function PriceLadder({ l, sellQuery }: { l: Ladder; sellQuery?: string })
         </div>
         <div className="rounded-xl border border-navy-200 bg-navy-50 p-4">
           <p className="flex items-center gap-1.5 text-sm font-black text-navy-800"><Lock className="h-4 w-4 text-navy-500" />エスクローで安心して売る</p>
-          <p className="mt-0.5 text-xs text-slate-600">代金はBUYMOがいったんお預かり。名義変更まで見守ります。エスクロー手数料は買い手のご負担で、売り手は0円です。</p>
+          <p className="mt-0.5 text-xs text-slate-600">代金はBUYMOがいったんお預かり。名義変更まで見守ります。エスクロー手数料は買い手・売り手の双方から同額（車両価格に応じた定額・税込）で、売り手の分は受け取りから差し引きます。</p>
           <dl className="mt-3 space-y-1 text-sm">
             <div className="flex justify-between gap-2"><dt className="text-slate-600">販売価格の目安</dt><dd className="font-bold tabular-nums">{formatYen(l.direct)}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate-600">エスクロー手数料（売り手）</dt><dd className="font-bold tabular-nums">{l.escrowFee > 0 ? `−${formatYen(l.escrowFee)}` : '0円'}</dd></div>
@@ -76,7 +76,7 @@ export function PriceLadder({ l, sellQuery }: { l: Ladder; sellQuery?: string })
         </div>
       </div>
       <p className="text-[11px] leading-relaxed text-slate-400">
-        ※ ダイレクト販売は「直接やりとり（手数料0円）」と「エスクロー（売り手の手数料0円・買い手が手数料を負担）」から選べます。出品したあとでも変えられます。受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
+        ※ ダイレクト販売は「直接やりとり（手数料0円）」と「エスクロー（買い手・売り手の双方に同額のエスクロー手数料・名義変更代行は必須で買い手負担）」から選べます。出品したあとでも変えられます。受け取りの目安は、ダイレクト販売の目安の価格で売れた場合の計算です。名義変更の代行を頼む場合は、別に代行料がかかります。
       </p>
     </div>
   );

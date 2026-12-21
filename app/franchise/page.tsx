@@ -184,9 +184,9 @@ export default async function FranchisePage() {
             <p className="h-accent font-black text-slate-700">参考：案件ごとの取引手数料</p>
             <p className="mt-2 text-sm text-slate-500">加盟費とは別に、案件ごとに発生する手数料です。</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-500">
-              <li>エスクロー手数料：エスクロー利用時のみ・買い手のみ負担で{escrowFeeRuleLabel(escrowFeeRuleOf(cfg))}・税込（売り手は0円）</li>
+              <li>エスクロー手数料：エスクロー利用時のみ。買い手は{escrowFeeRuleLabel(escrowFeeRuleOf(cfg))}・税込。加盟店の車の売り手（加盟店）側の扱いは加盟店契約によります（個人間の表は適用しません）</li>
               <li>ローン手数料：3.6%（下限 ¥11,000）</li>
-              <li>名義変更代行：普通車 ¥49,800・軽 ¥39,800</li>
+              <li>名義変更代行（エスクロー利用時は必須・買い手負担）：普通車 遠隔（出張封印・行政書士込み）¥69,800が標準・近隣で封印不要 ¥49,800・軽 ¥39,800</li>
             </ul>
           </div>
 

@@ -592,6 +592,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
                 vehicle={{ year: listing.year, mileageKm: listing.mileage_km, maker: listing.maker, bodyType: listing.body_type, prefecture: listing.prefecture }}
                 pricing={pricing}
                 dealMethod={(listing as unknown as { deal_method?: string | null }).deal_method ?? null}
+                isDealerListing={!!listingDealerId}
               />
             );
           })()}

@@ -14,12 +14,13 @@ const ITEMS = [
 ];
 
 export function EscrowConsentGate({ escrowId, escrowFee, sellerFee = 0 }: { escrowId: string; escrowFee: number; sellerFee?: number }) {
-  // エスクロー手数料の確認（取引作成時に記録した金額を表示。売主負担がある旧取引はその旨も表示）
+  // エスクロー手数料の確認（取引作成時に記録した金額を表示）。買主分は車両代金とは別にお支払い、
+  // 売主分（記録がある場合）は売主への送金額から差し引く。
   const feeItem = {
     key: 'escrow_fee',
     label: sellerFee > 0
-      ? `本取引のエスクロー手数料（買主負担 ${formatYen(escrowFee)}）は、エスクロー決済の利用を希望したことにより車両代金とは別に発生することを確認しました（本取引には取引開始時の規定が適用されます）。`
-      : `本取引のエスクロー手数料 ${formatYen(escrowFee)} は、エスクロー決済の利用を希望したことにより車両代金とは別に発生し、買主のみが負担すること（売主の負担は0円）を確認しました。`,
+      ? `本取引のエスクロー手数料（買主負担 ${formatYen(escrowFee)}・売主負担 ${formatYen(sellerFee)}）は、エスクロー決済の利用を希望したことにより発生し、買主分は車両代金とは別にお支払いいただくことを確認しました（本取引には取引開始時の規定が適用されます）。`
+      : `本取引のエスクロー手数料（買主負担 ${formatYen(escrowFee)}）は、エスクロー決済の利用を希望したことにより車両代金とは別に発生することを確認しました（本取引には取引開始時の規定が適用されます）。`,
   };
   const items = [...ITEMS, feeItem];
   const router = useRouter();

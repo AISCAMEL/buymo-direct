@@ -18,6 +18,10 @@ import { EscrowPayButton } from '@/components/EscrowPayButton';
 import { ExportButton } from '@/components/ExportButton';
 import { ESCROW_NEXT_ACTION as NEXT_ACTION } from '@/lib/escrow';
 import { judgeTitleTransfer } from '@/lib/title-region';
+import { defaultTitleService, isKeiBody, titleOptionOf, titleServiceChoices, titleServiceFee, titleServiceLabel } from '@/lib/title-service';
+import { PurchaseRoles } from '@/components/PurchaseRoles';
+import { regularEscrowFeePerParty } from '@/lib/escrow-fee';
+import { escrowFeeRuleOf } from '@/lib/pricing-config';
 import type { EscrowStatus, TitleTransferOption, PaymentMethod } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -63,8 +67,8 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const optionsTotal = (tx as any).options_total ?? 0;
   const savedOptions = (Array.isArray((tx as any).options) ? (tx as any).options : []) as { key: string; label: string; amount: number }[];
   const total = tx.amount + tx.escrow_fee + tx.title_fee + optionsTotal + tx.installment_fee + loanFeeAmt - couponDiscount;
-  // 売り手の受取内訳：エスクロー手数料は買い手のみ負担（売り手0円）。
-  // 2026-12-18 より前に作られた取引は、作成時に記録した売り手負担額（seller_fee）をそのまま使う（遡って変えない）。
+  // 売り手の受取内訳：取引作成時に記録した売り手負担のエスクロー手数料（seller_fee）を受取額から差し引く。
+  // 個人の出品は買い手と同額。作成済みの取引は記録した金額のまま表示（遡って変えない）。
   const sellerFeeAmt = (tx as any).seller_fee ?? 0;
   const sellerPayout = Math.max(0, tx.amount - sellerFeeAmt);
   const paymentMethod = tx.payment_method as PaymentMethod | null;
@@ -75,6 +79,10 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const buyerPrefecture = (tx as any).buyer?.prefecture ?? null;
   const carPrefecture = listing?.prefecture ?? null;
   const titleJudge = judgeTitleTransfer(buyerPrefecture, carPrefecture);
+  const isKeiCar = isKeiBody(listing?.body_type);
+  // 作成時に記録した手数料が通常料金より安ければキャンペーン適用として「通常◯円」を併記する（金額は記録どおり）。
+  const regularEscrow = regularEscrowFeePerParty(tx.amount, escrowFeeRuleOf(pricing));
+  const campaignNote = (fee: number) => (fee > 0 && fee < regularEscrow ? `（キャンペーン適用・通常${formatYen(regularEscrow)}）` : '');
 
   // 2回分割払いの状態と、次に支払う回の金額
   const installmentCount = (tx as any).installment_count ?? 1;
@@ -139,9 +147,9 @@ export default async function EscrowPage({ params }: { params: Params }) {
         <h2 className="mb-3 font-bold">お支払い内訳</h2>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt className="text-slate-500">車両代金</dt><dd className="font-bold">{formatYen(tx.amount)}</dd></div>
-          <div className="flex justify-between"><dt className="text-slate-500">エスクロー手数料（買主負担・車両代金とは別）</dt><dd className="font-bold">{formatYen(tx.escrow_fee)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">エスクロー手数料（買主負担・車両代金とは別）</dt><dd className="text-right font-bold">{formatYen(tx.escrow_fee)}<span className="block text-[11px] font-normal text-rose-600">{campaignNote(tx.escrow_fee)}</span></dd></div>
           <div className="flex justify-between">
-            <dt className="text-slate-500">名義変更（{TITLE_OPTIONS[tx.title_option as TitleTransferOption].label}）</dt>
+            <dt className="text-slate-500">{isKeiCar ? titleServiceLabel('kei') : tx.title_option === 'self' ? TITLE_OPTIONS.self.label : titleServiceLabel(tx.title_option === 'remote' ? 'remote' : 'standard')}</dt>
             <dd className="font-bold">{tx.title_fee === 0 ? '—' : formatYen(tx.title_fee)}</dd>
           </div>
           {savedOptions.map((o) => (
@@ -187,7 +195,7 @@ export default async function EscrowPage({ params }: { params: Params }) {
           <div className="flex justify-between"><dt className="text-slate-500">車両代金</dt><dd className="font-bold">{formatYen(tx.amount)}</dd></div>
           <div className="flex justify-between">
             <dt className="text-slate-500">エスクロー手数料（売主負担）</dt>
-            <dd className="font-bold">{sellerFeeAmt === 0 ? '0円（買主負担のため）' : `−${formatYen(sellerFeeAmt)}`}</dd>
+            <dd className="font-bold">{sellerFeeAmt === 0 ? '0円' : `−${formatYen(sellerFeeAmt)}${campaignNote(sellerFeeAmt)}`}</dd>
           </div>
           <div className="flex justify-between border-t border-slate-200 pt-2 text-base">
             <dt className="font-bold">受取額（売主）</dt><dd className="font-black text-emerald-600">{formatYen(sellerPayout)}</dd>
@@ -196,11 +204,12 @@ export default async function EscrowPage({ params }: { params: Params }) {
       </div>
       )}
 
-      {/* 名義変更オプション（取引開始前・買主のみ変更可）。
-          エスクローでは当事者間の自己手続きは不可のため「自分で手続き」は除外し代行のみ。 */}
+      {/* 名義変更代行（エスクローでは必須・買い手負担。取引開始前・買主のみ区分を変更可）。
+          「自分で手続き」は選べない。軽自動車は区分1つ、普通車は遠隔（標準）／近隣・封印不要。 */}
       {status === 'initiated' && isBuyer && (
         <div className="card p-6">
-          <h2 className="mb-1 font-bold">名義変更オプション</h2>
+          <h2 className="mb-1 font-bold">名義変更代行（エスクロー利用時は必須）</h2>
+          <p className="mb-3 text-xs text-slate-500">行政書士が書類作成・運輸支局での移転登録を代行します（買い手負担・外せません）。必要書類のご用意・ご返送はお客様に行っていただきます。</p>
           {/* 地域による自動判定の案内 */}
           {titleJudge.distance !== 'unknown' ? (
             <div className={`mb-3 rounded-lg border p-3 text-xs leading-relaxed ${titleJudge.distance === 'far' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
@@ -209,21 +218,24 @@ export default async function EscrowPage({ params }: { params: Params }) {
                 <span className="mx-0.5">{titleJudge.distance === 'far' ? '遠距離' : '近距離'}</span>です。
               </p>
               <p className="mt-0.5">
-                {titleJudge.distance === 'far'
-                  ? '出張封印を含む「遠隔代行」を推奨します。ご希望に応じて変更も可能です。'
-                  : '通常の「名義変更代行」で対応できます。'}
+                {isKeiCar
+                  ? '軽自動車は封印がないため、軽自動車の名義変更代行で対応します。'
+                  : titleJudge.distance === 'far'
+                  ? '出張封印・行政書士込みの「遠隔」（標準）で手続きします。'
+                  : '近隣で出張封印が不要な場合は「近隣・封印不要」の区分を選べます。'}
               </p>
             </div>
           ) : (
             <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-              登録地域が未設定のため自動判定できません。<Link href="/dashboard/profile" className="font-bold text-accent-600 hover:underline">プロフィールで地域を設定</Link>すると、通常／遠隔を自動でご提案します。
+              登録地域が未設定のため自動判定できません。遠方前提の「遠隔」（標準）で計算しています。<Link href="/dashboard/profile" className="font-bold text-accent-600 hover:underline">プロフィールで地域を設定</Link>すると、近隣かどうかを自動で判定します。
             </div>
           )}
           <div className="space-y-2">
-            {(Object.keys(TITLE_OPTIONS) as TitleTransferOption[]).filter((key) => key !== 'self').map((key) => {
-              const opt = TITLE_OPTIONS[key];
-              const selected = tx.title_option === key;
-              const recommended = titleJudge.distance !== 'unknown' && titleJudge.option === key;
+            {titleServiceChoices(isKeiCar).map((svc) => {
+              const key = titleOptionOf(svc);
+              const opt = { label: titleServiceLabel(svc), desc: svc === 'remote' ? '遠方前提の標準。出張封印と行政書士の手続きを含みます' : svc === 'standard' ? '同一地方（近隣）で出張封印が不要な場合' : '軽自動車（封印なし）', fee: titleServiceFee(svc, pricing) };
+              const selected = isKeiCar || tx.title_option === key;
+              const recommended = !isKeiCar && defaultTitleService(false, titleJudge.distance) === svc;
               const setBound = setTitleOption.bind(null, id, key);
               return (
                 <form action={setBound} key={key}>
@@ -247,6 +259,12 @@ export default async function EscrowPage({ params }: { params: Params }) {
           </div>
         </div>
       )}
+
+      {/* お客様がやること／BUYMOがやること（購入手続きの分担） */}
+      <div className="card p-6">
+        <h2 className="mb-3 font-bold">購入手続きの分担</h2>
+        <PurchaseRoles pricing={pricing} />
+      </div>
 
       {/* 追加オプション（保証・車庫証明）。取引開始前・買主のみ。支払総額へ反映。 */}
       {status === 'initiated' && isBuyer && (

@@ -1,13 +1,14 @@
 // 料金・係数の設定（本部で編集可能）。デフォルト値はここに集約。
 // クライアント/サーバー両方から import できるよう、副作用なしのプレーンな定義のみ。
-import { ESCROW_FEE_RULE_DEFAULTS, type EscrowFeeRule } from '@/lib/escrow-fee';
+import { ESCROW_FEE_TIERS_DEFAULTS, ESCROW_FEE_CAMPAIGN_DEFAULTS, normalizeEscrowFeeTiers, normalizeEscrowFeeCampaign, type EscrowFeeCampaign, type EscrowFeeRule, type EscrowFeeTier } from '@/lib/escrow-fee';
 
 export interface PricingConfig {
-  // エスクロー手数料（買い手のみ負担・売り手は0円）：売買代金 × 料率（1円未満切り捨て）、上限あり、税込。
-  // 計算は lib/escrow-fee.ts の buyerEscrowFee に一本化。旧「価格帯ごとの定額（escrowTiers）」は廃止。
-  escrowFeeRate: number;     // 料率（0〜1。例 0.01 = 1%）
-  escrowFeeCap: number;      // 上限額（円・税込。例 30000）
-  escrowFeePayer: 'buyer';   // 負担者（買い手のみ）
+  // エスクロー手数料（2026-12-21 決定）：買い手・売り手の双方から同額（税込・定額）。車両価格が max「以下」なら fee。
+  // 計算は lib/escrow-fee.ts に一本化。保存キーは escrowFeeTiers（旧 escrowTiers は「max 未満」判定だったため読まない）。
+  escrowFeeTiers: EscrowFeeTier[];
+  // エスクロー手数料のキャンペーン（リリースキャンペーン：半額・2027-03-31 まで）。ON/OFF・終了日（日本時間・この日を含む）・金額。
+  // 終了日を過ぎると自動で通常料金（escrowFeeTiers）に戻る。enabled=false にすれば即時に通常料金。
+  escrowFeeCampaign: EscrowFeeCampaign;
   // ローン手数料
   loanRate: number;       // 例 0.036
   loanFeeMin: number;     // 下限 例 11000
@@ -61,9 +62,8 @@ export interface PricingConfig {
 }
 
 export const PRICING_DEFAULTS: PricingConfig = {
-  escrowFeeRate: ESCROW_FEE_RULE_DEFAULTS.rate,
-  escrowFeeCap: ESCROW_FEE_RULE_DEFAULTS.cap,
-  escrowFeePayer: 'buyer',
+  escrowFeeTiers: ESCROW_FEE_TIERS_DEFAULTS,
+  escrowFeeCampaign: ESCROW_FEE_CAMPAIGN_DEFAULTS,
   loanRate: 0.036,
   loanFeeMin: 11000,
   transferNormal: 49800,
@@ -140,11 +140,16 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
           .filter((t) => t && typeof t.fee === 'number')
           .map((t) => ({ max: t.max === null || typeof t.max === 'number' ? (t.max as number | null) : null, fee: Math.max(0, t.fee as number) }))
       : d;
-  // 旧設定の escrowTiers（価格帯定額）が保存データに残っていても読まない（誤計算の防止）。
+  // 保存データに旧方式のキー（escrowTiers＝max 未満判定の価格帯、escrowFeeRate/escrowFeeCap/escrowFeePayer＝
+  // 2026-12-18〜20 の料率・上限方式）が残っていても読まない（誤計算の防止）。escrowFeeTiers だけを検証して使う。
+  const escTiers = normalizeEscrowFeeTiers((partial as { escrowFeeTiers?: unknown }).escrowFeeTiers) ?? PRICING_DEFAULTS.escrowFeeTiers;
+  // キャンペーンが保存されていない／不正なら既定（ON・2027-03-31 まで）。通常料金の境界を変えた場合は
+  // 境界の合わない既定キャンペーンは使わず OFF にする（誤計算の防止）。
   return {
-    escrowFeeRate: rate(partial.escrowFeeRate, PRICING_DEFAULTS.escrowFeeRate),
-    escrowFeeCap: num(partial.escrowFeeCap, PRICING_DEFAULTS.escrowFeeCap),
-    escrowFeePayer: 'buyer',
+    escrowFeeTiers: escTiers,
+    escrowFeeCampaign:
+      normalizeEscrowFeeCampaign((partial as { escrowFeeCampaign?: unknown }).escrowFeeCampaign, escTiers) ??
+      (sameBoundaries(escTiers, PRICING_DEFAULTS.escrowFeeCampaign.tiers) ? PRICING_DEFAULTS.escrowFeeCampaign : { ...PRICING_DEFAULTS.escrowFeeCampaign, enabled: false }),
     loanRate: num(partial.loanRate, PRICING_DEFAULTS.loanRate),
     loanFeeMin: num(partial.loanFeeMin, PRICING_DEFAULTS.loanFeeMin),
     transferNormal: num(partial.transferNormal, PRICING_DEFAULTS.transferNormal),
@@ -193,7 +198,15 @@ export function franchiseMonthlyBreakdown(cfg: PricingConfig = PRICING_DEFAULTS)
 
 /** 設定からエスクロー手数料の規定を取り出す（計算は lib/escrow-fee.ts）。 */
 export function escrowFeeRuleOf(cfg: PricingConfig = PRICING_DEFAULTS): EscrowFeeRule {
-  return { rate: cfg.escrowFeeRate, cap: cfg.escrowFeeCap, payer: 'buyer' };
+  return {
+    tiers: cfg.escrowFeeTiers?.length ? cfg.escrowFeeTiers : ESCROW_FEE_TIERS_DEFAULTS,
+    campaign: cfg.escrowFeeCampaign ?? null,
+  };
+}
+
+/** 価格帯の境界（max の並び）が同じか */
+function sameBoundaries(a: EscrowFeeTier[], b: EscrowFeeTier[]): boolean {
+  return a.length === b.length && a.every((t, i) => t.max === b[i].max);
 }
 
 /** 料率（0〜1）。範囲外・不正は既定値。 */

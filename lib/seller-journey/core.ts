@@ -59,12 +59,12 @@ export type OfferInput = {
 const yen = (n: number) => `${Math.round(n).toLocaleString('ja-JP')}円`;
 const round1000 = (n: number) => Math.round(n / 1000) * 1000;
 
-function costs(cfg: JourneyConfig, when: 'sold' | 'guarantee', price: number, pref?: string | null): CostLine[] {
+function costs(cfg: JourneyConfig, when: 'sold' | 'guarantee', price: number, pref?: string | null, now: Date = new Date()): CostLine[] {
   return cfg.fees
     .filter((f) => f.when === 'always' || f.when === when)
     .map((f) => ({
       label: f.label,
-      amount: f.amount === FEE_ESCROW ? sellerSideEscrowFee() : f.amount === FEE_TRANSPORT ? estimateBuybackTransport(pref) : Math.max(0, Math.round(f.amount)),
+      amount: f.amount === FEE_ESCROW ? sellerSideEscrowFee(price, undefined, false, true, now) : f.amount === FEE_TRANSPORT ? estimateBuybackTransport(pref) : Math.max(0, Math.round(f.amount)),
     }));
 }
 const sum = (c: CostLine[]) => c.reduce((s, x) => s + x.amount, 0);
@@ -81,16 +81,16 @@ export function buildOffer(input: OfferInput, cfg: JourneyConfig, now: Date): { 
   if (g > buy) return { ok: false, error: 'guarantee_above_buy' };
   if (list < buy) return { ok: false, error: 'list_below_buy' };
 
-  const soldCosts = costs(cfg, 'sold', list, input.prefecture);
+  const soldCosts = costs(cfg, 'sold', list, input.prefecture, now);
   const netIfSold = list - sum(soldCosts);
   const step = cfg.priceSteps[0];
   let afterDrop: OfferSnapshot['afterDrop'] = null;
   if (step && step.percent > 0) {
     const dropped = round1000(list * (1 - step.percent / 100));
-    const net = dropped - sum(costs(cfg, 'sold', dropped, input.prefecture));
+    const net = dropped - sum(costs(cfg, 'sold', dropped, input.prefecture, now));
     afterDrop = { afterDays: step.afterDays, percent: step.percent, listPrice: dropped, netIfSold: net, diffVsBuy: net - buy };
   }
-  const guaranteeCosts = costs(cfg, 'guarantee', g, input.prefecture);
+  const guaranteeCosts = costs(cfg, 'guarantee', g, input.prefecture, now);
   const netIfGuarantee = g - sum(guaranteeCosts);
   const validUntil = new Date(now.getTime() + cfg.offerValidDays * DAY).toISOString();
 
