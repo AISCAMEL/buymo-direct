@@ -6,9 +6,44 @@ export const metadata = {
   description: 'BUYMO ダイレクトのキャンセル・返金に関する取り扱いを定めたポリシーです。エスクロー入金前後・受け取り確認の前後・名義変更や書類不備・直接取引0円の扱い、返金方法をご案内します。',
 };
 
+// 買取（お客様の車を買い取る取引）のキャンセル規定。2026-12-17 決定。決定済みの内容だけを載せ、条件を補わない。
+const KAITORI_STAGES = [
+  { stage: '査定・申込の段階', result: '無料', note: 'キャンセルに費用はかかりません。' },
+  { stage: '契約後・引渡し前', result: '事務手数料20,000円＋発生済みの実費', note: 'キャンセルの際は、事務手数料20,000円と、すでに発生している実費をご負担いただきます。' },
+  { stage: '引渡し後・支払い後・名義変更開始後', result: '原則キャンセル不可（個別相談）', note: '原則としてキャンセルはお受けできません。個別にご相談ください。' },
+];
+
 export default function CancellationPage() {
   return (
     <LegalLayout title="キャンセルポリシー" updated="2026-12-21">
+      <nav aria-label="キャンセル規定の種類" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <p className="font-bold text-slate-900">取引の種類によって規定が異なります</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li><a href="#kaitori" className="text-accent-600 underline">買取（車を買い取ってもらう場合）のキャンセル規定</a></li>
+          <li><a href="#c2c" className="text-accent-600 underline">個人間売買（エスクロー等）のキャンセル規定</a></li>
+        </ul>
+      </nav>
+
+      <section id="kaitori" aria-labelledby="kaitori-heading" className="scroll-mt-24">
+        <h2 id="kaitori-heading" className="border-l-4 border-accent-600 pl-3 text-lg font-black text-slate-900">買取のキャンセル規定</h2>
+        <p className="mt-3">お客様の車を買い取る「買取」の取引に適用する規定です。個人間売買には適用しません。</p>
+        <ol className="mt-3 space-y-3">
+          {KAITORI_STAGES.map((s, i) => (
+            <li key={s.stage} className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-bold text-slate-500">段階{i + 1}</p>
+              <h3 className="font-bold text-slate-900">{s.stage}</h3>
+              <p className="mt-1 text-base font-black text-accent-600">{s.result}</p>
+              <p className="mt-1">{s.note}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div id="c2c" className="scroll-mt-24 border-t border-slate-200 pt-6">
+        <h2 className="border-l-4 border-accent-600 pl-3 text-lg font-black text-slate-900">個人間売買（エスクロー等）のキャンセル規定</h2>
+        <p className="mt-3">以下の前文と第1条〜第11条は、個人間売買（ダイレクト販売）向けの規定です。買取には適用しません。</p>
+      </div>
+
       <p>
         本ポリシーは、{OPERATOR.companyName}（以下「当社」）が提供する {OPERATOR.serviceName}（以下「当サービス」）における取引のキャンセルおよび返金の取り扱いを定めるものです。利用者は、本ポリシーに同意のうえ取引を行うものとします。本ポリシーは利用規約の一部を構成します。
       </p>
