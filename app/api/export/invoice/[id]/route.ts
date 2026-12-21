@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   const buyer = (tx as any).buyer ?? {};
   const seller = (tx as any).seller ?? {};
   const couponDiscount = (tx as any).coupon_discount ?? 0;
-  // 売主負担のエスクロー手数料：新しい取引は0円。過去の取引は作成時の記録をそのまま表示（遡って変えない）。
+  // 売主負担のエスクロー手数料：取引作成時の記録をそのまま表示（遡って変えない）。
   const sellerFee = Math.max(0, (tx as any).seller_fee ?? 0);
   const total = tx.amount + tx.escrow_fee + tx.title_fee + tx.installment_fee - couponDiscount;
   const date = tx.updated_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);

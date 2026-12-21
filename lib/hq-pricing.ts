@@ -50,10 +50,10 @@ export type HqQuote = {
 };
 
 /** 本部が提示した価格（提示済みのときだけ）。 */
-export function hqQuote(r: AppraisalPricingRow): HqQuote | null {
+export function hqQuote(r: AppraisalPricingRow, now: Date = new Date()): HqQuote | null {
   if (!ok(r.price_low) || !ok(r.price_high) || !ok(r.hq_direct)) return null;
   const direct = r.hq_direct;
-  const fee = sellerSideEscrowFee(); // 売り手のエスクロー手数料は0円（買い手のみ負担）
+  const fee = sellerSideEscrowFee(direct, undefined, false, true, now); // 売り手（個人）のエスクロー手数料：買い手と同額の価格帯定額
   return {
     market: ok(r.hq_market) ? r.hq_market : direct,
     direct,

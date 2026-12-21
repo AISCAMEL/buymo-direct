@@ -77,17 +77,17 @@ export function journeyConfig(env: Record<string, string | undefined> = process.
     fees: json(env.SELLER_JOURNEY_FEES, [
       { label: '出品手数料', amount: 0, when: 'always' },
       { label: '写真撮影・掲載作業', amount: 0, when: 'always' },
-      { label: 'エスクロー手数料（売り手は0円・エスクロー利用時は買い手負担）', amount: -1, when: 'sold' },
+      { label: 'エスクロー手数料（エスクロー利用時・売り手分。買い手も同額）', amount: -1, when: 'sold' },
       { label: '名義変更（買い手負担）', amount: 0, when: 'sold' },
       { label: '買取保証を使うときの陸送費（遠方の場合の目安）', amount: -2, when: 'guarantee' },
     ], Array.isArray),
     priceSteps: json(env.SELLER_JOURNEY_PRICE_STEPS, [{ afterDays: 14, percent: 5 }], Array.isArray),
     reminders: json(env.SELLER_JOURNEY_REMINDERS, DEFAULT_REMINDERS, Array.isArray),
-    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-確定2',
+    termsVersion: env.SELLER_JOURNEY_TERMS_VERSION || '2026-12-確定3',
   };
 }
 
-/** 費用の特別値：-1＝売り手のエスクロー手数料（2026-12-18 以降は常に0円・買い手のみ負担）、-2＝地域に応じた陸送費の目安 */
+/** 費用の特別値：-1＝売り手のエスクロー手数料（出品価格に応じた価格帯定額・買い手も同額）、-2＝地域に応じた陸送費の目安 */
 export const FEE_ESCROW = -1;
 export const FEE_TRANSPORT = -2;
 
