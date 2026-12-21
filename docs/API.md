@@ -48,7 +48,7 @@
 | 入力 | `(conversationId: string)` |
 |---|---|
 | 認可 | 会話の買主のみ |
-| 効果 | escrow_transactions 作成（amount=出品価格, escrow_fee=売買代金の1％（上限30,000円・買い手負担）, seller_fee=0, title=standard/49800, status=initiated）+ listings=reserved |
+| 効果 | escrow_transactions 作成（amount=出品価格, escrow_fee=価格帯定額（買い手負担・キャンペーン中は半額）, seller_fee=個人の出品は買い手と同額／加盟店の出品は0, title=必須（普通車は地域判定で remote/69,800 または standard/49,800、軽は standard/39,800）, status=initiated）+ listings=reserved |
 | 結果 | `redirect('/escrow/{id}')`（既存あれば既存へ） |
 
 ### 1.6 advanceEscrow

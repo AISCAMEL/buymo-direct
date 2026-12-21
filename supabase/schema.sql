@@ -126,8 +126,8 @@ create table if not exists public.escrow_transactions (
   buyer_id         uuid not null references public.profiles(id) on delete cascade,
   seller_id        uuid not null references public.profiles(id) on delete cascade,
   amount           int  not null,                -- 車両代金（円）
-  escrow_fee       int  not null default 5500,   -- エスクロー手数料（買い手負担・円・税込）。作成時に計算して記録：売買代金の1％・上限30,000円・1円未満切り捨て（lib/escrow-fee.ts）
-  seller_fee       int  not null default 0,       -- エスクロー手数料（売り手負担）。2026-12-18 以降の新規取引は0円（買い手のみ負担）。過去分は記録を保持
+  escrow_fee       int  not null default 5500,   -- エスクロー手数料（買い手負担・円・税込）。作成時に計算して記録：価格帯定額 各19,800／39,800／59,800／79,800円（2027-03-31まではキャンペーンで半額）（lib/escrow-fee.ts）
+  seller_fee       int  not null default 0,       -- エスクロー手数料（売り手負担・送金額から控除）。個人の出品は買い手と同額、加盟店の出品は0。作成時に記録し、過去分は保持
   loan_fee         int  not null default 0,       -- ローン手数料（買い手がローン利用時・円）
   title_option     title_transfer_option not null default 'standard',
   title_fee        int  not null default 49800,  -- 名義変更代行費（円）
