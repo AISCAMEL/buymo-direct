@@ -1,92 +1,38 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Upload, Download, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
-import { PREFECTURES } from '@/lib/constants';
+import { IMPORT_MAX } from '@/lib/listing-import';
+import { importListings, type ImportResult } from './actions';
 
 const TEMPLATE = [
   'タイトル,メーカー,モデル,年式,走行距離(km),価格(円),ボディタイプ,ミッション,燃料,カラー,都道府県,修復歴(0/1),説明',
   '"トヨタ プリウス 2020年 走行3万km 車検2年",トヨタ,プリウス,2020,30000,1500000,セダン,CVT,ハイブリッド,パールホワイト,東京都,0,"非喫煙 ワンオーナー"',
 ].join('\r\n');
 
-type ResultRow = { row: number; title: string; ok: boolean; error?: string };
-
-function parseCSV(text: string): string[][] {
-  return text.trim().split('\n').map((line) => {
-    const cols: string[] = [];
-    let cur = '', inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { inQ = !inQ; }
-      else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
-      else cur += ch;
-    }
-    cols.push(cur.trim());
-    return cols;
-  });
-}
-
 export default function ImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
-  const [results, setResults] = useState<ResultRow[] | null>(null);
+  const [results, setResults] = useState<ImportResult[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const busy = useRef(false); // 二度押しで同じCSVを2回送らない
 
   async function onImport() {
-    if (!file) return;
+    if (!file || busy.current) return;
+    busy.current = true;
     setImporting(true);
     setResults(null);
-
-    const text = await file.text();
-    const rows = parseCSV(text);
-    if (rows.length < 2) { setImporting(false); return; }
-
-    const header = rows[0];
-    const dataRows = rows.slice(1);
-
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setImporting(false); return; }
-
-    const res: ResultRow[] = [];
-
-    for (let i = 0; i < dataRows.length; i++) {
-      const r = dataRows[i];
-      const get = (label: string) => {
-        const idx = header.findIndex((h) => h.includes(label));
-        return idx >= 0 ? r[idx]?.replace(/^"|"$/g, '') ?? '' : '';
-      };
-
-      const title = get('タイトル');
-      const maker = get('メーカー');
-      const model = get('モデル');
-      const year = Number(get('年式'));
-      const mileage_km = Number(get('走行距離'));
-      const price = Number(get('価格'));
-      const prefecture = get('都道府県');
-
-      if (!title || !maker || !model || !year || !price || !PREFECTURES.includes(prefecture)) {
-        res.push({ row: i + 2, title: title || `行${i + 2}`, ok: false, error: '必須項目が不足しています' });
-        continue;
-      }
-
-      const { error } = await supabase.from('listings').insert({
-        seller_id: user.id,
-        status: 'active',
-        title, maker, model, year, mileage_km: mileage_km || 0, price, prefecture,
-        body_type: get('ボディタイプ') || null,
-        transmission: get('ミッション') || null,
-        fuel: get('燃料') || null,
-        color: get('カラー') || null,
-        repair_history: get('修復歴') === '1',
-        description: get('説明') || null,
-      });
-
-      res.push({ row: i + 2, title, ok: !error, error: error?.message });
+    setError(null);
+    try {
+      const res = await importListings(await file.text());
+      if (res.error) setError(res.error);
+      else setResults(res.results);
+    } catch {
+      setError('取り込みが途中で止まった可能性があります。出品管理で登録済みの車を確認してから、同じCSVをもう一度取り込んでください（登録済みの車は二重に登録されません）。');
+    } finally {
+      busy.current = false;
+      setImporting(false);
     }
-
-    setResults(res);
-    setImporting(false);
   }
 
   const ok = results?.filter((r) => r.ok).length ?? 0;
@@ -123,12 +69,16 @@ export default function ImportPage() {
         <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
           <p className="font-bold">注意事項</p>
           <ul className="mt-1 list-inside list-disc space-y-0.5">
-            <li>1回のインポートは最大100件まで</li>
+            <li>1回のインポートは最大{IMPORT_MAX}台まで</li>
             <li>都道府県は「東京都」「大阪府」など正式名称で記入</li>
-            <li>インポートした出品は即時「公開中」になります</li>
+            <li>インポートした出品はすぐに「公開中」になります（価格が相場から極端に安い場合などは、本部が確認するまで非公開）</li>
+            <li>電話番号・メールなどの連絡先は、自動で伏せ字になります</li>
+            <li>すでに登録した同じ車は取り込まれません</li>
           </ul>
         </div>
       </div>
+
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
 
       {results && (
         <div className="card p-5 space-y-3">
@@ -141,7 +91,7 @@ export default function ImportPage() {
             {results.map((r) => (
               <li key={r.row} className={`flex items-start gap-2 py-2 ${r.ok ? '' : 'text-red-600'}`}>
                 {r.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
-                <span>行{r.row}：{r.title}{r.error && ` — ${r.error}`}</span>
+                <span>{r.row}台目：{r.title}{(r.error ?? r.note) && ` — ${r.error ?? r.note}`}</span>
               </li>
             ))}
           </ul>

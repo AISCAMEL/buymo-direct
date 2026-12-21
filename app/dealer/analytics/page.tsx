@@ -77,7 +77,7 @@ export default async function DealerAnalyticsPage() {
           color="#0F766E"
         />
         <KpiCard
-          title="手数料（推計）"
+          title="販売手数料の目安（累計・税抜）"
           value={formatYen(commission)}
           icon={TrendingUp}
           color="#D4AF65"

@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { calcHaishaPrice, calcHaishaRefund, type HaishaInput } from '@/lib/haisha';
-import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
-import { maskPhone } from '@/lib/leads/types';
+import { pickHaishaOffer } from '@/lib/haisha-offer';
+import { cachedHaishaMarket, getValuationAiSettings, haishaOfferFromMarket } from '@/lib/valuation-ai';
+import { intakeAccepted, intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 
 // 廃車買取のお申し込み（未ログインでも可）。金額はサーバー側で再計算して保存する。
@@ -39,6 +41,23 @@ export async function POST(req: Request) {
   // サーバー側で再計算（クライアントの金額は信用しない）
   const price = calcHaishaPrice(input);
   const refund = calcHaishaRefund(input);
+  const needs = price.blocked || price.outOfTable;
+  // LPで見せた金額とそろえる：車名の相場で上乗せした額を見せていたら、保存済みの相場から同じ計算をして使う
+  const shownOffer = body.shownOffer != null && Number.isFinite(Number(body.shownOffer)) ? Math.round(Number(body.shownOffer)) : null;
+  let offer = price.offer;
+  let offerMismatch = false;
+  if (!needs) {
+    let uplifted: number | null = null;
+    const carName = typeof body.carName === 'string' ? body.carName.trim().slice(0, 40) : '';
+    if (carName && shownOffer != null && shownOffer !== price.offer) {
+      try {
+        const s = await getValuationAiSettings();
+        const m = s.enabled && s.haisha.enabled ? await cachedHaishaMarket({ carName, run: input.run }, s) : null;
+        if (m) uplifted = haishaOfferFromMarket(price.offer, m, s.haisha);
+      } catch (err) { console.error('[haisha] 相場の読み込みに失敗:', err instanceof Error ? err.message : err); }
+    }
+    ({ offer, mismatch: offerMismatch } = pickHaishaOffer(price.offer, uplifted, shownOffer));
+  }
 
   let userId: string | null = null;
   try {
@@ -75,9 +94,9 @@ export async function POST(req: Request) {
       owner_type: str(input.owner, 20),
       matsu_type: str(input.matsu, 20),
       base_price: price.outOfTable ? null : price.base,
-      offer_price: price.outOfTable ? null : price.offer,
+      offer_price: price.outOfTable ? null : offer,
       refund_total: refund.total,
-      needs_assessment: price.blocked || price.outOfTable,
+      needs_assessment: needs,
       contact_name: name,
       contact_phone: phone,
       contact_email: email || null,
@@ -94,17 +113,17 @@ export async function POST(req: Request) {
   // 受付後の動線は一元管理（lib/leads）：重複判定 → 案件ボード登録 → 自動返信（1回だけ）→ 社内通知。失敗は記録して再送
   const vehicle = `${str(body.maker, 40) ?? ''} ${str(body.model, 60) ?? ''}`.trim() || '廃車車両';
   const car = `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`;
-  const offerTxt = price.outOfTable ? '別途お見積り' : `${price.offer.toLocaleString('ja-JP')}円`;
-  const needs = price.blocked || price.outOfTable;
+  const offerTxt = price.outOfTable ? '別途お見積り' : `${offer.toLocaleString('ja-JP')}円`;
   // お客様あての自動返信：別途査定（水没・火災・エンジン欠品など）では、価格表の金額を提示額として書かない（画面の表示と同じ）
   const customerOfferTxt = needs ? '別途お見積り（お車を確認してお知らせします）' : offerTxt;
+  let accepted = false;
   try {
-    await intakeLead({
+    accepted = intakeAccepted(await intakeLead({
       kind: 'haisha',
       entry: '廃車買取LP',
       name, phone, email: email || null, userId,
       summary: car,
-      lines: [`車両：${car}`, `地域：${input.pref}`, `提示額：${offerTxt}`, `還付金（概算）：${refund.total.toLocaleString('ja-JP')}円`, needs ? '要別途査定（引取不可・水没・火災・エンジン欠品 等）' : null,
+      lines: [`車両：${car}`, `地域：${input.pref}`, `提示額：${offerTxt}`, offerMismatch ? `画面に出した金額：${shownOffer!.toLocaleString('ja-JP')}円（再計算と違うため、お客様へのご連絡の前に確認してください）` : null, `還付金（概算）：${refund.total.toLocaleString('ja-JP')}円`, needs ? '要別途査定（引取不可・水没・火災・エンジン欠品 等）' : null,
         body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null].filter(Boolean) as string[],
       customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${customerOfferTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`],
       internalNotes: str(body.notes, 1000),
@@ -112,10 +131,12 @@ export async function POST(req: Request) {
       register: true,
       source: '廃車買取LP',
       photos: [],
-    }, await liveDeps());
+    }, await liveDeps()));
   } catch (err) {
     console.error('[haisha] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
+  // 保存も社内への通知もできなかったときは、受け付けたと見せない
+  if (!haishaId && !accepted) return NextResponse.json({ error: INTAKE_FAILED }, { status: 500 });
   if (userId) {
     try {
       await createNotification(
@@ -133,8 +154,8 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    offer: price.outOfTable ? null : price.offer,
+    offer: price.outOfTable ? null : offer,
     refund: refund.total,
-    needsAssessment: price.blocked || price.outOfTable,
+    needsAssessment: needs,
   });
 }

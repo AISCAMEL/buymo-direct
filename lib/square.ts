@@ -10,7 +10,23 @@
 // 未設定時は isSquareConfigured()=false を返し、呼び出し側はデモ（無課金）動作に
 // フォールバックする。
 
+import { createHash } from 'node:crypto';
+
 const SQUARE_VERSION = '2024-10-17';
+
+/** 重複防止キー。Square は決済・返金のキーを45文字までしか受け付けないため、短く固定長にする。 */
+export function squareKey(...parts: (string | number)[]): string {
+  return createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 40);
+}
+
+/** 決済に残すメモ。Webhook で取引を探すときの手がかりにもなる。 */
+export function escrowNote(escrowId: string): string {
+  return `BUYMO escrow ${escrowId}`;
+}
+export function escrowIdFromNote(note: unknown): string | null {
+  const m = typeof note === 'string' ? note.match(/BUYMO escrow ([0-9a-f]{8}-[0-9a-f-]{27})/i) : null;
+  return m ? m[1].toLowerCase() : null;
+}
 
 export function isSquareConfigured(): boolean {
   return !!(process.env.SQUARE_ACCESS_TOKEN && process.env.SQUARE_LOCATION_ID);
@@ -71,7 +87,9 @@ export async function verifySquareWebhook(
 export async function createPaymentLink(
   amount: number,
   orderId: string,
-  description: string
+  description: string,
+  /** 何回目の支払いか（2回払い）。回ごと・金額ごとに別のリンクを作る。 */
+  stage: 1 | 2 = 1
 ): Promise<{ url: string; paymentId: string; squareOrderId: string }> {
   if (!isSquareConfigured()) {
     const demoId = `demo-${Date.now()}`;
@@ -90,7 +108,8 @@ export async function createPaymentLink(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      idempotency_key: `paylink-${orderId}`,
+      idempotency_key: squareKey('paylink', orderId, stage, amount),
+      payment_note: escrowNote(orderId),
       order: {
         location_id: process.env.SQUARE_LOCATION_ID,
         line_items: [
@@ -204,84 +223,70 @@ export async function refundSquarePayment(params: {
   }
 }
 
-/** Order ID から実際の Payment ID 群を取得（payment link 経由の返金に使用）。失敗時 []。 */
-async function paymentIdsFromOrder(orderId: string): Promise<string[]> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function squareGet(path: string): Promise<{ ok: true; json: any } | { ok: false; notFound: boolean; error: string }> {
   try {
-    const res = await fetch(`${apiBase()}/v2/orders/${orderId}`, {
-      headers: {
-        'Square-Version': SQUARE_VERSION,
-        Authorization: `Bearer ${process.env.SQUARE_ACCESS_TOKEN}`,
-      },
+    const res = await fetch(`${apiBase()}${path}`, {
+      headers: { 'Square-Version': SQUARE_VERSION, Authorization: `Bearer ${process.env.SQUARE_ACCESS_TOKEN}` },
     });
-    if (!res.ok) return [];
-    const json = await res.json();
-    const tenders = (json?.order?.tenders ?? []) as { id?: string; payment_id?: string }[];
-    return tenders.map((t) => t.payment_id ?? t.id).filter(Boolean) as string[];
-  } catch {
-    return [];
+    if (!res.ok) return { ok: false, notFound: res.status === 404, error: `Square error (${res.status})` };
+    return { ok: true, json: await res.json() };
+  } catch (e) {
+    return { ok: false, notFound: false, error: e instanceof Error ? e.message : 'Square request failed' };
   }
 }
 
-/** Payment の捕捉金額(JPY)を取得。COMPLETED のみ返金対象。失敗時 null。 */
-async function completedPaymentAmount(paymentId: string): Promise<number | null> {
-  try {
-    const res = await fetch(`${apiBase()}/v2/payments/${paymentId}`, {
-      headers: {
-        'Square-Version': SQUARE_VERSION,
-        Authorization: `Bearer ${process.env.SQUARE_ACCESS_TOKEN}`,
-      },
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    const p = json?.payment as { status?: string; amount_money?: { amount?: number } } | undefined;
-    if (!p) return null;
-    if (p.status && p.status !== 'COMPLETED') return null;
-    const amt = p.amount_money?.amount;
-    return typeof amt === 'number' ? amt : null;
-  } catch {
-    return null;
+/** 保存済みの番号（Order ID か Payment ID）から、実際の Payment ID 群を調べる。 */
+async function resolvePaymentIds(storedId: string): Promise<{ ids: string[]; error?: string }> {
+  const o = await squareGet(`/v2/orders/${encodeURIComponent(storedId)}`);
+  if (o.ok) {
+    const tenders = (o.json?.order?.tenders ?? []) as { id?: string; payment_id?: string }[];
+    return { ids: tenders.map((t) => t.payment_id ?? t.id).filter(Boolean) as string[] };
   }
+  // 注文として見つからないときは決済番号とみなす。通信の失敗は「入金なし」と区別する
+  return o.notFound || o.error.includes('(400)') ? { ids: [storedId] } : { ids: [], error: o.error };
 }
 
 /**
- * 保存済み識別子（Payment ID か Order ID）から、実際に捕捉された Square 決済を
- * 捕捉額どおりに全額返金する。インラインカード（Payment ID）／決済リンク（Order ID）、
- * 1回払い／2回分割払いの両方に対応。捕捉額を Square から取得して返金するため、
- * クーポンや分割の金額計算のズレによる過返金・不足返金を防ぐ。
+ * 保存済みの番号から、実際に受け取った決済を全額返金する。
+ * カード直接入力（Payment ID）／決済リンク（Order ID）、1回払い／2回払いのどれにも対応。
+ * 金額は Square から取得するので、画面側の計算のずれで過不足が出ない。
+ * 1件でも失敗したら errors に入る（呼び出し側で運営に知らせる）。
  */
 export async function refundByStoredIds(params: {
   storedIds: string[];
-  idempotencyKeyBase: string;
+  keyBase: string;
   reason?: string;
-}): Promise<SquarePaymentResult> {
-  if (!isSquareConfigured()) return { ok: false, error: 'Square is not configured' };
+}): Promise<{ refunded: number; errors: string[] }> {
+  if (!isSquareConfigured()) return { refunded: 0, errors: ['決済サービスが未設定です'] };
 
-  // 保存済み識別子 → 実 Payment ID 群（Order なら解決、そうでなければ Payment とみなす）
+  const errors: string[] = [];
   const paymentIds = new Set<string>();
   for (const sid of params.storedIds.filter(Boolean)) {
-    const fromOrder = await paymentIdsFromOrder(sid);
-    if (fromOrder.length) fromOrder.forEach((id) => paymentIds.add(id));
-    else paymentIds.add(sid);
+    const r = await resolvePaymentIds(sid);
+    if (r.error) errors.push(`${sid}: ${r.error}`);
+    r.ids.forEach((id) => paymentIds.add(id));
   }
-  if (!paymentIds.size) return { ok: false, error: '返金対象の決済が見つかりません' };
 
-  let anyOk = false;
-  const errors: string[] = [];
-  let i = 0;
+  let refunded = 0;
   for (const pid of paymentIds) {
-    const amount = await completedPaymentAmount(pid);
-    if (amount == null || amount <= 0) {
-      errors.push(`${pid}: 捕捉額を取得できません`);
+    const got = await squareGet(`/v2/payments/${encodeURIComponent(pid)}`);
+    if (!got.ok) {
+      errors.push(`${pid}: ${got.error}`);
       continue;
     }
+    const p = got.json?.payment as { status?: string; amount_money?: { amount?: number }; refunded_money?: { amount?: number } } | undefined;
+    if (p?.status !== 'COMPLETED') continue; // 支払われていない決済は返金の対象外
+    const rest = (p.amount_money?.amount ?? 0) - (p.refunded_money?.amount ?? 0);
+    if (rest <= 0) continue; // 返金済み
     const r = await refundSquarePayment({
       paymentId: pid,
-      amountYen: amount,
-      idempotencyKey: `${params.idempotencyKeyBase}-${i++}`,
+      amountYen: rest,
+      idempotencyKey: squareKey('refund', params.keyBase, pid),
       reason: params.reason,
     });
-    if (r.ok) anyOk = true;
-    else errors.push(`${pid}: ${r.error ?? 'refund failed'}`);
+    if (r.ok) refunded += 1;
+    else errors.push(`${pid}: ${r.error ?? '返金に失敗しました'}`);
   }
-  return anyOk ? { ok: true } : { ok: false, error: errors.join('; ') };
+  return { refunded, errors };
 }

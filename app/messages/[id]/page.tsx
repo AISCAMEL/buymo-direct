@@ -16,11 +16,11 @@ import type { Message } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ intent?: string | string[] }>;
+type SearchParams = Promise<{ intent?: string | string[]; blocked?: string }>;
 
 export default async function ThreadPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { id } = await params;
-  const { intent } = await searchParams;
+  const { intent, blocked } = await searchParams;
   const supabase = await createClient();
 
   const {
@@ -54,12 +54,15 @@ export default async function ThreadPage({ params, searchParams }: { params: Par
 
   if (msgsError) console.error('[messages] 一覧の取得に失敗:', msgsError.message);
 
-  // 既存エスクローがあるか
+  // 既存エスクローがあるか（いちばん新しいもの。キャンセル済みなら、もう一度お申し込みできる）
   const { data: escrow } = await supabase
     .from('escrow_transactions')
     .select('id, status')
     .eq('conversation_id', id)
+    .order('created_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
+  const canBuyAgain = escrow?.status === 'cancelled' && isBuyer && listing?.status === 'active';
 
   // 最新の日程調整（見学・試乗）。テーブル未適用時はベストエフォートで null。
   let appointment: Appointment | null = null;
@@ -123,7 +126,7 @@ export default async function ThreadPage({ params, searchParams }: { params: Par
               {listing?.maker} {listing?.model} ・ <span className="font-bold text-navy-600">{formatYen(listing?.price ?? 0)}</span>
             </p>
           </div>
-          {escrow ? (
+          {escrow && !canBuyAgain ? (
             <Link href={`/escrow/${escrow.id}`} className="btn-primary shrink-0">
               <ShieldCheck className="h-4 w-4" /> 取引を見る
             </Link>
@@ -134,6 +137,16 @@ export default async function ThreadPage({ params, searchParams }: { params: Par
               </button>
             </form>
           ) : null}
+        </div>
+      )}
+
+      {blocked && (
+        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">
+          {blocked === 'kyc' ? (
+            <>購入手続きの前に、本人確認をお願いします。運営の確認が終わると進めます。 <Link href="/dashboard/kyc" className="underline">本人確認へ進む</Link></>
+          ) : (
+            'この車は、いまお申し込みを受け付けていません。ほかの方と商談中の可能性があります。'
+          )}
         </div>
       )}
 

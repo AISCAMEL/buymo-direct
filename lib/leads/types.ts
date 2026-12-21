@@ -96,6 +96,9 @@ export const MAX_ATTEMPTS = 5;
 /** 同じお客様として扱う期間 */
 export const DEDUPE_DAYS = 30;
 
+/** 保存も社内への通知もできなかったときの案内 */
+export const INTAKE_FAILED = '送信できませんでした。時間をおいてもう一度お試しいただくか、お電話（050-1721-5674）でご連絡ください。';
+
 /** 申込者向けの表示用：電話番号は下4桁だけ見せる（メールの誤送信で番号が漏れないように） */
 export function maskPhone(v?: string | null): string {
   const d = String(v ?? '').replace(/[^0-9]/g, '');

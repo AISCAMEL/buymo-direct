@@ -7,7 +7,7 @@ import { partnerSetCaseStatus, openCaseConversation } from '@/app/cases/actions'
 import { CaseCompleteForm } from '@/components/CaseCompleteForm';
 import { getPricingConfig } from '@/lib/settings';
 import { getDealerAcademy, isLocked } from '@/lib/academy-server';
-import { matchingRate, skillCategory } from '@/lib/matching-fee';
+import type { CaseFeeConfig } from '@/lib/matching-fee';
 import {
   CASE_STATUS_LABEL, CASE_STATUS_CLS, CASE_SOURCE_LABEL, skillLabel, formatCaseNo, partnerNextStatuses, canCompleteCase,
   type CaseStatus, type CaseSource,
@@ -28,7 +28,7 @@ export default async function DealerCasesPage({ searchParams }: { searchParams: 
   if (!user) redirect('/login?redirect=/dealer/cases');
 
   // 自分の加盟店を特定
-  const { data: dealer } = await supabase.from('dealers').select('id, status').eq('owner_id', user.id).maybeSingle();
+  const { data: dealer } = await supabase.from('dealers').select('id, status').eq('owner_id', user.id).order('created_at').limit(1).maybeSingle();
   if (!dealer) redirect('/dealer/register');
 
   const { data } = await supabase
@@ -39,6 +39,11 @@ export default async function DealerCasesPage({ searchParams }: { searchParams: 
   const cases = (data ?? []) as unknown as CaseRow[];
 
   const cfg = await getPricingConfig();
+  // 画面（ブラウザ）には、手数料の試算に使う設定だけを渡す
+  const feeConfig: CaseFeeConfig = {
+    matchingFeeRateByCategory: cfg.matchingFeeRateByCategory, matchingFeeDefaultRate: cfg.matchingFeeDefaultRate,
+    matchingFeeMinFee: cfg.matchingFeeMinFee, matchingFeeTaxRate: cfg.matchingFeeTaxRate, hqReferralFeeTiers: cfg.hqReferralFeeTiers,
+  };
   const newCount = cases.filter((c) => c.status === 'new').length;
   const academy = await getDealerAcademy((dealer as { id: string }).id);
   const acceptLocked = isLocked(academy, 1);
@@ -111,10 +116,9 @@ export default async function DealerCasesPage({ searchParams }: { searchParams: 
                       {canCompleteCase(c.status) && (
                         <CaseCompleteForm
                           caseId={c.id}
-                          category={skillCategory(c.type)}
-                          rate={matchingRate(skillCategory(c.type), cfg)}
-                          minFee={cfg.matchingFeeMinFee}
-                          taxRate={cfg.matchingFeeTaxRate}
+                          source={c.source}
+                          type={c.type}
+                          feeConfig={feeConfig}
                         />
                       )}
                     </div>

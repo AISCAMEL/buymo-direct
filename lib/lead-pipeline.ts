@@ -39,6 +39,11 @@ export const REVIEW_CHECKS = [
   '条件（費用・契約内容）の合意',
 ] as const;
 export const REVIEW_REQUIRED = ['活動エリアの確定', '条件（費用・契約内容）の合意'];
+/** 書類の確認。チェックするか、未確認の理由を残さないと契約へ進めない。field は理由の入力欄の名前。 */
+export const REVIEW_DOCS = [
+  { check: REVIEW_CHECKS[0], label: '本人確認書類', field: 'reason_identity' },
+  { check: REVIEW_CHECKS[1], label: '古物商許可', field: 'reason_license' },
+] as const;
 
 export type CampaignStopReason = 'advanced' | 'unreachable' | 'lost' | 'manual';
 
@@ -49,7 +54,7 @@ export type LeadRecords = {
   fix?: { at: string; method: string; url?: string; set_at: string };
   remind?: { at: string };
   memo?: { at: string; text: string; temp: string };
-  review?: { at: string; area?: string; checks: string[] };
+  review?: { at: string; area?: string; checks: string[]; unchecked?: { label: string; reason: string }[] };
   contract?: { sent_at?: string; service?: string; signed_at?: string };
   issue?: { at: string; dealer_id?: string | null };
   training?: { date?: string; start?: string };
@@ -256,14 +261,14 @@ export function nextActionOf(l: PipelineLead, now = Date.now()): NextAction {
     case 'meeting':
       return { what: '面談メモを残す', why: '面談で聞いたこと（兼業・資金・エリア・温度感・宿題）を残し、審査・条件確認へ進めます。', primary: { label: '面談メモを残して次へ', form: 'memo' }, extra: [], templates: [] };
     case 'review':
-      return { what: '審査書類と条件を確認する', why: '本人確認書類（法人は登記簿・印鑑証明）・古物商許可（未取得なら後日）・活動エリア・費用と契約内容の合意を確認します。', primary: { label: '審査OK・条件確定 → 契約へ', form: 'review' }, extra: [], templates: [] };
+      return { what: '審査書類と条件を確認する', why: '本人確認書類（法人は登記簿・印鑑証明）・古物商許可・活動エリア・費用と契約内容の合意を確認します。書類が未確認のときは、理由を残すと進めます。', primary: { label: '審査OK・条件確定 → 契約へ', form: 'review' }, extra: [], templates: [] };
     case 'contract':
       if (r.contract?.sent_at) return { what: '契約の締結を確認する', why: `契約書を送付済み（${fmtJst(r.contract.sent_at)}${r.contract.service ? `・${r.contract.service}` : ''}）。署名が済んだら締結日を記録します。`, primary: { label: '締結を確認した → 発行へ', form: 'contract_signed' }, extra: [], templates: [] };
       return { what: '契約書を送る', why: '条件が確定した内容で契約書を送り、送った日を記録します（電子契約サービスは未導入。今は記録だけ）。', primary: { label: '契約書を送った（記録）', form: 'contract_sent' }, extra: [], templates: [] };
     case 'issue':
       return l.user_id
         ? { what: '加盟店として発行する', why: '加盟店アカウントを作成し、業者メニューを開放します（今までの「加盟店として発行」と同じ処理）。', primary: { label: '加盟店として発行', op: 'issue' }, extra: [], templates: [] }
-        : { what: '会員登録をお願いする', why: '発行には本人の会員登録（ログイン）が必要です。登録の案内を送り、登録が済んだら（申込とアカウントがつながったら）発行します。', primary: { label: '加盟店として発行', op: 'issue', disabled: '発行には本人の会員登録が必要です' }, extra: [], templates: [] };
+        : { what: '会員登録をお願いする', why: '発行には本人の会員登録が必要です。申込と同じメールアドレスでの登録をご案内し、登録（メールの確認まで）が済んだら発行を押します。同じメールアドレスの会員と自動でつなぎます。', primary: { label: '加盟店として発行', op: 'issue' }, extra: [], templates: [] };
     case 'training':
       if (r.training?.start) return { what: '開始済み', why: `開始日：${fmtJstDay(r.training.start)}。`, primary: null, extra: [], templates: [] };
       if (r.training?.date) return { what: '研修後に開始日を入れる', why: `研修：${fmtJstDay(r.training.date)}〜。終わったら開始日を記録します。`, primary: { label: '開始日を入れる → 完了', form: 'start' }, extra: [], templates: [] };
@@ -388,9 +393,16 @@ export function applyOp(l: PipelineLead, op: Op, input: OpInput = {}, now: Date 
       const m = need(at('review'), '⑤審査・条件確認の申込だけ記録できます。'); if (m) return err(m);
       const checks = many(input.checks).filter((c) => (REVIEW_CHECKS as readonly string[]).includes(c));
       if (REVIEW_REQUIRED.some((c) => !checks.includes(c))) return err('「活動エリアの確定」と「条件（費用・契約内容）の合意」にチェックしてください。');
+      const unchecked: { label: string; reason: string }[] = [];
+      for (const d of REVIEW_DOCS) {
+        if (checks.includes(d.check)) continue;
+        const reason = clip(one(input[d.field]), 200);
+        if (!reason) return err(`「${d.label}」を確認してチェックするか、未確認の理由を入れてください。`);
+        unchecked.push({ label: d.label, reason });
+      }
       const area = clip(one(input.area), 200);
-      r.review = { at: nowIso, area: area || undefined, checks };
-      moveTo('contract'); log = `⑤審査OK・条件確定${area ? `（エリア：${area}）` : ''}`;
+      r.review = { at: nowIso, area: area || undefined, checks, ...(unchecked.length ? { unchecked } : {}) };
+      moveTo('contract'); log = `⑤審査OK・条件確定${area ? `（エリア：${area}）` : ''}${unchecked.length ? `（未確認：${unchecked.map((u) => u.label).join('・')}）` : ''}`;
       break;
     }
     case 'contract_sent': {

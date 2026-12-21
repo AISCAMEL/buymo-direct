@@ -1,8 +1,10 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { alertOps } from '@/lib/ops-alert';
 import { getDealerForUser } from '@/lib/dealer';
-import { buybackPriceOf, EXTEND_DAYS } from '@/lib/buyback';
+import { guaranteeOf, EXTEND_DAYS, type GuaranteeSource } from '@/lib/buyback';
 
 /** 加盟店オーナー/スタッフは買取保証の対象外。 */
 async function assertIndividual(userId: string): Promise<boolean> {
@@ -31,7 +33,16 @@ export async function applyBuyback(listingId: string) {
 
   const aiMin = listing.ai_price_min ?? listing.price;
   const aiMax = listing.ai_price_max ?? listing.price;
-  const buybackPrice = buybackPriceOf(aiMin, aiMax);
+  // 査定から出品した車は、査定で提示した買取保証額を使う
+  const { data: ap, error: apErr } = await supabase
+    .from('appraisal_requests')
+    .select('id, hq_guarantee, price_low, price_high, ai_price_low, ai_price_high')
+    .eq('listing_id', listingId)
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle();
+  if (apErr) return { error: '買取保証額を確認できませんでした。時間をおいてもう一度お試しください。' };
+  const buybackPrice = guaranteeOf(ap as GuaranteeSource | null, aiMin, aiMax);
 
   // 重複チェック
   const { data: existing } = await supabase
@@ -60,6 +71,7 @@ export async function applyBuyback(listingId: string) {
     });
 
   if (insErr) return { error: insErr.message };
+  after(() => alertOps('買取保証の申請が届きました', [`${listing.maker} ${listing.model}`, `買取保証額：${Number(buybackPrice).toLocaleString()}円`], '/admin/buyback'));
 
   revalidatePath('/dashboard/buyback');
   return { success: true, buybackPrice };

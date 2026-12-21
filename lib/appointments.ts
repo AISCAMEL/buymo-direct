@@ -1,6 +1,8 @@
 // 見学・試乗の日程調整（売り手・買い手のスケジュール機能）の共通定義。
 // 候補日時を提案 → 相手が1つ選んで確定、の最小フロー。副作用なし（クライアント/サーバー両用）。
 
+import { jstInputToIso } from '@/lib/jst-datetime';
+
 export type AppointmentKind = 'visit' | 'testdrive';
 export type AppointmentStatus = 'proposed' | 'confirmed' | 'declined' | 'cancelled';
 
@@ -46,16 +48,14 @@ export function isAppointmentKind(v: string): v is AppointmentKind {
   return v === 'visit' || v === 'testdrive';
 }
 
-/** 候補日時の入力（ISO文字列）を正規化：未来のみ・重複除去・最大件数・昇順。 */
+/** 候補日時の入力（入力欄の値は日本時間として扱う）を正規化：未来のみ・重複除去・最大件数・昇順。 */
 export function normalizeSlots(raw: (string | null | undefined)[]): string[] {
   const now = Date.now();
   const seen = new Set<string>();
   const out: string[] = [];
   for (const r of raw) {
-    if (!r) continue;
-    const t = new Date(r).getTime();
-    if (!Number.isFinite(t) || t <= now) continue;
-    const iso = new Date(t).toISOString();
+    const iso = jstInputToIso(r);
+    if (!iso || new Date(iso).getTime() <= now) continue;
     if (seen.has(iso)) continue;
     seen.add(iso);
     out.push(iso);

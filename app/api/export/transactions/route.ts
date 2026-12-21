@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { escrowBuyerTotal } from '@/lib/escrow-total';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export async function GET() {
       const vehicle = [tx.listings?.maker, tx.listings?.model, tx.listings?.title]
         .filter(Boolean)
         .join(' ');
-      const total = tx.amount + tx.escrow_fee + tx.title_fee + tx.installment_fee - (tx.coupon_discount ?? 0);
+      const total = escrowBuyerTotal(tx);
       return [
         tx.id,
         role,

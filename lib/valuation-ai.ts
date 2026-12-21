@@ -361,6 +361,11 @@ export function lookupHaishaMarket(i: HaishaMarketInput, s: ValuationAiSettings,
   return lookup('haisha', haishaCacheKey(i), i, { system: SYSTEM_HAISHA, prompt: haishaPrompt(i), timeoutMs }, s.cacheDays);
 }
 
+/** 廃車：保存済みの相場だけを読む（申込のときに、LPで見せた金額を計算し直すため。新しい調査はしない） */
+export function cachedHaishaMarket(i: Pick<HaishaMarketInput, 'carName' | 'run'>, s: ValuationAiSettings): Promise<MarketEstimate | null> {
+  return readCache(haishaCacheKey(i), s.cacheDays);
+}
+
 /** 廃車：相場の推定 × 係数 − 諸費用 が価格表より高ければ上乗せ（上限つき）。下げはしない。 */
 export function haishaOfferFromMarket(tableOffer: number, m: MarketEstimate, h: ValuationAiSettings['haisha']): number {
   const w = m.confidence === 'high' && m.samples >= 3 ? 1 : m.confidence === 'low' || m.samples < 2 ? 0.5 : 0.8;

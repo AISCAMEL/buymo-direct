@@ -10,7 +10,9 @@ import {
 export type Transport = { send(n: Notification): Promise<{ ok: boolean; error?: string }> };
 export type Ctx = { store: CoreStore; now: () => Date; actor: string; mode: 'test' | 'live'; transport?: Transport;
   /** 受付の通知（お客様への受付・社内の新着）を既存の受付の仕組みが送る。こちらでは最初から「送らない」で記録し、二重に送らない */
-  intakeHandled?: boolean };
+  intakeHandled?: boolean;
+  /** 10分以内にまったく同じ内容が届いたら、新しく作らず保存済みの申込を返す（通信が切れて送り直したときの二重登録を防ぐ） */
+  reuseRecent?: boolean };
 
 const iso = (c: Ctx) => c.now().toISOString();
 const jstMonth = (d: string | Date) => new Date(new Date(d).getTime() + 9 * 3_600_000).toISOString().slice(0, 7);
@@ -33,7 +35,8 @@ const TEMPLATES: Record<string, (a: Application) => { subject: string; body: str
 };
 /** お客様に状況をお知らせする状態（それ以外は社内だけで進める） */
 export const NOTIFY_ON: Record<ApplicationKind, ApplicationStatus[]> = {
-  kaitori: ['contacted', 'quoted', 'contracted', 'completed', 'cancelled'],
+  // 買取査定のお知らせは、査定の画面（/admin/appraisals）からの提示メールで届く。ここから送ると二重・食い違いになるため送らない
+  kaitori: [],
   omakase: ['reviewing', 'listed', 'sold', 'completed', 'withdrawn', 'rejected'],
 };
 
@@ -89,17 +92,30 @@ export function validateApply(i: ApplyInput): string[] {
   return e;
 }
 
+const RESEND_MS = 10 * 60_000;
+type Content = Pick<Application, 'name' | 'prefecture' | 'vehicle' | 'detail' | 'source'>;
+function sameApplication(a: Content, b: Content): boolean {
+  const sorted = (o: object) => JSON.stringify(Object.entries(o).filter(([, v]) => v != null && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)));
+  return a.name === b.name && a.prefecture === b.prefecture && a.source === b.source && sorted(a.vehicle) === sorted(b.vehicle) && sorted(a.detail) === sorted(b.detail);
+}
+
 export async function submitApplication(c: Ctx, i: ApplyInput): Promise<{ ok: true; app: Application } | { ok: false; errors: string[] }> {
   const errors = validateApply(i);
   if (errors.length) return { ok: false, errors };
   const at = iso(c);
-  const app: Application = {
-    id: newId(), no: await c.store.nextNo(), kind: i.kind, status: 'new', name: i.name.trim().slice(0, 60),
+  const draft: Omit<Application, 'no'> = {
+    id: newId(), kind: i.kind, status: 'new', name: i.name.trim().slice(0, 60),
     phone: normPhone(i.phone ?? null), email: normEmail(i.email ?? null), line_linked: !!i.line_linked, prefecture: i.prefecture?.trim() || null,
-    vehicle: { maker: i.vehicle.maker.trim().slice(0, 40), model: i.vehicle.model.trim().slice(0, 60), year: i.vehicle.year ?? null, mileage_km: i.vehicle.mileage_km ?? null, note: i.vehicle.note?.slice(0, 500) },
-    detail: Object.fromEntries(Object.entries(i.detail ?? {}).map(([k, v]) => [k.slice(0, 40), String(v).slice(0, 500)])),
+    vehicle: { maker: i.vehicle.maker.trim().slice(0, 40), model: i.vehicle.model.trim().slice(0, 60), year: i.vehicle.year ?? null, mileage_km: i.vehicle.mileage_km ?? null, note: i.vehicle.note?.slice(0, 1000) },
+    detail: Object.fromEntries(Object.entries(i.detail ?? {}).map(([k, v]) => [k.slice(0, 40), String(v).slice(0, 1000)])),
     partner_id: null, is_test: !!i.is_test, source: i.source ?? 'web', created_at: at, updated_at: at,
   };
+  if (c.reuseRecent) {
+    const same = (await c.store.list('ops_applications', { kind: draft.kind, phone: draft.phone, email: draft.email }))
+      .find((x) => c.now().getTime() - new Date(x.created_at).getTime() < RESEND_MS && sameApplication(x, draft));
+    if (same) return { ok: true, app: same };
+  }
+  const app: Application = { ...draft, no: await c.store.nextNo() };
   await c.store.insert('ops_applications', app);
   await c.store.insert('ops_application_events', { id: newId(), application_id: app.id, from_status: null, to_status: 'new', note: '申込を受け付けた', actor: c.actor, at });
   await notifyCustomer(c, app, 'received');

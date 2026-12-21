@@ -6,6 +6,9 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendPushToUser } from '@/lib/push';
 import { deliverMessage, SEND_ERRORS } from '@/lib/message-send';
+import { alertOps, escapeHtml } from '@/lib/ops-alert';
+import { sendNewMessageEmail } from '@/lib/email';
+import { lineUserIdFromEmail } from '@/lib/line';
 import type { Message } from '@/lib/types';
 
 export type SendMessageResult = { error: string | null; message?: Message; warning?: string | null };
@@ -44,6 +47,48 @@ export async function sendMessage(
           });
         } catch (e) {
           console.error('[messages] 通知に失敗:', e instanceof Error ? e.message : e);
+        }
+      });
+      // メール：本番だけ。未読がたまっている間は最初の1通だけ送る
+      after(async () => {
+        try {
+          if (process.env.VERCEL_ENV !== 'production') return;
+          const svc = createServiceClient();
+          const [{ data: conv }, { data: prof }, { data: me }] = await Promise.all([
+            svc.from('conversations').select('buyer_id, buyer_last_read_at, seller_last_read_at').eq('id', conversationId).maybeSingle(),
+            svc.from('profiles').select('notify_message').eq('id', res.recipientId).maybeSingle(),
+            svc.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+          ]);
+          if (!conv || prof?.notify_message === false) return;
+          const readAt = conv.buyer_id === res.recipientId ? conv.buyer_last_read_at : conv.seller_last_read_at;
+          const { count, error } = await svc.from('messages').select('id', { count: 'exact', head: true })
+            .eq('conversation_id', conversationId).eq('sender_id', user.id).gt('created_at', readAt).neq('id', res.message.id);
+          if (error || (count ?? 0) > 0) return;
+          const { data: u } = await svc.auth.admin.getUserById(res.recipientId);
+          const email = u?.user?.email;
+          if (!email || lineUserIdFromEmail(email)) return; // LINE会員の仮アドレスには送らない
+          await sendNewMessageEmail(email, {
+            fromName: escapeHtml(me?.display_name ?? 'お相手'),
+            listingTitle: escapeHtml(title),
+            preview: escapeHtml(res.message.body?.slice(0, 60) || '画像が届きました'),
+            conversationId,
+          });
+        } catch (e) {
+          console.error('[messages] メール通知に失敗:', e instanceof Error ? e.message : e);
+        }
+      });
+    }
+
+    // 重大な検知は本部へ知らせる（本文は載せない。同じ会話で1時間に1回まで）
+    if (!res.duplicate && res.severe) {
+      after(async () => {
+        try {
+          const { count } = await createServiceClient().from('moderation_events').select('id', { count: 'exact', head: true })
+            .eq('conversation_id', conversationId).gte('level', 3).gte('created_at', new Date(Date.now() - 3_600_000).toISOString());
+          if ((count ?? 0) > 1) return;
+          await alertOps('取引メッセージで重大な検知がありました', ['直接取引・前払いなどの誘導が疑われるメッセージです。内容は管理画面でご確認ください。'], `/admin/messages/${conversationId}`);
+        } catch (e) {
+          console.error('[messages] 本部への連絡に失敗:', e instanceof Error ? e.message : e);
         }
       });
     }

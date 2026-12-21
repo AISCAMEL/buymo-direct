@@ -56,7 +56,7 @@ export default async function NotificationSettingsPage({ searchParams }: { searc
         <div className="card p-5">
           <p className="flex items-center gap-2 font-black text-slate-700"><Bell className="h-5 w-5 text-navy-500" />通知設定</p>
           <div className="mt-1 divide-y divide-slate-100">
-            <Toggle name="notify_price_drop" label="お気に入り車の値下げ" desc="お気に入りした車の価格が下がったときにお知らせします。" on={p.notify_price_drop ?? true} />
+            <Toggle name="notify_price_drop" label="お気に入り車の値下げ" desc="準備中です。いまは値下げのお知らせは届きません（始まったときの受け取り設定です）。" on={p.notify_price_drop ?? true} />
             <Toggle name="notify_saved_search" label="保存した検索条件の新着" desc="保存した条件に合う車が出品されたときにお知らせします。" on={p.notify_saved_search ?? true} />
             <Toggle name="notify_message" label="メッセージ・取引の通知" desc="問い合わせ・見積・取引の進捗をお知らせします。" on={p.notify_message ?? true} />
           </div>
@@ -65,7 +65,7 @@ export default async function NotificationSettingsPage({ searchParams }: { searc
         <div className="card p-5">
           <p className="flex items-center gap-2 font-black text-slate-700"><Mail className="h-5 w-5 text-navy-500" />メールマガジン</p>
           <div className="mt-1">
-            <Toggle name="accept_newsletter" label="メールマガジンの購読を希望する" desc="お得な情報・新着車両・使い方のヒントをお届けします。" on={p.accept_newsletter ?? false} />
+            <Toggle name="accept_newsletter" label="メールマガジンの購読を希望する" desc="準備中です。いまはメールマガジンは届きません（始まったときの受け取り設定です）。" on={p.accept_newsletter ?? false} />
           </div>
         </div>
 

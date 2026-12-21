@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { requireDealer } from '@/lib/dealer';
+import { alertOps } from '@/lib/ops-alert';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isMissingTable, KIND_LABEL, type SupportKind } from '@/lib/dealer-support';
 import { getDealerAcademy, isLocked } from '@/lib/academy-server';
@@ -63,6 +65,7 @@ export async function createSupportRequest(formData: FormData): Promise<void> {
   } catch {
     /* 通知の失敗で依頼を止めない */
   }
+  after(() => alertOps(`加盟店から${KIND_LABEL[kind]}が届きました`, [`車種：${carName}`], '/admin/dealer-support'));
 
   revalidatePath('/dealer/support');
   redirect(`/dealer/support?tab=${kind}&sent=1`);

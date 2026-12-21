@@ -235,7 +235,10 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
     // ログイン済みユーザーが申し込んだら業者トラックへ（買取系を利用可能に）。
     if (userId) {
       const kind = wish === 'sole_proprietor' || wish === 'corporation' ? 'buyback' : 'skill';
-      await svc.from('profiles').update({ account_type: 'business', business_kind: kind }).eq('id', userId);
+      // すでに買取加盟（全開放）の方は、別の申込をしても区分を下げない
+      const { data: prof } = await svc.from('profiles').select('business_kind').eq('id', userId).maybeSingle();
+      const keep = (prof as { business_kind?: string | null } | null)?.business_kind === 'buyback';
+      await svc.from('profiles').update({ account_type: 'business', business_kind: keep ? 'buyback' : kind }).eq('id', userId);
     }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : '送信に失敗しました' };

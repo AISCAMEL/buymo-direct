@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { Search, ChevronDown, ChevronUp } from 'lucide-react';
 import {
-  MAKERS,
   BODY_TYPES,
   PREFECTURE_REGIONS,
   YEAR_OPTIONS,
@@ -12,6 +11,7 @@ import {
   DRIVETRAINS,
   COLORS,
 } from '@/lib/constants';
+import { searchMakers, searchModels } from '@/lib/maker-options';
 import { BODY_TYPE_ICONS } from '@/lib/body-type-icons';
 
 // チェックボックスで表示する燃料・ミッション選択肢
@@ -99,7 +99,7 @@ export function SearchFilters() {
   }
 
   const maker = params.get('maker') ?? '';
-  const models = maker && MAKERS[maker] ? MAKERS[maker] : [];
+  const models = searchModels(maker, params.get('model'));
   const currentBody = params.get('body') ?? '';
 
   const currentYear = new Date().getFullYear();
@@ -210,7 +210,7 @@ export function SearchFilters() {
               onChange={(e) => update({ maker: e.target.value || null })}
             >
               <option value="">指定なし</option>
-              {Object.keys(MAKERS).map((m) => (
+              {searchMakers(maker).map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
             </select>

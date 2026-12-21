@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
+import { looseNumber } from '@/lib/appraisal-input';
 import { applyFromArgs } from '@/lib/ops-core/rpc';
 import { validateApply } from '@/lib/ops-core/service';
 import { liveAllowed, liveCtx } from '@/lib/ops-core/live';
 import { SupabaseCoreStore } from '@/lib/ops-core/supabase-store';
-import { intakeLead, liveDeps } from '@/lib/leads/pipeline';
-import { maskPhone } from '@/lib/leads/types';
+import { intakeAccepted, intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 
 export const dynamic = 'force-dynamic';
 const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
@@ -15,36 +16,45 @@ const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   if (clip(b.website, 200)) return NextResponse.json({ ok: true }); // 自動投稿よけ
+  const year = looseNumber(b.year);
+  const mileage = looseNumber(b.mileage_km);
   const args = {
     kind: 'omakase', name: clip(b.name, 60), phone: clip(b.phone, 30), email: clip(b.email, 254), prefecture: clip(b.prefecture, 10),
-    maker: clip(b.maker, 40), model: clip(b.model, 60), year: Number(b.year) || undefined, mileage_km: Number(b.mileage_km) || undefined,
+    maker: clip(b.maker, 40), model: clip(b.model, 60), year: year || undefined, mileage_km: mileage || undefined,
     note: clip(b.note, 1000), timing: clip(b.timing, 30), wish: clip(b.wish, 1000), source: 'web',
   };
   const errors = validateApply({ kind: 'omakase', name: args.name, phone: args.phone, email: args.email, vehicle: { maker: args.maker, model: args.model, year: args.year ?? null, mileage_km: null }, detail: { timing: args.timing } });
+  // 読めない数字を黙って捨てない
+  if (Number.isNaN(year)) errors.push('年式は西暦の数字で入力してください（例：2018）');
+  if (Number.isNaN(mileage) || (mileage ?? 0) > 2_000_000) errors.push('走行距離は数字で入力してください（例：62000）');
   if (!b.agree) errors.push('個人情報の取り扱いに同意してください');
   if (errors.length) return NextResponse.json({ ok: false, errors }, { status: 400 });
   if (!liveAllowed()) return NextResponse.json({ ok: true, preview: true });
 
   let no: number | null = null;
+  let appId: string | null = null;
   try {
     const store = new SupabaseCoreStore();
     if (await store.ready()) {
       // 受付の自動返信・社内通知は下の intakeLead が送る（二重に送らない）
-      const c = { ...liveCtx('お客様'), intakeHandled: true };
+      const c = { ...liveCtx('お客様'), intakeHandled: true, reuseRecent: true };
       const r = await applyFromArgs(c, args);
-      if (r.ok) no = r.app.no;
+      if (r.ok) { no = r.app.no; appId = r.app.id; }
     }
   } catch (e) { console.error('[omakase] 申込管理への保存に失敗:', e instanceof Error ? e.message : e); }
 
   const car = `${args.maker} ${args.model}${args.year ? `（${args.year}年）` : ''}`;
+  let accepted = false;
   try {
-    await intakeLead({
+    accepted = intakeAccepted(await intakeLead({
       kind: 'contact', entry: 'おまかせ出品の申込', name: args.name, phone: args.phone || null, email: args.email || null, userId: null,
       summary: `おまかせ出品：${car}`,
       lines: [`お車：${car}`, `走行距離：${args.mileage_km ? `${args.mileage_km.toLocaleString()}km` : '—'}`, `地域：${args.prefecture || '—'}`, `売りたい時期：${args.timing}`, ...(args.wish ? [`ご希望：${args.wish}`] : []), ...(args.note ? [`車の状態など：${args.note}`] : []), ...(no ? [`受付番号：${no}`] : [])],
       customerLines: [`お名前：${args.name} 様`, ...(args.phone ? [`お電話：${maskPhone(args.phone)}`] : []), ...(args.email ? [`メール：${args.email}`] : []), `お車：${car}`, `売りたい時期：${args.timing}`],
-      internalNotes: null, ref: { table: 'ops_applications', id: null }, register: true, source: 'おまかせ出品の申込フォーム',
-    }, await liveDeps());
+      internalNotes: null, ref: { table: 'ops_applications', id: appId }, register: true, source: 'おまかせ出品の申込フォーム',
+    }, await liveDeps()));
   } catch (e) { console.error('[omakase] 受付の通知に失敗:', e instanceof Error ? e.message : e); }
+  // 保存も社内への通知もできなかったときは、受け付けたと見せない
+  if (!appId && !accepted) return NextResponse.json({ ok: false, errors: [INTAKE_FAILED] }, { status: 500 });
   return NextResponse.json({ ok: true, no });
 }

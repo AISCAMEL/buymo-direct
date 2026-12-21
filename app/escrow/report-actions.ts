@@ -1,5 +1,6 @@
 'use server';
 
+import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -62,7 +63,7 @@ export async function postEscrowEvent(
   }
 
   // 通知・メール（ベストエフォート：失敗しても投稿は成功扱い）
-  void (async () => {
+  after(async () => {
     try {
       const [listingRes, buyerRes, sellerRes] = await Promise.all([
         svc.from('listings').select('title').eq('id', tx.listing_id).maybeSingle(),
@@ -94,10 +95,10 @@ export async function postEscrowEvent(
           });
         }
       }
-    } catch {
-      /* 通知失敗は無視 */
+    } catch (e) {
+      console.error('[escrow] 進捗のお知らせに失敗:', e instanceof Error ? e.message : e);
     }
-  })().catch(() => {});
+  });
 
   revalidatePath(`/escrow/${escrowId}`);
   revalidatePath('/admin/escrow');

@@ -21,7 +21,7 @@ export default async function DealerLayout({ children }: { children: React.React
 
   const { data: dealer } = await supabase
     .from('dealers')
-    .select('name, status')
+    .select('name, status, rejection_note')
     .eq('id', ctx.dealerId)
     .maybeSingle();
 
@@ -34,7 +34,7 @@ export default async function DealerLayout({ children }: { children: React.React
           <span className="ml-2 rounded bg-white/10 px-2 py-0.5 text-xs uppercase">{ctx.role}</span>
         </div>
         {dealer?.status === 'pending' && (
-          <span className="ml-auto rounded-full bg-amber-400 px-3 py-0.5 text-xs font-bold text-white">審査中</span>
+          <span className="ml-auto rounded-full bg-amber-400 px-3 py-0.5 text-xs font-bold text-white">{dealer.rejection_note ? '要確認（未承認）' : '審査中'}</span>
         )}
         {dealer?.status === 'suspended' && (
           <span className="ml-auto rounded-full bg-red-500 px-3 py-0.5 text-xs font-bold text-white">停止中</span>

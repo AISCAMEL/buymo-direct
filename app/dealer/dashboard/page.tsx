@@ -33,7 +33,7 @@ export default async function DealerDashboardPage() {
       .in('listing_id',
         (await s.from('listings').select('id').eq('dealer_id', dealer.dealerId)).data?.map((l: any) => l.id) ?? []
       ),
-    s.from('dealers').select('name, status, commission_rate, approved_at').eq('id', dealer.dealerId).maybeSingle(),
+    s.from('dealers').select('name, status, commission_rate, approved_at, rejection_note').eq('id', dealer.dealerId).maybeSingle(),
     s.from('dealer_staff').select('id', { count: 'exact', head: true }).eq('dealer_id', dealer.dealerId),
     s.from('quotes').select('status').eq('dealer_id', dealer.dealerId),
     s.from('invoices').select('status, total, paid_amount').eq('dealer_id', dealer.dealerId),
@@ -42,11 +42,10 @@ export default async function DealerDashboardPage() {
   ]);
 
   const gmv = (escrows ?? []).reduce((s: number, t: any) => s + (t.amount ?? 0), 0);
-  // 案件マッチング手数料・販売手数料の未払い分も「手数料（推計）」に含める（手数料・請求画面と一致させる）
+  // 未払いの手数料（案件＋販売）。手数料・請求画面の「お支払い予定」と同じ集計
   const unpaidFees =
     ((chargeRows ?? []) as { total: number }[]).reduce((sum, c) => sum + (c.total ?? 0), 0) +
     ((saleRows ?? []) as { total: number }[]).reduce((sum, c) => sum + (c.total ?? 0), 0);
-  const commission = gmv * ((dealerInfo?.commission_rate ?? 3) / 100) + unpaidFees;
 
   const quotes = (quoteRows ?? []) as { status: string }[];
   const invoices = (invoiceRows ?? []) as { status: string; total: number; paid_amount: number }[];
@@ -77,7 +76,7 @@ export default async function DealerDashboardPage() {
     { icon: Receipt, label: '未回収額', value: formatYen(outstanding), href: '/dealer/invoices' },
     { icon: ShieldCheck, label: '成約件数', value: String(soldCount ?? 0) + '台', href: '/dealer/listings?status=sold' },
     { icon: TrendingUp, label: '成約 GMV', value: formatYen(gmv), href: '/dealer/analytics' },
-    { icon: TrendingUp, label: '手数料（推計）', value: formatYen(commission), href: '/dealer/analytics' },
+    { icon: TrendingUp, label: '手数料のお支払い予定（税込）', value: formatYen(unpaidFees), href: '/dealer/billing' },
     { icon: Users, label: 'スタッフ数', value: String(staffCount ?? 0) + '名', href: '/dealer/staff' },
   ];
 
@@ -118,7 +117,22 @@ export default async function DealerDashboardPage() {
         </p>
       </div>
 
-      {dealerInfo?.status === 'pending' && (
+      {dealerInfo?.status === 'suspended' && (
+        <div className="card border-red-200 bg-red-50 p-5">
+          <p className="font-bold text-red-700">加盟店の利用は停止中です</p>
+          <p className="mt-1 text-sm text-red-600">公開していた車両は非公開になっています。新しい出品もできません。詳しくは<Link href="/dealer/support" className="font-bold underline">本部サポート</Link>へお問い合わせください。</p>
+        </div>
+      )}
+
+      {dealerInfo?.status === 'pending' && dealerInfo.rejection_note && (
+        <div className="card border-red-200 bg-red-50 p-5">
+          <p className="font-bold text-red-700">今回は承認できませんでした</p>
+          <p className="mt-1 whitespace-pre-line text-sm text-red-700">理由：{dealerInfo.rejection_note}</p>
+          <p className="mt-2 text-sm text-red-600"><Link href="/dealer/settings" className="font-bold underline">店舗設定</Link>で内容を直したら、<Link href="/dealer/support" className="font-bold underline">本部サポート</Link>へご連絡ください。もう一度審査します。</p>
+        </div>
+      )}
+
+      {dealerInfo?.status === 'pending' && !dealerInfo.rejection_note && (
         <div className="card border-amber-200 bg-amber-50 p-5">
           <p className="font-bold text-amber-700">
             <Clock className="mr-1.5 inline h-4 w-4" />
@@ -156,9 +170,15 @@ export default async function DealerDashboardPage() {
         <div className="card p-5">
           <h2 className="mb-3 font-bold">クイックアクション</h2>
           <div className="space-y-2">
-            <Link href="/sell" className="btn-accent block text-center text-sm">新規在庫を出品する</Link>
-            <Link href="/dealer/auctions/new" className="btn-outline block text-center text-sm">オークションに出品する</Link>
-            <Link href="/dashboard/listings/import" className="btn-outline block text-center text-sm">CSV 一括インポート</Link>
+            {dealerInfo?.status === 'approved' ? (
+              <>
+                <Link href="/sell" className="btn-accent block text-center text-sm">新規在庫を出品する</Link>
+                <Link href="/dealer/auctions/new" className="btn-outline block text-center text-sm">オークションに出品する</Link>
+                <Link href="/dashboard/listings/import" className="btn-outline block text-center text-sm">CSV 一括インポート</Link>
+              </>
+            ) : (
+              <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">出品は、本部の承認後（停止中の場合は解除後）に使えます。</p>
+            )}
             <Link href="/dealer/api-keys" className="btn-outline block text-center text-sm">API キー / Webhook</Link>
           </div>
         </div>

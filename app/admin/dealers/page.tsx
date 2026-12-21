@@ -21,10 +21,10 @@ const STATUS_COLOR: Record<string, string> = {
 export default async function AdminDealersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; notice?: string; error?: string }>;
 }) {
   await requireAdmin();
-  const { status } = await searchParams;
+  const { status, notice, error } = await searchParams;
   const supabase = createServiceClient();
   const s = supabase as any;
 
@@ -41,9 +41,17 @@ export default async function AdminDealersPage({
   if (dealers && dealers.length > 0) {
     const ownerIds = [...new Set((dealers as any[]).map((d) => d.owner_id).filter(Boolean))];
     if (ownerIds.length > 0) {
-      const { data: profs } = await s.from('profiles').select('id, email, display_name').in('id', ownerIds);
-      const ownerById = new Map(((profs ?? []) as any[]).map((p) => [p.id, { email: p.email ?? null, display_name: p.display_name ?? null }]));
-      for (const d of dealers as any[]) d.profiles = ownerById.get(d.owner_id) ?? null;
+      // メールは profiles に無いので、認証の会員情報から引く
+      const [{ data: profs }, emails] = await Promise.all([
+        s.from('profiles').select('id, display_name').in('id', ownerIds),
+        Promise.all(ownerIds.map(async (id) => {
+          const { data } = await supabase.auth.admin.getUserById(id as string);
+          return [id, data?.user?.email ?? null] as const;
+        })),
+      ]);
+      const emailById = new Map(emails);
+      const nameById = new Map(((profs ?? []) as any[]).map((p) => [p.id, p.display_name ?? null]));
+      for (const d of dealers as any[]) d.profiles = { email: emailById.get(d.owner_id) ?? null, display_name: nameById.get(d.owner_id) ?? null };
     }
   }
 
@@ -76,6 +84,9 @@ export default async function AdminDealersPage({
           {dealers?.length ?? 0}件
         </span>
       </div>
+
+      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
 
       {/* Status filter tabs */}
       <div className="flex gap-2 flex-wrap">
@@ -115,7 +126,7 @@ export default async function AdminDealersPage({
                 </p>
                 {d.rejection_note && (
                   <p className="mt-1 rounded bg-red-50 px-2 py-1 text-xs text-red-600">
-                    却下メモ: {d.rejection_note}
+                    却下の理由（本人に表示中）: {d.rejection_note}
                   </p>
                 )}
               </div>
@@ -164,6 +175,9 @@ export default async function AdminDealersPage({
                 </form>
               )}
 
+              {d.status === 'approved' && <p className="self-center text-xs text-slate-500">停止すると、公開中の車両も非公開になります。</p>}
+              {d.status === 'suspended' && <p className="self-center text-xs text-slate-500">解除しても車両は非公開のままです（加盟店が再出品します）。</p>}
+
               {/* Commission rate editor */}
               <form action={setCommissionRate} className="flex items-center gap-1.5 ml-auto">
                 <input type="hidden" name="dealer_id" value={d.id} />
@@ -202,7 +216,7 @@ function RejectForm({ dealerId }: { dealerId: string }) {
   const action = rejectDealer.bind(null, dealerId);
   return (
     <form action={action} className="flex gap-1.5">
-      <input name="note" placeholder="却下メモ（任意）" className="input text-sm py-1" />
+      <input name="note" placeholder="却下の理由（本人に表示）" className="input text-sm py-1" />
       <button type="submit" className="flex items-center gap-1.5 rounded-lg bg-slate-500 px-3 py-1.5 text-sm font-bold text-white hover:bg-slate-600">
         <XCircle className="h-4 w-4" /> 却下
       </button>

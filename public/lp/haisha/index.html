@@ -911,6 +911,7 @@ body{background:#fff}
   // 申込欄を、いま見えている結果（金額／個別見積り）の下に出す
   var apply = document.getElementById('hsApply'), done = document.getElementById('hsDone'), redoBtn = document.getElementById('hsRedo');
   var mode = null;
+  var shown = null; // 画面に出した提示額と、そのとき使った車名（申込でも同じ金額にするため）
   function showApply(kind){
     mode = kind;
     var slot = document.querySelector('.apply-slot[data-slot="' + kind + '"]');
@@ -919,6 +920,7 @@ body{background:#fff}
     apply.hidden = false; done.hidden = true; redoBtn.hidden = false;
   }
   function showCheck(title, text){
+    shown = null;
     document.getElementById('hsWizard').hidden = true;
     document.getElementById('hsResult').classList.remove('show');
     document.getElementById('hsCheckTitle').textContent = title;
@@ -932,9 +934,10 @@ body{background:#fff}
     var need = [st.run, st.dispIdx, st.pref, st.key, st.shakenMonths];
     for (var i = 0; i < need.length; i++){ if (need[i] == null){ go(i, 'back'); return; } }
     var btn = this; btn.disabled = true; btn.textContent = '計算しています…';
+    var quotedName = carName() || undefined;
     fetch('/api/haisha/quote', {
       method:'POST', headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing, carName: carName() || undefined })
+      body: JSON.stringify({ pref: st.pref, side: st.side, dispIdx: st.dispIdx, run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing, carName: quotedName })
     }).then(function(r){ if (!r.ok) throw new Error(); return r.json(); }).then(function(q){
       btn.disabled = false; btn.textContent = '金額を見る';
       if (q.outOfTable){ showCheck(st.pref + 'は、個別にお見積りします', 'この地域は、お車の状態と引取り場所を確認してから金額をご案内します。このままお申し込みいただけます。'); return; }
@@ -943,6 +946,7 @@ body{background:#fff}
       try { window.dispatchEvent(new CustomEvent('buymo:quote', { detail: { genre: 'haisha' } })); } catch(e){}
       var rf = q.refund || { total:0, jidosha:0, juryo:0, jibai:0 };
       var offer = q.offer || 0;
+      shown = { offer: offer, carName: quotedName };
       document.getElementById('hsTotal').innerHTML = yen(offer + rf.total) + '<small>円</small>';
       document.getElementById('hsOffer').innerHTML = offer > 0 ? yen(offer) + '<small>円</small>' : '0<small>円</small>';
       document.getElementById('hsRefund').innerHTML = yen(rf.total) + '<small>円</small>';
@@ -1000,6 +1004,7 @@ body{background:#fff}
         model: fd.get('model') || '', owner: fd.get('owner') || 'self', matsu: 'eikyu',
         pref: st.pref, side: SIDE_PREFS.indexOf(st.pref) >= 0 ? st.side : undefined, dispIdx: st.dispIdx,
         run: st.run, key: st.key, shakenMonths: st.shakenMonths, missing: st.missing,
+        shownOffer: shown ? shown.offer : undefined, carName: shown ? shown.carName : undefined,
         name: name, phone: phone, email: email || undefined,
         preferredDate: fd.get('preferredDate') || '', notes: memo + (fd.get('notes') ? '／' + fd.get('notes') : '')
       })

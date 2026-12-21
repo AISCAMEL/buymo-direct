@@ -7,6 +7,7 @@ import { formatYen } from '@/lib/format';
 import { diagnosisLabel, sellTimingLabel } from '@/lib/appraisal-diagnosis';
 import { sendAppraisalToBuyback, reassessAppraisal, markAppraisalInReview, quoteAppraisal } from './actions';
 import { initialLadder, suggestedLadder, quoteDefaults, hqQuote, type AppraisalPricingRow } from '@/lib/hq-pricing';
+import { CONDITION_LABEL } from '@/lib/appraisal-input';
 import type { PriceLadder } from '@/lib/price-ladder';
 
 export const dynamic = 'force-dynamic';
@@ -50,12 +51,15 @@ type Row = {
   sell_timing: string | null;
   listing_id: string | null;
   converted_at: string | null;
-} & AppraisalPricingRow & { quoted_at?: string | null };
+} & AppraisalPricingRow & { quoted_at?: string | null; customer_choice?: string | null; chosen_at?: string | null };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: '受付中', cls: 'bg-gold-100 text-gold-600' },
   in_review: { label: '査定中', cls: 'bg-navy-50 text-navy-700' },
   completed: { label: '査定完了', cls: 'bg-emerald-50 text-emerald-700' },
+  won: { label: '成約', cls: 'bg-emerald-100 text-emerald-700' },
+  lost: { label: '見送り', cls: 'bg-slate-100 text-slate-500' },
+  closed: { label: '完了', cls: 'bg-slate-100 text-slate-600' },
 };
 function LadderCol({ title, l, note }: { title: string; l: PriceLadder | null; note?: string }) {
   return (
@@ -144,7 +148,7 @@ function HqPricingPanel({ r }: { r: Row }) {
   );
 }
 
-const COND: Record<string, string> = { excellent: '極上', good: '良好', fair: '普通', poor: '難あり' };
+const COND = CONDITION_LABEL;
 
 export default async function AdminAppraisalsPage() {
   await requireAdmin();
@@ -211,6 +215,11 @@ export default async function AdminAppraisalsPage() {
                 <BulkPick id={r.id} />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.cls}`}>{s.label}</span>
+                  {r.customer_choice === 'buyback' && (
+                    <span className="rounded-full bg-gold-500 px-2 py-0.5 text-xs font-black text-[#2E2408]">
+                      お客様が「すぐ買取」を申し込み{r.chosen_at ? `（${new Date(r.chosen_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}）` : ''}
+                    </span>
+                  )}
                   <span className="font-black text-slate-800">{r.maker} {r.model} <span className="font-normal text-slate-400">{r.year}年</span></span>
                   <span className="text-sm text-slate-500">{r.mileage_km.toLocaleString('ja-JP')}km / {r.prefecture} / {COND[r.condition] ?? r.condition}</span>
                   <span className="ml-auto text-xs text-slate-400">{new Date(r.created_at).toLocaleString('ja-JP')}</span>
@@ -313,7 +322,7 @@ export default async function AdminAppraisalsPage() {
                   ) : (
                     <span className="text-xs font-bold text-slate-400">確定額を入力すると買取審査へ送れます</span>
                   )}
-                  <span className="text-xs text-slate-400">確定額（なければAI概算）から買取保証額を算出し、「買取保証審査」へ送ります。</span>
+                  <span className="text-xs text-slate-400">提示した買取保証額（なければ確定額・AI概算から算出）で、「買取保証審査」へ送ります。</span>
                 </div>
               </div>
             );

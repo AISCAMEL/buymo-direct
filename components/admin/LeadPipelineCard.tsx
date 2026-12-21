@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminLeadStep } from '@/app/admin/leads/actions';
 import {
-  LOST_REASONS, METHOD_OPTIONS, PIPELINE_STAGES, REVIEW_CHECKS, REVIEW_REQUIRED, SIDE_LABEL, TEMP_OPTIONS, VIA_OPTIONS,
+  LOST_REASONS, METHOD_OPTIONS, PIPELINE_STAGES, REVIEW_CHECKS, REVIEW_DOCS, REVIEW_REQUIRED, SIDE_LABEL, TEMP_OPTIONS, VIA_OPTIONS,
   canResumeCampaign, fmtJst, fmtJstDay, nextActionOf, stageIndex, stageTitle, stayOf, toJstLocal,
   type FormKind, type Op, type OpInput, type PipelineLead, type TemplateKey, type Track,
 } from '@/lib/lead-pipeline';
@@ -44,7 +44,7 @@ export function LeadPipelineCard({ lead, now }: { lead: CardLead; now: number })
 
   function run(op: Op, input: OpInput = {}) {
     setError('');
-    if (op === 'issue' && !window.confirm(`${lead.name || 'この申込'} を加盟店として発行します（承認済みの加盟店を作成し、本人のアカウントを加盟店にします）。よろしいですか？`)) return;
+    if (op === 'issue' && !window.confirm(`${lead.name || 'この申込'} を加盟店として発行します（承認済みの加盟店を作成し、本人のアカウントを加盟店にして、承認のお知らせを送ります）。よろしいですか？`)) return;
     start(async () => {
       const res = await adminLeadStep(lead.id, op, input);
       if (!res.ok) { setError(res.error ?? '保存できませんでした。'); return; }
@@ -225,6 +225,9 @@ function RecordForm({ kind, lead, now, pending, onCancel, onSubmit }: {
         {REVIEW_CHECKS.map((c) => (
           <label key={c} className="flex items-center gap-2 text-xs"><input type="checkbox" name="checks" value={c} />{c}{REVIEW_REQUIRED.includes(c) ? '（必須）' : ''}</label>
         ))}
+        {REVIEW_DOCS.map((d) => (
+          <label key={d.field} className={lbl}>{d.label}が未確認の理由（チェックしない場合は必須）<input name={d.field} placeholder="例：申請中。来月上旬に確認する" className={input} /></label>
+        ))}
         <label className={lbl}>活動エリア<input name="area" placeholder="例：いわき市・双葉郡" className={input} /></label>
       </>)}
       {kind === 'contract_sent' && (<>
@@ -258,7 +261,7 @@ function Records({ lead }: { lead: CardLead }) {
   if (r.fix) rows.push(['③確定日時', `${fmtJst(r.fix.at)}・${r.fix.method}${r.fix.url ? `・${r.fix.url}` : ''}`]);
   if (r.remind) rows.push(['③前日リマインド', fmtJst(r.remind.at)]);
   if (r.memo) rows.push(['④面談メモ', `（温度感：${r.memo.temp}）${r.memo.text}`]);
-  if (r.review) rows.push(['⑤審査・条件', `${r.review.checks.join('・')}${r.review.area ? `／エリア：${r.review.area}` : ''}`]);
+  if (r.review) rows.push(['⑤審査・条件', `${r.review.checks.join('・')}${r.review.area ? `／エリア：${r.review.area}` : ''}${(r.review.unchecked ?? []).map((u) => `／${u.label}は未確認：${u.reason}`).join('')}`]);
   if (r.contract) rows.push(['⑥契約', `送付 ${fmtJst(r.contract.sent_at)}${r.contract.service ? `（${r.contract.service}）` : ''}／締結 ${fmtJst(r.contract.signed_at)}`]);
   if (r.issue) rows.push(['⑦発行', fmtJst(r.issue.at)]);
   if (r.training) rows.push(['⑧研修・開始', `研修 ${fmtJstDay(r.training.date) || '—'}／開始 ${fmtJstDay(r.training.start) || '—'}`]);

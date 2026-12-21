@@ -65,15 +65,16 @@ type QueueDef = {
 const QUEUES: QueueDef[] = [
   { area: '取引', label: '係争中の取引（disputed）', table: 'escrow_transactions', statuses: ['disputed'], href: '/admin/escrow', warnAt: 1, critAt: 1, hint: '最優先。両者の主張を確認し仲裁・返金/実行を判断。' },
   { area: '安全', label: '未対応の通報（open）', table: 'reports', statuses: ['open'], href: '/admin/reports', warnAt: 1, critAt: 5, hint: '放置は信頼とリスクに直結。内容を確認し対応。' },
-  { area: '審査', label: '本人確認 審査待ち', table: 'kyc_documents', statuses: ['pending', 'submitted'], href: '/admin/kyc', warnAt: 5, critAt: 20, hint: '滞ると取引が進まない。順次承認/差し戻し。' },
+  { area: '審査', label: '本人確認 審査待ち', table: 'kyc_documents', statuses: ['pending'], href: '/admin/kyc', warnAt: 5, critAt: 20, hint: '滞ると取引が進まない。順次承認/差し戻し。' },
   { area: '審査', label: '買取保証 審査待ち', table: 'buyback_requests', statuses: ['pending', 'submitted', 'requested'], href: '/admin/buyback', warnAt: 5, critAt: 20, hint: '査定・可否を回答。' },
-  { area: '出品', label: '出品モデレーション待ち（draft）', table: 'listings', statuses: ['draft', 'pending', 'review'], href: '/admin/listings', warnAt: 10, critAt: 40, hint: '公開可否をチェックして掲載。' },
+  { area: '出品', label: '出品モデレーション待ち（draft）', table: 'listings', statuses: ['draft'], href: '/admin/listings', warnAt: 10, critAt: 40, hint: '公開可否をチェックして掲載。' },
   { area: '申込', label: '買取加盟 申込', table: 'franchise_applications', statuses: ['pending', 'new', 'submitted'], href: '/admin/franchise', warnAt: 1, hint: '加盟店の新規申込。審査して承認。' },
   { area: '申込', label: '査定依頼', table: 'appraisal_requests', statuses: ['pending', 'new', 'requested', 'submitted'], href: '/admin/appraisals', warnAt: 5, critAt: 20, hint: '査定額を提示。反応速度がCVに直結。' },
-  { area: '申込', label: 'ローン審査', table: 'loan_applications', statuses: ['pending', 'submitted', 'reviewing'], href: '/admin/loans', warnAt: 3, critAt: 15, hint: '可否を判断し連絡。' },
+  { area: '申込', label: 'ローン審査', table: 'loan_applications', statuses: ['submitted', 'reviewing'], href: '/admin/loans', warnAt: 3, critAt: 15, hint: '可否を判断し連絡。' },
   { area: '申込', label: '陸送申込', table: 'transport_requests', statuses: ['pending', 'new', 'requested'], href: '/admin/transport', warnAt: 3, hint: '手配を進める。' },
   { area: '申込', label: '廃車買取', table: 'haisha_requests', statuses: ['pending', 'new', 'requested'], href: '/admin/haisha', warnAt: 3, hint: '金額提示・引取り手配。' },
   { area: '会員', label: '有料会員 申込', table: 'membership_applications', statuses: ['pending', 'submitted'], href: '/admin/members', warnAt: 1, hint: '承認して会員化。' },
+  { area: '加盟店', label: '加盟店からの依頼（査定ジャッジ・立て替え）', table: 'dealer_support_requests', statuses: ['pending'], href: '/admin/dealer-support', warnAt: 1, hint: '内容を確認して返答。' },
   { area: '営業', label: '加盟店・プロ希望（新規）', table: 'dealer_leads', statuses: ['new', 'pending'], href: '/admin/leads', warnAt: 1, hint: '早めに連絡してフォロー。' },
 ];
 

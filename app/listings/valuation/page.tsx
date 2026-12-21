@@ -483,7 +483,7 @@ export default function ValuationPage() {
             <Link
               href={`/sell/appraisal?${new URLSearchParams({
                 maker,
-                model: otherModel ? '' : model,
+                model: model.trim(),
                 year: String(year),
                 mileageKm: String(mileage || 0),
                 condition,
@@ -491,6 +491,9 @@ export default function ValuationPage() {
                 aiHigh: String(result.upper),
                 retailLow: String(result.retailLower),
                 retailHigh: String(result.retailUpper),
+                accident,
+                shaken,
+                ...(options.length ? { options: options.join(' / ') } : {}),
                 ...(grade ? { grade } : {}),
                 ...(color ? { color } : {}),
                 ...(region ? { region } : {}),

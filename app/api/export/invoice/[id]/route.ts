@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { escrowBuyerTotal } from '@/lib/escrow-total';
+import { escapeHtml } from '@/lib/ops-alert';
+import { OPERATOR } from '@/lib/operator';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +35,14 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   const couponDiscount = (tx as any).coupon_discount ?? 0;
   // 売主負担のエスクロー手数料：取引作成時の記録をそのまま表示（遡って変えない）。
   const sellerFee = Math.max(0, (tx as any).seller_fee ?? 0);
-  const total = tx.amount + tx.escrow_fee + tx.title_fee + tx.installment_fee - couponDiscount;
+  const total = escrowBuyerTotal(tx as any);
+  const optionsTotal = (tx as any).options_total ?? 0;
+  const loanFee = (tx as any).loan_fee ?? 0;
+  const isSeller = tx.seller_id === user.id;
+  // 入金が確認されるまでは領収書にしない
+  const paid = ['funds_held', 'inspection', 'title_transfer', 'completed'].includes(tx.status);
+  const docName = paid ? '領収書 / 売買確認書' : 'お取引内容の確認書（領収書ではありません）';
+  const esc = (v: unknown) => escapeHtml(String(v ?? '—'));
   const date = tx.updated_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
 
   const formatYen = (v: number) =>
@@ -43,7 +53,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>領収書 #${id.slice(0, 8)} | BUYMO ダイレクト</title>
+  <title>${docName} #${id.slice(0, 8)} | BUYMO ダイレクト</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif; color: #1e293b; background: #f8fafc; }
@@ -83,7 +93,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   <div class="header">
     <div class="title-block">
       <div class="logo"><img src="/brand/buymo-logo.png" alt="BUYMO" /><span>ダイレクト</span></div>
-      <h1>領収書 / 売買確認書</h1>
+      <h1>${docName}</h1>
       <p>取引番号: ${id}</p>
     </div>
     <div style="text-align:right">
@@ -95,22 +105,22 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   <div class="meta">
     <div class="meta-item">
       <label>車両情報</label>
-      <p>${[listing.maker, listing.model].filter(Boolean).join(' ')}${listing.year ? ` (${listing.year}年)` : ''}</p>
+      <p>${esc([listing.maker, listing.model].filter(Boolean).join(' ') + (listing.year ? ` (${listing.year}年)` : ''))}</p>
     </div>
     <div class="meta-item">
       <label>車両名</label>
-      <p>${listing.title ?? '—'}</p>
+      <p>${esc(listing.title)}</p>
     </div>
   </div>
 
   <div class="parties">
     <div class="party-card">
       <label>買主</label>
-      <p>${buyer.display_name ?? '—'}</p>
+      <p>${esc(buyer.display_name)}</p>
     </div>
     <div class="party-card">
       <label>売主</label>
-      <p>${seller.display_name ?? '—'}</p>
+      <p>${esc(seller.display_name)}</p>
     </div>
   </div>
 
@@ -123,7 +133,9 @@ export async function GET(_req: Request, { params }: { params: Params }) {
       <tr><td>車両代金</td><td>${formatYen(tx.amount)}</td></tr>
       <tr><td>エスクロー手数料（買主負担・車両代金とは別）</td><td>${formatYen(tx.escrow_fee)}</td></tr>
       <tr><td>名義変更費</td><td>${tx.title_fee === 0 ? '—' : formatYen(tx.title_fee)}</td></tr>
-      ${tx.installment_fee > 0 ? `<tr><td>クレジット分割手数料</td><td>${formatYen(tx.installment_fee)}</td></tr>` : ''}
+      ${optionsTotal > 0 ? `<tr><td>オプション（陸送・保証・車庫証明など）</td><td>${formatYen(optionsTotal)}</td></tr>` : ''}
+      ${loanFee > 0 ? `<tr><td>ローン手数料</td><td>${formatYen(loanFee)}</td></tr>` : ''}
+      ${tx.installment_fee > 0 ? `<tr><td>カード決済手数料</td><td>${formatYen(tx.installment_fee)}</td></tr>` : ''}
       ${couponDiscount > 0 ? `<tr><td>クーポン割引</td><td>−${formatYen(couponDiscount)}</td></tr>` : ''}
     </tbody>
     <tfoot>
@@ -131,7 +143,7 @@ export async function GET(_req: Request, { params }: { params: Params }) {
     </tfoot>
   </table>
 
-  <h2>売主の受取（参考）</h2>
+  ${isSeller ? `  <h2>売主の受取（参考）</h2>
   <table>
     <tbody>
       <tr><td>車両代金</td><td>${formatYen(tx.amount)}</td></tr>
@@ -140,11 +152,11 @@ export async function GET(_req: Request, { params }: { params: Params }) {
     <tfoot>
       <tr class="total-row"><td>受取額（売主）</td><td>${formatYen(Math.max(0, tx.amount - sellerFee))}</td></tr>
     </tfoot>
-  </table>
+  </table>` : ''}
 
   <p class="footer">
-    本書は BUYMO ダイレクト マーケットプレイスが発行する電子領収書です。<br/>
-    取引に関するお問い合わせは support@buymo.jp までご連絡ください。
+    本書は BUYMO ダイレクト マーケットプレイスが発行する${paid ? '電子領収書' : 'お取引内容の確認書'}です。<br/>
+    取引に関するお問い合わせは ${escapeHtml(OPERATOR.email)} までご連絡ください。
   </p>
 
   <div class="btn-wrap no-print">

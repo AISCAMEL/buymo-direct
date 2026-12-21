@@ -3,6 +3,7 @@ import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Calculator, Inbox, Banknote } from 'lucide-react';
 import { formatYen } from '@/lib/format';
+import { CONDITION_LABEL } from '@/lib/appraisal-input';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ type Row = {
 
 const ACCIDENT_LABEL: Record<string, string> = { none: 'なし', repaired: 'あり', unknown: 'わからない' };
 
-const COND_LABEL: Record<string, string> = { excellent: '優良', good: '良好', fair: '普通' };
+const COND_LABEL = CONDITION_LABEL;
 
 export default async function AdminValuationsPage() {
   await requireAdmin();

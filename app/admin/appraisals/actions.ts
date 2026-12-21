@@ -7,7 +7,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { sendAppraisalResultEmail, sendAppraisalQuoteEmail } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
 import { hqQuote, quoteSummary } from '@/lib/hq-pricing';
-import { buybackPriceOf } from '@/lib/buyback';
+import { guaranteeOf } from '@/lib/buyback';
 import { validRange } from '@/lib/appraisal-display';
 
 /** 正式査定に確定金額を入力し、ステータスを更新（完了時は結果メール送信）。 */
@@ -65,13 +65,13 @@ export async function sendAppraisalToBuyback(formData: FormData): Promise<void> 
   const service = createServiceClient();
   const { data } = await service
     .from('appraisal_requests')
-    .select('id, user_id, listing_id, maker, model, year, mileage_km, prefecture, price_low, price_high, ai_price_low, ai_price_high')
+    .select('id, user_id, listing_id, maker, model, year, mileage_km, prefecture, price_low, price_high, ai_price_low, ai_price_high, hq_guarantee')
     .eq('id', id)
     .maybeSingle();
   const a = data as {
     user_id: string | null; listing_id: string | null;
     maker: string | null; model: string | null; year: number | null; mileage_km: number | null; prefecture: string | null;
-    price_low: number | null; price_high: number | null; ai_price_low: number | null; ai_price_high: number | null;
+    price_low: number | null; price_high: number | null; ai_price_low: number | null; ai_price_high: number | null; hq_guarantee: number | null;
   } | null;
   if (!a || !a.maker || !a.model || a.year == null || a.mileage_km == null) return;
 
@@ -102,7 +102,8 @@ export async function sendAppraisalToBuyback(formData: FormData): Promise<void> 
     mileage_km: a.mileage_km,
     ai_price_min: Math.round(low),
     ai_price_max: Math.round(high),
-    buyback_price: buybackPriceOf(low, high),
+    // お客様に提示した買取保証額があれば、その金額を使う
+    buyback_price: guaranteeOf(a, low, high),
     from_pref: a.prefecture ?? null,
     status: 'pending',
   });
@@ -142,7 +143,7 @@ function accidentOf(v: string | null): 'none' | 'repaired' | undefined {
   return /^(なし|無し|無|ない|no|-)$/i.test(v.trim()) ? 'none' : 'repaired';
 }
 
-/** 詳しい情報（グレード・色・車検・修復歴・地域）でAI再査定し、下書きとして保存。状態を「査定中」に。 */
+/** 詳しい情報（グレード・色・車検・修復歴・地域）でAI再査定し、下書きとして保存。受付中なら「査定中」にする（提示済み・終了の案件は、お客様の画面を変えない）。 */
 export async function reassessAppraisal(formData: FormData): Promise<void> {
   if (!(await isAdminUser())) return;
   const id = String(formData.get('id') ?? '');
@@ -150,7 +151,7 @@ export async function reassessAppraisal(formData: FormData): Promise<void> {
 
   const service = createServiceClient();
   const { data } = await service.from('appraisal_requests').select('*').eq('id', id).maybeSingle();
-  const a = data as PricingSource | null;
+  const a = data as (PricingSource & { status: string }) | null;
   if (!a) return;
 
   const { valuate } = await import('@/lib/valuation');
@@ -173,12 +174,13 @@ export async function reassessAppraisal(formData: FormData): Promise<void> {
       source: r.source, confidence: r.confidence, comment: r.marketComment ?? r.reasoning ?? null,
       at: new Date().toISOString(),
     },
-    status: 'in_review',
+    ...(a.status === 'pending' ? { status: 'in_review' } : {}),
   }).eq('id', id);
   if (error) {
     console.error('[reassessAppraisal]', error.message);
     return;
   }
+  if (a.status === 'pending' || a.status === 'in_review') await syncInquiryStatus('appraisal_requests', id, 'in_review');
   revalidatePath('/admin/appraisals');
 }
 
