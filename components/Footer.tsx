@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { MessageCircle } from 'lucide-react';
 import { getViewerAccess } from '@/lib/viewer';
 
-type FooterLink = { label: string; href: string; biz?: boolean };
+type FooterLink = { label: string; href: string; biz?: boolean; hideForAdmin?: boolean };
 
 const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
   {
@@ -27,7 +27,7 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
   {
     heading: '掲載店・加盟店',
     links: [
-      { label: '掲載店募集（販売店の掲載）', href: '/for-shops', biz: true },
+      { label: '掲載店募集（販売店の掲載）', href: '/for-shops', biz: true, hideForAdmin: true },
       { label: 'FC加盟店募集', href: '/fc', biz: true },
       { label: 'FC無料オンライン説明会', href: '/seminar', biz: true },
     ],
@@ -54,6 +54,7 @@ export async function Footer() {
   // ログイン済みの一般会員には、業販・加盟・募集系の導線を出さない。
   const access = await getViewerAccess();
   const hideBiz = access.loggedIn && !access.businessTrack;
+  // 本部（管理者）には掲載店募集を出さない（hideForAdmin のリンク）。
 
   return (
     <footer className="border-t-2 border-mustard-500 bg-navy-700 px-4 py-14 text-navy-200">
@@ -78,7 +79,7 @@ export async function Footer() {
 
         {/* リンク（4列） */}
         <div className="mb-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
-          {FOOTER_LINKS.map(({ heading, links }) => ({ heading, links: links.filter((l) => !(hideBiz && l.biz)) }))
+          {FOOTER_LINKS.map(({ heading, links }) => ({ heading, links: links.filter((l) => !(hideBiz && l.biz) && !(access.isAdmin && l.hideForAdmin)) }))
             .filter(({ links }) => links.length > 0)
             .map(({ heading, links }) => (
             <div key={heading}>

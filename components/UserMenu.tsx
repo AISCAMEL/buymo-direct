@@ -82,7 +82,8 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
           </Link>
 
           {/* 有料会員・会員コンテンツはいったん止める。加盟の案内は加盟店募集ページに一本化。 */}
-          {businessTrack && !isDealer && (
+          {/* 本部（管理者）には掲載店募集を出さない */}
+          {businessTrack && !isDealer && !isAdmin && (
             <>
               <div className="my-1 border-t border-slate-100" />
               <Link href="/for-shops" className={`${item} text-gold-700`} onClick={() => setOpen(false)}>
