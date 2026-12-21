@@ -6,15 +6,16 @@ import { isAdminUser } from '@/lib/admin';
 import { liveDeps, resendJob, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
 import { retryAuditFailure } from '@/lib/leads/audit';
 import { STATUS_LABEL, type LeadStatus } from '@/lib/leads/types';
+import { inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
 
 const VALID: LeadStatus[] = ['new', 'contacted', 'in_review', 'quoted', 'won', 'lost', 'closed'];
 const isId = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-type Outcome = { msg: string; ok: boolean; anchor?: string };
+type Outcome = InquiryOutcome;
 
-/** 操作の結果を画面上部に出す（?r=…）。失敗も黙らない。redirect は try の外で呼ぶ */
-function show(o: Outcome): never {
-  revalidatePath('/admin/inquiries');
-  redirect(`/admin/inquiries?r=${encodeURIComponent(`${o.ok ? 'ok' : 'ng'}:${o.msg}`)}${o.anchor ? `#${o.anchor}` : ''}`);
+/** 操作の結果を画面に出す（?r=…・そのカードにも）。失敗も黙らない。redirect は try の外で呼ぶ */
+function show(o: Outcome, back?: FormDataEntryValue | null): never {
+  revalidatePath('/admin/inquiries', 'layout');
+  redirect(inquiryResultUrl(o, typeof back === 'string' ? back : null));
 }
 const errText = (e: unknown) => (e instanceof Error ? e.message : '不明なエラー');
 
@@ -37,7 +38,7 @@ export async function setInquiryStatus(formData: FormData): Promise<void> {
       o = { msg: `状態を変えられませんでした（${errText(e)}）`, ok: false, anchor: id };
     }
   }
-  show(o);
+  show(o, formData.get('back'));
 }
 
 export async function setInquiryFollowups(formData: FormData): Promise<void> {
@@ -52,7 +53,7 @@ export async function setInquiryFollowups(formData: FormData): Promise<void> {
       o = { msg: `後追いの設定を変えられませんでした（${errText(e)}）`, ok: false, anchor: id };
     }
   }
-  show(o);
+  show(o, formData.get('back'));
 }
 
 const RESEND_MSG: Record<string, [string, boolean]> = {

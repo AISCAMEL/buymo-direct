@@ -1,29 +1,19 @@
 import { requireAdmin } from '@/lib/admin';
 import { SupabaseStore } from '@/lib/leads/store';
 import { listAuditFailures } from '@/lib/leads/audit';
-import { OPEN_STATUSES, STATUS_LABEL, type Job, type Lead, type LeadStatus } from '@/lib/leads/types';
+import Link from 'next/link';
+import { OPEN_STATUSES, type Job, type Lead } from '@/lib/leads/types';
 import { liveTransport } from '@/lib/leads/transport';
-import { resendAuditFailure, resendInquiryJob, setInquiryFollowups, setInquiryStatus } from './actions';
-import { followupsStopped } from '@/lib/leads/pipeline';
+import { resendAuditFailure, resendInquiryJob } from './actions';
+import { parseInquiryResult } from '@/lib/leads/admin-result';
+import { LeadCard } from './LeadCard';
+import { JOB, JOB_CLS, JOB_LABEL, fmt } from './labels';
 import { manualSetup } from '@/lib/leads/setup';
 import { CopyTextButton } from '@/components/CopyTextButton';
 
 export const dynamic = 'force-dynamic';
 
-const KIND: Record<string, string> = { kaitori: '車買取', haisha: '廃車買取', contact: 'お問い合わせ' };
-const JOB: Record<string, string> = {
-  gas: '案件ボード登録', gas_note: '案件ボードへメモ', autoreply_email: '自動返信メール', autoreply_line: '自動返信LINE',
-  ops_email: '社内メール', slack: 'Slack通知', followup_email: '声かけメール', digest: '社内リマインド',
-};
-const JOB_CLS: Record<string, string> = {
-  sent: 'bg-emerald-50 text-emerald-700', pending: 'bg-slate-100 text-slate-600', skipped: 'bg-slate-100 text-slate-500',
-  failed: 'bg-amber-50 text-amber-700', dead: 'bg-red-50 text-red-700',
-};
-const JOB_LABEL: Record<string, string> = { sent: '送信済み', pending: '送信待ち', skipped: '送らず', failed: '再送待ち', dead: '要確認' };
-const NEXT: LeadStatus[] = ['contacted', 'in_review', 'quoted', 'won', 'lost', 'closed'];
-const fmt = (s: string) => new Date(s).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ all?: string; r?: string }> }) {
+export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ all?: string; r?: string; lead?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const store = new SupabaseStore();
@@ -37,8 +27,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
     ['公式LINE', !!process.env.LINE_MESSAGING_ACCESS_TOKEN],
   ] as const;
   const slackOn = tx.slackConfigured();
-  // 操作の結果（actions.ts の ?r=ok:… / ng:…）
-  const result = sp.r ? { ok: sp.r.startsWith('ok:'), msg: sp.r.replace(/^(ok|ng):/, '').slice(0, 200) } : null;
+  // 操作の結果（actions.ts の ?r=ok:… / ng:…）。lead= の申込のカードにも出す
+  const result = parseInquiryResult(sp.r);
   const setup = ready ? null : await manualSetup().catch(() => null);
 
   let leads: Lead[] = [];
@@ -60,7 +50,12 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       </div>
 
       {result && (
-        <p role="status" className={`rounded-lg border p-3 text-sm ${result.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>{result.msg}</p>
+        // スマホでは画面の下に固定して、どこまでスクロールしていても結果が見えるようにする
+        <p role="status" data-part="inquiry-result" className={`fixed inset-x-3 bottom-3 z-50 rounded-lg border p-3 text-sm font-bold shadow-lg sm:static sm:font-normal sm:shadow-none ${result.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+          {result.msg}
+          {/* 成約・見送り・完了にすると対応中の一覧から外れるので、詳細への入口を残す */}
+          {sp.lead && /^[0-9a-f-]{36}$/i.test(sp.lead) && !leads.some((l) => l.id === sp.lead) && <> <Link className="ml-1 underline" href={`/admin/inquiries/${sp.lead}`}>この申込を開く</Link></>}
+        </p>
       )}
 
       <section className="flex flex-wrap gap-2 text-xs" aria-label="通知の接続状況">
@@ -155,39 +150,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           </div>
           {leads.length === 0 && <p className="text-sm text-slate-500">表示する申込はありません。</p>}
           <ul className="space-y-3">
-            {leads.map((l) => (
-              <li key={l.id} id={l.id} className="rounded-lg border bg-white p-4 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-slate-500">{l.case_id}</span>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{KIND[l.kind] ?? l.kind}</span>
-                  <span className="font-bold">{l.name ?? '—'} 様</span>
-                  <span className="text-slate-600">{l.summary}</span>
-                  {l.entries > 1 && <span className="rounded bg-violet-50 px-2 py-0.5 text-xs text-violet-700">受付{l.entries}回</span>}
-                  {followupsStopped(l) && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">後追い停止中</span>}
-                  <span className="ml-auto rounded bg-teal-50 px-2 py-0.5 text-xs text-teal-800">{STATUS_LABEL[l.status]}（{fmt(l.status_at)}〜）</span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">電話 {l.phone_norm ?? '—'}　メール {l.email_norm ?? '—'}　入口：{l.refs.filter((r) => r.table !== 'board').map((r) => r.source).join(' → ')}</p>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {(jobs.get(l.id) ?? []).map((j) => (
-                    <span key={j.id} title={j.last_error ?? ''} className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB[j.kind] ?? j.kind}：{JOB_LABEL[j.status]}</span>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {NEXT.filter((s) => s !== l.status).map((s) => (
-                    <form key={s} action={setInquiryStatus}>
-                      <input type="hidden" name="id" value={l.id} /><input type="hidden" name="status" value={s} />
-                      <button className="rounded border px-2 py-1 text-xs hover:bg-slate-50">{STATUS_LABEL[s]}にする</button>
-                    </form>
-                  ))}
-                  {OPEN_STATUSES.includes(l.status) && (
-                    <form action={setInquiryFollowups} className="ml-auto">
-                      <input type="hidden" name="id" value={l.id} /><input type="hidden" name="stop" value={followupsStopped(l) ? '0' : '1'} />
-                      <button className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">{followupsStopped(l) ? '後追いメールを再開' : '後追いメールを止める'}</button>
-                    </form>
-                  )}
-                </div>
-              </li>
-            ))}
+            {leads.map((l) => <LeadCard key={l.id} lead={l} jobs={jobs.get(l.id) ?? []} just={result && sp.lead === l.id ? result : null} />)}
           </ul>
         </section>
       )}
