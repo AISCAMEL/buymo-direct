@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { carLine, leadText, sourceLine, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
@@ -7,6 +7,10 @@ import { maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
 import { checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
+import { lpMileageLabel, notifyCarmel } from '@/lib/carmel-buyback';
+
+// 受付後の送信（案件ボード・通知・カーメル連携）を after まで含めて終えられるように
+export const maxDuration = 60;
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
@@ -129,7 +133,13 @@ export async function POST(req: Request) {
       one_owner: !!body.oneOwner,
       has_records: !!body.hasRecords,
       non_smoking: !!body.nonSmoking,
-      diagnosis: checkDiagnosis(body.diagnosis),
+      // 買取LP：お客様が選んだ言葉（走行距離の幅・状態・修復歴・ジャンル）も残す（カーメルの買取査定に連携）
+      diagnosis: {
+        ...checkDiagnosis(body.diagnosis),
+        ...(fromLp ? Object.fromEntries(Object.entries({
+          lp_mileage: lpMileageLabel(mileageKm), lp_condition: str(body.conditionLabel, 40), lp_repair: str(body.repairLabel, 40), lp_page: lpGenre,
+        }).filter(([, v]) => v)) : {}),
+      },
       sell_timing: str(body.sellTiming, 20),
       photos,
       source: fromLp ? 'kaitori_lp' : 'valuation',
@@ -225,6 +235,12 @@ export async function POST(req: Request) {
         { line: false },
       );
     } catch { /* 通知失敗は無視 */ }
+  }
+
+  // カーメルシステム（本部「買取査定」）へ連携：レスポンスの後に送る（失敗してもお客様の申込は完了。ログに残し再送する）
+  if (appraisalId) {
+    const id = appraisalId;
+    after(async () => { try { await notifyCarmel(id); } catch (e) { console.error('[carmel] 連携に失敗:', e instanceof Error ? e.message : e); } });
   }
 
   return NextResponse.json({ ok: true, caseId });
