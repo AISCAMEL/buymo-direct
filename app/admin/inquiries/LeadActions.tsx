@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { blockedMark } from '@/lib/leads/blocks';
 import { OPEN_STATUSES, STATUS_LABEL, type Lead, type LeadStatus } from '@/lib/leads/types';
 import { followupsStopped } from '@/lib/leads/pipeline';
 import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
@@ -24,6 +26,11 @@ export function LeadActions({ lead, back }: { lead: Lead; back?: 'detail' }) {
           <PendingSubmitButton className={`${BTN} border-slate-300 text-slate-700`} pendingText="変更しています…">{followupsStopped(lead) ? '後追いメールを再開' : '後追いメールを止める'}</PendingSubmitButton>
         </form>
       )}
+      {/* 業者の営業などをブロックする（確認画面で対象・影響範囲を確かめてから登録） */}
+      <Link href={`/admin/inquiries/${lead.id}/block`} data-part="lead-block"
+        className={`${BTN} inline-flex items-center border-red-200 text-red-700 hover:bg-red-50 ${OPEN_STATUSES.includes(lead.status) ? '' : 'ml-auto'}`}>
+        {blockedMark(lead) ? 'ブロックの対象を追加' : 'ブロックする'}
+      </Link>
     </div>
   );
 }

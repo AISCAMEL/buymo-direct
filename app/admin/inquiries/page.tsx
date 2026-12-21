@@ -10,6 +10,7 @@ import { LeadCard } from './LeadCard';
 import { JOB, JOB_CLS, JOB_LABEL, fmt } from './labels';
 import { manualSetup } from '@/lib/leads/setup';
 import { CopyTextButton } from '@/components/CopyTextButton';
+import { SupabaseBlockStore } from '@/lib/leads/blocks';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,11 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
     const all = await Promise.all(leads.map((l) => store.jobsForLead(l.id)));
     jobs = new Map(leads.map((l, i) => [l.id, all[i]]));
   }
+  // ブロック（業者の営業など）：件数と、ブロック中の相手から届いた申込の件数（一覧へのリンクに出す）
+  const blocks = new SupabaseBlockStore();
+  const blocksReady = ready && (await blocks.ready());
+  const activeBlocks = blocksReady ? (await blocks.active().catch(() => [])).length : 0;
+  const blockedLeads = blocksReady ? (await store.listBlockedLeads(100).catch(() => [])).length : 0;
   const audit = ready ? [] : (await listAuditFailures(50).catch(() => [])).filter((f) => !f.resolved);
 
   return (
@@ -55,6 +61,13 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           {result.msg}
           {/* 成約・見送り・完了にすると対応中の一覧から外れるので、詳細への入口を残す */}
           {sp.lead && /^[0-9a-f-]{36}$/i.test(sp.lead) && !leads.some((l) => l.id === sp.lead) && <> <Link className="ml-1 underline" href={`/admin/inquiries/${sp.lead}`}>この申込を開く</Link></>}
+        </p>
+      )}
+
+      {ready && (
+        <p className="text-sm" data-part="blocks-link">
+          <Link href="/admin/inquiries/blocks" className="font-bold text-teal-700 underline">ブロック一覧{blocksReady ? `（ブロック中 ${activeBlocks}件・ブロック済みの申込 ${blockedLeads}件）` : '（準備が必要です）'}</Link>
+          <span className="ml-2 text-xs text-slate-500">業者の営業などは、各申込の「ブロックする」から登録できます。ブロック中の相手からの申込は対応中の一覧に出ません。</span>
         </p>
       )}
 

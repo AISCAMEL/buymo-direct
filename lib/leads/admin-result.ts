@@ -20,3 +20,8 @@ export function parseInquiryResult(r?: string | null): { ok: boolean; msg: strin
   if (!r) return null;
   return { ok: r.startsWith('ok:'), msg: r.replace(/^(ok|ng):/, '').slice(0, 200) };
 }
+
+/** ブロック一覧（/admin/inquiries/blocks）に結果を出して戻る */
+export function blocksResultUrl(o: InquiryOutcome): string {
+  return `/admin/inquiries/blocks?r=${encodeURIComponent(`${o.ok ? 'ok' : 'ng'}:${o.msg}`)}`;
+}

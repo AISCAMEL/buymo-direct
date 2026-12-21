@@ -52,7 +52,8 @@ export type Lead = {
   summary: string | null;
   refs: { table: string; id: string | null; source: string; at: string }[];
   entries: number;
-  followups: Record<string, string>;
+  /** 後追いの記録 { q2: 日時, stopped_at: 日時 }・ブロックの印 { blocked: BlockedMark } */
+  followups: Record<string, unknown>;
   status_at: string;
   created_at: string;
   updated_at: string;
