@@ -55,7 +55,7 @@ async function notifyLead(params: {
     (isFcLp
       ? ''
       : isDealer
-      ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。最初から資料はお送りしません。</p>`
+      ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、資料をお送りします。あわせて、オンライン相談の日程と、審査に必要な書類をご案内します。料金表などの金額の詳細は、審査が通ったあとにご案内します。</p>`
         : `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡します。</p>`) +
     `<p style="margin:0 0 12px;line-height:1.7">お急ぎの場合は、電話（050-1721-5674・24時間受付）でもご相談いただけます。</p>` +
     `<p style="margin:20px 0"><a href="${site}${pagePath}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${isFcLp ? 'バイモFCの案内を見る' : `${label}の案内を見る`}</a></p>` +
@@ -89,7 +89,7 @@ async function notifyLead(params: {
     const opsBody =
       (isFcLp
         ? `<p style="margin:0 0 12px;line-height:1.7">バイモFC LP（/lp/fc）から資料請求・個別相談の申込が入りました。管理画面で確認し、資料のお送り・相談日程のご案内へ進めてください。</p>`
-        : `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}の申込が入りました。管理画面で確認し、審査書類の案内へ進めてください。</p>`) +
+        : `<p style="margin:0 0 12px;line-height:1.7">BUYMO ${label}の申込が入りました。管理画面で確認し、資料の送付へ進めてください（①新規受付 → ②資料送付）。</p>`) +
       `<table style="border-collapse:collapse;font-size:14px">${rows}</table>` +
       `<p style="margin:20px 0"><a href="${site}/admin/leads" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">管理画面でリードを見る</a></p>` +
       (reply.ok ? '' : `<p style="color:#b91c1c;font-size:13px">※ 申込者への自動返信メールが送信できませんでした（${esc(reply.skipped ? 'メール未設定' : (reply.error ?? '送信失敗'))}）。手動でご連絡ください。</p>`);
@@ -112,7 +112,7 @@ async function notifyLead(params: {
         replyTitle,
         isFcLp
           ? '担当より通常1〜3営業日でご連絡し、資料のお送りや個別相談の日程をご案内します。'
-          : '担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。',
+          : '担当より通常1〜3営業日でご連絡し、資料をお送りします。オンライン相談の日程もご案内します。',
         pagePath,
         { line: false },
       );

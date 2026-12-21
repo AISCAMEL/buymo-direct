@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { recordDealerSaleCommission } from '@/lib/sale-commission';
 import { sendEmail, emailLayout, sendPaymentConfirmedEmail } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
+import { issueDealerForLead } from '@/app/admin/leads/issue-dealer';
 import type { ListingStatus, EscrowStatus, LoanAppStatus, ReportStatus, AnnouncementLevel } from '@/lib/types';
 
 const LOAN_STATUS_JA: Record<LoanAppStatus, string> = {
@@ -266,7 +267,8 @@ export async function adminSetChargeStatus(chargeId: string, status: string) {
 }
 
 /**
- * リードを加盟店として発行（承認済みで作成）。
+ * リードを加盟店として発行（承認済みで作成）。プロ・相談の申込（従来の画面）で使う。
+ * 加盟店・掲載店の申込は段取り（app/admin/leads/actions.ts の adminLeadStep の issue）から発行する。
  * リードにログインユーザーが紐づいている場合のみ発行可能（owner が必要）。
  */
 export async function adminConvertLeadToDealer(leadId: string): Promise<void> {
@@ -277,38 +279,21 @@ export async function adminConvertLeadToDealer(leadId: string): Promise<void> {
   const l = lead as { user_id?: string | null; name?: string | null; phone?: string | null; business_type_wish?: string | null; note?: string | null } | null;
   if (!l) return;
   if (!l.user_id) {
-    // 会員登録がないと加盟店（owner）を作成できない
-    await ctx.supabase.from('dealer_leads').update({ status: 'contacted', note: (l.note ? l.note + ' / ' : '') + '発行にはご本人の会員登録が必要', updated_at: new Date().toISOString() }).eq('id', leadId);
+    // 会員登録がないと加盟店（owner）を作成できない。note 列はマイグレーション 20240812 で追加。
+    // 列がまだ無い環境でも status は更新する（以前は note を書く update ごと失敗していた）。
+    const now = new Date().toISOString();
+    const withNote = { status: 'contacted', note: (l.note ? l.note + ' / ' : '') + '発行にはご本人の会員登録が必要', updated_at: now };
+    const { error } = await ctx.supabase.from('dealer_leads').update(withNote).eq('id', leadId);
+    if (error) await ctx.supabase.from('dealer_leads').update({ status: 'contacted', updated_at: now }).eq('id', leadId);
     revalidatePath('/admin/leads');
     return;
   }
 
-  const svc = createServiceClient();
-  // 既に加盟店なら二重作成しない
-  const { data: existing } = await svc.from('dealers').select('id').eq('owner_id', l.user_id).maybeSingle();
-  let dealerId = (existing as { id?: string } | null)?.id;
-  if (!dealerId) {
-    const businessType = l.business_type_wish === 'sole_proprietor' ? 'sole_proprietor' : 'corporation';
-    const now = new Date().toISOString();
-    const { data: created } = await svc.from('dealers').insert({
-      owner_id: l.user_id,
-      name: l.name || '（店舗名未設定）',
-      phone: l.phone ?? null,
-      business_type: businessType,
-      status: 'approved',
-      approved_at: now,
-    }).select('id').single();
-    dealerId = (created as { id?: string } | null)?.id;
-    if (dealerId) {
-      await svc.from('dealer_staff').insert({ dealer_id: dealerId, user_id: l.user_id, role: 'owner' }).then(() => {}, () => {});
-    }
-  }
-
-  // 加盟で業者トラック（買取加盟＝全開放）へ
-  if (l.user_id) await svc.from('profiles').update({ account_type: 'business', business_kind: 'buyback' }).eq('id', l.user_id);
+  const issued = await issueDealerForLead(l);
+  if (!issued.ok) return;
 
   await ctx.supabase.from('dealer_leads').update({ status: 'converted', updated_at: new Date().toISOString() }).eq('id', leadId);
-  await logAdminAction(ctx, 'lead.convert', 'dealer_lead', leadId, dealerId ?? undefined);
+  await logAdminAction(ctx, 'lead.convert', 'dealer_lead', leadId, issued.dealerId ?? undefined);
   revalidatePath('/admin/leads');
 }
 

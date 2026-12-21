@@ -4,6 +4,7 @@
  * リードへステップメールを段階送信するバッチ。Vercel Cron から毎日実行。
  * - 掲載店（dealer_listing）/ FC加盟店（dealer_franchise）: 申込1・3・7・14日後。
  *   担当対応済み（status が new 以外）・見送り・加盟済みでは送らない。
+ *   段取り（lib/lead-pipeline.ts）で②以降へ進んだ・連絡つかず・見送りの申込も送らない（campaignBlockedByPipeline）。
  * - 無料登録（スキル/プロ）: 登録1か月後〜1年にかけて最大4回。買取加盟に変わったら自動停止。
  * 送信に失敗（メール未設定含む）した場合は offers_sent を進めない（次回再送）。
  *
@@ -19,6 +20,7 @@ import {
   dueStepIndex,
   isPlanComplete,
 } from '@/lib/lead-campaign';
+import { campaignBlockedByPipeline } from '@/lib/lead-pipeline';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -34,6 +36,10 @@ type Lead = {
   status: string | null;
   created_at: string;
   offers_sent: number;
+  // 段取りの列（マイグレーション 20240812 以降。無い環境では undefined）
+  stage?: string | null;
+  side_state?: string | null;
+  records?: unknown;
 };
 
 export async function GET(req: NextRequest) {
@@ -53,7 +59,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await svc
     .from('dealer_leads')
-    .select('id, user_id, email, name, business_type_wish, status, created_at, offers_sent')
+    .select('*') // 段取りの列（stage・side_state・records）は、マイグレーション前の環境では無いため * で取る
     .eq('campaign_status', 'active')
     .in('business_type_wish', ALL_CAMPAIGN_WISHES)
     .limit(500);
@@ -92,7 +98,7 @@ export async function GET(req: NextRequest) {
     if (!plan) continue;
 
     // 掲載店/FCは担当対応済み・見送り・加盟済みでステップを止める
-    if (plan.stopWhenHandled && lead.status && lead.status !== 'new') {
+    if (plan.stopWhenHandled && campaignBlockedByPipeline(lead)) {
       await svc.from('dealer_leads').update({ campaign_status: lead.status === 'converted' ? 'converted' : 'stopped', updated_at: new Date().toISOString() }).eq('id', lead.id);
       stopped++;
       continue;

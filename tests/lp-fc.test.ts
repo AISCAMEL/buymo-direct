@@ -414,7 +414,8 @@ test('既存の申込受付：fc-lp を FC加盟店として受け、/fc 用の�
   assert.ok(src.includes(".update({ campaign_status: 'stopped' })"), '/fc 用のステップメールを止める');
   // 既存の /fc・掲載店の動線は変えない
   assert.ok(src.includes("label === 'FC加盟店' ? '/fc'"));
-  assert.ok(src.includes('最初から資料はお送りしません'), '既存の /fc 向け文面は残す');
+  assert.equal(src.includes('最初から資料はお送りしません'), false, '資料は先に送る（LPの案内に統一）');
+  assert.ok(src.includes('担当より通常1〜3営業日でご連絡し、資料をお送りします。'), '/fc・掲載店の自動返信も資料を先に送る');
   assert.ok(src.includes("error: '会社名・屋号とエリアをご入力ください。'"));
   // 自動返信の fc-lp 部分に禁止語を入れない
   const fcStart = src.indexOf('(isFcLp\n      ?');

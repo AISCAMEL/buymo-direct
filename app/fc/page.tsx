@@ -91,7 +91,7 @@ export default function FcPage() {
             ))}
           </ol>
           <p className="flex items-center gap-2 rounded-xl bg-accent-50 px-4 py-3 text-sm font-bold text-accent-700">
-            <ShieldCheck className="h-4 w-4 shrink-0" />金額などの資料は、審査OKの方にだけお渡しします。最初から資料は送りません。
+            <ShieldCheck className="h-4 w-4 shrink-0" />お申し込みのあと、担当から事業の資料をお送りします。金額の詳細は、審査OKの方にご案内します。
           </p>
         </section>
 
