@@ -6,7 +6,7 @@ import { ListingGrid } from '@/components/ListingGrid';
 import { favoritedSet } from '@/lib/favorites';
 import { COLUMNS } from '@/lib/columns';
 import { getCachedFeaturedListings } from '@/lib/cache';
-import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
+import { HomeValuationCarFields } from '@/components/HomeValuationCarFields';
 import type { ListingWithImages } from '@/lib/types';
 import { PhoneButton } from '@/components/PhoneButton';
 
@@ -158,17 +158,7 @@ export default async function HomePage() {
               <p className="text-sm leading-relaxed text-white/85 sm:text-base">メーカー・車種・年式を入れるだけ。プロが買取価格をご提示します。</p>
             </div>
             <form action="/listings/valuation" method="get" className="cta-strong grid gap-3 rounded-[18px] bg-white p-5 text-navy-800 sm:grid-cols-3 lg:flex-1">
-              <label className="flex flex-col gap-1 text-xs font-bold">
-                メーカー
-                <select name="maker" className="input" defaultValue="">
-                  <option value="">選択してください</option>
-                  {CATALOG_MAKERS.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-bold">
-                車種
-                <input name="model" className="input" placeholder="例：プリウス" />
-              </label>
+              <HomeValuationCarFields />
               <label className="flex flex-col gap-1 text-xs font-bold">
                 年式
                 <select name="year" className="input" defaultValue="">

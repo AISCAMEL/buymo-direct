@@ -173,6 +173,45 @@ export const CAR_CATALOG: CarMakerRow[] = [
 ];
 
 export const CAR_MAKER_COUNT = CAR_CATALOG.length;
+
+// ───────── フォーム共通（チャット査定・査定ページ・トップの査定フォーム・出品・管理画面）─────────
+// 車名の一覧はこのファイルだけで管理する。新しい車種は上の CAR_CATALOG の該当メーカーに1行足すだけで、
+// すべてのフォーム（lib/vehicle-catalog.ts・/api/models 経由のものを含む）に出る。
+
+/** 一覧にないメーカーを選ぶときの値（車名は自由入力） */
+export const OTHER_MAKER = 'その他';
+
+/** チャットでボタンとして先に出す国産メーカー */
+export const POPULAR_MAKERS = ['トヨタ', 'ホンダ', '日産', 'スズキ', 'ダイハツ', 'マツダ', 'スバル', '三菱'] as const;
+
+export const DOMESTIC_MAKERS = CAR_CATALOG.filter((m) => m.o === 'd').map((m) => m.n);
+export const IMPORT_MAKERS = CAR_CATALOG.filter((m) => m.o === 'i').map((m) => m.n);
+
+/** カタログのメーカー名（国産→輸入、人気の順） */
+export const CAR_MAKER_NAMES = CAR_CATALOG.map((m) => m.n);
+
+/** そのメーカーの車名（人気の順）。カタログにないメーカーは空 */
+export function carModelsOf(maker: string): string[] {
+  return CAR_CATALOG.find((m) => m.n === maker)?.m.map((r) => r[0]) ?? [];
+}
+
+/**
+ * フォームに出す車名の一覧：カタログの車名（人気の順）＋ 追加の候補（DB・実際の出品から学習した車名）のうち
+ * カタログにないものだけを後ろに足す。表記ゆれ（空白・ひらがな/カタカナ・全角/半角）は同じ車名として1つにまとめる。
+ */
+export function modelChoices(maker: string, extra: readonly string[] = []): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of [...carModelsOf(maker), ...extra]) {
+    const m = (raw ?? '').trim();
+    if (!m || m === 'その他') continue;
+    const key = modelKey(m);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(m);
+  }
+  return out;
+}
 export const CAR_MODEL_COUNT = CAR_CATALOG.reduce((n, m) => n + m.m.length, 0);
 
 /** メーカー名 → 価格表の区分（カタログにないメーカーは「その他」） */
@@ -196,6 +235,15 @@ export function yearOptions(row: CarModelRow | undefined, now = new Date().getFu
   if (from < start) out.push({ label: `${start - 1}年以前`, y: start - 1 });
   if (!out.length) out.push({ label: `${to}年`, y: to });
   return out;
+}
+
+/** 車名の同一判定用（空白・ひらがな/カタカナ・全角/半角・大文字/小文字の違いだけをそろえる。「フリード」と「フリード+」は別） */
+function modelKey(s: string): string {
+  return s
+    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .toLowerCase()
+    .replace(/[\s　]/g, '');
 }
 
 /** 検索用に表記をそろえる（ひらがな→カタカナ・全角英数→半角・小文字・記号と空白を除く） */

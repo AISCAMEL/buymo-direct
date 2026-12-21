@@ -1,23 +1,26 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { CAR_CATALOG, normalizeSearch } from '@/lib/car-catalog';
+import { CAR_CATALOG, OTHER_MAKER, modelChoices, normalizeSearch } from '@/lib/car-catalog';
 
-// かんたん査定のメーカー・車種選び（サイトの査定ページ用）。車種カタログは LP と共通（lib/car-catalog.ts）。
+// かんたん査定のメーカー・車種選び（サイトの査定ページ・トップの査定フォーム）。車種カタログは LP・チャット査定と共通（lib/car-catalog.ts）。
 // 車種名・メーカー名で探す → メーカー → 車種（人気の順）。一覧にない車種は自由入力。
+//   search=false：検索欄を出さない（トップの査定フォームなど狭い場所）
+//   names：通常のフォーム送信（GET）用に hidden の入力を出す（例 { maker: 'maker', model: 'model' }）
 export type CarPick = { maker: string; model: string; otherModel: boolean };
 
 const DOMESTIC = CAR_CATALOG.filter((m) => m.o === 'd');
 const IMPORTS = CAR_CATALOG.filter((m) => m.o === 'i');
 
-export function CarPicker({ value, onChange, extraModels = [] }: { value: CarPick; onChange: (v: CarPick) => void; extraModels?: string[] }) {
+export function CarPicker({ value, onChange, extraModels = [], search = true, names, labelClassName = 'label', required = true }: {
+  value: CarPick; onChange: (v: CarPick) => void; extraModels?: string[];
+  search?: boolean; names?: { maker: string; model: string }; labelClassName?: string; required?: boolean;
+}) {
+  const id = useId();
   const [q, setQ] = useState('');
   const row = CAR_CATALOG.find((m) => m.n === value.maker);
-  const models = useMemo(() => {
-    const base = row ? row.m.map((r) => r[0]) : [];
-    return [...base, ...extraModels.filter((x) => x !== 'その他' && !base.includes(x))];
-  }, [row, extraModels]);
+  const models = useMemo(() => modelChoices(value.maker, extraModels), [value.maker, extraModels]);
 
   const hits = useMemo(() => {
     const n = normalizeSearch(q);
@@ -36,7 +39,8 @@ export function CarPicker({ value, onChange, extraModels = [] }: { value: CarPic
 
   return (
     <div className="space-y-3">
-      <div>
+      {names && <><input type="hidden" name={names.maker} value={value.maker} /><input type="hidden" name={names.model} value={value.model.trim()} /></>}
+      {search && <div>
         <label className="label" htmlFor="car-find">車種名・メーカー名で探す</label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -55,21 +59,21 @@ export function CarPicker({ value, onChange, extraModels = [] }: { value: CarPic
             ))}
           </div>
         )}
-      </div>
+      </div>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">メーカー *</label>
-          <select required className="input" value={value.maker} onChange={(e) => onChange({ maker: e.target.value, model: '', otherModel: false })}>
+          <label className={labelClassName} htmlFor={`${id}-maker`}>メーカー{required && ' *'}</label>
+          <select id={`${id}-maker`} required={required} className="input" value={value.maker} onChange={(e) => onChange({ maker: e.target.value, model: '', otherModel: false })}>
             <option value="">選択してください</option>
             <optgroup label="国産">{DOMESTIC.map((m) => <option key={m.n} value={m.n}>{m.n}</option>)}</optgroup>
             <optgroup label="輸入">{IMPORTS.map((m) => <option key={m.n} value={m.n}>{m.n}</option>)}</optgroup>
-            <option value="その他">その他のメーカー</option>
-            {value.maker && !row && value.maker !== 'その他' && <option value={value.maker}>{value.maker}</option>}
+            <option value={OTHER_MAKER}>その他のメーカー</option>
+            {value.maker && !row && value.maker !== OTHER_MAKER && <option value={value.maker}>{value.maker}</option>}
           </select>
         </div>
         <div>
-          <label className="label">車名（車種）</label>
-          <select className="input" value={value.otherModel ? '__other__' : value.model} disabled={!value.maker}
+          <label className={labelClassName} htmlFor={`${id}-model`}>車名（車種）</label>
+          <select id={`${id}-model`} className="input" value={value.otherModel ? '__other__' : value.model} disabled={!value.maker}
             onChange={(e) => {
               const v = e.target.value;
               onChange(v === '__other__' ? { ...value, model: '', otherModel: true } : { ...value, model: v, otherModel: false });
@@ -80,7 +84,7 @@ export function CarPicker({ value, onChange, extraModels = [] }: { value: CarPic
             {value.maker && <option value="__other__">その他（一覧にない）</option>}
           </select>
           {value.otherModel && (
-            <input type="text" className="input mt-2" value={value.model} onChange={(e) => onChange({ ...value, model: e.target.value })} placeholder="車名を入力" autoComplete="off" />
+            <input type="text" aria-label="車名を入力" className="input mt-2" value={value.model} onChange={(e) => onChange({ ...value, model: e.target.value })} placeholder="車名を入力" autoComplete="off" />
           )}
         </div>
       </div>

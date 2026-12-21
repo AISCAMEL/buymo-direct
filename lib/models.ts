@@ -1,28 +1,14 @@
 // 車名マスタ（サーバー側）。
-// フォームには「curated（固定候補）＋ vehicle_models（DB）＋ 実際の出品」を統合して返す。
+// フォームには「車種カタログ（lib/car-catalog.ts）＋ vehicle_models（DB）＋ 実際の出品」を統合して返す。
 // refreshVehicleModels() を Cron で回すと、実出品とAI（現行ラインナップ）から自動更新される。
 import { VEHICLE_CATALOG } from '@/lib/vehicle-catalog';
+import { modelChoices } from '@/lib/car-catalog';
 import { generateWithClaude, isAiEnabled } from '@/lib/ai';
 import { createServiceClient } from '@/lib/supabase/service';
 
-function dedupeSorted(list: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of list) {
-    const m = (raw ?? '').trim();
-    if (!m || m === 'その他') continue;
-    const key = m.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(m);
-  }
-  return out.sort((a, b) => a.localeCompare(b, 'ja'));
-}
-
-/** メーカーの車名候補を返す（curated＋DB＋実出品を統合）。失敗時もcuratedは返す。 */
+/** メーカーの車名候補を返す。車種カタログ（lib/car-catalog.ts・人気の順）が先頭、DB・実出品から学習した車名のうちカタログにないものを後ろに足す。失敗時もカタログは返す。 */
 export async function getModelSuggestions(maker: string): Promise<string[]> {
-  const curated = VEHICLE_CATALOG[maker] ?? [];
-  const collected: string[] = [...curated];
+  const learned: string[] = [];
 
   try {
     const s = createServiceClient();
@@ -30,13 +16,16 @@ export async function getModelSuggestions(maker: string): Promise<string[]> {
       s.from('vehicle_models').select('model').eq('maker', maker).eq('active', true).limit(200),
       s.from('listings').select('model').eq('maker', maker).not('model', 'is', null).limit(500),
     ]);
-    for (const r of (dbRes.data ?? []) as { model: string }[]) collected.push(r.model);
-    for (const r of (listingRes.data ?? []) as { model: string | null }[]) if (r.model) collected.push(r.model);
+    for (const r of (dbRes.data ?? []) as { model: string }[]) learned.push(r.model);
+    for (const r of (listingRes.data ?? []) as { model: string | null }[]) if (r.model) learned.push(r.model);
   } catch {
-    /* DB未整備でも curated は返す */
+    /* DB未整備でもカタログは返す */
   }
 
-  return dedupeSorted(collected).slice(0, 120);
+  // カタログの車名は全部出し、学習した車名は後ろに（並びは五十音）
+  const catalog = modelChoices(maker);
+  const extra = modelChoices('', learned).sort((a, b) => a.localeCompare(b, 'ja'));
+  return modelChoices(maker, extra).slice(0, Math.max(catalog.length, 120));
 }
 
 /** AIに現行ラインナップを尋ねて車名配列を得る（キー無し・失敗時は空配列）。 */
