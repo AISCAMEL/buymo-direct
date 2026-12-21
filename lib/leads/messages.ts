@@ -3,6 +3,7 @@
 // 社内メモ（internalNotes）・流入元・管理画面のリンクは、社内向けの文面にだけ入れる。
 import type { Lead, LeadInput, LeadKind } from '@/lib/leads/types';
 import { STATUS_LABEL } from '@/lib/leads/types';
+import { slackBold, slackPlainText } from '@/lib/slack-text';
 
 export const LINE_URL = 'https://lin.ee/XgqhlBu';
 export const TEL = '050-1721-5674';
@@ -95,14 +96,19 @@ export function slackNew(s: InternalSnapshot, lead: Pick<Lead, 'case_id' | 'entr
   const repeat = lead.entries > 1;
   const f = (k: string, v: string) => ({ type: 'mrkdwn', text: `*${k}*\n${v || '—'}` });
   const blocks: unknown[] = [
-    { type: 'section', text: { type: 'mrkdwn', text: `${repeat ? ':repeat: *同じお客様からの再申込*' : ':new: *新規受付*'}（${KIND_LABEL[s.kind]}）　受付番号 ${lead.case_id ?? '—'}` } },
+    { type: 'section', text: { type: 'mrkdwn', text: `${repeat ? ':repeat:' : ':new:'}${slackBold(repeat ? '同じお客様からの再申込' : '新規受付')}（${KIND_LABEL[s.kind]}） 受付番号 ${lead.case_id ?? '—'}` } },
     { type: 'section', fields: [f('入口', mrk(s.entry)), f('内容', mrk(s.summary)), f('氏名', mrk(s.name)), f('電話', s.phone ? `<tel:${s.phone.replace(/[^0-9+]/g, '')}|${mrk(s.phone)}>` : '—'), f('メール', s.email ? mrk(s.email) : '（未入力）'), f('写真', s.photos.length ? `${s.photos.length}枚` : 'なし')] },
   ];
   if (s.lines.length) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: mrk(s.lines.join('\n')).slice(0, 2900) } });
   if (s.photos.length) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: s.photos.slice(0, 10).map((u, i) => `<${u}|写真${i + 1}>`).join('　') } });
   blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `流入元：${mrk(s.source ?? '—')}　${autoreply}　<${adminUrl}|管理画面で開く>` }] });
   if (s.internalNotes) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `社内メモ：${mrk(s.internalNotes).slice(0, 500)}` }] });
-  return { text: `${repeat ? '再申込' : '新規受付'} ${lead.case_id ?? ''} ${s.name}様 ${s.summary}`, blocks };
+  // スマホの通知に出る文：記号なしで、受付番号・ジャンル・車両（内容）・氏名・電話・メールを1行ずつ（本文の項目と同じ範囲）
+  const text = slackPlainText(`【${repeat ? '再申込' : '新規受付'}】${KIND_LABEL[s.kind]} 受付番号 ${lead.case_id ?? '—'}`, [
+    ['ジャンル', s.entry], [s.kind === 'contact' ? '内容' : '車両', s.summary], ['氏名', s.name ? `${s.name}様` : ''],
+    ['電話', s.phone], ['メール', s.email || '（未入力）'],
+  ]);
+  return { text, blocks };
 }
 
 export type DigestItem = { case_id: string | null; name: string | null; summary: string | null; status: string; days: number; reason: string };
