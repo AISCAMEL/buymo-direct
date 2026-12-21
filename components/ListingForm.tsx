@@ -17,6 +17,8 @@ import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '@/lib/photo-dra
 import { PhotoStepFlow, type FlowNav } from '@/components/listing-photos/PhotoStepFlow';
 import { maskContacts } from '@/lib/moderation';
 import { LEVEL_LABEL, type CheckFinding, type CheckLevel } from '@/lib/listing-check';
+import { VideoUploadField, videoDraftStorageKey, clearVideoDraft } from '@/components/listing-video/VideoUploadField';
+import { ownVideoPath, resolveVideoUrl, VIDEO_BUCKET } from '@/lib/listing-video';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_MARKER = '/listing-images/';
@@ -132,6 +134,9 @@ export function ListingForm({
   const draftBuffers = useRef(new WeakMap<File, Promise<ArrayBuffer>>());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // 動画：新規出品はアップロード済みの動画URLをこの端末に下書き保存（再読み込みで消えない）
+  const videoDraftKey = !isEdit ? videoDraftStorageKey(userId, dealerId) : null;
+  const [videoUploading, setVideoUploading] = useState(false);
   // AI出品チェック：送信前に点検し、見つかったことを表示。「このまま出品」で本保存へ進む。
   const [check, setCheck] = useState<{ findings: CheckFinding[]; polished: string | null } | null>(null);
   const checkedRef = useRef(false);
@@ -310,6 +315,11 @@ export function ListingForm({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    if (videoUploading) {
+      setError('動画のアップロードが終わるまでお待ちください。');
+      document.getElementById('listing-video')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     // 新規出品はフロント・リアの写真が必須（未撮影なら写真の一覧へ戻す）
     const missing = !isEdit ? missingRequired(images.map((im) => im.caption)) : [];
     if (missing.length > 0) {
@@ -346,7 +356,8 @@ export function ListingForm({
       equipment: fd.getAll('equipment').map(String),
       type_code: typeCode.trim() || null,
       vin: String(fd.get('vin') || '').trim() || null,
-      video_url: String(fd.get('video_url') || '').trim() || null,
+      // アップロードした動画を優先。なければ動画URL（YouTube など）
+      video_url: resolveVideoUrl(String(fd.get('video_upload_url') || ''), String(fd.get('video_url') || '')),
       expires_at: expiresVal ? new Date(expiresVal).toISOString() : null,
       listing_type: listingType,
       // 個人のダイレクト販売は手数料0円（エスクロー利用時のみ別途）。加盟店（業販）は従来どおり。
@@ -508,6 +519,12 @@ export function ListingForm({
       }
 
       if (draftKey) await clearPhotoDraft(draftKey).catch(() => {});
+      clearVideoDraft(videoDraftKey);
+      // 編集で動画を差し替え・削除したら、前にアップロードしていた動画ファイルを消す（本人のものだけ）
+      const oldVideoPath = isEdit ? ownVideoPath(listing?.video_url, userId) : null;
+      if (oldVideoPath && fields.video_url !== listing?.video_url) {
+        await supabase.storage.from(VIDEO_BUCKET).remove([oldVideoPath]).catch(() => {});
+      }
       router.push(hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`);
       router.refresh();
     } catch (err) {
@@ -963,17 +980,14 @@ export function ListingForm({
             />
             <p className="mt-0.5 text-xs text-slate-400">入力すると車台番号確認済みバッジが表示されます</p>
           </div>
-          <div>
-            <label className="label">動画URL（YouTube など）</label>
-            <input
-              name="video_url"
-              type="url"
-              className="input"
-              defaultValue={listing?.video_url ?? ''}
-              placeholder="https://www.youtube.com/watch?v=..."
-            />
-          </div>
         </div>
+
+        <VideoUploadField
+          userId={userId}
+          savedUrl={listing?.video_url ?? null}
+          draftKey={videoDraftKey}
+          onBusyChange={setVideoUploading}
+        />
 
         <div>
           <label className="label">出品期限（タイマー）</label>
@@ -1006,9 +1020,9 @@ export function ListingForm({
         <button type="button" onClick={() => router.back()} className="btn-outline">
           キャンセル
         </button>
-        <button type="submit" disabled={submitting} className="btn-accent px-8">
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {submitting ? '保存中…' : isEdit ? '変更を保存する' : 'この内容で出品する'}
+        <button type="submit" disabled={submitting || videoUploading} className="btn-accent px-8">
+          {(submitting || videoUploading) && <Loader2 className="h-4 w-4 animate-spin" />}
+          {submitting ? '保存中…' : videoUploading ? '動画をアップロード中…' : isEdit ? '変更を保存する' : 'この内容で出品する'}
         </button>
       </div>
     </form>

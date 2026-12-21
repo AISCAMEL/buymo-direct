@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import type { ListingStatus } from '@/lib/types';
 import { openConversation, contactResumePath } from '@/lib/conversation-start';
+import { ownVideoPath } from '@/lib/listing-video';
 
 /**
  * 出品詳細から売主に問い合わせる：会話を作成（または既存を取得）してスレッドへ遷移。
@@ -67,6 +68,10 @@ export async function deleteListing(listingId: string) {
       return i >= 0 ? img.url.slice(i + marker.length) : null;
     })
     .filter((p): p is string => !!p);
+  // アップロードした出品動画（本人のフォルダ/videos/）も消す
+  const { data: vrow } = await supabase.from('listings').select('video_url').eq('id', listingId).maybeSingle();
+  const videoPath = ownVideoPath((vrow as { video_url?: string | null } | null)?.video_url, user.id);
+  if (videoPath) paths.push(videoPath);
   if (paths.length > 0) {
     await supabase.storage.from('listing-images').remove(paths);
   }

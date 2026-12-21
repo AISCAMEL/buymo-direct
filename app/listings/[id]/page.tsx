@@ -444,19 +444,29 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
         {/* 動画 */}
         {listing.video_url && (
           <div className="card overflow-hidden p-0">
-            <div className="aspect-video w-full">
-              {listing.video_url.includes('youtube.com') || listing.video_url.includes('youtu.be') ? (
+            {listing.video_url.includes('youtube.com') || listing.video_url.includes('youtu.be') ? (
+              <div className="aspect-video w-full">
                 <iframe
                   src={`https://www.youtube.com/embed/${extractYouTubeId(listing.video_url)}`}
+                  title={`${listing.title} の動画`}
                   className="h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
-              ) : (
-                // eslint-disable-next-line jsx-a11y/media-has-caption
-                <video src={listing.video_url} controls className="h-full w-full object-contain bg-black" />
-              )}
-            </div>
+              </div>
+            ) : (
+              // アップロードした動画・mp4 などの直リンク。縦長（スマホ撮影）も切れないよう高さは動画に合わせる
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <video
+                src={listing.video_url}
+                controls
+                playsInline
+                preload="metadata"
+                className="mx-auto block max-h-[75vh] w-full bg-black object-contain"
+              >
+                お使いのブラウザは動画再生に対応していません。
+              </video>
+            )}
           </div>
         )}
 
