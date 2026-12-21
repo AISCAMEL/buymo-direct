@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Receipt, Wallet, CreditCard, ArrowRight, PiggyBank, Banknote } from 'lucide-react';
+import { Receipt, Wallet, CreditCard, ArrowRight, PiggyBank } from 'lucide-react';
 import { buyerSimulation } from '@/lib/fees';
 import { LOAN_TERMS } from '@/lib/loan';
 import { LOAN_APR_FROM } from '@/lib/constants';
@@ -13,7 +13,6 @@ import { escrowFeeRuleLabel, campaignEndLabel } from '@/lib/escrow-fee';
 import { isKeiBody, titleServiceChoices, titleServiceFee, titleServiceLabel, type TitleService } from '@/lib/title-service';
 import { PurchaseRoles } from '@/components/PurchaseRoles';
 import { formatYen } from '@/lib/format';
-import { sellerReceipt, minusYen } from '@/lib/seller-receipt';
 
 type Vehicle = { year?: number | null; mileageKm?: number | null; maker?: string | null; bodyType?: string | null; prefecture?: string | null };
 type PayMode = 'cash' | 'loan';
@@ -75,10 +74,6 @@ export function PriceBreakdown({ price, vehicle, pricing = PRICING_DEFAULTS, lis
   // 「通常◯円→キャンペーン◯円（◯年◯月◯日まで）」の表示
   const feeWithRegular = (fee: number, regular: number) =>
     sim.campaignActive && regular !== fee ? `通常${formatYen(regular)}→キャンペーン${formatYen(fee)}（${campaignEnd}まで）` : formatYen(fee);
-  const seller = sellerReceipt({
-    price, useEscrow, isDealerListing,
-    sellerEscrow: sim.sellerEscrow, regularSellerEscrow: sim.regularSellerEscrow, sellerNet: sim.sellerNet, campaignActive: sim.campaignActive,
-  });
   const garageFee = sim.garageFee;
   const transferPrice = sim.titleFee;
 
@@ -269,40 +264,6 @@ export function PriceBreakdown({ price, vehicle, pricing = PRICING_DEFAULTS, lis
         </div>
       </dl>
 
-      {/* 売り手の受取額（参考）：車両価格 − 売り手のエスクロー手数料。金額は buyerSimulation の値をそのまま表示（計算・請求は変えない） */}
-      <section className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3" data-testid="seller-receipt" aria-labelledby="seller-receipt-title">
-        <h4 id="seller-receipt-title" className="flex items-center gap-1.5 text-xs font-black text-navy-800">
-          <Banknote className="h-4 w-4 text-navy-500" />売り手の受取額<span className="font-bold text-slate-400">（出品者向けの参考）</span>
-        </h4>
-        <dl className="mt-2 space-y-1 text-sm">
-          <div className="flex justify-between gap-2"><dt className="text-slate-500">車両価格</dt><dd className="font-bold tabular-nums">{formatYen(seller.price)}</dd></div>
-          <div className="flex items-start justify-between gap-2" data-testid="seller-fee">
-            <dt className="text-slate-500">エスクロー手数料<span className="whitespace-nowrap">（売り手負担）</span></dt>
-            <dd className="shrink-0 text-right tabular-nums">
-              {seller.kind === 'campaign' && <span className="block text-[11px] text-slate-400">通常<span className="line-through">{formatYen(seller.regularFee)}</span>→キャンペーン</span>}
-              <span className={seller.fee > 0 ? 'font-bold text-rose-600' : 'font-bold text-emerald-700'}>{minusYen(seller.fee)}</span>
-              {seller.kind === 'no-escrow' && <span className="block text-[11px] text-slate-400">エスクローを利用しない取引は手数料なし</span>}
-              {seller.kind === 'dealer' && <span className="block text-[11px] text-slate-400">加盟店の出品は売り手側0円</span>}
-            </dd>
-          </div>
-          <div className="mt-1 flex items-end justify-between gap-2 border-t border-slate-200 pt-2" data-testid="seller-net">
-            <dt className="font-black text-navy-800">受取額{seller.netEqualsPrice && <span className="ml-1 text-[11px] font-bold text-emerald-700">（＝車両価格）</span>}</dt>
-            <dd className="text-lg font-black tabular-nums text-navy-800">{formatYen(seller.net)}</dd>
-          </div>
-          {seller.regularNet !== null && (
-            <div className="flex items-start justify-between gap-2 text-xs" data-testid="seller-net-regular">
-              <dt className="text-slate-500">キャンペーン終了後（通常料金）の受取額<span className="block text-[10px] text-slate-400">通常の手数料 {minusYen(seller.regularFee)}</span></dt>
-              <dd className="shrink-0 font-bold tabular-nums text-slate-600">{formatYen(seller.regularNet)}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">
-          {seller.kind === 'campaign' && <>※ {campaignEnd}までに始まったエスクロー取引はキャンペーン料金です。</>}
-          {seller.kind === 'no-escrow' && !isDealerListing && <>※ エスクローを利用すると、売り手からも買い手と同額のエスクロー手数料を送金額から差し引きます（上の「エスクロー決済を利用する」で切り替えて確認できます）。</>}
-          {isDealerListing && <>※ 加盟店の成約報酬は加盟店契約にもとづき別途精算します（この受取額には含みません）。</>}
-          {(seller.kind === 'campaign' || seller.kind === 'regular') && <>※ 売り手の手数料は売主への送金額から差し引きます。</>}
-        </p>
-      </section>
       {useEscrow && <div className="mt-3"><PurchaseRoles pricing={pricing} compact /></div>}
 
       {/* おトク比較（手続き代行：名義変更＋車庫証明） */}
