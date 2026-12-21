@@ -10,6 +10,7 @@ import { HomeValuationCarFields } from '@/components/HomeValuationCarFields';
 import type { ListingWithImages } from '@/lib/types';
 import { PhoneButton } from '@/components/PhoneButton';
 import { EscrowCampaignBanner } from '@/components/EscrowCampaignBanner';
+import { EscrowCampaignHomeBanner } from '@/components/EscrowCampaignHomeBanner';
 
 export const revalidate = 300; // ISR: home page rebuilds at most once per 5 minutes
 
@@ -96,6 +97,9 @@ export default async function HomePage() {
             <PhoneButton variant="onDark" className="mt-3 w-full sm:w-auto" />
           </div>
         </section>
+
+        {/* ── 1.5 エスクロー手数料半額キャンペーンのバナー（期間中・設定ONのときだけ。2027-03-31 23:59:59 JST まで） ── */}
+        <EscrowCampaignHomeBanner className="bg-[#F5F8F8] px-4 pt-8 sm:pt-12 [&>a]:mx-auto [&>a]:max-w-6xl" />
 
         {/* ── 2. BUYMOでできること ── */}
         <section className="bg-[#F5F8F8] px-4 pb-4 pt-12 sm:pt-16">
