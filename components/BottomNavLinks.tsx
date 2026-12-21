@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard, Phone, MessageCircle } from 'lucide-react';
 import { PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
-import { contactBarMode } from '@/lib/contact-bar';
+import { contactBarMode, isChatThread } from '@/lib/contact-bar';
 import { badgeText, labelWithCount } from '@/lib/badge';
 
 interface Props {
@@ -27,18 +27,22 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
   const idleClass = 'text-slate-500 hover:text-navy-500';
 
   const contactMode = contactBarMode(pathname);
+  // チャット画面では出さない（画面下はメッセージの入力欄が使う）
+  const hidden = isChatThread(pathname);
 
   // 下部メニューの高さを CSS 変数 --bottom-nav-h に入れる（画面下の固定ボタンがすぐ上に並べるため）
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = rootRef.current;
-    if (!el) return;
+    if (!el) { document.documentElement.style.setProperty('--bottom-nav-h', '0px'); return; }
     const set = () => document.documentElement.style.setProperty('--bottom-nav-h', `${el.getBoundingClientRect().height}px`);
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [contactMode]);
+  }, [contactMode, hidden]);
+
+  if (hidden) return null;
 
   return (
     <div ref={rootRef} data-bottom-nav data-contact-bar={contactMode} className="fixed inset-x-0 bottom-0 z-40 sm:hidden">

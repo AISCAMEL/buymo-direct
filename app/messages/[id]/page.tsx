@@ -10,14 +10,17 @@ import type { Appointment } from '@/lib/appointments';
 import { createEscrow } from '@/app/escrow/actions';
 import { formatYen } from '@/lib/format';
 import { skillLabel, formatCaseNo, CASE_STATUS_LABEL, CASE_STATUS_CLS, type CaseStatus } from '@/lib/cases';
+import { intentMessage } from '@/lib/conversation-start';
 import type { Message } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<{ intent?: string | string[] }>;
 
-export default async function ThreadPage({ params }: { params: Params }) {
+export default async function ThreadPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { id } = await params;
+  const { intent } = await searchParams;
   const supabase = await createClient();
 
   const {
@@ -43,11 +46,13 @@ export default async function ThreadPage({ params }: { params: Params }) {
     | null;
   const isBuyer = conv.buyer_id === user.id;
 
-  const { data: msgs } = await supabase
+  const { data: msgs, error: msgsError } = await supabase
     .from('messages')
     .select('*')
     .eq('conversation_id', id)
     .order('created_at', { ascending: true });
+
+  if (msgsError) console.error('[messages] 一覧の取得に失敗:', msgsError.message);
 
   // 既存エスクローがあるか
   const { data: escrow } = await supabase
@@ -155,12 +160,14 @@ export default async function ThreadPage({ params }: { params: Params }) {
       )}
 
       {/* スレッド */}
-      <div className="card overflow-hidden">
+      <div className="card sm:overflow-hidden">
         <MessageThread
           conversationId={id}
           currentUserId={user.id}
           initialMessages={(msgs ?? []) as Message[]}
           role={isBuyer ? 'buyer' : 'seller'}
+          initialText={isBuyer ? intentMessage(intent) : undefined}
+          loadFailed={!!msgsError}
         />
       </div>
     </div>

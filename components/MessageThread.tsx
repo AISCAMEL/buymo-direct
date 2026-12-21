@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { Send, ChevronDown, ImagePlus, X, Sparkles } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { Send, ChevronDown, ImagePlus, X, Sparkles, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sendMessage } from '@/app/messages/[id]/actions';
 import { suggestReplies } from '@/app/messages/[id]/ai-reply';
 import { formatDateTime } from '@/lib/format';
+import { mergeMessages, newMessageId, withTimeout } from '@/lib/message-thread';
 import type { Message } from '@/lib/types';
 
 const QUICK_REPLIES: Record<'buyer' | 'seller', string[]> = {
@@ -24,20 +25,37 @@ const QUICK_REPLIES: Record<'buyer' | 'seller', string[]> = {
   ],
 };
 
+const SEND_TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+// chat-images バケットの上限（supabase/migrations/20240003_chat_images.sql）
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 export function MessageThread({
   conversationId,
   currentUserId,
   initialMessages,
   role,
+  initialText,
+  loadFailed,
 }: {
   conversationId: string;
   currentUserId: string;
   initialMessages: Message[];
   role?: 'buyer' | 'seller';
+  /** 入力欄に最初から入れておく文面（出品ページの「見に行く」など）。送信はしない */
+  initialText?: string;
+  /** メッセージの読み込みに失敗した（「まだ無い」と区別する） */
+  loadFailed?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const [sending, setSending] = useState(false);
+  // state の反映を待たずに連打を止める
+  const sendingRef = useRef(false);
+  // 送信中・失敗した1通の番号とアップロード済みの画像。同じ内容の再送では使い回す（二重に届かないように）
+  const draftRef = useRef<{ id: string; body: string; file: File | null; url: string | null } | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   // AI返信候補
   const [aiCands, setAiCands] = useState<string[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
@@ -52,23 +70,64 @@ export function MessageThread({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const [composerH, setComposerH] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const presenceRef = useRef<RealtimeChannel | null>(null);
 
+  // スマホはページ全体、PC は一覧の枠の中がスクロールする。どちらも「最後の位置と入力欄の上端の差」で判定する
   function isNearBottom() {
-    const el = scrollRef.current;
-    if (!el) return true;
-    return el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const end = bottomRef.current?.getBoundingClientRect().top;
+    const composer = composerRef.current?.getBoundingClientRect().top;
+    if (end === undefined || composer === undefined) return true;
+    return end - composer < 80;
   }
 
   function scrollToBottom(behavior: ScrollBehavior = 'smooth') {
-    bottomRef.current?.scrollIntoView({ behavior });
+    const el = scrollRef.current;
+    if (!el) return;
+    if (getComputedStyle(el).overflowY === 'visible') bottomRef.current?.scrollIntoView({ behavior, block: 'end' });
+    else el.scrollTo({ top: el.scrollHeight, behavior });
   }
 
-  useEffect(() => {
-    scrollToBottom('instant');
+  // 入力欄の高さ（スマホでは画面下に固定するので、その分だけ一覧の最後に余白をとる）
+  useLayoutEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    const set = () => setComposerH(el.offsetHeight);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
+
+  // 開いたとき：最後のメッセージと入力欄が見える位置へ（余白の高さが決まってから1回だけ）
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (openedRef.current || composerH === 0) return;
+    openedRef.current = true;
+    scrollToBottom('instant');
+    composerRef.current?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+  }, [composerH]);
+
+  // 画面の描き直しで届いた分も取り込む（Realtime が届かない環境でも表示されるように）
+  useEffect(() => {
+    setMessages((prev) => mergeMessages(prev, initialMessages));
+  }, [initialMessages]);
+
+  // 文面を入れて開いたら、URL の intent は外す（再読み込みで同じ文面が入り直さないように）
+  useEffect(() => {
+    if (initialText) window.history.replaceState(null, '', window.location.pathname);
+  }, [initialText]);
+
+  // 入力欄は内容に合わせて伸ばす（定型文が1行に隠れないように。上限は max-h-32）
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    if (text) el.style.height = `${el.scrollHeight + 2}px`;
+  }, [text]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -80,7 +139,7 @@ export function MessageThread({
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
         (payload) => {
           const msg = payload.new as Message;
-          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          setMessages((prev) => mergeMessages(prev, [msg]));
           if (msg.sender_id !== currentUserId) {
             if (isNearBottom()) {
               setTimeout(() => scrollToBottom(), 50);
@@ -125,11 +184,14 @@ export function MessageThread({
   const trackTyping = useCallback(async (isTyping: boolean) => {
     const ch = presenceRef.current;
     if (!ch) return;
-    await ch.track({ typing: isTyping });
+    // 入力中の表示は補助。失敗しても入力・送信を妨げない
+    await ch.track({ typing: isTyping }).catch(() => {});
   }, []);
 
   function onTextChange(val: string) {
     setText(val);
+    setSendError(null);
+    setNotice(null);
     trackTyping(true);
     if (typingTimeout.current) clearTimeout(typingTimeout.current);
     typingTimeout.current = setTimeout(() => trackTyping(false), 2000);
@@ -138,6 +200,13 @@ export function MessageThread({
   function onImagePick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_IMAGE_BYTES) {
+      e.target.value = '';
+      setSendError('画像は5MBまで送れます。小さい画像を選んでください。');
+      return;
+    }
+    setSendError(null);
+    if (attachPreview) URL.revokeObjectURL(attachPreview);
     setAttachFile(file);
     setAttachPreview(URL.createObjectURL(file));
     e.target.value = '';
@@ -152,35 +221,58 @@ export function MessageThread({
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     const body = text.trim();
-    if ((!body && !attachFile) || sending) return;
+    const file = attachFile;
+    if ((!body && !file) || sendingRef.current) return;
 
+    sendingRef.current = true;
     setSending(true);
-    let attachmentUrl: string | null = null;
-
-    if (attachFile) {
-      const supabase = createClient();
-      const ext = attachFile.type.split('/')[1] ?? 'jpg';
-      const path = `${conversationId}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('chat-images')
-        .upload(path, attachFile, { contentType: attachFile.type });
-      if (!upErr) {
-        const { data: pub } = supabase.storage.from('chat-images').getPublicUrl(path);
-        attachmentUrl = pub.publicUrl;
-      }
-      removeAttach();
-    }
-
-    setText('');
+    setSendError(null);
+    setNotice(null);
     trackTyping(false);
     if (typingTimeout.current) clearTimeout(typingTimeout.current);
 
-    const res = await sendMessage(conversationId, body, attachmentUrl);
-    if (res.error) {
-      setText(body);
-      alert(res.error);
+    let draft = draftRef.current;
+    if (!draft || draft.body !== body || draft.file !== file) {
+      draft = { id: newMessageId(), body, file, url: null };
+      draftRef.current = draft;
     }
-    setSending(false);
+
+    // 入力内容は、保存できたと分かるまで消さない
+    try {
+      if (file && !draft.url) {
+        const supabase = createClient();
+        const ext = file.type.split('/')[1] ?? 'jpg';
+        const path = `${conversationId}/${newMessageId()}.${ext}`;
+        const { error: upErr } = await withTimeout(
+          supabase.storage.from('chat-images').upload(path, file, { contentType: file.type }),
+          UPLOAD_TIMEOUT_MS
+        );
+        if (upErr) {
+          console.error('[messages] 画像のアップロードに失敗:', upErr.message);
+          setSendError('画像をアップロードできませんでした。通信状況と画像の形式（JPEG・PNGなど、5MBまで）を確認して、もう一度お試しください。');
+          return;
+        }
+        draft.url = supabase.storage.from('chat-images').getPublicUrl(path).data.publicUrl;
+      }
+
+      const res = await withTimeout(sendMessage(conversationId, body, draft.url, draft.id), SEND_TIMEOUT_MS);
+      if (!res || res.error || !res.message) {
+        setSendError(res?.error ?? 'メッセージを送信できませんでした。ページを再読み込みして、もう一度お試しください。');
+        return;
+      }
+      const sent = res.message;
+      setMessages((prev) => mergeMessages(prev, [sent]));
+      setText('');
+      removeAttach();
+      draftRef.current = null;
+      setNotice(res.warning ?? null);
+    } catch (err) {
+      console.error('[messages] 送信に失敗:', err);
+      setSendError('通信に失敗したため、送信できたか確認できませんでした。もう一度送信してください（同じ内容なら二重には届きません）。');
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   const canSend = !sending && (!!text.trim() || !!attachFile);
@@ -198,17 +290,23 @@ export function MessageThread({
       setAiLoading(false);
     }
   }
+  /** 定型文・AIの返信案は入力欄に入れるだけ。送信は本人が送信ボタンを押したときに行う */
   function useQuickReply(phrase: string) {
-    setText(phrase);
-    trackTyping(true);
+    if (sendingRef.current) return;
+    onTextChange(phrase);
     setTimeout(() => textareaRef.current?.focus(), 0);
   }
 
   return (
-    <div className="flex h-[65vh] flex-col">
+    <div className="flex flex-col sm:h-[65vh]">
       {/* メッセージ一覧 */}
-      <div ref={scrollRef} className="relative flex-1 space-y-3 overflow-y-auto p-4">
-        {messages.length === 0 && (
+      <div ref={scrollRef} className="relative flex-1 space-y-3 p-4 max-sm:pb-0 sm:overflow-y-auto">
+        {loadFailed && (
+          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-sm font-bold text-amber-800">
+            これまでのメッセージを読み込めませんでした。ページを再読み込みしてください。
+          </p>
+        )}
+        {messages.length === 0 && !loadFailed && (
           <p className="py-10 text-center text-sm text-slate-400">
             メッセージを送って取引を始めましょう。
           </p>
@@ -262,13 +360,22 @@ export function MessageThread({
           </div>
         )}
 
-        <div ref={bottomRef} />
+        {/* スマホ：画面下に固定した入力欄の分の余白 */}
+        <div ref={bottomRef} style={{ '--composer-h': `${composerH}px` } as React.CSSProperties} className="max-sm:h-[var(--composer-h)]" />
       </div>
+
+      {/* 入力まわり。スマホは画面下に固定（この画面では下部メニューを出さない）、PC は枠の下端 */}
+      <div
+        ref={composerRef}
+        data-chat-composer
+        className="relative bg-white max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:shadow-[0_-2px_8px_rgba(0,0,0,0.06)]"
+      >
 
       {/* 新着メッセージボタン */}
       {showNewMsg && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2">
+        <div className="absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap">
           <button
+            type="button"
             onClick={() => { scrollToBottom(); setShowNewMsg(false); }}
             className="flex items-center gap-1.5 rounded-full bg-navy-500 px-4 py-2 text-xs font-bold text-white shadow-lg hover:bg-navy-600"
           >
@@ -286,6 +393,8 @@ export function MessageThread({
           <button
             type="button"
             onClick={removeAttach}
+            disabled={sending}
+            aria-label="添付を取り消す"
             className="absolute left-20 top-1 rounded-full bg-black/60 p-0.5 text-white"
           >
             <X className="h-3.5 w-3.5" />
@@ -312,7 +421,7 @@ export function MessageThread({
       {/* AI返信候補：押すと入力欄に入る（送るのは自分で確認してから） */}
       <div className="border-t border-slate-100 bg-white px-3 py-2">
         {aiCands.length > 0 ? (
-          <div className="space-y-1.5">
+          <div className="max-h-[35vh] space-y-1.5 overflow-y-auto">
             <p className="flex items-center justify-between text-[11px] font-bold text-slate-400">
               AIの返信案（押すと入力欄に入ります。内容を確認してから送ってください）
               <button type="button" onClick={() => setAiCands([])} className="text-slate-400 hover:text-slate-600">閉じる</button>
@@ -341,6 +450,14 @@ export function MessageThread({
         {aiErr && <p className="mt-1 text-xs text-amber-700">{aiErr}</p>}
       </div>
 
+      {/* 送信の結果（失敗の理由・伏せ字にしたときの案内） */}
+      {sendError && (
+        <p role="alert" className="border-t border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-700">{sendError}</p>
+      )}
+      {notice && (
+        <p role="status" className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800">{notice}</p>
+      )}
+
       {/* 入力フォーム */}
       <form
         onSubmit={handleSend}
@@ -350,7 +467,9 @@ export function MessageThread({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="shrink-0 rounded-xl border border-slate-200 p-2.5 text-slate-400 hover:bg-slate-50 hover:text-navy-500"
+          disabled={sending}
+          aria-label="画像を添付"
+          className="shrink-0 rounded-xl border border-slate-200 p-2.5 text-slate-400 hover:bg-slate-50 hover:text-navy-500 disabled:opacity-40"
           title="画像を添付"
         >
           <ImagePlus className="h-4 w-4" />
@@ -371,17 +490,23 @@ export function MessageThread({
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSend(e);
           }}
           rows={1}
-          placeholder="メッセージを入力（Ctrl+Enterで送信）"
-          className="input max-h-32 flex-1 resize-none"
+          readOnly={sending}
+          aria-label="メッセージ"
+          placeholder="メッセージを入力"
+          className="input max-h-32 flex-1 resize-none read-only:bg-slate-50 read-only:text-slate-500"
         />
         <button
           type="submit"
           disabled={!canSend}
-          className="btn-primary shrink-0 px-4 py-2.5 disabled:opacity-40"
+          aria-label={sending ? '送信中' : '送信'}
+          title="送信（Ctrl+Enter）"
+          className="btn-primary shrink-0 px-4 py-2.5 disabled:bg-slate-200 disabled:text-slate-500 disabled:opacity-100 disabled:shadow-none"
         >
-          <Send className="h-4 w-4" />
+          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>
       </form>
+      <p className="hidden bg-white px-4 pb-2 text-[11px] text-slate-400 sm:block">Ctrl+Enter でも送信できます</p>
+      </div>
     </div>
   );
 }
