@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Home, Search, PlusCircle, ClipboardCheck, LayoutDashboard, Phone, MessageCircle } from 'lucide-react';
 import { PHONE_TEL, PHONE_HOURS, LINE_URL } from '@/lib/contact';
 import { contactBarMode } from '@/lib/contact-bar';
+import { badgeText, labelWithCount } from '@/lib/badge';
 
 interface Props {
   unreadCount: number;
@@ -111,14 +112,15 @@ export function BottomNavLinks({ unreadCount, userHref }: Props) {
       {/* マイページ */}
       <Link
         href={userHref}
+        aria-label={labelWithCount('マイページ', '未読メッセージ', unreadCount)}
         className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${isActive('/dashboard') ? activeClass : idleClass}`}
       >
         <span className="relative">
           <LayoutDashboard className="h-5 w-5" />
           {/* メッセージはマイページの中へ。未読数はここに表示する */}
-          {unreadCount > 0 && (
-            <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-              {unreadCount > 9 ? '9+' : unreadCount}
+          {badgeText(unreadCount) && (
+            <span aria-hidden="true" className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+              {badgeText(unreadCount)}
             </span>
           )}
         </span>

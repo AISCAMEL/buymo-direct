@@ -8,6 +8,7 @@ import { sendAppraisalResultEmail, sendAppraisalQuoteEmail } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
 import { hqQuote, quoteSummary } from '@/lib/hq-pricing';
 import { buybackPriceOf } from '@/lib/buyback';
+import { validRange } from '@/lib/appraisal-display';
 
 /** 正式査定に確定金額を入力し、ステータスを更新（完了時は結果メール送信）。 */
 export async function updateAppraisalQuote(formData: FormData): Promise<void> {
@@ -18,6 +19,8 @@ export async function updateAppraisalQuote(formData: FormData): Promise<void> {
   const high = Number(formData.get('price_high'));
   const status = String(formData.get('status') ?? 'completed');
   if (!id) return;
+  // 下限と上限が逆の金額は保存しない（お客様の画面で「¥高〜¥低」と出ないように。quoteAppraisal と同じ扱い）
+  if (low > 0 && high > 0 && low > high) return;
 
   const patch: Record<string, unknown> = { status };
   if (Number.isFinite(low) && low > 0) patch.price_low = Math.round(low);
@@ -34,7 +37,8 @@ export async function updateAppraisalQuote(formData: FormData): Promise<void> {
 
   // 完了かつメールがあれば結果を送信
   const row = data as { maker: string; model: string; year: number; contact_email: string | null } | null;
-  if (status === 'completed' && row?.contact_email && Number.isFinite(low) && Number.isFinite(high)) {
+  // 金額が空欄・0円のときは結果メールを送らない（「¥0〜¥0」のメールを出さない）
+  if (status === 'completed' && row?.contact_email && validRange(low, high)) {
     try {
       await sendAppraisalResultEmail(row.contact_email, {
         maker: row.maker,

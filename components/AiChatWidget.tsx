@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MessageCircle, X, Send, Loader2, Sparkles } from 'lucide-react';
 import { QUICK_REPLIES, DEALER_QUICK_REPLIES, type Audience } from '@/lib/faq';
+import { badgeText, labelWithCount } from '@/lib/badge';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -62,12 +63,30 @@ export function AiChatWidget() {
   // よくある質問の「いいえ」などから開かれたときに、最初に聞く質問
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // 未読バッジ：まだ見ていないサポートの返答の数（あいさつを含む）。開いたら既読。
+  // 一度開いたあいさつは、ページを移っても未読に戻さない（セッション中）。読み込むまでは出さない。
+  const [readCount, setReadCount] = useState<number | null>(null);
+  const assistantCount = messages.filter((m) => m.role === 'assistant').length;
   // 日本語入力（IME）変換中かどうか。変換確定のEnterで誤送信しないために使う。
   const composingRef = useRef(false);
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
+
+  useEffect(() => {
+    let seen = false;
+    try { seen = sessionStorage.getItem('buymo_chat_seen') === '1'; } catch {}
+    setReadCount((v) => v ?? (seen ? 1 : 0));
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    setReadCount(assistantCount);
+    try { sessionStorage.setItem('buymo_chat_seen', '1'); } catch {}
+  }, [open, assistantCount]);
+  const unread = !open && readCount !== null ? Math.max(0, assistantCount - readCount) : 0;
+  // スマホでメッセージ（取引相手とのチャット）を開いているときは、閉じたボタンを出さない（入力欄・送信ボタンに重ねない）
+  const onThread = /^\/messages\/[^/]+$/.test(pathname);
 
   // メール等からの ?chat=open（または chat=1）でチャットを自動的に開く
   useEffect(() => {
@@ -186,9 +205,11 @@ export function AiChatWidget() {
 
   return (
     // data-chat-widget / data-open：出品の写真フロー表示中は、閉じたボタンを隠す（globals.css）
-    <div data-chat-widget data-open={open ? 'true' : 'false'} className="fixed bottom-32 right-4 z-50 flex flex-col items-end sm:bottom-6">
+    // 位置：スマホは下部メニュー（高さ --bottom-nav-h）と比較バー（--compare-bar-h）のすぐ上。z-40：モーダル（z-50 以上）より下
+    <div data-chat-widget data-open={open ? 'true' : 'false'}
+      className={`fixed bottom-[calc(var(--bottom-nav-h,7.25rem)+var(--compare-bar-h,0px)+0.75rem)] right-4 z-40 flex flex-col items-end sm:bottom-[calc(var(--compare-bar-h,0px)+1.5rem)] ${!open && onThread ? 'max-sm:hidden' : ''}`}>
       {open && (
-        <div className="mb-3 flex h-[min(70dvh,520px)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
+        <div className="mb-3 flex h-[min(70dvh,520px)] max-h-[calc(100dvh-var(--bottom-nav-h,7.25rem)-var(--compare-bar-h,0px)-9rem)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
           {/* Header */}
           <div className="bg-gradient-to-r from-navy-600 to-navy-500 px-4 py-3">
             <div className="flex items-center justify-between">
@@ -297,11 +318,12 @@ export function AiChatWidget() {
         <button
           onClick={() => { setOpen((v) => !v); setNudge(false); }}
           className={`relative flex h-14 w-14 items-center justify-center rounded-full bg-navy-600 text-white shadow-lg transition hover:bg-navy-700 ${!open && nudge ? 'motion-safe:animate-bounce' : ''}`}
-          aria-label="サポートチャットを開く"
+          aria-label={open ? 'サポートチャットを閉じる' : labelWithCount('サポートチャットを開く', '未読', unread)}
+          aria-expanded={open}
         >
           {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
-          {!open && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gold-500 text-[9px] font-black text-navy-900 ring-2 ring-white">1</span>
+          {badgeText(unread) && (
+            <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[9px] font-black text-navy-900 ring-2 ring-white">{badgeText(unread)}</span>
           )}
         </button>
       </div>

@@ -96,6 +96,8 @@ export async function POST(req: Request) {
   const car = `${vehicle}${body.year ? `（${Number(body.year)}年）` : ''}`;
   const offerTxt = price.outOfTable ? '別途お見積り' : `${price.offer.toLocaleString('ja-JP')}円`;
   const needs = price.blocked || price.outOfTable;
+  // お客様あての自動返信：別途査定（水没・火災・エンジン欠品など）では、価格表の金額を提示額として書かない（画面の表示と同じ）
+  const customerOfferTxt = needs ? '別途お見積り（お車を確認してお知らせします）' : offerTxt;
   try {
     await intakeLead({
       kind: 'haisha',
@@ -104,7 +106,7 @@ export async function POST(req: Request) {
       summary: car,
       lines: [`車両：${car}`, `地域：${input.pref}`, `提示額：${offerTxt}`, `還付金（概算）：${refund.total.toLocaleString('ja-JP')}円`, needs ? '要別途査定（引取不可・水没・火災・エンジン欠品 等）' : null,
         body.preferredDate ? `希望日：${String(body.preferredDate).slice(0, 20)}` : null].filter(Boolean) as string[],
-      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${offerTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`],
+      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, `お車：${car}`, `地域：${input.pref}`, `その場提示額（概算）：${customerOfferTxt}`, `還付金（別枠・概算）：${refund.total.toLocaleString('ja-JP')}円`],
       internalNotes: str(body.notes, 1000),
       ref: { table: 'haisha_requests', id: haishaId },
       register: true,

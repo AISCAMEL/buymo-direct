@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { SocialLoginButtons } from '@/components/SocialLoginButtons';
+import { authErrorMessage } from '@/lib/auth-errors';
 
 export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
@@ -68,7 +69,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         router.refresh();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'エラーが発生しました');
+      // 英語・内部のエラー文は出さず、日本語の案内にする（登録済みかどうかは出し分けない）
+      setError(authErrorMessage(err, mode));
     } finally {
       setLoading(false);
     }
@@ -100,8 +102,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (
             <div>
-              <label className="label">表示名（ニックネーム）</label>
+              <label htmlFor="auth-display-name" className="label">表示名（ニックネーム）</label>
               <input
+                id="auth-display-name"
                 className="input"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -110,8 +113,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             </div>
           )}
           <div>
-            <label className="label">メールアドレス</label>
+            <label htmlFor="auth-email" className="label">メールアドレス</label>
             <input
+              id="auth-email"
               type="email"
               required
               className="input"
@@ -121,8 +125,16 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             />
           </div>
           <div>
-            <label className="label">パスワード</label>
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="auth-password" className="label">パスワード</label>
+              {mode === 'login' && (
+                <Link href="/login/forgot" className="text-xs font-bold text-navy-500 underline hover:text-navy-700">
+                  パスワードをお忘れの方
+                </Link>
+              )}
+            </div>
             <input
+              id="auth-password"
               type="password"
               required
               minLength={6}
@@ -133,8 +145,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             />
           </div>
 
-          {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-600">{error}</p>}
-          {info && <p className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-700">{info}</p>}
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-600">{error}</p>}
+          {info && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-700">{info}</p>}
 
           <button type="submit" disabled={loading} className="btn-primary w-full py-3">
             {loading ? '処理中…' : mode === 'signup' ? '登録する' : 'ログイン'}

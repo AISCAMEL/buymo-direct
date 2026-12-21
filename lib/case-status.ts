@@ -6,6 +6,7 @@
 // どちらかで照合できれば、そのお客様の案件だけを返す（電話番号・メモなどの内部情報は返さない）。
 import { createServiceClient } from '@/lib/supabase/service';
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
+import { validRange } from '@/lib/appraisal-display';
 
 /** 案件ボードのステージ（お客様向けの表示順） */
 export const STAGES = ['新規受付', '査定中', '査定額提示', '商談中', '契約', '入金待ち', '完了'] as const;
@@ -80,8 +81,9 @@ export function boardCase(c: GasCase): StatusCase | null {
 type SiteRow = { id: string; created_at: string; status: string; maker: string; model: string; year: number; contact_phone: string | null; price_low?: number | null; price_high?: number | null };
 
 export function siteCase(r: SiteRow): StatusCase {
-  const stage = SITE_STAGE[r.status] ?? '新規受付';
-  const range = r.status === 'completed' && r.price_low && r.price_high ? { low: r.price_low, high: r.price_high } : null;
+  // 査定完了でも金額が無い・0円・下限と上限が逆なら、金額を出さず「査定中」のまま見せる（「査定額をお知らせしました」と金額なしが食い違わないように）
+  const range = r.status === 'completed' ? validRange(r.price_low, r.price_high) : null;
+  const stage = r.status === 'completed' && !range ? '査定中' : SITE_STAGE[r.status] ?? '新規受付';
   return {
     kind: 'site', id: r.id.slice(0, 8).toUpperCase(), date: r.created_at.slice(0, 10).replace(/-/g, '/'), stage, step: stepOf(stage),
     title: [r.maker, r.model && r.model !== '(未指定)' ? r.model : '', r.year ? `${r.year}年` : ''].filter(Boolean).join(' '), range,

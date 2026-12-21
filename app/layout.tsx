@@ -84,7 +84,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700;900&display=swap" />
       </head>
-      <body className="pb-28 sm:pb-0">
+      {/* 画面下の固定バーぶんの余白は globals.css（下部メニュー・比較バーの実際の高さに合わせる） */}
+      <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
