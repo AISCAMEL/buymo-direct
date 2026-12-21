@@ -542,7 +542,7 @@ export function HaishaSimulator() {
 
               <p className="rounded-lg bg-navy-50 p-2 text-xs text-navy-700">
                 <Info className="mr-1 inline h-3.5 w-3.5" />
-                廃車は<b>排気量・地域</b>で算定するため、走行距離は金額に影響しません（{mileage}）。
+                廃車は<b>排気量・地域</b>で算定するため、走行距離は金額に影響しません{mileage && `（${mileage}）`}。
               </p>
             </>
           )}
