@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Calculator, Loader2, CheckCircle2, AlertTriangle, Info, FileText, ArrowRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Calculator, Loader2, CheckCircle2, AlertTriangle, Info, FileText, ArrowRight, X as XIcon, RotateCcw, Eye } from 'lucide-react';
 import { formatYen } from '@/lib/format';
 import {
   PREF_ORDER, PREF_NOTE, OUT_OF_TABLE, SIDE_PREFS, DISP_CLASSES, WEIGHT_CLASSES, MILEAGE_OPTIONS,
-  OWNER_LABELS, calcHaishaPrice, calcHaishaRefund, requiredHaishaDocs, type HaishaInput,
+  OWNER_LABELS, RUN_LABELS, calcHaishaPrice, calcHaishaRefund, requiredHaishaDocs, type HaishaInput,
 } from '@/lib/haisha';
+import { HAISHA_MAKERS, FREE_MODEL, haishaModelGroups } from '@/lib/haisha-models';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 1990 + 1 }, (_, i) => CURRENT_YEAR - i);
@@ -19,10 +20,15 @@ const MISSING_ITEMS: { value: string; label: string }[] = [
   { value: 'doc', label: '車検証なし（再発行）' },
   { value: 'recycle', label: 'リサイクル料金 未預託' },
 ];
+const KEY_LABELS: Record<string, string> = { ok: 'あり', nokey: 'なし' };
+const REP_LABELS: Record<string, string> = { no: 'なし', yes: 'あり' };
+const MATSU_LABELS: Record<string, string> = { eikyu: '永久抹消（解体）', ichiji: '一時抹消' };
+const STALE_MSG = '入力が変わりました。再度「その場で金額を提示する」を押して金額をご確認ください。';
 
 export function HaishaSimulator() {
   const [maker, setMaker] = useState('トヨタ');
   const [model, setModel] = useState('');
+  const [modelFree, setModelFree] = useState(false); // 車名を自由入力中（候補にない車名・その他）
   const [year, setYear] = useState(CURRENT_YEAR - 13);
   const [body, setBody] = useState('乗用');
   const [color, setColor] = useState('');
@@ -41,6 +47,10 @@ export function HaishaSimulator() {
 
   const [shown, setShown] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  // 金額を提示したときの入力（これと今の入力が違えば、表示中の結果は古い＝無効）
+  const [quotedKey, setQuotedKey] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // 申込フォーム
   const [name, setName] = useState('');
@@ -60,6 +70,61 @@ export function HaishaSimulator() {
   const refund = useMemo(() => calcHaishaRefund(input), [dispIdx, weightIdx, shaken, matsu]);
   const docs = requiredHaishaDocs(owner);
 
+  const modelGroups = useMemo(() => haishaModelGroups(maker), [maker]);
+  const hasModelChoices = modelGroups.length > 0;
+  const freeInput = !hasModelChoices || modelFree;
+
+  // 査定に関わる全項目（メーカー〜抹消区分）。どれかが変われば古い結果は無効にする
+  const inputKey = JSON.stringify([
+    maker, model.trim(), year, body, color.trim(), pref, sideNeeded ? side : '', dispIdx, weightIdx, mileage,
+    run, keyState, shaken, rep, [...missing].sort(), owner, matsu,
+  ]);
+  const stale = shown && quotedKey !== inputKey;
+
+  function changeMaker(v: string) {
+    // メーカーを変えたら、選択済み・入力済みの車名（自由入力も含む）をクリア
+    setMaker(v);
+    setModel('');
+    setModelFree(false);
+  }
+
+  function present() {
+    setQuotedKey(inputKey);
+    setShown(true);
+    setShowForm(false);
+    setModalOpen(true);
+  }
+
+  function openForm() {
+    setModalOpen(false);
+    setShowForm(true);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }
+
+  // 表示用（計算ロジックは lib/haisha.ts のまま。基準額（定価）と「その場提示割引」はお客様に出さず、差し引いた額を基本買取額として出す）
+  const basicAmount = price.lines.filter((l) => l.base || l.label === 'その場提示割引').reduce((s, l) => s + l.amount, 0);
+  const dedLines = price.lines.filter((l) => !l.base && l.label !== 'その場提示割引');
+  const offerText = price.offer <= 0 ? '¥0（無料引取り）' : formatYen(price.offer);
+  const receive = Math.max(0, price.offer) + refund.total;
+  const conditions: [string, string][] = [
+    ['メーカー', maker],
+    ['車名', model.trim() || '未入力'],
+    ['初度登録', `${year}年`],
+    ['ボディ', body],
+    ['色', color.trim() || '未入力'],
+    ['都道府県', `${pref}${sideNeeded ? `（${side}）` : ''}`],
+    ['排気量区分', DISP_CLASSES[dispIdx]],
+    ['車両重量', WEIGHT_CLASSES[weightIdx]],
+    ['走行距離', mileage],
+    ['自走・損傷', RUN_LABELS[run] ?? run],
+    ['鍵', KEY_LABELS[keyState] ?? keyState],
+    ['車検残り', shaken > 0 ? `約${shaken}ヶ月` : '車検切れ'],
+    ['修復歴', REP_LABELS[rep] ?? rep],
+    ['欠品・不足', missing.length ? MISSING_ITEMS.filter((m) => missing.includes(m.value)).map((m) => m.label).join('、') : 'なし'],
+    ['名義', OWNER_LABELS[owner] ?? owner],
+    ['抹消区分', MATSU_LABELS[matsu] ?? matsu],
+  ];
+
   function toggleMissing(v: string) {
     setMissing((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
   }
@@ -67,6 +132,7 @@ export function HaishaSimulator() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (stale) { setError(STALE_MSG); return; }
     if (!name.trim()) { setError('お名前を入力してください。'); return; }
     if (!phone.trim()) { setError('電話番号を入力してください。'); return; }
     setSubmitting(true);
@@ -118,11 +184,34 @@ export function HaishaSimulator() {
       <Section n={1} title="車両情報">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="メーカー">
-            <select className="input" value={maker} onChange={(e) => setMaker(e.target.value)}>
-              {['トヨタ', '日産', 'ホンダ', 'スズキ', 'ダイハツ', 'マツダ', 'スバル', '三菱', '輸入車', 'その他'].map((m) => <option key={m}>{m}</option>)}
+            <select className="input" value={maker} onChange={(e) => changeMaker(e.target.value)}>
+              {HAISHA_MAKERS.map((m) => <option key={m}>{m}</option>)}
             </select>
           </Field>
-          <Field label="車名"><input className="input" value={model} onChange={(e) => setModel(e.target.value)} placeholder="例：アクア" /></Field>
+          <Field label="車名">
+            {hasModelChoices && (
+              <select className="input" aria-label="車名を選ぶ" value={modelFree ? FREE_MODEL : model}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === FREE_MODEL) { setModelFree(true); setModel(''); } else { setModelFree(false); setModel(v); }
+                }}>
+                <option value="">選択してください（人気の順）</option>
+                {modelGroups.map((g, gi) => (g.label
+                  ? <optgroup key={g.label} label={g.label}>{g.options.map((o) => <option key={o} value={o}>{o}</option>)}</optgroup>
+                  : g.options.map((o) => <option key={`${gi}-${o}`} value={o}>{o}</option>)))}
+                <option value={FREE_MODEL}>その他（自由入力）</option>
+              </select>
+            )}
+            {freeInput && (
+              <input className={`input ${hasModelChoices ? 'mt-2' : ''}`} aria-label="車名を入力" value={model} onChange={(e) => setModel(e.target.value)}
+                autoComplete="off" placeholder={maker === 'その他' ? '例：いすゞ エルフ（メーカー名も）' : '車名を入力（例：アクア）'} />
+            )}
+            {hasModelChoices && modelFree && (
+              <button type="button" className="mt-1 text-xs font-bold text-navy-600 underline" onClick={() => { setModelFree(false); setModel(''); }}>
+                候補から選ぶ
+              </button>
+            )}
+          </Field>
           <Field label="初度登録(年)">
             <select className="input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
               {YEARS.map((y) => <option key={y} value={y}>{y}年</option>)}
@@ -141,7 +230,7 @@ export function HaishaSimulator() {
       <Section n={2} title="エリア・排気量">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="都道府県">
-            <select className="input" value={pref} onChange={(e) => { setPref(e.target.value); setShown(false); }}>
+            <select className="input" value={pref} onChange={(e) => setPref(e.target.value)}>
               {PREF_ORDER.map((p) => (
                 <option key={p} value={p}>
                   {p}{PREF_NOTE[p] ? `（${PREF_NOTE[p]}）` : ''}{OUT_OF_TABLE.includes(p) ? '（対象外）' : ''}
@@ -180,18 +269,12 @@ export function HaishaSimulator() {
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label="自走・損傷">
             <select className="input" value={run} onChange={(e) => setRun(e.target.value)}>
-              <option value="run">自走できる</option>
-              <option value="idle">始動するが不動</option>
-              <option value="nostart">エンジン始動不可</option>
-              <option value="accident">事故・損傷大</option>
-              <option value="flood">水没・冠水</option>
-              <option value="burn">火災・全焼</option>
+              {Object.entries(RUN_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
           <Field label="鍵">
             <select className="input" value={keyState} onChange={(e) => setKeyState(e.target.value)}>
-              <option value="ok">あり</option>
-              <option value="nokey">なし</option>
+              {Object.entries(KEY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
           <Field label="車検残り">
@@ -202,8 +285,7 @@ export function HaishaSimulator() {
           </Field>
           <Field label="修復歴">
             <select className="input" value={rep} onChange={(e) => setRep(e.target.value)}>
-              <option value="no">なし</option>
-              <option value="yes">あり</option>
+              {Object.entries(REP_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
         </div>
@@ -231,53 +313,120 @@ export function HaishaSimulator() {
           </Field>
           <Field label="抹消区分">
             <select className="input" value={matsu} onChange={(e) => setMatsu(e.target.value)}>
-              <option value="eikyu">永久抹消（解体）</option>
-              <option value="ichiji">一時抹消</option>
+              {Object.entries(MATSU_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
         </div>
       </Section>
 
-      <button type="button" onClick={() => { setShown(true); setShowForm(false); }} className="btn-primary mt-5 flex w-full items-center justify-center gap-2 py-3">
+      <button type="button" onClick={present} className="btn-primary mt-5 flex w-full items-center justify-center gap-2 py-3">
         <Calculator className="h-4 w-4" /> その場で金額を提示する
       </button>
 
-      {shown && (
-        <div className="mt-5 space-y-4">
+      {/* 入力が変わった：古い結果は取り消し、申込はできない */}
+      {stale && (
+        <div role="status" className="mt-5 space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          <p className="flex items-start gap-1.5 font-bold">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" /> 入力が変わりました。再度金額を提示してください。
+          </p>
+          <p className="text-xs">前回の金額は変更後の入力には当てはまらないため、表示を取り消しました。</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" onClick={present} className="btn-primary flex items-center justify-center gap-1.5 py-2.5">
+              <RotateCcw className="h-4 w-4" /> 再度金額を提示する
+            </button>
+            <button type="button" disabled aria-disabled="true" className="btn-gold flex cursor-not-allowed items-center justify-center gap-1.5 py-2.5 opacity-50">
+              この金額で買取を申し込む <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ポップアップを閉じた後も残る結果の要約（再表示・申込の導線） */}
+      {shown && !stale && (
+        <div className="mt-5 overflow-hidden rounded-2xl border-2 border-navy-500">
+          <div className="bg-navy-50 px-4 py-3 text-sm font-bold text-navy-700">
+            🧾 その場提示の結果 — {pref}{sideNeeded ? ` ${side}` : ''} / {DISP_CLASSES[dispIdx]}
+          </div>
+          <div className="space-y-3 px-4 py-3">
+            {price.outOfTable ? (
+              <p className="text-sm text-red-700">
+                <AlertTriangle className="mb-1 inline h-4 w-4" /> <b>{pref}は全国買取価格表の対象外</b>です。個別にお見積りします（対応不可の場合あり）。
+              </p>
+            ) : (
+              <div className="grid gap-2 text-sm tabular-nums sm:grid-cols-3">
+                <SummaryBox label={price.blocked ? '概算（要別途査定）' : 'その場提示 買取額'} value={offerText} strong />
+                <SummaryBox label="還付金（別枠・概算）" value={formatYen(refund.total)} />
+                <SummaryBox label="お受取り目安" value={formatYen(receive)} />
+              </div>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => setModalOpen(true)} className="btn-outline flex items-center justify-center gap-1.5 py-2.5">
+                <Eye className="h-4 w-4" /> 内訳の詳細を見る
+              </button>
+              {!price.outOfTable && !showForm && (
+                <button type="button" onClick={openForm} className="btn-gold flex items-center justify-center gap-1.5 py-2.5">
+                  この金額で買取を申し込む <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 査定結果のポップアップ（内訳の詳細） */}
+      {modalOpen && shown && !stale && (
+        <QuoteModal onClose={() => setModalOpen(false)}
+          footer={!price.outOfTable ? (
+            <button type="button" onClick={openForm} className="btn-gold flex w-full items-center justify-center gap-1.5 py-3">
+              この金額で買取を申し込む（無料引取り手配） <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : undefined}>
+          {/* 入力条件の要約 */}
+          <div className="rounded-2xl border border-slate-200 p-4">
+            <p className="mb-2 text-sm font-bold text-navy-700">入力条件</p>
+            <dl className="grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-2">
+              {conditions.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 border-t border-dashed border-slate-100 py-1.5">
+                  <dt className="flex-none text-slate-500">{k}</dt>
+                  <dd className="text-right font-bold text-navy-800">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
           {price.outOfTable ? (
             <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-sm text-red-700">
               <AlertTriangle className="mb-1 inline h-4 w-4" /> <b>{pref}は全国買取価格表の対象外</b>です。個別にお見積りします（対応不可の場合あり）。
             </div>
           ) : (
             <>
-              {/* 買取額（基準額・割引は非表示。顧客にはその場提示額のみ。欠品・状態の減額は明示） */}
-              {(() => {
-                // 基準額（定価）と「その場提示割引」はお客様に出さない。状態・欠品の減額のみ表示。
-                const dedLines = price.lines.filter((l) => !l.base && l.label !== 'その場提示割引');
-                return (
-                  <div className="overflow-hidden rounded-2xl border-2 border-navy-500">
-                    <div className="bg-navy-50 px-4 py-3 text-sm font-bold text-navy-700">
-                      🧾 その場提示 買取額{dedLines.length > 0 ? '（内訳）' : ''} — {pref}{sideNeeded ? ` ${side}` : ''} / {DISP_CLASSES[dispIdx]}
-                    </div>
-                    <div className="px-4 py-3">
-                      {dedLines.map((l, i) => (
-                        <div key={i} className="flex justify-between border-t border-slate-100 py-1.5 text-sm first:border-t-0 tabular-nums">
-                          <span>{l.label}</span>
-                          <span className={l.amount < 0 ? 'text-red-600' : 'text-emerald-600'}>
-                            {l.amount < 0 ? '−' : ''}{formatYen(Math.abs(l.amount))}
-                          </span>
-                        </div>
-                      ))}
-                      <div className={`flex items-center justify-between border-navy-500 ${dedLines.length > 0 ? 'mt-1 border-t-2 pt-2.5' : ''}`}>
-                        <span className="font-black">{price.blocked ? '概算（要別途査定）' : 'その場提示 買取額'}</span>
-                        <span className="text-2xl font-black text-accent-600 tabular-nums">
-                          {price.offer <= 0 ? '¥0（無料引取り）' : formatYen(price.offer)}
-                        </span>
-                      </div>
-                    </div>
+              {/* 買取額の内訳（基準額（定価）と「その場提示割引」はお客様に出さず、差引後を基本買取額として表示。状態・欠品の減額は明示） */}
+              <div className="overflow-hidden rounded-2xl border-2 border-navy-500">
+                <div className="bg-navy-50 px-4 py-3 text-sm font-bold text-navy-700">
+                  🧾 その場提示 買取額（内訳） — {pref}{sideNeeded ? ` ${side}` : ''} / {DISP_CLASSES[dispIdx]}
+                </div>
+                <div className="px-4 py-3">
+                  <div className="flex justify-between py-1.5 text-sm tabular-nums">
+                    <span>基本買取額（{pref} / {DISP_CLASSES[dispIdx]}）</span>
+                    <span>{formatYen(basicAmount)}</span>
                   </div>
-                );
-              })()}
+                  {dedLines.map((l, i) => (
+                    <div key={i} className="flex justify-between border-t border-slate-100 py-1.5 text-sm tabular-nums">
+                      <span>{l.label}</span>
+                      <span className={l.amount < 0 ? 'text-red-600' : 'text-emerald-600'}>
+                        {l.amount < 0 ? '−' : ''}{formatYen(Math.abs(l.amount))}
+                      </span>
+                    </div>
+                  ))}
+                  {dedLines.length === 0 && (
+                    <div className="border-t border-slate-100 py-1.5 text-xs text-slate-500">状態・欠品による減額はありません</div>
+                  )}
+                  <div className="mt-1 flex items-center justify-between border-t-2 border-navy-500 pt-2.5">
+                    <span className="font-black">{price.blocked ? '概算（要別途査定）' : 'その場提示 買取額'}</span>
+                    <span className="text-2xl font-black text-accent-600 tabular-nums">{offerText}</span>
+                  </div>
+                </div>
+              </div>
 
               {/* 還付金（別枠） */}
               <div className="overflow-hidden rounded-2xl border-2 border-gold-400">
@@ -295,7 +444,7 @@ export function HaishaSimulator() {
                   </div>
                   <p className="mt-2 rounded-lg bg-navy-50 p-2 text-xs text-navy-700">
                     <Info className="mr-1 inline h-3.5 w-3.5" />
-                    買取額 <b>{price.offer <= 0 ? '¥0' : formatYen(price.offer)}</b> ＋ 還付金 <b>{formatYen(refund.total)}</b> ＝ <b>お受取り目安 {formatYen(Math.max(0, price.offer) + refund.total)}</b>
+                    買取額 <b>{price.offer <= 0 ? '¥0' : formatYen(price.offer)}</b> ＋ 還付金 <b>{formatYen(refund.total)}</b> ＝ <b>お受取り目安 {formatYen(receive)}</b>
                   </p>
                 </div>
               </div>
@@ -318,9 +467,9 @@ export function HaishaSimulator() {
                 <div className="space-y-0">
                   {docs.map((d, i) => (
                     <div key={i} className="flex items-center gap-2 border-t border-dashed border-slate-100 py-1.5 text-sm first:border-t-0">
-                      <FileText className="h-3.5 w-3.5 text-navy-400" />
+                      <FileText className="h-3.5 w-3.5 flex-none text-navy-400" />
                       <span>{d.label}</span>
-                      <span className={`ml-auto rounded px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+                      <span className={`ml-auto flex-none rounded px-2 py-0.5 text-[10px] font-bold ${d.required ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
                         {d.required ? '必須' : '条件付'}
                       </span>
                     </div>
@@ -332,20 +481,14 @@ export function HaishaSimulator() {
                 <Info className="mr-1 inline h-3.5 w-3.5" />
                 廃車は<b>排気量・地域</b>で算定するため、走行距離は金額に影響しません（{mileage}）。
               </p>
-
-              {!showForm && (
-                <button type="button" onClick={() => setShowForm(true)} className="btn-gold flex w-full items-center justify-center gap-1.5 py-3">
-                  この金額で買取を申し込む（無料引取り手配） <ArrowRight className="h-4 w-4" />
-                </button>
-              )}
             </>
           )}
-        </div>
+        </QuoteModal>
       )}
 
       {/* 申込フォーム */}
       {shown && showForm && (
-        <form onSubmit={submit} className="mt-5 space-y-4 border-t border-slate-100 pt-5">
+        <form ref={formRef} onSubmit={submit} className="mt-5 scroll-mt-24 space-y-4 border-t border-slate-100 pt-5">
           <h3 className="font-bold text-slate-700">廃車買取のお申し込み</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="お名前 *"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="山田 太郎" /></Field>
@@ -356,8 +499,9 @@ export function HaishaSimulator() {
           <Field label="備考（引取場所の詳細・ご要望など）">
             <textarea rows={2} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="例：自宅駐車場、平日午前希望 など" />
           </Field>
+          {stale && <p className="rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-800">{STALE_MSG}</p>}
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
-          <button type="submit" disabled={submitting} className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60">
+          <button type="submit" disabled={submitting || stale} className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60">
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? '送信中…' : 'この内容で申し込む'}
           </button>
@@ -367,6 +511,52 @@ export function HaishaSimulator() {
   );
 }
 
+function QuoteModal({ onClose, footer, children }: { onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      prevFocus?.focus?.({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}
+      role="dialog" aria-modal="true" aria-labelledby="haisha-quote-title" data-haisha-quote-modal>
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-none items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+          <h3 id="haisha-quote-title" className="flex items-center gap-1.5 text-base font-black text-navy-800">
+            <Calculator className="h-5 w-5 text-navy-500" /> その場提示 買取額の内訳
+          </h3>
+          <button ref={closeRef} type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" aria-label="閉じる">
+            <XIcon className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
+        <div className="flex-none space-y-2 border-t border-slate-100 px-4 py-3">
+          {footer}
+          <button type="button" onClick={onClose} className="btn-outline w-full py-2.5">閉じる</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function SummaryBox({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={`rounded-xl p-3 ${strong ? 'bg-accent-50' : 'bg-slate-50'}`}>
+      <p className="text-[11px] font-bold text-slate-500">{label}</p>
+      <p className={`font-black ${strong ? 'text-xl text-accent-600' : 'text-lg text-navy-800'}`}>{value}</p>
+    </div>
+  );
+}
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
