@@ -15,6 +15,7 @@
 // - Slack 通知を GAS に任せるとき：type 'buymo_lead'（GAS が案件を作り Slack に通知）。メールアドレスは本文にだけ書く
 //   （email 欄に入れると、GAS が旧サイトのマイページ登録案内メールを送ってしまうため）
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
+import { slackBold, slackPlainText } from '@/lib/slack-text';
 
 export const LINE_URL = 'https://lin.ee/XgqhlBu';
 export const TEL_DISPLAY = '050-1721-5674';
@@ -114,7 +115,7 @@ const mrk = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** #車買取 への通知（Block Kit）。全項目を入れる。 */
 export function slackLeadBlocks(l: KaitoriLead, caseId: string | null, adminUrl: string, autoReplySent = false): { text: string; blocks: unknown[] } {
   const f = (label: string, value: string) => ({ type: 'mrkdwn', text: `*${label}*\n${value || '—'}` });
-  const title = `:new: *車買取の新規申込*${caseId ? `　案件ID ${caseId}` : ''}${l.needsCheck ? '　:mag: 担当者確認' : ''}`;
+  const title = `:new:${slackBold('車買取の新規申込')}${caseId ? `案件ID ${caseId}` : ''}${l.needsCheck ? ' :mag: 担当者確認' : ''}`;
   const est = l.estimate?.low || l.estimate?.high ? `${man(l.estimate?.low)}〜${man(l.estimate?.high)}` : l.needsCheck ? '自動で出せず（担当者確認）' : '—';
   const blocks: unknown[] = [
     { type: 'section', text: { type: 'mrkdwn', text: title } },
@@ -142,7 +143,10 @@ export function slackLeadBlocks(l: KaitoriLead, caseId: string | null, adminUrl:
   if (l.notes) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `*備考*\n${mrk(l.notes.slice(0, 1500))}` } });
   blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `受付 ${new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}　<${adminUrl}|管理画面で開く>${autoReplySent ? '　申込者へ自動返信メール送信済み' : l.email ? '　自動返信メールは送れませんでした（メール設定を確認）' : '　メール未入力のため自動返信なし（電話・LINEで連絡）'}` }] });
   blocks.push({ type: 'divider' });
-  const text = `車買取の新規申込 ${caseId ?? ''} ${l.name}様 ${carLine(l)} 電話 ${l.phone}`;
+  // スマホの通知に出る文：記号なしで、案件ID・ジャンル・車両・氏名・電話・メールを1行ずつ（本文の項目と同じ範囲）
+  const text = slackPlainText(`【車買取の新規申込】案件ID ${caseId ?? '—'}${l.needsCheck ? '（担当者確認）' : ''}`, [
+    ['ジャンル', l.genre], ['車両', carLine(l)], ['氏名', `${l.name}様`], ['電話', l.phone], ['メール', l.email || '（未入力）'],
+  ]);
   return { text, blocks };
 }
 
@@ -290,12 +294,12 @@ export type PendingRow = { id: string; created_at: string; contact_name: string 
 export function reminderBlocks(rows: PendingRow[], adminUrl: string): { text: string; blocks: unknown[] } {
   const ageDays = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000));
   const lines = rows.slice(0, 20).map((r) =>
-    `• ${new Date(r.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 受付（${ageDays(r.created_at)}日前）　*${mrk(r.contact_name ?? '—')}* 様　${mrk(r.contact_phone ?? '')}　${mrk([r.maker, r.model, r.year ? `${r.year}年` : ''].filter(Boolean).join(' '))}${r.source === 'kaitori_lp' ? '　（買取LP）' : ''}`);
+    `• ${new Date(r.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 受付（${ageDays(r.created_at)}日前）${slackBold(mrk(r.contact_name ?? '—'))}様 ${mrk(r.contact_phone ?? '')}　${mrk([r.maker, r.model, r.year ? `${r.year}年` : ''].filter(Boolean).join(' '))}${r.source === 'kaitori_lp' ? '　（買取LP）' : ''}`);
   const more = rows.length > 20 ? `\n…ほか ${rows.length - 20} 件` : '';
   return {
     text: `未対応の車買取申込が ${rows.length} 件あります`,
     blocks: [
-      { type: 'section', text: { type: 'mrkdwn', text: `:alarm_clock: *未対応の車買取申込が ${rows.length} 件あります*（前の営業日までの受付で、まだ「対応中」になっていないもの）` } },
+      { type: 'section', text: { type: 'mrkdwn', text: `:alarm_clock:${slackBold(`未対応の車買取申込が ${rows.length} 件あります`)}（前の営業日までの受付で、まだ「対応中」になっていないもの）` } },
       { type: 'section', text: { type: 'mrkdwn', text: lines.join('\n') + more } },
       { type: 'context', elements: [{ type: 'mrkdwn', text: `<${adminUrl}|管理画面の査定依頼で対応する>　対応を始めたら「査定中」にするとリマインドから外れます` }] },
     ],
