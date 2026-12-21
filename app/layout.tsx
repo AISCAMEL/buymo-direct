@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { HideOnChatMobile } from '@/components/HideOnChatMobile';
 import { AnnouncementBanner } from '@/components/AnnouncementBanner';
 import { NotificationRefresher } from '@/components/NotificationRefresher';
 import { BottomNav } from '@/components/BottomNav';
@@ -162,7 +163,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CompareBar />
         <AiChatWidget />
         <ReferralClaim />
-        <Footer />
+        <HideOnChatMobile><Footer /></HideOnChatMobile>
       </body>
     </html>
   );

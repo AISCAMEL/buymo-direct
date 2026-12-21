@@ -1,16 +1,21 @@
 // 出品への問い合わせ：会話を作成（または既存を取得）して、行き先のパスを返す。
 // フォーム（サーバーアクション）と、ログイン後に戻ってくるURL（/listings/<id>/contact）の両方から使う。
 
-/** 買い手アクション（定型メッセージ）。intent に応じて初回メッセージを自動送信する。 */
+/** 買い手アクション（定型メッセージ）。intent に応じた文面を、チャットの入力欄に入れておく（送るのは本人が確認してから）。 */
 export const INTENT_MESSAGES: Record<string, string> = {
   visit: 'この車の現車を見に行きたいです。可能な日程をご相談させてください。',
   testdrive: '試乗は可能でしょうか？ご相談させてください。',
   condition: '車の状態（キズ・修復歴・整備記録など）について詳しく教えてください。',
 };
 
+/** intent の文面（知らない値なら undefined）。 */
+export function intentMessage(intent: unknown): string | undefined {
+  return typeof intent === 'string' && Object.hasOwn(INTENT_MESSAGES, intent) ? INTENT_MESSAGES[intent] : undefined;
+}
+
 /** ログイン後に問い合わせを続けるURL（ログイン画面の redirect に使う）。 */
 export function contactResumePath(listingId: string, intent?: string): string {
-  const q = intent && INTENT_MESSAGES[intent] ? `?intent=${intent}` : '';
+  const q = intentMessage(intent) ? `?intent=${intent}` : '';
   return `/listings/${listingId}/contact${q}`;
 }
 
@@ -42,9 +47,7 @@ export async function openConversation(supabase: any, userId: string, listingId:
     convId = created.id as string;
   }
 
-  // intent 指定時は定型メッセージを自動送信（会話を具体的なお願いから始められる）。
-  const body = INTENT_MESSAGES[intent];
-  if (body) await supabase.from('messages').insert({ conversation_id: convId, sender_id: userId, body });
-
-  return `/messages/${convId}`;
+  // intent 指定時は、定型文を入力欄に入れた状態でチャットを開く。
+  // ここでは送らない（連打・戻る・再読み込みで同じ文面が何通も届くのを防ぐ）。
+  return intentMessage(intent) ? `/messages/${convId}?intent=${intent}` : `/messages/${convId}`;
 }
