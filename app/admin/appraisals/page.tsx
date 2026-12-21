@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AppraisalQuoteForm } from './AppraisalQuoteForm';
+import { DetailToggle } from '@/components/admin/DetailToggle';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -185,27 +186,38 @@ export default async function AdminAppraisalsPage() {
           {rows.map((r) => {
             const s = STATUS[r.status] ?? STATUS.pending;
             const hasPrice = (r.price_low != null && r.price_high != null && r.price_low > 0) || (r.ai_price_low != null && r.ai_price_high != null && r.ai_price_low > 0);
+            const quoted = hqQuote(r);
+            const photoCount = Array.isArray(r.photos) ? r.photos.length : 0;
             return (
-              <div key={r.id} className="card p-5">
-                <BulkPick id={r.id} />
+              <div key={r.id} className="card p-4 sm:p-5" data-appraisal={r.id}>
+                {/* ── 要点（いつも表示） ── */}
+                <div className="flex items-start justify-between gap-2">
+                  <BulkPick id={r.id} />
+                  <span className="text-xs text-slate-500">{new Date(r.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</span>
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.cls}`}>{s.label}</span>
                   <span className="font-black text-slate-800">{r.maker} {r.model} <span className="font-normal text-slate-400">{r.year}年</span></span>
                   <span className="text-sm text-slate-500">{r.mileage_km.toLocaleString('ja-JP')}km / {r.prefecture} / {COND[r.condition] ?? r.condition}</span>
-                  <span className="ml-auto text-xs text-slate-400">{new Date(r.created_at).toLocaleString('ja-JP')}</span>
                 </div>
 
                 {/* 連絡先 */}
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                   {r.contact_name && <span className="inline-flex items-center gap-1"><User className="h-3.5 w-3.5 text-slate-400" />{r.contact_name}</span>}
                   {r.contact_phone && <a href={`tel:${r.contact_phone}`} className="inline-flex items-center gap-1 text-navy-700 hover:underline"><Phone className="h-3.5 w-3.5" />{r.contact_phone}</a>}
-                  {r.contact_email && <a href={`mailto:${r.contact_email}`} className="inline-flex items-center gap-1 text-accent-600 hover:underline"><Mail className="h-3.5 w-3.5" />{r.contact_email}</a>}
                   {r.user_id && <span className="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-bold text-gold-600">会員</span>}
                   {r.source === 'kaitori_lp' && <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-bold text-navy-700">買取LPから</span>}
                   {r.ai_price_low && r.ai_price_high && (
                     <span className="text-xs text-slate-500">AI概算: {formatYen(r.ai_price_low)}〜{formatYen(r.ai_price_high)}</span>
                   )}
+                  {quoted && <span className="text-xs font-bold text-emerald-700">提示済み: {formatYen(quoted.buyLower)}〜{formatYen(quoted.buyUpper)}</span>}
+                  {r.notes && <span className="text-xs text-slate-500">備考あり</span>}
+                  {photoCount > 0 && <span className="text-xs text-slate-500">写真{photoCount}枚</span>}
                 </div>
+
+                {/* ── 詳細（最初は閉じている） ── */}
+                <DetailToggle name={`${r.maker} ${r.model}${r.contact_name ? ` ${r.contact_name}様` : ''}`}>
+                {r.contact_email && <a href={`mailto:${r.contact_email}`} className="mt-3 inline-flex min-h-[44px] break-all items-center gap-1 text-accent-600 hover:underline"><Mail className="h-3.5 w-3.5" />{r.contact_email}</a>}
                 {r.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-500">備考: {r.notes}</p>}
 
                 {/* 詳細情報 */}
@@ -260,7 +272,7 @@ export default async function AdminAppraisalsPage() {
                     {r.photos.map((p, i) => (
                       <a key={i} href={p.url} target="_blank" rel="noreferrer" className="group relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.url} alt={p.caption ?? ''} className="h-20 w-24 rounded-lg border border-slate-200 object-cover" />
+                        <img src={p.url} alt={p.caption ?? ''} loading="lazy" className="h-20 w-24 rounded-lg border border-slate-200 object-cover" />
                         {p.caption && <span className="absolute bottom-0.5 left-0.5 rounded bg-black/55 px-1 py-0.5 text-[9px] font-bold text-white">{p.caption}</span>}
                       </a>
                     ))}
@@ -294,6 +306,7 @@ export default async function AdminAppraisalsPage() {
                   )}
                   <span className="text-xs text-slate-400">確定額（なければAI概算）から買取保証額を算出し、「買取保証審査」へ送ります。</span>
                 </div>
+                </DetailToggle>
               </div>
             );
           })}

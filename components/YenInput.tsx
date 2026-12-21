@@ -36,6 +36,7 @@ export function YenInput({
   const controlled = value !== undefined;
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
+  const edited = useRef(false);
   const errId = useId();
   const [text, setText] = useState(() => show(controlled ? value : defaultValue));
   const [touched, setTouched] = useState(false);
@@ -48,6 +49,11 @@ export function YenInput({
     if (!controlled || document.activeElement === ref.current) return;
     setText(show(value));
   }, [controlled, value]);
+
+  // 再描画で初期値が変わったとき（AI再査定など）は、まだ触っていない欄だけ新しい初期値にする。入力した内容は消さない
+  useEffect(() => {
+    if (!controlled && !edited.current) setText(show(defaultValue));
+  }, [controlled, defaultValue]);
 
   // 送信を止める印を付ける（理由は欄の下に出す）
   useEffect(() => {
@@ -68,12 +74,13 @@ export function YenInput({
   useEffect(() => {
     const form = ref.current?.form;
     if (!form || controlled) return;
-    const onReset = () => { setText(show(defaultValue)); setTouched(false); };
+    const onReset = () => { edited.current = false; setText(show(defaultValue)); setTouched(false); };
     form.addEventListener('reset', onReset);
     return () => form.removeEventListener('reset', onReset);
   }, [controlled, defaultValue]);
 
   function update(raw: string, pos: number | null, composing: boolean) {
+    edited.current = true;
     const next = composing ? raw : formatYenInput(raw);
     caret.current = !composing && next !== raw && pos != null ? formatYenInput(raw.slice(0, pos)).replace(/,/g, '').length : null;
     setText(next);
