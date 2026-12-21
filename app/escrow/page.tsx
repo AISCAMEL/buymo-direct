@@ -4,11 +4,13 @@ import type { Metadata } from 'next';
 import { ShieldCheck, Lock, HandCoins, CheckCircle2, UserCheck, FileCheck2, Headphones } from 'lucide-react';
 import { getPricingConfig } from '@/lib/settings';
 import { escrowFeeRuleOf } from '@/lib/pricing-config';
-import { buyerEscrowFee, escrowFeeRatePercent, ESCROW_FEE_EXAMPLES, ESCROW_FEE_ROUNDING_LABEL, escrowFeeCapReachedAt } from '@/lib/escrow-fee';
+import { buyerEscrowFee, sellerEscrowFee, regularEscrowFeePerParty, escrowFeeRuleLabel, escrowFeeTierRangeLabel, isEscrowFeeCampaignActive, campaignEndLabel, ESCROW_FEE_EXAMPLES } from '@/lib/escrow-fee';
+import { titleServiceFee } from '@/lib/title-service';
+import { PurchaseRoles } from '@/components/PurchaseRoles';
 import { formatYen } from '@/lib/format';
 import { SITE_BASE } from '@/lib/seo';
 
-export const revalidate = 3600;
+export const revalidate = 300; // キャンペーン終了（日付）を早く反映するため短め
 const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
@@ -34,18 +36,29 @@ const FAQ = [
   { q: 'いつ売主にお金が入りますか？', a: '車両の引き渡しと名義変更（移転登録）の完了を確認してから、売主へお支払いします。' },
   { q: '手数料はかかりますか？', a: '' }, // 回答は設定値から組み立てる（下の faqAnswer）
   { q: 'キャンセルはできますか？', a: '受け渡し前で双方の合意がある場合など、状況に応じて対応します。お預かりした代金は条件に従って返金されます。' },
+  { q: 'エスクローを使うと、手続きは全部BUYMOがやってくれますか？', a: '' }, // 回答は設定値から組み立てる
 ];
 
 export default async function EscrowPage() {
   const cfg = await getPricingConfig();
   const rule = escrowFeeRuleOf(cfg);
-  const pct = escrowFeeRatePercent(rule);
-  const capYen = formatYen(rule.cap);
-  // 上限に達する売買代金（これ以上は上限で頭打ち）
-  const capAt = escrowFeeCapReachedAt(rule);
-  const examples = [...ESCROW_FEE_EXAMPLES.filter((p) => p < capAt), ...(capAt > 0 ? [capAt] : [])];
-  const feeFaq = `通常のチャット取引（エスクローを使わない取引）は手数料0円です。エスクロー決済をご希望・ご選択いただいた場合のみ、買い手に売買代金の${pct}％（上限${capYen}・税込）のエスクロー手数料がかかります。売り手の負担は0円です（名義変更代行・ローン利用時は別途）。買取は手数料0円です。`;
-  const faq = FAQ.map((f) => (f.q === '手数料はかかりますか？' ? { ...f, a: feeFaq } : f));
+  const now = new Date();
+  const campaignOn = isEscrowFeeCampaignActive(rule, now);
+  const campaignEnd = campaignEndLabel(rule.campaign);
+  // 「通常◯円→キャンペーン◯円」の表示（キャンペーン中のみ）
+  const feeCell = (fee: number, regular: number) =>
+    campaignOn && fee !== regular ? (
+      <><span className="mr-1 text-xs font-normal text-slate-400 line-through">通常{formatYen(regular)}</span>{formatYen(fee)}</>
+    ) : formatYen(fee);
+  const lastMax = rule.tiers.length > 1 ? rule.tiers[rule.tiers.length - 2].max : null;
+  const exampleLabel = (p: number) => {
+    const man = `${(p / 10000).toLocaleString('ja-JP')}万円`;
+    if (lastMax !== null && p > lastMax) return `${man}（${(lastMax / 10000).toLocaleString('ja-JP')}万円超）`;
+    return rule.tiers.some((t) => t.max === p) ? `${man}ちょうど` : man;
+  };
+  const feeFaq = `通常のチャット取引（エスクローを使わない取引）は手数料0円です。エスクロー決済をご希望・ご選択いただいた場合のみ、買い手・売り手の双方から同額（税込）のエスクロー手数料をいただきます：${escrowFeeRuleLabel(rule)}（100万円・200万円・400万円ちょうどは下の区分）。売り手の分は売主への送金額から差し引きます。あわせて名義変更代行（必須・買い手負担）がかかります。買取は手数料0円です。`;
+  const rolesFaq = `いいえ、すべてではありません。BUYMOが行うのは代金のお預かりと送金、名義変更代行（必須・買い手負担）です。車庫証明は原則お客様ご自身で取得し本部へ送付していただきます（取得できない方のみ代行・任意${formatYen(cfg.garageProofFee)}）。名義変更に必要な書類のご用意・ご返送、任意保険の手配もお客様です。`;
+  const faq = FAQ.map((f) => (f.q === '手数料はかかりますか？' ? { ...f, a: feeFaq } : f.q.startsWith('エスクローを使うと') ? { ...f, a: rolesFaq } : f));
   return (
     <div className="space-y-12">
       {/* ヒーロー */}
@@ -107,45 +120,89 @@ export default async function EscrowPage() {
       {/* 手数料 */}
       <section>
         <h2 className="mb-1 text-xl font-black text-navy-800">エスクロー手数料</h2>
-        <p className="mb-6 text-sm text-slate-500">エスクロー決済をご希望・ご選択いただいた取引にのみかかります。ご負担は買い手のみで、売り手は0円です。</p>
+        <p className="mb-4 text-sm text-slate-500">エスクロー決済をご希望・ご選択いただいた取引にのみかかります。<strong className="text-navy-800">買い手・売り手の双方から同額（税込）</strong>をいただきます。売り手の分は売主への送金額から差し引きます。</p>
+        {campaignOn && (
+          <div className="mb-4 rounded-xl border-2 border-rose-200 bg-rose-50 p-4" data-testid="escrow-campaign">
+            <p className="font-black text-rose-700">{rule.campaign!.name}：エスクロー手数料が半額（{campaignEnd}まで）</p>
+            <p className="mt-1 text-xs text-rose-700">日本時間で{campaignEnd}中にエスクロー取引を始めた場合が対象です。翌日以降は通常料金に戻ります。名義変更代行・車庫証明代行は通常料金です。</p>
+          </div>
+        )}
         <div className="overflow-hidden rounded-xl border border-slate-200">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" data-testid="escrow-fee-table">
+            <thead>
+              <tr className="bg-slate-50 text-left text-slate-500">
+                <th className="px-4 py-2.5 font-bold">車両価格</th>
+                <th className="px-4 py-2.5 text-right font-bold">買い手（税込）{campaignOn && <span className="block text-[10px] font-normal text-rose-600">キャンペーン（{campaignEnd}まで）</span>}</th>
+                <th className="px-4 py-2.5 text-right font-bold">売り手（税込）{campaignOn && <span className="block text-[10px] font-normal text-rose-600">キャンペーン（{campaignEnd}まで）</span>}</th>
+              </tr>
+            </thead>
             <tbody className="divide-y divide-slate-100">
+              {rule.tiers.map((t, i) => {
+                const fee = campaignOn ? rule.campaign!.tiers[i].fee : t.fee;
+                return (
+                  <tr key={i} className="text-slate-600">
+                    <td className="px-4 py-2.5 font-bold">{escrowFeeTierRangeLabel(rule, i)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{feeCell(fee, t.fee)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{feeCell(fee, t.fee)}</td>
+                  </tr>
+                );
+              })}
               <tr className="text-slate-600">
-                <th scope="row" className="w-1/3 bg-slate-50 px-4 py-2.5 text-left font-bold">ご負担</th>
-                <td className="px-4 py-2.5 font-black text-navy-800">買い手のみ（売り手は0円）</td>
-              </tr>
-              <tr className="text-slate-600">
-                <th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">手数料（税込）</th>
-                <td className="px-4 py-2.5 font-black text-navy-800">売買代金の{pct}％（上限{capYen}）</td>
-              </tr>
-              <tr className="text-slate-600">
-                <th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">かかるとき</th>
-                <td className="px-4 py-2.5">エスクロー決済を利用する取引のみ（利用しない取引は0円）</td>
+                <td className="px-4 py-2.5 font-bold">エスクローを利用しない取引</td>
+                <td className="px-4 py-2.5 text-right font-black text-navy-800">0円</td>
+                <td className="px-4 py-2.5 text-right font-black text-navy-800">0円</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-sm font-bold text-slate-600">計算の例（買い手のエスクロー手数料）</p>
+        <p className="mt-2 text-xs text-slate-400">※ 100万円・200万円・400万円ちょうどは、それぞれ下の区分（例：100万円ちょうどは各{formatYen(buyerEscrowFee(1_000_000, rule, true, now))}）です。{campaignOn && `通常料金：${escrowFeeRuleLabel({ ...rule, campaign: null })}。`}</p>
+        <p className="mt-4 text-sm font-bold text-slate-600">計算の例</p>
         <div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" data-testid="escrow-fee-examples">
             <thead>
               <tr className="bg-slate-50 text-left text-slate-500">
-                <th className="px-4 py-2.5 font-bold">売買代金</th>
-                <th className="px-4 py-2.5 text-right font-bold">手数料（税込）</th>
+                <th className="px-4 py-2.5 font-bold">車両価格</th>
+                <th className="px-4 py-2.5 text-right font-bold">買い手</th>
+                <th className="px-4 py-2.5 text-right font-bold">売り手</th>
+                <th className="px-4 py-2.5 text-right font-bold">売り手の手取り</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {examples.map((p) => (
+              {ESCROW_FEE_EXAMPLES.map((p) => (
                 <tr key={p} className="text-slate-600">
-                  <td className="px-4 py-2.5 font-bold">{p / 10000}万円{p === capAt ? '以上' : ''}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{formatYen(buyerEscrowFee(p, rule))}</td>
+                  <td className="px-4 py-2.5 font-bold">{exampleLabel(p)}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{feeCell(buyerEscrowFee(p, rule, true, now), regularEscrowFeePerParty(p, rule))}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums font-black text-navy-800">{feeCell(sellerEscrowFee(p, rule, true, false, now), regularEscrowFeePerParty(p, rule))}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{campaignOn && <span className="mr-1 text-xs text-slate-400 line-through">通常{formatYen(p - regularEscrowFeePerParty(p, rule))}</span>}{formatYen(p - sellerEscrowFee(p, rule, true, false, now))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-slate-400">※ 手数料は売買代金とは別に、買い手のお支払い内訳に表示します。{ESCROW_FEE_ROUNDING_LABEL}、最低手数料はありません。名義変更代行・ローンをご利用の場合は別途料金がかかります。通常のチャット取引（エスクローを使わない取引）は手数料0円です。</p>
+        <p className="mt-2 text-xs text-slate-400">※ 買い手の手数料は売買代金とは別に、買い手のお支払い内訳に表示します。売り手の手数料は送金額から差し引きます（個人間の取引）。加盟店が出品する車の売り手側（加盟店）の扱いは加盟店契約によります（買い手側は上の表のとおり）。通常のチャット取引（エスクローを使わない取引）は手数料0円です。</p>
+      </section>
+
+      {/* 名義変更代行（エスクロー利用時は必須） */}
+      <section>
+        <h2 className="mb-1 text-xl font-black text-navy-800">名義変更代行（エスクロー利用時は必須）</h2>
+        <p className="mb-4 text-sm text-slate-500">エスクロー決済を利用する取引では、名義変更の完了を確認してから送金するため、名義変更代行は外せない必須項目です（買い手負担・税込）。</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200">
+          <table className="w-full text-sm" data-testid="title-service-table">
+            <tbody className="divide-y divide-slate-100">
+              <tr className="text-slate-600"><th scope="row" className="w-2/3 bg-slate-50 px-4 py-2.5 text-left font-bold">普通車・遠隔（出張封印・行政書士込み）【標準】</th><td className="px-4 py-2.5 text-right font-black tabular-nums text-navy-800">{formatYen(titleServiceFee('remote', cfg))}</td></tr>
+              <tr className="text-slate-600"><th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">普通車・近隣で出張封印が不要な場合</th><td className="px-4 py-2.5 text-right font-black tabular-nums text-navy-800">{formatYen(titleServiceFee('standard', cfg))}</td></tr>
+              <tr className="text-slate-600"><th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">軽自動車</th><td className="px-4 py-2.5 text-right font-black tabular-nums text-navy-800">{formatYen(titleServiceFee('kei', cfg))}</td></tr>
+              <tr className="text-slate-600"><th scope="row" className="bg-slate-50 px-4 py-2.5 text-left font-bold">車庫証明の取得代行（任意・ご自身で取得できない方のみ）</th><td className="px-4 py-2.5 text-right font-black tabular-nums text-navy-800">{formatYen(cfg.garageProofFee)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-slate-400">※ 車庫証明は原則お客様が取得して本部へ送付してください。名義変更代行の料金に車庫証明の取得は含まれません。</p>
+      </section>
+
+      {/* 分担 */}
+      <section>
+        <h2 className="mb-4 text-xl font-black text-navy-800">お客様がやること／BUYMOがやること</h2>
+        <PurchaseRoles pricing={cfg} />
       </section>
 
       {/* 比較 */}

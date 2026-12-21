@@ -177,7 +177,7 @@ export default async function AppraisalPage() {
                             </div>
                           )}
                           <p className="text-[11px] leading-relaxed text-slate-400">
-                            エスクローで売る場合の受け取り目安は {formatYen(q.escrowNet)}（売り手のエスクロー手数料は0円。手数料は買い手のご負担です）。
+                            エスクローで売る場合の受け取り目安は {formatYen(q.escrowNet)}（売り手のエスクロー手数料 {formatYen(q.escrowFee)} を差し引いた目安。エスクロー手数料は買い手・売り手の双方が同額をご負担します）。
                             {q.guarantee > 0 && <> <ShieldCheck className="inline h-3 w-3" /> ダイレクト販売に出して30日売れなかったときは、買取保証の金額で買い取ります。</>}
                           </p>
                         </div>

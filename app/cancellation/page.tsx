@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CancellationPage() {
   return (
-    <LegalLayout title="キャンセルポリシー" updated="2026-10-29">
+    <LegalLayout title="キャンセルポリシー" updated="2026-12-21">
       <p>
         本ポリシーは、{OPERATOR.companyName}（以下「当社」）が提供する {OPERATOR.serviceName}（以下「当サービス」）における取引のキャンセルおよび返金の取り扱いを定めるものです。利用者は、本ポリシーに同意のうえ取引を行うものとします。本ポリシーは利用規約の一部を構成します。
       </p>
@@ -28,6 +28,7 @@ export default function CancellationPage() {
           <li><span className="font-bold">売主都合の場合</span>：買主へ全額を返金します。正当な理由のない直前キャンセルや、繰り返しの売主都合キャンセルは、アカウント利用停止等の対象となることがあります。</li>
           <li><span className="font-bold">車両・書類に重大な問題が判明した場合</span>：「クレーム・返品対応ポリシー」に従って取り扱います。</li>
         </ul>
+        <p>エスクロー決済を利用する取引のエスクロー手数料（買主・売主の双方から同額）、名義変更代行（エスクロー利用時は必須・買主負担）および車庫証明の取得代行（任意・ご希望の場合のみ）の金額は、「特定商取引法に基づく表記」のとおりです。名義変更代行・車庫証明の取得代行に着手した後は、上記の実費の対象となります。車庫証明は原則としてお客様ご自身で取得し当社へ送付していただくものです。</p>
       </LegalSection>
 
       <LegalSection heading="第4条（名義変更着手後・引渡し後）">

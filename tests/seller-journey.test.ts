@@ -87,8 +87,12 @@ test('3つの金額：出品価格と手元残額・差額・費用を分けて�
   const r = buildOffer({ buyPrice: 1_000_000, listPrice: 1_300_000, guaranteePrice: 900_000, prefecture: '大阪府' }, cfg, T0);
   assert.ok(r.ok); if (!r.ok) return;
   const fee = r.offer.soldCosts.reduce((s, x) => s + x.amount, 0);
-  assert.equal(fee, 0); // 売り手のエスクロー手数料は0円（買い手のみ負担・2026-12-18〜）
-  assert.equal(r.offer.netIfSold, 1_300_000);
+  // 売り手のエスクロー手数料：130万円 → 200万円までの帯。T0（2026-12-01）はリリースキャンペーン中で19,900円（通常39,800円）
+  assert.equal(fee, 19_900);
+  assert.equal(r.offer.netIfSold, 1_300_000 - 19_900);
+  const after = buildOffer({ buyPrice: 1_000_000, listPrice: 1_300_000, guaranteePrice: 900_000, prefecture: '大阪府' }, cfg, new Date('2027-04-01T00:00:00+09:00'));
+  assert.ok(after.ok); if (!after.ok) return;
+  assert.equal(after.offer.soldCosts.reduce((s, x) => s + x.amount, 0), 39_800);
   assert.equal(r.offer.diffVsBuy, r.offer.netIfSold - 1_000_000);
   assert.ok(r.offer.netIfGuarantee < 900_000, '遠方は陸送費の目安を引く');
   assert.ok(r.offer.afterDrop && r.offer.afterDrop.listPrice === 1_235_000);

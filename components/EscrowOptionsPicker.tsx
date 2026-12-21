@@ -93,8 +93,8 @@ export function EscrowOptionsPicker({
         <label className={`mt-3 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 transition ${garage ? 'border-navy-400 bg-navy-50' : 'border-slate-200'}`}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={garage} onChange={(e) => { setGarage(e.target.checked); setDone(false); }} />
           <div className="flex-1">
-            <span className="text-sm font-bold text-navy-800">車庫証明の取得を代行する</span>
-            <p className="mt-0.5 text-[11px] text-slate-400">必要書類の作成・警察署での手続きを代行します。</p>
+            <span className="text-sm font-bold text-navy-800">車庫証明の取得を代行する（任意）</span>
+            <p className="mt-0.5 text-[11px] text-slate-400">車庫証明は原則お客様が警察署で取得し、本部へ送付してください。ご自身で取得できない方だけ、必要書類の作成・警察署での手続きを代行します。</p>
           </div>
           <span className="shrink-0 text-sm font-bold text-accent-600">{formatYen(garageProofFee)}</span>
         </label>

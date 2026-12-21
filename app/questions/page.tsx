@@ -5,8 +5,15 @@ import { SITE_BASE } from '@/lib/seo';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { FaqHelpful } from '@/components/FaqHelpful';
 import { FaqChatButton } from '@/components/FaqChatButton';
+import { PRICING_DEFAULTS } from '@/lib/pricing-config';
+import { escrowFeeRuleLabel } from '@/lib/escrow-fee';
+import { titleServiceFee } from '@/lib/title-service';
+import { formatYen } from '@/lib/format';
 
-export const dynamic = 'force-static';
+// 静的ページのため金額は既定の料金設定（lib/pricing-config.ts）から組み立てる。
+const P = PRICING_DEFAULTS;
+
+export const revalidate = 300; // 手数料・キャンペーン表示を日付で切り替えるため静的固定にしない
 
 const BASE = SITE_BASE;
 
@@ -51,12 +58,15 @@ const FAQ: Group[] = [
     items: [
       { q: '代金の受け渡しは安全ですか？', a: 'エスクロー（第三者預託）決済に対応しています。買主の入金を第三者が保全し、引き渡し・名義変更の完了を確認してから売主へ送金されるため、持ち逃げ・未払いのリスクを抑えられます。' },
       { q: '個人間取引が不安です。', a: '本人確認（KYC）、エスクロー決済、取引メッセージの記録、名義変更代行など、安心して取引できる仕組みを用意しています。' },
+      { q: 'エスクロー決済の手数料はいくらですか？', a: `エスクロー決済をご希望・ご選択いただいた取引にのみかかり、買い手・売り手の双方から同額（税込）をいただきます：${escrowFeeRuleLabel()}。100万円・200万円・400万円ちょうどは下の区分です。売り手の分は売主への送金額から差し引きます。エスクローを使わない取引は0円です。` },
+      { q: 'エスクローを使うと、BUYMOが全部の手続きをしてくれますか？', a: `いいえ、すべてではありません。BUYMOが行うのは、代金のお預かりと送金、名義変更代行（エスクロー利用時は必須・買い手負担）です。車庫証明（自動車保管場所証明書）は原則お客様ご自身で警察署にて取得し、本部へ送付してください。取得できない方だけ車庫証明の取得代行（任意・${formatYen(P.garageProofFee)}）を追加できます。名義変更に必要な書類のご用意・ご返送、任意保険の手配もお客様に行っていただきます。` },
     ],
   },
   {
     category: '名義変更・書類',
     items: [
-      { q: '名義変更は自分でやるのですか？', a: 'ご自身でも可能ですが、不安な方はBUYMOの名義変更代行をご利用いただけます。必要書類のご案内・回収から手続き完了までサポートします。' },
+      { q: '名義変更は自分でやるのですか？', a: `エスクロー決済をご利用の取引では、名義変更代行が必須です（買い手負担・外せません）。普通車は遠方前提の遠隔（出張封印・行政書士込み）${formatYen(titleServiceFee('remote', P))}が標準、近隣で出張封印が不要な場合は${formatYen(titleServiceFee('standard', P))}、軽自動車は${formatYen(titleServiceFee('kei', P))}です。エスクローを使わない取引ではご自身での手続きも可能で、代行は任意です。いずれも必要書類のご用意・ご返送はお客様に行っていただきます。` },
+      { q: '車庫証明は取ってもらえますか？', a: `車庫証明は原則お客様ご自身で取得し、BUYMO本部へ送付していただきます。ご自身で取得できない方だけ、車庫証明の取得代行（任意・${formatYen(P.garageProofFee)}）をお申し込みいただけます。名義変更代行の料金には車庫証明の取得は含まれません。` },
       { q: '必要な書類が分かりません。', a: '必要書類案内ページで、売る方・買う方／普通車・軽ごとに必要書類をご案内しています。委任状・譲渡証明書などの様式もダウンロードできます。' },
     ],
   },

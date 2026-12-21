@@ -9,6 +9,7 @@ import { getCachedFeaturedListings } from '@/lib/cache';
 import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
 import type { ListingWithImages } from '@/lib/types';
 import { PhoneButton } from '@/components/PhoneButton';
+import { EscrowCampaignBanner } from '@/components/EscrowCampaignBanner';
 
 export const revalidate = 300; // ISR: home page rebuilds at most once per 5 minutes
 
@@ -61,6 +62,7 @@ export default async function HomePage() {
           }),
         }}
       />
+      <EscrowCampaignBanner className="-mx-4 -mt-6 mb-6 px-4 pt-3" />
       <div className="-mx-4 -mt-6">
         {/* ── 1. ヒーロー（大ボタン3つ） ── */}
         <section className="relative overflow-hidden bg-navy-800 text-white">
