@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -113,7 +114,8 @@ export async function partnerCompleteCase(caseId: string, formData: FormData): P
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
 
-  const amount = Math.max(0, Math.round(Number(formData.get('amount') ?? 0)));
+  const amount = yenOf(formData.get('amount'), { required: true });
+  if (amount == null) return; // 使えない金額のまま完了・請求しない（画面側で理由を出して止めている）
 
   // 自社宛の案件のみ取得可（RLS: cases_partner_read）
   const { data: c } = await supabase

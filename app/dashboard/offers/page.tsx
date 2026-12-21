@@ -1,3 +1,5 @@
+import { YenInput } from '@/components/YenInput';
+import { yenOf } from '@/lib/yen';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Tag, CheckCircle2, XCircle, RefreshCw, Clock } from 'lucide-react';
@@ -117,17 +119,18 @@ export default async function OffersPage() {
                       {/* 反対提示 */}
                       <form action={async (fd: FormData) => {
                         'use server';
-                        const ca = Number(fd.get('counter_amount'));
+                        const ca = yenOf(fd.get('counter_amount')) ?? 0;
                         const cm = String(fd.get('counter_message') ?? '');
                         await sellerCounterOffer(o.id, ca, cm);
                       }} className="space-y-2">
                         <div className="flex gap-2">
-                          <input
+                          <YenInput
                             name="counter_amount"
-                            type="number"
                             min={1}
+                            required
                             defaultValue={o.listings?.price ? Math.round((o.amount + o.listings.price) / 2) : o.amount}
-                            className="input flex-1 text-sm"
+                            className="input text-sm"
+                            wrapClassName="min-w-0 flex-1"
                             placeholder="反対提示額（円）"
                           />
                           <button type="submit" className="btn-outline shrink-0 flex items-center gap-1 text-sm">

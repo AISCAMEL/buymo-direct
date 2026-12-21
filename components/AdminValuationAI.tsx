@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useMemo, useState } from 'react';
 import { Save, Loader2, CheckCircle2, FlaskConical, RotateCcw } from 'lucide-react';
 import type { ValuationAiSettings } from '@/lib/valuation-ai';
@@ -33,6 +34,19 @@ function Num({ label, value, onChange, step = 1, suffix, help }: { label: string
   );
 }
 
+function Yen({ label, value, onChange, max, help }: { label: string; value: number; onChange: (v: number) => void; max?: number; help?: string }) {
+  return (
+    <label className="block text-sm">
+      <span className="font-bold text-navy-800">{label}</span>
+      <span className="mt-1 flex items-start gap-2">
+        <YenInput value={value} max={max} required onChange={(v) => { if (v != null) onChange(v); }} wrapClassName="min-w-0 flex-1" />
+        <span className="shrink-0 pt-3 text-xs text-slate-500">円</span>
+      </span>
+      {help && <span className="mt-1 block text-xs text-slate-500">{help}</span>}
+    </label>
+  );
+}
+
 type TestResult = {
   ok?: boolean; error?: string; ms?: number; kind?: string; status?: string;
   correction?: { applied: boolean; status: string; reason: string; tableRetail: number; marketMid?: number; confidence?: string; sources?: string[]; note?: string; error?: string };
@@ -57,6 +71,7 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
   const sampleEst = Math.max(30000, Math.round((sampleRetail * s.coefficient - s.fixedCost) / 10000) * 10000);
 
   async function save() {
+    if (!yenInputsOk()) return;
     setSaving(true); setErr(null);
     try {
       const res = await fetch('/api/admin/valuation-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', settings: draft }) });
@@ -70,6 +85,7 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<TestResult | null>(null);
   async function runTest() {
+    if (!yenInputsOk()) return;
     setBusy(true); setRes(null);
     try {
       const r = await fetch('/api/admin/valuation-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'test', settings: draft, test: t }) });
@@ -84,7 +100,7 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
         <Toggle on={s.enabled} onChange={(v) => set('enabled', v)} label="相場情報での補正を使う（オフなら価格表だけ）" />
         <div className="grid gap-3 sm:grid-cols-2">
           <Num label="係数" value={s.coefficient} step={0.01} onChange={(v) => set('coefficient', v)} help="表示額 ＝ 相場の推定 × 係数 − 諸費用。0.83 が今までと同じ" />
-          <Num label="諸費用" value={s.fixedCost} step={1000} suffix="円" onChange={(v) => set('fixedCost', v)} help="陸送・手続きなど1台あたりの費用" />
+          <Yen label="諸費用" value={s.fixedCost} max={2_000_000} onChange={(v) => set('fixedCost', v)} help="陸送・手続きなど1台あたりの費用" />
           <Num label="表示する幅" value={s.spreadPct} step={1} suffix="±%" onChange={(v) => set('spreadPct', v)} />
           <Num label="お客様を待たせる上限" value={s.timeoutMs / 1000} step={1} suffix="秒" onChange={(v) => set('timeoutMs', Math.round(v * 1000))} help="超えたら価格表の金額で表示（調査は裏で続け、次の同じ車から反映）" />
           <Num label="相場情報の保存期間" value={s.cacheDays} step={1} suffix="日" onChange={(v) => set('cacheDays', v)} />
@@ -112,8 +128,8 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
         <Toggle on={s.haisha.enabled} onChange={(v) => setH('enabled', v)} label="車種の需要（部品・海外）で上乗せする" />
         <div className="grid gap-3 sm:grid-cols-3">
           <Num label="係数" value={s.haisha.coefficient} step={0.01} onChange={(v) => setH('coefficient', v)} />
-          <Num label="諸費用" value={s.haisha.fixedCost} step={1000} suffix="円" onChange={(v) => setH('fixedCost', v)} />
-          <Num label="上乗せの上限" value={s.haisha.maxUplift} step={10000} suffix="円" onChange={(v) => setH('maxUplift', v)} />
+          <Yen label="諸費用" value={s.haisha.fixedCost} max={1_000_000} onChange={(v) => setH('fixedCost', v)} />
+          <Yen label="上乗せの上限" value={s.haisha.maxUplift} max={3_000_000} onChange={(v) => setH('maxUplift', v)} />
         </div>
         <p className="text-xs text-slate-500">廃車は価格表のその場提示額より下げません。相場の推定 × 係数 − 諸費用 が上回るときだけ、上限までの範囲で上乗せします。</p>
 
@@ -148,7 +164,7 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-sm"><span className="font-bold">車名</span><input className="input mt-1 w-full" value={t.carName} onChange={(e) => setT({ ...t, carName: e.target.value })} /></label>
             <label className="text-sm"><span className="font-bold">状態</span><select className="input mt-1 w-full" value={t.run} onChange={(e) => setT({ ...t, run: e.target.value })}><option value="nostart">エンジンがかからない</option><option value="norun">かかるが走れない</option><option value="run">自走できる</option><option value="accident">事故で大きく損傷</option></select></label>
-            <label className="text-sm"><span className="font-bold">価格表のその場提示額（円）</span><input type="number" step={1000} className="input mt-1 w-full" value={t.tableOffer} onChange={(e) => setT({ ...t, tableOffer: Number(e.target.value) })} /></label>
+            <label className="text-sm"><span className="font-bold">価格表のその場提示額（円）</span><YenInput wrapClassName="mt-1" required value={t.tableOffer} onChange={(v) => { if (v != null) setT({ ...t, tableOffer: v }); }} /></label>
           </div>
         )}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={t.fresh} onChange={(e) => setT({ ...t, fresh: e.target.checked })} /> 保存済みの相場を使わずに調べ直す</label>

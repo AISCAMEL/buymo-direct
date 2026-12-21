@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { ClipboardCheck, Wallet, Gavel, ArrowRight } from 'lucide-react';
 import { requireDealer } from '@/lib/dealer';
@@ -198,7 +199,7 @@ function CarFields() {
 function Money({ name, label, required }: { name: string; label: string; required?: boolean }) {
   return (
     <div><label className="label">{label}{required ? ' *' : ''}（円）</label>
-      <input name={name} type="number" inputMode="numeric" required={required} className="input" placeholder="800000" /></div>
+      <YenInput name={name} required={required} placeholder="800,000" /></div>
   );
 }
 function Route() {

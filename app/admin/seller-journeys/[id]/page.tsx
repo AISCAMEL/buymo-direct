@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
@@ -64,9 +65,9 @@ export default async function JourneyAdminPage({ params, searchParams }: { param
         <p className="text-xs text-slate-500">お客様：{a.contact_name ?? '—'}／会員：{a.user_id ? 'あり' : 'なし（リンクから本人のアカウントに紐づきます）'}／地域：{a.prefecture ?? '—'}</p>
         <form action={presentOfferAction} className="grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="id" value={id} />
-          <label className="text-sm">今すぐ買取<input name="buy" className="input w-full" defaultValue={o?.buyPrice ?? def?.low ?? ''} required /></label>
-          <label className="text-sm">Direct 出品価格<input name="list" className="input w-full" defaultValue={o?.listPrice ?? def?.direct ?? ''} required /></label>
-          <label className="text-sm">買取保証額（承認者＝あなた）<input name="guarantee" className="input w-full" defaultValue={o?.guaranteePrice ?? def?.guarantee ?? ''} required /></label>
+          <label className="text-sm">今すぐ買取<YenInput name="buy" min={1} defaultValue={o?.buyPrice ?? def?.low} required /></label>
+          <label className="text-sm">Direct 出品価格<YenInput name="list" min={1} defaultValue={o?.listPrice ?? def?.direct} required /></label>
+          <label className="text-sm">買取保証額（承認者＝あなた）<YenInput name="guarantee" min={1} defaultValue={o?.guaranteePrice ?? def?.guarantee} required /></label>
           <label className="flex items-end gap-2 text-sm"><select name="pilot" className="input" defaultValue="on"><option value="on">試験運用（お客様に表示）</option><option value="off">担当者だけで確認</option></select></label>
           <button className="btn-primary sm:col-span-4" disabled={!ready}>この内容で提示する（LINE・メール・マイページでお知らせ）</button>
         </form>
@@ -127,7 +128,7 @@ export default async function JourneyAdminPage({ params, searchParams }: { param
           )}
           <form action={presentTermsAction} className="flex flex-wrap gap-2">
             <input type="hidden" name="id" value={id} />
-            <input name="list" placeholder={`出品価格（空なら ${formatYen(j.terms?.listPrice ?? o!.listPrice)}）`} className="input" />
+            <YenInput name="list" min={1} placeholder={`出品価格（空なら ${formatYen(j.terms?.listPrice ?? o!.listPrice)}）`} />
             <button className="btn-outline text-sm">{j.terms ? '条件を変更して再提示（再合意が必要）' : '出品条件を提示する'}</button>
           </form>
           {j.stage === 'agreed' && (

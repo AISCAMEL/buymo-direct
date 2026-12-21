@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireDealer } from '@/lib/dealer';
@@ -83,7 +84,7 @@ export async function updateInvoiceStatus(invoiceId: string, status: string): Pr
 /** 入金を記録し、入金合計・ステータスを再計算。 */
 export async function recordPayment(invoiceId: string, formData: FormData): Promise<void> {
   const { supabase, dealer, user } = (await requireDealer()) as any;
-  const amount = Math.max(0, Math.round(Number(formData.get('amount')) || 0));
+  const amount = yenOf(formData.get('amount')) ?? 0;
   if (amount <= 0) return;
   const method = String(formData.get('method') || 'bank');
   const note = String(formData.get('note') || '').trim() || null;

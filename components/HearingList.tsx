@@ -1,3 +1,4 @@
+import { formatYenInput } from '@/lib/yen';
 import { Phone, Car } from 'lucide-react';
 import type { HearingSheet } from '@/lib/hearing';
 import { ProposalButton } from '@/components/ProposalButton';
@@ -25,10 +26,10 @@ export function HearingList({ sheets }: { sheets: HearingSheet[] }) {
               {s.store_label ? `　［${s.store_label}］` : ''}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-              {h.hopePrice && <span>希望 ¥{h.hopePrice}</span>}
+              {h.hopePrice && <span>希望 ¥{formatYenInput(h.hopePrice)}</span>}
               {h.sellTiming && <span>時期：{h.sellTiming}</span>}
               {!!(h.motives && h.motives.length) && <span>理由：{h.motives.join('・')}</span>}
-              {comps.length > 0 && <span className="font-bold text-coral-600">他社：{comps.map((c) => `${c.name || '他社'} ¥${c.price || '?'}`).join('／')}</span>}
+              {comps.length > 0 && <span className="font-bold text-coral-600">他社：{comps.map((c) => `${c.name || '他社'} ¥${formatYenInput(c.price) || '?'}`).join('／')}</span>}
             </div>
             {h.situation && <p className="mt-1 text-xs text-slate-500">状況：{h.situation}</p>}
             {h.conditionNote && <p className="mt-1 text-xs text-slate-500">状態：{h.conditionNote}</p>}

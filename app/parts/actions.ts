@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
@@ -29,9 +30,9 @@ export async function createPartAuction(formData: FormData): Promise<{ ok: boole
   const description = String(formData.get('description') || '').trim() || null;
   const category = toCategory(String(formData.get('category') || 'other'));
   const item_condition = String(formData.get('item_condition') || 'used') === 'new' ? 'new' : 'used';
-  const startPrice = Math.max(0, Math.round(Number(formData.get('start_price')) || 0));
-  const buy_now_price = intOrNull(formData.get('buy_now_price'));
-  const reserve_price = intOrNull(formData.get('reserve_price'));
+  const startPrice = yenOf(formData.get('start_price')) ?? 0;
+  const buy_now_price = yenOf(formData.get('buy_now_price')) || null;
+  const reserve_price = yenOf(formData.get('reserve_price')) || null;
   const days = [1, 3, 5, 7].includes(Number(formData.get('duration'))) ? Number(formData.get('duration')) : 3;
   const fit_maker = String(formData.get('fit_maker') || '').trim() || null;
   const fit_model = String(formData.get('fit_model') || '').trim() || null;
@@ -78,9 +79,9 @@ export async function createPartAuction(formData: FormData): Promise<{ ok: boole
 /** 入札する（代理入札対応）。入力額を上限として、最小額で自動的にリードする。 */
 export async function placeBid(formData: FormData): Promise<{ ok: boolean; error?: string; info?: string } | void> {
   const auctionId = String(formData.get('auction_id') || '');
-  const amount = Math.round(Number(formData.get('amount')) || 0);
+  const amount = yenOf(formData.get('amount')) ?? 0;
   // 代理入札の上限（任意。未指定なら amount をそのまま上限に）
-  const maxRaw = Math.round(Number(formData.get('max_amount')) || 0);
+  const maxRaw = yenOf(formData.get('max_amount')) ?? 0;
   const maxAmount = maxRaw > 0 ? Math.max(maxRaw, amount) : null;
   if (!auctionId || amount <= 0) return { ok: false, error: '入札額を入力してください。' };
 

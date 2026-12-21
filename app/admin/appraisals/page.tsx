@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { AppraisalQuoteForm } from './AppraisalQuoteForm';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
 import { ClipboardCheck, Inbox, Phone, Mail, User } from 'lucide-react';
 import { formatYen } from '@/lib/format';
 import { diagnosisLabel, sellTimingLabel } from '@/lib/appraisal-diagnosis';
-import { sendAppraisalToBuyback, reassessAppraisal, markAppraisalInReview, quoteAppraisal } from './actions';
+import { sendAppraisalToBuyback, reassessAppraisal, markAppraisalInReview } from './actions';
 import { initialLadder, suggestedLadder, quoteDefaults, hqQuote, type AppraisalPricingRow } from '@/lib/hq-pricing';
 import type { PriceLadder } from '@/lib/price-ladder';
 
@@ -117,29 +118,7 @@ function HqPricingPanel({ r }: { r: Row }) {
         )}
       </div>
 
-      <form action={quoteAppraisal} className="mt-3 grid gap-2 border-t border-navy-100 pt-3 sm:grid-cols-5">
-        <input type="hidden" name="id" value={r.id} />
-        {([
-          ['hq_market', '市場相場（参考）', d?.market],
-          ['hq_direct', 'ダイレクト推奨価格 *', d?.direct],
-          ['price_low', 'すぐ買取（下限）*', d?.low],
-          ['price_high', 'すぐ買取（上限）*', d?.high],
-          ['hq_guarantee', '買取保証', d?.guarantee],
-        ] as const).map(([name, label, v]) => (
-          <label key={name} className="block">
-            <span className="block text-xs font-bold text-slate-500">{label}</span>
-            <input name={name} type="number" min={0} step={1000} defaultValue={v ?? undefined} required={label.endsWith('*')} className="input h-9 w-full text-sm" />
-          </label>
-        ))}
-        <label className="block sm:col-span-5">
-          <span className="block text-xs font-bold text-slate-500">お客さまへのコメント（任意）</span>
-          <textarea name="hq_comment" rows={2} defaultValue={r.hq_comment ?? ''} placeholder="例：記録簿あり・ワンオーナーのため、AI査定より上げてご提示します。" className="input w-full text-sm" />
-        </label>
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-5">
-          <button type="submit" className="btn-accent h-9 px-4 text-sm">{quoted ? '提示し直す' : 'この内容でお客さまに提示する'}</button>
-          <span className="text-xs text-slate-400">初期値は ②（なければ①）。提示すると「査定完了」になり、LINE・マイページのお知らせ・メールで届きます。</span>
-        </div>
-      </form>
+      <AppraisalQuoteForm id={r.id} defaults={d} comment={r.hq_comment ?? ''} quoted={!!quoted} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
+import { yenOf } from '@/lib/yen';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DEAL_METHODS, isDealMethod, type DealMethod } from '@/lib/deal-method';
@@ -29,8 +31,7 @@ function pathFromUrl(url: string): string | null {
 }
 
 function numOrNull(v: FormDataEntryValue | null): number | null {
-  const n = Number(String(v ?? '').replace(/[^\d.-]/g, ''));
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  return yenOf(v) || null;
 }
 
 type ImageItem = {
@@ -93,7 +94,7 @@ export function ListingForm({
   const wizardAiMax       = sp.get('ai_price_max') ? Number(sp.get('ai_price_max')) : null;
   const wizardType        = (sp.get('listing_type') ?? initial?.listing_type ?? 'direct') as 'direct' | 'proxy';
 
-  const priceRef = useRef<HTMLInputElement>(null);
+  const [price, setPrice] = useState<number | null>(listing?.price ?? (wizardAiMin && wizardAiMax ? Math.round((wizardAiMin + wizardAiMax) / 2) : null));
   const [maker, setMaker] = useState(listing?.maker ?? wizardMaker);
   const [modelVal, setModelVal] = useState(listing?.model ?? wizardModel);
   const [year, setYear] = useState(listing?.year ?? wizardYear ?? CURRENT_YEAR - 3);
@@ -735,23 +736,12 @@ export function ListingForm({
                 🤖 AI推定: {formatYen(wizardAiMin)} 〜 {formatYen(wizardAiMax)}
               </p>
             )}
-            <input
-              ref={priceRef}
-              name="price"
-              type="number"
-              required
-              min={1}
-              defaultValue={listing?.price ?? (wizardAiMin && wizardAiMax ? Math.round((wizardAiMin + wizardAiMax) / 2) : undefined)}
-              className="input"
-              placeholder="1500000"
-            />
+            <YenInput name="price" required min={1} value={price} onChange={setPrice} placeholder="1,500,000" aria-label="価格（円）" />
             <PriceGuide
               maker={maker}
               model={modelVal}
               year={year}
-              onApply={(p) => {
-                if (priceRef.current) priceRef.current.value = String(p);
-              }}
+              onApply={setPrice}
             />
             {dealerId && <p className="mt-1 text-xs text-slate-400">※ ここは「車両本体価格」です。諸費用は下記に入力してください。</p>}
           </div>
@@ -775,14 +765,7 @@ export function ListingForm({
               ] as const).map(([key, label]) => (
                 <div key={key}>
                   <label className="label">{label}（円）</label>
-                  <input
-                    name={key}
-                    type="number"
-                    min={0}
-                    defaultValue={(listing as unknown as Record<string, number | null>)?.[key] ?? undefined}
-                    className="input"
-                    placeholder="0"
-                  />
+                  <YenInput name={key} defaultValue={(listing as unknown as Record<string, number | null>)?.[key]} placeholder="0" aria-label={`${label}（円）`} />
                 </div>
               ))}
             </div>

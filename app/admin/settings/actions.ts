@@ -1,5 +1,6 @@
 'use server';
 
+import { normalizeYen } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { adminContext, logAdminChange } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -7,7 +8,7 @@ import { getPricingConfig, getBankAccount, type BankAccount } from '@/lib/settin
 import { mergePricingConfig, type PricingConfig } from '@/lib/pricing-config';
 
 const n = (fd: FormData, key: string, fallback: number): number => {
-  const v = Number(fd.get(key));
+  const v = Number(normalizeYen(fd.get(key))); // カンマ付きでも受け取る（％・年・km の小数はそのまま）
   return Number.isFinite(v) && v >= 0 ? v : fallback;
 };
 // 符号あり（割引でマイナス可）

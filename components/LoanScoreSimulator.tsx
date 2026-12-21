@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState, useMemo } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { calculateLoanScore } from '@/lib/loan-score';
@@ -40,25 +41,11 @@ export function LoanScoreSimulator() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">車両価格（円）</label>
-          <input
-            type="number"
-            value={vehiclePrice}
-            step="10000"
-            min="0"
-            onChange={e => setVehiclePrice(Number(e.target.value))}
-            className="input w-full"
-          />
+          <YenInput value={vehiclePrice} onChange={(v) => setVehiclePrice(v ?? 0)} aria-label="車両価格（円）" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">頭金（円）</label>
-          <input
-            type="number"
-            value={downPayment}
-            step="10000"
-            min="0"
-            onChange={e => setDownPayment(Number(e.target.value))}
-            className="input w-full"
-          />
+          <YenInput value={downPayment} onChange={(v) => setDownPayment(v ?? 0)} aria-label="頭金（円）" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">返済期間</label>

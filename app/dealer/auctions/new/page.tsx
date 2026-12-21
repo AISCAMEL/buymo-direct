@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { requireDealer } from '@/lib/dealer';
@@ -28,7 +29,7 @@ export default async function NewAuctionPage() {
           <div><label className="label">メーカー</label><input name="maker" className="input" placeholder="トヨタ" /></div>
           <div><label className="label">年式（西暦）</label><input name="model_year" type="number" className="input" placeholder="2019" /></div>
           <div><label className="label">走行距離（km）</label><input name="mileage" type="number" className="input" placeholder="45000" /></div>
-          <div><label className="label">希望落札価格（円）</label><input name="reserve_price" type="number" className="input" placeholder="1200000" /></div>
+          <div><label className="label">希望落札価格（円）</label><YenInput name="reserve_price" placeholder="1,200,000" /></div>
         </div>
         <button type="submit" className="btn-accent w-full">この内容で出品する</button>
       </form>

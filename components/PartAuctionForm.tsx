@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState, useRef } from 'react';
 import { ImagePlus, Loader2, X, Gavel, Sparkles, TrendingUp } from 'lucide-react';
 import { createPartAuction } from '@/app/parts/actions';
@@ -33,8 +34,8 @@ export function PartAuctionForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const [images, setImages] = useState<string[]>([]);
   const [description, setDescription] = useState('');
-  const [startPrice, setStartPrice] = useState('');
-  const [buyNow, setBuyNow] = useState('');
+  const [startPrice, setStartPrice] = useState<number | null>(null);
+  const [buyNow, setBuyNow] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +69,8 @@ export function PartAuctionForm() {
 
   function applySuggestion() {
     if (!suggestion) return;
-    if (suggestion.start > 0) setStartPrice(String(suggestion.start));
-    if (suggestion.buy_now > 0) setBuyNow(String(suggestion.buy_now));
+    if (suggestion.start > 0) setStartPrice(suggestion.start);
+    if (suggestion.buy_now > 0) setBuyNow(suggestion.buy_now);
   }
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -188,17 +189,15 @@ export function PartAuctionForm() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className="label">開始価格（円）*</label>
-          <input name="start_price" type="number" min={0} step={100} required className="input" placeholder="1000"
-            value={startPrice} onChange={(e) => setStartPrice(e.target.value)} />
+          <YenInput name="start_price" required placeholder="1,000" value={startPrice} onChange={setStartPrice} />
         </div>
         <div>
           <label className="label">最低落札価格（任意）</label>
-          <input name="reserve_price" type="number" min={0} step={100} className="input" placeholder="未設定可" />
+          <YenInput name="reserve_price" placeholder="未設定可" />
         </div>
         <div>
           <label className="label">即決価格（任意）</label>
-          <input name="buy_now_price" type="number" min={0} step={100} className="input" placeholder="未設定可"
-            value={buyNow} onChange={(e) => setBuyNow(e.target.value)} />
+          <YenInput name="buy_now_price" placeholder="未設定可" value={buyNow} onChange={setBuyNow} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">

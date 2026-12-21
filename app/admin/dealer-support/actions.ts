@@ -1,5 +1,6 @@
 'use server';
 
+import { checkYen } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { adminContext } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -21,8 +22,9 @@ export async function decideSupportRequest(id: string, formData: FormData): Prom
 
   const status = String(formData.get('status') || '');
   if (!isDecision(r.kind, status)) return;
-  const raw = String(formData.get('hq_amount') || '').replace(/[^0-9]/g, '');
-  let hqAmount: number | null = raw ? Number(raw) : null;
+  const amount0 = checkYen(formData.get('hq_amount'));
+  if (!amount0.ok) return; // 使えない金額のまま返答しない（画面側で理由を出して止めている）
+  let hqAmount: number | null = amount0.value;
   // OK なら加盟店の査定額、承認で金額未入力なら希望額をそのまま採用
   if (status === 'ok' && hqAmount == null) hqAmount = r.self_price;
   if (status === 'approved' && hqAmount == null) hqAmount = r.requested_amount;

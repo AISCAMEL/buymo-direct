@@ -2,6 +2,7 @@
 // 申込・事業者区分・課金台帳・契約・口コミ・会計・通知・設定をひとつにまとめた運営画面。
 // mode="sandbox"：社内テスト（ブラウザ内だけ。本番DBに書かない・通知を送らない）
 // mode="live"：本番（管理者だけ。/api/ops 経由）
+import { YenInput } from '@/components/YenInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Snapshot } from '@/lib/ops-core/rpc';
 import {
@@ -407,7 +408,10 @@ function SettingsTab({ snap, busy, run }: P) {
       <h2 className="text-base font-bold">設定</h2>
       <p className="text-sm text-slate-600">未確定のものは空欄のままにしてください。空欄の間は「未確定」と表示し、請求・仕訳に金額を出しません。変更しても過去の台帳の記録は変わりません。</p>
       <form className="grid gap-3 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run('saveSettings', { form: f }, '設定を保存しました'); }}>
-        {field('inquiry_unit_price', '問い合わせ1件の単価（税抜・円）', '空欄＝未確定', 'number')}
+        <label className="grid content-start gap-1 text-sm"><span className="font-semibold">問い合わせ1件の単価（税抜・円）</span>
+          <YenInput className={input} max={1_000_000} value={f.inquiry_unit_price === '' ? null : Number(f.inquiry_unit_price)} onChange={(v) => setF({ ...f, inquiry_unit_price: v == null ? '' : String(v) })} />
+          <span className="text-xs text-slate-500">空欄＝未確定</span>
+        </label>
         {field('monthly_cap', '月の課金上限（件）', '空欄＝上限なし（未確定）', 'number')}
         {field('duplicate_days', '重複とみなす日数', '同じ電話番号・メールからの問い合わせをこの日数内は課金しない', 'number')}
         {field('tax_rate_pct', '消費税率（%）', undefined, 'number')}

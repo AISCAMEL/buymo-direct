@@ -1,5 +1,7 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
+import { YEN_MAX } from '@/lib/yen';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
@@ -47,6 +49,7 @@ export function QuoteForm({
 
   async function submit() {
     setError(null);
+    if (!yenInputsOk()) return;
     setSaving(true);
     const res = await createQuote({
       listingId: presetVehicle?.listingId ?? null,
@@ -94,12 +97,14 @@ export function QuoteForm({
                 onChange={(e) => setRow(i, { label: e.target.value })}
                 placeholder="項目名"
               />
-              <input
-                type="number"
-                className="input w-32"
-                value={r.amount || ''}
-                onChange={(e) => setRow(i, { amount: Math.round(Number(e.target.value) || 0) })}
+              {/* 値引きの行はマイナスも使える */}
+              <YenInput
+                wrapClassName="w-36"
+                min={-YEN_MAX}
+                value={r.amount || null}
+                onChange={(v) => setRow(i, { amount: v ?? 0 })}
                 placeholder="金額"
+                aria-label={`${r.label || '項目'}の金額（円）`}
               />
               <label className="flex items-center gap-1 text-xs text-slate-500">
                 <input type="checkbox" checked={r.taxable} onChange={(e) => setRow(i, { taxable: e.target.checked })} />
@@ -125,7 +130,7 @@ export function QuoteForm({
       <section className="card space-y-3 p-5">
         <div className="flex items-center justify-between">
           <label className="label mb-0">値引き（円）</label>
-          <input type="number" className="input w-40" value={discount || ''} onChange={(e) => setDiscount(Math.max(0, Math.round(Number(e.target.value) || 0)))} placeholder="0" />
+          <YenInput wrapClassName="w-40" value={discount || null} onChange={(v) => setDiscount(v ?? 0)} placeholder="0" aria-label="値引き（円）" />
         </div>
         <dl className="space-y-1 border-t border-slate-100 pt-3 text-sm">
           <div className="flex justify-between"><dt className="text-slate-500">小計</dt><dd className="font-bold">{yen(totals.subtotal)}</dd></div>

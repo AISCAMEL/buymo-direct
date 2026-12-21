@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState, useEffect } from 'react';
 import { Bell, BellOff, CheckCircle2 } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -95,14 +96,13 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
             </div>
             <div className="mb-4">
               <label className="text-xs font-bold text-slate-600 mb-1 block">通知する価格（円）</label>
-              <input
-                type="number"
+              <YenInput
                 value={targetPrice}
-                onChange={(e) => setTargetPrice(Number(e.target.value))}
+                onChange={(v) => setTargetPrice(v ?? 0)}
                 min={1}
                 max={currentPrice - 1}
-                step={10000}
-                className="input text-sm w-full"
+                className="input text-sm"
+                aria-label="通知する価格（円）"
               />
               <p className="text-xs text-slate-400 mt-1">
                 現在より {formatYen(currentPrice - targetPrice)} 安くなったら通知

@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { partnerCompleteCase } from '@/app/cases/actions';
@@ -45,15 +46,12 @@ export function CaseCompleteForm({
     <form action={partnerCompleteCase.bind(null, caseId)} className="w-full space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
       <div>
         <label className="text-xs font-bold text-slate-600">成約金額（税込・円）</label>
-        <input
-          type="number"
+        <YenInput
           name="amount"
-          min={0}
-          step={100}
           required
-          value={amount || ''}
-          onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
-          placeholder="例: 30000"
+          value={amount || null}
+          onChange={(v) => setAmount(v ?? 0)}
+          placeholder="例: 30,000"
           className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
         />
       </div>

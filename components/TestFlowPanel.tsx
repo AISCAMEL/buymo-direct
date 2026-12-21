@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Loader2, FlaskConical, Copy, Check, Trash2, ExternalLink } from 'lucide-react';
@@ -34,6 +35,7 @@ export function TestFlowPanel() {
   const [cleaned, setCleaned] = useState(false);
 
   function create() {
+    if (!yenInputsOk()) return;
     setError(null); setResult(null); setCleaned(false);
     startTransition(async () => {
       const res = await seedTestPurchase({ buyerEmail, sellerEmail, price });
@@ -75,7 +77,7 @@ export function TestFlowPanel() {
           </label>
           <label className="block">
             <span className="text-xs font-bold text-slate-500">テスト車両の価格（円）</span>
-            <input type="number" className="input mt-1" value={price} min={10000} onChange={(e) => setPrice(Number(e.target.value))} />
+            <YenInput wrapClassName="mt-1" value={price} min={10000} required onChange={(v) => setPrice(v ?? 0)} />
             <span className="mt-0.5 block text-[11px] text-slate-400">カード決済は上限あり。カードも試すなら30万円以下を推奨。</span>
           </label>
         </div>

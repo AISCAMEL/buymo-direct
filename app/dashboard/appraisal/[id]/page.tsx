@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -198,7 +199,7 @@ export default async function AppraisalCasePage({ params, searchParams }: { para
               <input type="hidden" name="id" value={id} />
               <label className="text-sm">メーカー<select name="maker" className="input w-full"><option value="">指定なし</option>{MAKERS.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
               <label className="text-sm">車種<input name="model" className="input w-full" placeholder="例：アクア" /></label>
-              <label className="text-sm">ご予算（上限）<input name="budget" inputMode="numeric" className="input w-full" placeholder="例：1500000" /></label>
+              <label className="text-sm">ご予算（上限）<YenInput name="budget" placeholder="例：1,500,000" /></label>
               <label className="text-sm">時期<select name="timing" className="input w-full">{Object.entries(TIMING_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
               <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="loan" /> ローンが使えるか、事前に確認したい</label>
               <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify" /> 条件に合うお車が出たら知らせてほしい（いつでも止められます）</label>

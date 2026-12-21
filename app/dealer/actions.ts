@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
@@ -121,8 +122,7 @@ export async function updateDealerProfile(formData: FormData): Promise<void> {
 function parseWorkCase(formData: FormData) {
   const str = (k: string) => String(formData.get(k) || '').trim() || null;
   const num = (k: string) => {
-    const v = Number(String(formData.get(k) || '').replace(/[^0-9]/g, ''));
-    return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
+    return yenOf(formData.get(k)) || null;
   };
   const r = Number(formData.get('rating'));
   return {
