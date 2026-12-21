@@ -7,7 +7,8 @@ import { followupsStopped } from '@/lib/leads/pipeline';
 import { BLOCK_KIND_LABEL, blockedMark } from '@/lib/leads/blocks';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
 import { LeadActions } from '../LeadActions';
-import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt } from '../labels';
+import { VehicleDetailCard } from '../VehicleDetailCard';
+import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt, jobNote, jobNoteCls } from '../labels';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '申込の詳細', robots: { index: false, follow: false } };
@@ -64,6 +65,8 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         </dl>
       </section>
 
+      <VehicleDetailCard lead={lead} jobs={jobs} />
+
       <section className="rounded-lg border bg-white p-4">
         <h2 className="mb-2 font-bold">状態を変える</h2>
         <LeadActions lead={lead} back="detail" />
@@ -89,7 +92,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
                 <span className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB_LABEL[j.status] ?? j.status}</span>
                 <span className="font-bold">{JOB[j.kind] ?? j.kind}</span>
                 <span className="text-xs text-slate-500">{j.sent_at ? `送信 ${fmt(j.sent_at)}` : `予定 ${fmt(j.next_attempt_at)}`}・{j.attempts}回</span>
-                {j.last_error && <span className="w-full text-xs text-red-700">{j.last_error}</span>}
+                {jobNote(j) && <span className={`w-full text-xs ${jobNoteCls(j.status)}`}>{jobNote(j)}</span>}
               </li>
             ))}
           </ul>

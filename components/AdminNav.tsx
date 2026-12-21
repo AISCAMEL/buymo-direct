@@ -25,7 +25,8 @@ const GROUPS: Group[] = [
     { href: '/admin/kyc', label: '本人確認審査' },
   ] },
   { title: '加盟店', items: [
-    { href: '/admin/franchise', label: '加盟申込' },
+    { href: '/admin/leads', label: '掲載店・加盟店の申込' },
+    { href: '/admin/franchise', label: '加盟申込（加盟金）' },
     { href: '/admin/dealers', label: '加盟店管理' },
     { href: '/admin/academy', label: 'アカデミー管理' },
   ] },

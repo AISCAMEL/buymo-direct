@@ -66,7 +66,13 @@ export function undecided(s: Settings): { key: string; label: string; note: stri
   return out;
 }
 
-/** 通知の送信モード。test（既定）は送らずに記録だけ。live は本番で明示的に有効にしたときだけ */
+/**
+ * 通知の送信モード。live は実際に送る／test は送らずに記録だけ。
+ * - 本番（VERCEL_ENV=production）：既定で live。止めたいときだけ OPS_NOTIFY_MODE=test（または off）を設定する
+ * - Preview・開発環境：OPS_NOTIFY_MODE の値に関係なく必ず test
+ */
 export function notifyMode(env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}): 'test' | 'live' {
-  return env.OPS_NOTIFY_MODE === 'live' && env.VERCEL_ENV === 'production' ? 'live' : 'test';
+  if (env.VERCEL_ENV !== 'production') return 'test';
+  const v = (env.OPS_NOTIFY_MODE ?? '').trim().toLowerCase();
+  return v === '' || v === 'live' ? 'live' : 'test';
 }

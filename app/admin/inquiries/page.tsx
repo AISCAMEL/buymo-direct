@@ -11,11 +11,12 @@ import { JOB, JOB_CLS, JOB_LABEL, fmt } from './labels';
 import { manualSetup } from '@/lib/leads/setup';
 import { CopyTextButton } from '@/components/CopyTextButton';
 import { SupabaseBlockStore } from '@/lib/leads/blocks';
+import { DealerLeadsNotice } from '@/components/admin/DealerLeadsNotice';
 
 export const dynamic = 'force-dynamic';
 
 export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ all?: string; r?: string; lead?: string }> }) {
-  await requireAdmin();
+  const { supabase } = await requireAdmin();
   const sp = await searchParams;
   const store = new SupabaseStore();
   const ready = await store.ready();
@@ -70,6 +71,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           <span className="ml-2 text-xs text-slate-500">業者の営業などは、各申込の「ブロックする」から登録できます。ブロック中の相手からの申込は対応中の一覧に出ません。</span>
         </p>
       )}
+
+      <DealerLeadsNotice supabase={supabase} />
 
       <section className="flex flex-wrap gap-2 text-xs" aria-label="通知の接続状況">
         {channels.map(([label, on]) => (
