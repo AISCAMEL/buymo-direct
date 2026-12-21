@@ -17,8 +17,10 @@ export class SupabaseCoreStore implements CoreStore {
     if (error) { if (error.code === '23505') return null; throw new Error(`${table}: ${error.message}`); }
     return data as Tables[T];
   }
-  async update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>) {
-    const { data, error } = await this.db().from(table).update(patch as never).eq('id', id).select().maybeSingle();
+  async update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>, where?: Partial<Tables[T]>) {
+    let q = this.db().from(table).update(patch as never).eq('id', id);
+    for (const [k, v] of Object.entries(where ?? {})) q = v === null ? q.is(k, null) : q.eq(k, v as never);
+    const { data, error } = await q.select().maybeSingle();
     if (error) throw new Error(`${table}: ${error.message}`);
     return (data as Tables[T]) ?? null;
   }

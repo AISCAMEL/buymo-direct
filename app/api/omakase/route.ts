@@ -3,7 +3,6 @@ import { applyFromArgs } from '@/lib/ops-core/rpc';
 import { validateApply } from '@/lib/ops-core/service';
 import { liveAllowed, liveCtx } from '@/lib/ops-core/live';
 import { SupabaseCoreStore } from '@/lib/ops-core/supabase-store';
-import { markIntakeHandled } from '@/lib/ops-core/bridge';
 import { intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { maskPhone } from '@/lib/leads/types';
 
@@ -30,9 +29,10 @@ export async function POST(req: Request) {
   try {
     const store = new SupabaseCoreStore();
     if (await store.ready()) {
-      const c = liveCtx('お客様');
+      // 受付の自動返信・社内通知は下の intakeLead が送る（二重に送らない）
+      const c = { ...liveCtx('お客様'), intakeHandled: true };
       const r = await applyFromArgs(c, args);
-      if (r.ok) { no = r.app.no; await markIntakeHandled(c, r.app.id); }
+      if (r.ok) no = r.app.no;
     }
   } catch (e) { console.error('[omakase] 申込管理への保存に失敗:', e instanceof Error ? e.message : e); }
 

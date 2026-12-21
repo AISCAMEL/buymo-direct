@@ -1,4 +1,4 @@
-// 本番の実行環境（サーバーだけ）。通知は OPS_NOTIFY_MODE=live を本番で明示したときだけ送る。
+// 本番の実行環境（サーバーだけ）。通知は本番だけ実際に送る（止めるときは OPS_NOTIFY_MODE=test。config.ts の notifyMode）。
 import 'server-only';
 import { liveTransport } from '@/lib/leads/transport';
 import { notifyMode } from './config';

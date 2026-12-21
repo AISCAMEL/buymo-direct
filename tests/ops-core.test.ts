@@ -38,10 +38,48 @@ test('査定申込 → 申込管理に保存 → 状態変更 → 通知（テ�
   for (const n of ns) assert.ok(!/AI|本部|\d[\d,]*円/.test(n.subject + n.body), n.subject);
 });
 
-test('本番でも OPS_NOTIFY_MODE=live を明示しない限り送らない', () => {
-  assert.equal(notifyMode({ VERCEL_ENV: 'production' }), 'test');
-  assert.equal(notifyMode({ VERCEL_ENV: 'preview', OPS_NOTIFY_MODE: 'live' }), 'test');
+test('通知は本番だけ既定で送る／Preview・開発は設定に関係なく送らない／本番も止められる', () => {
+  assert.equal(notifyMode({ VERCEL_ENV: 'production' }), 'live');
   assert.equal(notifyMode({ VERCEL_ENV: 'production', OPS_NOTIFY_MODE: 'live' }), 'live');
+  for (const v of ['test', 'off', 'TEST', 'false']) assert.equal(notifyMode({ VERCEL_ENV: 'production', OPS_NOTIFY_MODE: v }), 'test');
+  for (const e of ['preview', 'development', undefined]) assert.equal(notifyMode({ VERCEL_ENV: e, OPS_NOTIFY_MODE: 'live' }), 'test');
+});
+
+function liveOf(c: S.Ctx, result: { ok: boolean; error?: string } = { ok: true }) {
+  const sent: string[] = [];
+  const live: S.Ctx = { ...c, mode: 'live', transport: { async send(n) { sent.push(`${n.template}:${n.channel}`); await new Promise((r) => setTimeout(r, 5)); return result; } } };
+  return { live, sent };
+}
+
+test('本番：受付の通知は送らず（既存の仕組みが送る）、状況の変更だけその場で1回送る', async () => {
+  const { c } = ctx();
+  const { live, sent } = liveOf(c);
+  const a = await S.submitApplication({ ...live, intakeHandled: true }, kaitori());
+  const id = a.ok ? a.app.id : '';
+  assert.ok((await c.store.list('ops_notifications')).every((n) => n.status === 'skipped' && n.last_error === '既存の受付の仕組みで送信'));
+  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'contacted' });
+  assert.deepEqual(sent, ['status:email']);
+  await ADMIN_METHODS.dispatch(live, {});
+  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'appraising' });
+  assert.equal(sent.length, 1, '社内だけの状況は送らない・再処理でも二重に送らない');
+  assert.equal((await c.store.list('ops_notifications', { status: 'sent' })).length, 1);
+});
+
+test('本番：同時に処理しても1回だけ・ほかの申込の分は送らない・古い送信待ちは送らない・失敗は記録', async () => {
+  const { c } = ctx();
+  const { live, sent } = liveOf(c);
+  const mk = async () => { const a = await S.submitApplication({ ...live, intakeHandled: true }, kaitori()); const id = a.ok ? a.app.id : ''; await S.setApplicationStatus(live, id, 'contacted'); return id; };
+  const one = await mk(); await mk();
+  await Promise.all([S.dispatch(live, one), S.dispatch(live, one), S.dispatch(live, one)]);
+  assert.equal(sent.length, 1);
+  const later: S.Ctx = { ...live, now: () => new Date('2026-12-20T01:00:00Z') };
+  assert.equal((await S.dispatch(later)).skipped, 1);
+  assert.equal(sent.length, 1);
+  const bad = liveOf(c, { ok: false, error: 'Resend 422' });
+  const three = await mk();
+  const app = await S.dispatch(bad.live, three);
+  assert.equal(app.failed, 1);
+  assert.equal((await c.store.list('ops_notifications', { ref_id: three, status: 'failed' }))[0].last_error, 'Resend 422');
 });
 
 test('live でもテストデータ（is_test）は送らない／宛先なしは送らない', async () => {

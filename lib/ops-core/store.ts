@@ -25,7 +25,8 @@ export interface CoreStore {
   ready(): Promise<boolean>;
   /** 一意の列が既にあれば入れずに null を返す */
   insert<T extends TableName>(table: T, row: Tables[T]): Promise<Tables[T] | null>;
-  update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>): Promise<Tables[T] | null>;
+  /** where を渡すと、今の値が一致するときだけ更新する（しなければ null）。同時に処理しても1回だけにするため */
+  update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>, where?: Partial<Tables[T]>): Promise<Tables[T] | null>;
   get<T extends TableName>(table: T, id: string): Promise<Tables[T] | null>;
   list<T extends TableName>(table: T, where?: Partial<Tables[T]>): Promise<Tables[T][]>;
   getSettings(): Promise<Partial<Settings>>;
@@ -53,9 +54,9 @@ export class MemoryCoreStore implements CoreStore {
     rows.push(structuredClone(row));
     return structuredClone(row);
   }
-  async update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>) {
+  async update<T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>, where?: Partial<Tables[T]>) {
     const r = (this.data[table] as Tables[T][]).find((x) => (x as { id: string }).id === id);
-    if (!r) return null;
+    if (!r || Object.entries(where ?? {}).some(([k, v]) => (r as Record<string, unknown>)[k] !== v)) return null;
     Object.assign(r, patch);
     return structuredClone(r);
   }

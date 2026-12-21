@@ -3,7 +3,7 @@ import { STATUS_LABEL, type Job, type Lead } from '@/lib/leads/types';
 import { followupsStopped } from '@/lib/leads/pipeline';
 import { blockedMark } from '@/lib/leads/blocks';
 import { LeadActions } from './LeadActions';
-import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt } from './labels';
+import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt, jobNote } from './labels';
 
 /** 対応中の申込1件のカード。just は、いま押した操作の結果（このカードの申込のとき） */
 export function LeadCard({ lead: l, jobs, just }: { lead: Lead; jobs: Job[]; just: { ok: boolean; msg: string } | null }) {
@@ -25,7 +25,7 @@ export function LeadCard({ lead: l, jobs, just }: { lead: Lead; jobs: Job[]; jus
       <p className="mt-1 text-xs text-slate-500">電話 {l.phone_norm ?? '—'}　メール {l.email_norm ?? '—'}　入口：{l.refs.filter((r) => r.table !== 'board').map((r) => r.source).join(' → ')}</p>
       <div className="mt-2 flex flex-wrap gap-1">
         {jobs.map((j) => (
-          <span key={j.id} title={j.last_error ?? ''} className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB[j.kind] ?? j.kind}：{JOB_LABEL[j.status]}</span>
+          <span key={j.id} title={jobNote(j) ?? ''} className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB[j.kind] ?? j.kind}：{JOB_LABEL[j.status]}</span>
         ))}
       </div>
       <div className="mt-3">

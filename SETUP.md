@@ -48,26 +48,26 @@ https://yourdomain.com/auth/callback      # 本番
 2. **プロバイダー** を選択または新規作成
 3. **新規チャネル作成 → LINE ログイン** を選択
 4. チャネル情報を入力して作成
-5. **チャネル設定 → LINE ログイン設定 → コールバック URL** に以下を追加:
+5. **LINEログイン設定 → コールバックURL** に以下を1行ずつ登録（完全一致。末尾に `/` を付けない）:
    ```
-   https://<project-ref>.supabase.co/auth/v1/callback
+   https://buymo.me/api/auth/line/callback
+   https://buymo-direct.vercel.app/api/auth/line/callback
    ```
-6. **チャネル基本設定** タブから **Channel ID** と **Channel secret** をコピー
+   LINEログインは Supabase のプロバイダーではなく、アプリの `/api/auth/line` で処理します。
+   登録がない・違うと、LINE の画面で `400 Bad Request` になります。
+6. チャネルを **公開済み** にする（「開発中」のままだと、チャネルの権限を持つ人以外はログインできません）
+7. **チャネル基本設定** タブの **チャネルID** と **チャネルシークレット** を確認
 
-### 2. Supabase に登録
+### 2. Vercel の環境変数に登録
 
-1. Supabase Dashboard → **Authentication → Providers → LINE**
-2. **Enable** をオンにする
-3. **Client ID**（= Channel ID）と **Client Secret**（= Channel secret）を貼り付けて保存
+- `LINE_LOGIN_CHANNEL_ID`（= チャネルID）
+- `LINE_LOGIN_CHANNEL_SECRET`（= チャネルシークレット）
+
+Messaging API（公式LINE）のチャネルではなく、LINEログインのチャネルの値を入れます。
 
 ### 3. スコープ
 
-`SocialLoginButtons` コンポーネントは LINE に対して以下のスコープをリクエストします:
-```
-profile openid email
-```
-LINE Developers Console の **チャネル設定 → スコープ** で `email` スコープの利用申請が
-必要な場合があります（審査不要の場合もあります）。
+`profile openid` のみ使います（`email` の利用申請は不要）。
 
 ---
 
@@ -88,7 +88,7 @@ LINE Developers Console の **チャネル設定 → スコープ** で `email` 
 | `provider is not enabled` | Supabase Dashboard でプロバイダーが Enable になっているか |
 | `redirect_uri_mismatch` | Supabase コールバック URL が各プロバイダーの許可リストに含まれているか |
 | ログイン後に元のページに戻らない | `Redirect URLs` にアプリの `/auth/callback` が追加されているか |
-| LINE でメールが取得できない | LINE Developers でメールスコープが承認されているか |
+| LINE の画面で `400 Bad Request` | 上記のコールバックURLが登録され、チャネルが「公開済み」か |
 
 ---
 

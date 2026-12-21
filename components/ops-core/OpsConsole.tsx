@@ -82,7 +82,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
       <div className={`rounded-xl px-4 py-3 text-sm ${mode === 'sandbox' ? 'bg-sky-50 text-sky-900' : 'bg-slate-100 text-slate-800'}`}>
         {mode === 'sandbox'
           ? 'テストモードです。データはこのブラウザの中だけに保存され、本番のデータベースには書き込みません。通知は送らずに「テスト」として記録します。'
-          : snap.mode === 'live' ? '本番の運営画面です。通知は送信されます。' : '本番の運営画面です。通知は現在テストモード（送らずに記録だけ）です。'}
+          : snap.mode === 'live' ? '本番の運営画面です。申込の状況を変えると、お客様へのお知らせメールが実際に送信されます（受付時の通知は既存の受付の仕組みが送るため、ここでは送りません）。' : '本番の運営画面です。通知は現在テストモード（送らずに記録だけ）です。環境変数 OPS_NOTIFY_MODE の設定で止めています。'}
       </div>
 
       {snap.undecided.length ? (
@@ -222,7 +222,7 @@ function AppsTab({ snap, busy, run, partnerName }: P & { partnerName: (id: strin
               <p className="text-sm text-slate-600">担当店：{partnerName(a.partner_id)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {nextStatuses(a.kind, a.status).map((s) => (
-                  <button key={s} type="button" className={btnSub} disabled={busy} onClick={() => run('setApplicationStatus', { id: a.id, to: s }, `「${statusLabel(a.kind, s)}」にしました（通知を作成）`)}>{statusLabel(a.kind, s)}へ</button>
+                  <button key={s} type="button" className={btnSub} disabled={busy} onClick={() => run('setApplicationStatus', { id: a.id, to: s }, `「${statusLabel(a.kind, s)}」にしました（お知らせの結果は「通知」タブ）`)}>{statusLabel(a.kind, s)}へ</button>
                 ))}
                 {receivers.length ? (
                   <select className="min-w-0 max-w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" defaultValue="" disabled={busy}

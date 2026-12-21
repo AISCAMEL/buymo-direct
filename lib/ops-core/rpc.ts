@@ -28,7 +28,12 @@ const num = (a: Args, k: string) => (typeof a[k] === 'number' ? (a[k] as number)
 /** 管理の操作（管理者だけ） */
 export const ADMIN_METHODS: Record<string, (c: Ctx, a: Args) => Promise<unknown>> = {
   snapshot: (c, a) => snapshot(c, str(a, 'month') || S.monthOf(c.now())),
-  setApplicationStatus: (c, a) => S.setApplicationStatus(c, str(a, 'id'), str(a, 'to') as never, str(a, 'note')),
+  // 本番では、状態を変えたらその申込の通知をその場で送る（送れなくても状態の変更は成立。結果は通知タブに残る）
+  setApplicationStatus: async (c, a) => {
+    const app = await S.setApplicationStatus(c, str(a, 'id'), str(a, 'to') as never, str(a, 'note'));
+    if (c.mode === 'live') await S.dispatch(c, app.id).catch((e) => console.error('[ops] 状況の通知に失敗:', e instanceof Error ? e.message : e));
+    return app;
+  },
   sendToPartner: (c, a) => S.sendToPartner(c, str(a, 'id'), str(a, 'partnerId')),
   dispatch: (c) => S.dispatch(c),
   createPartner: (c, a) => S.createPartner(c, { name: str(a, 'name'), kind: str(a, 'kind') === 'individual' ? 'individual' : 'shop', is_direct: a.is_direct === true, prefecture: str(a, 'prefecture') }),
