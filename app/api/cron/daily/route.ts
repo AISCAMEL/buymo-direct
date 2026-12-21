@@ -27,6 +27,7 @@ const TASKS = [
   '/api/cron/inquiries', // 申込の一元管理：送信失敗の再送
   '/api/cron/seller-journey', // 査定提示〜出品：出品期限・保証の選択期限・出品中のリマインダー
   '/api/cron/marketing', // 買取集客：週次の下書き（月曜）・口コミ返信案・承認済みの予約公開/投稿
+  '/api/integrations/carmel/sync?scope=live&dry=0', // 車買取の申込 → カーメルの買取査定：取り込めていない分の再送
 ];
 
 export async function GET(req: NextRequest) {
