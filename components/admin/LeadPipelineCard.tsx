@@ -44,6 +44,7 @@ export function LeadPipelineCard({ lead, now }: { lead: CardLead; now: number })
 
   function run(op: Op, input: OpInput = {}) {
     setError('');
+    if (op === 'issue' && !window.confirm(`${lead.name || 'この申込'} を加盟店として発行します（承認済みの加盟店を作成し、本人のアカウントを加盟店にします）。よろしいですか？`)) return;
     start(async () => {
       const res = await adminLeadStep(lead.id, op, input);
       if (!res.ok) { setError(res.error ?? '保存できませんでした。'); return; }
