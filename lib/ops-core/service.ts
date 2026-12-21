@@ -8,7 +8,9 @@ import {
 } from './types';
 
 export type Transport = { send(n: Notification): Promise<{ ok: boolean; error?: string }> };
-export type Ctx = { store: CoreStore; now: () => Date; actor: string; mode: 'test' | 'live'; transport?: Transport };
+export type Ctx = { store: CoreStore; now: () => Date; actor: string; mode: 'test' | 'live'; transport?: Transport;
+  /** 受付の通知（お客様への受付・社内の新着）を既存の受付の仕組みが送る。こちらでは最初から「送らない」で記録し、二重に送らない */
+  intakeHandled?: boolean };
 
 const iso = (c: Ctx) => c.now().toISOString();
 const jstMonth = (d: string | Date) => new Date(new Date(d).getTime() + 9 * 3_600_000).toISOString().slice(0, 7);
@@ -37,9 +39,10 @@ export const NOTIFY_ON: Record<ApplicationKind, ApplicationStatus[]> = {
 
 async function enqueue(c: Ctx, a: Application, template: string, channel: NotifyChannel, to: string | null): Promise<Notification | null> {
   const t = TEMPLATES[template](a);
+  const handled = !!c.intakeHandled && (template === 'received' || template === 'staff_new');
   const n: Notification = {
     id: newId(), dedupe_key: `app:${a.id}:${template}:${a.status}:${channel}`, channel, to_address: to, template,
-    subject: t.subject, body: t.body, ref_type: 'application', ref_id: a.id, status: 'pending', attempts: 0, last_error: null, created_at: iso(c), sent_at: null,
+    subject: t.subject, body: t.body, ref_type: 'application', ref_id: a.id, status: handled ? 'skipped' : 'pending', attempts: 0, last_error: handled ? '既存の受付の仕組みで送信' : null, created_at: iso(c), sent_at: null,
   };
   return c.store.insert('ops_notifications', n);
 }
@@ -49,16 +52,24 @@ async function notifyCustomer(c: Ctx, a: Application, template: 'received' | 'st
   if (a.line_linked) await enqueue(c, a, template, 'line', 'LINE連携済み');
 }
 
-/** 送信待ちを送る。テストモードでは送らずに「テスト」として記録する（外部には何も送らない） */
-export async function dispatch(c: Ctx): Promise<{ test: number; sent: number; failed: number; skipped: number }> {
+/** 作ってから時間が経った送信待ちは、内容が今の状況と合わないおそれがあるので送らない */
+const STALE_MS = 24 * 3_600_000;
+
+/**
+ * 送信待ちを送る（refId を渡すとその申込の分だけ）。テストモードでは送らずに「テスト」として記録する（外部には何も送らない）。
+ * 送る前に「送信待ち → 失敗（送信の途中）」へ条件付きで変えて取り合いを防ぐ。途中で止まっても二重には送らない。
+ */
+export async function dispatch(c: Ctx, refId?: string): Promise<{ test: number; sent: number; failed: number; skipped: number }> {
   const r = { test: 0, sent: 0, failed: 0, skipped: 0 };
-  for (const n of await c.store.list('ops_notifications', { status: 'pending' })) {
+  for (const n of await c.store.list('ops_notifications', refId ? { status: 'pending', ref_id: refId } : { status: 'pending' })) {
     const app = await c.store.get('ops_applications', n.ref_id);
     if (!n.to_address) { await c.store.update('ops_notifications', n.id, { status: 'skipped', last_error: '宛先がない' }); r.skipped++; continue; }
     if (c.mode === 'test' || !c.transport || app?.is_test) { await c.store.update('ops_notifications', n.id, { status: 'test', sent_at: iso(c), attempts: n.attempts + 1 }); r.test++; continue; }
+    if (c.now().getTime() - new Date(n.created_at).getTime() > STALE_MS) { await c.store.update('ops_notifications', n.id, { status: 'skipped', last_error: '作成から24時間を過ぎたため送らない' }, { status: 'pending' }); r.skipped++; continue; }
+    if (!(await c.store.update('ops_notifications', n.id, { status: 'failed', last_error: '送信の途中で止まった（届いたか未確認）', attempts: n.attempts + 1 }, { status: 'pending' }))) continue;
     const res = await c.transport.send(n).catch((e) => ({ ok: false, error: String(e) }));
-    if (res.ok) { await c.store.update('ops_notifications', n.id, { status: 'sent', sent_at: iso(c), attempts: n.attempts + 1 }); r.sent++; }
-    else { await c.store.update('ops_notifications', n.id, { status: 'failed', last_error: res.error ?? '送信失敗', attempts: n.attempts + 1 }); r.failed++; }
+    if (res.ok) { await c.store.update('ops_notifications', n.id, { status: 'sent', sent_at: iso(c), last_error: null }); r.sent++; }
+    else { await c.store.update('ops_notifications', n.id, { last_error: res.error ?? '送信失敗' }); r.failed++; }
   }
   return r;
 }

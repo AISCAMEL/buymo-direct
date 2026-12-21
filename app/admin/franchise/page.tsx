@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin';
+import { DealerLeadsNotice } from '@/components/admin/DealerLeadsNotice';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { formatYen, formatDateTime } from '@/lib/format';
 import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL } from '@/lib/franchise';
@@ -33,8 +34,10 @@ export default async function AdminFranchisePage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-black">買取加盟申込</h1>
-        <p className="text-sm text-slate-500">申込→（請求）→入金確認→承認で、加盟店作成・業者（買取加盟）・有料会員化まで自動で行います。</p>
+        <p className="text-sm text-slate-500">申込→（請求）→入金確認→承認で、加盟店作成・業者（買取加盟）・有料会員化まで自動で行います。ログインした方が加盟金の支払い方法を選んで申し込む画面（/franchise）の分だけが下に並びます。</p>
       </div>
+
+      <DealerLeadsNotice supabase={supabase} />
 
       {/* 動線（流入元）ダッシュボード */}
       {attr.total > 0 && (

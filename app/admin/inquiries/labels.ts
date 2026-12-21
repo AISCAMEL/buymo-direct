@@ -11,3 +11,17 @@ export const JOB_CLS: Record<string, string> = {
 };
 export const JOB_LABEL: Record<string, string> = { sent: '送信済み', pending: '送信待ち', skipped: '送らず', failed: '再送待ち', dead: '要確認' };
 export const fmt = (s: string) => new Date(s).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** 送信の記録に添える説明。設定名などの内部の言葉を、画面では平易な案内にする */
+export function jobNote(j: { kind: string; last_error: string | null }): string | null {
+  const e = j.last_error;
+  if (!e) return null;
+  if (e.includes('SLACK_KAITORI_WEBHOOK_URL')) return 'Slack通知は未設定です（案件ボードの通知で代替）';
+  if (e.includes('OPS_EMAIL 未設定')) return '社内メールの宛先が未設定のため送っていません';
+  if (e.includes('RESEND_API_KEY')) return 'メール送信が未設定のため送っていません';
+  if (e.includes('LINE_MESSAGING_ACCESS_TOKEN')) return '公式LINEが未設定のため送っていません';
+  if (e.includes('GAS_LEAD_URL')) return '案件ボードへの登録は止めています';
+  return e;
+}
+/** 赤字にするのは本当の失敗だけ（「送らない」は灰色の案内） */
+export const jobNoteCls = (status: string): string => (status === 'failed' || status === 'dead' ? 'text-red-700' : 'text-slate-600');
