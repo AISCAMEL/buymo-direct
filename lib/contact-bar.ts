@@ -13,3 +13,8 @@ export function contactBarMode(pathname: string): ContactBarMode {
   if (match(COMPACT_CONTACT_BAR)) return 'compact';
   return 'full';
 }
+
+/** 取引メッセージの詳細（/messages/<id>）。スマホでは入力欄を画面下に固定するため、下部メニューとフッターを出さない。 */
+export function isChatThread(pathname: string): boolean {
+  return /^\/messages\/[^/]+\/?$/.test(pathname);
+}

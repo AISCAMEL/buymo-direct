@@ -37,12 +37,12 @@
 | 結果 | `redirect('/dashboard/listings')` |
 
 ### 1.4 sendMessage
-| 入力 | `(conversationId: string, body: string)` |
+| 入力 | `(conversationId, body, attachmentUrl?, clientMessageId?)`。clientMessageId（UUID）は messages.id になり、同じ値の再送は1件にまとまる |
 |---|---|
 | 認可 | 会話当事者かつ本人送信（RLS） |
-| 検証 | `body.trim()` 空は `{error:'本文が空です'}` |
-| 効果 | messages 追加（→ trigger で last_message_at 更新、Realtime配信） |
-| 戻り | `{ error: string \| null }` |
+| 検証 | 本文も画像も無ければエラー。理由は `lib/message-send.ts` の `SEND_ERRORS` |
+| 効果 | messages 追加（Realtime配信）、last_message_at 更新（service role）、既読、通知（返答後に送信。失敗しても送信は成功） |
+| 戻り | `{ error: string \| null, message?, warning? }` |
 
 ### 1.5 createEscrow
 | 入力 | `(conversationId: string)` |

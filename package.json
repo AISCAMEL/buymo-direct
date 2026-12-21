@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "test:e2e:messages": "playwright test -c playwright.messages.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "build:kaitori-lp": "node --import tsx scripts/build-kaitori-lp.ts"
   },
