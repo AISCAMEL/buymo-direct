@@ -291,7 +291,7 @@ export function MessageThread({
     }
   }
   /** 定型文・AIの返信案は入力欄に入れるだけ。送信は本人が送信ボタンを押したときに行う */
-  function useQuickReply(phrase: string) {
+  function insertPhrase(phrase: string) {
     if (sendingRef.current) return;
     onTextChange(phrase);
     setTimeout(() => textareaRef.current?.focus(), 0);
@@ -409,7 +409,7 @@ export function MessageThread({
             <button
               key={q}
               type="button"
-              onClick={() => useQuickReply(q)}
+              onClick={() => insertPhrase(q)}
               className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"
             >
               {q.length > 18 ? `${q.slice(0, 18)}…` : q}
@@ -430,7 +430,7 @@ export function MessageThread({
               <button
                 key={i}
                 type="button"
-                onClick={() => { useQuickReply(c); setAiCands([]); }}
+                onClick={() => { insertPhrase(c); setAiCands([]); }}
                 className="block w-full rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-left text-sm text-slate-700 hover:border-teal-400"
               >
                 {c}
