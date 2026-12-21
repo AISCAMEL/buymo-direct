@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { MessageCircle, X, ArrowLeft, ArrowRight, ImagePlus, Loader2, CheckCircle2, Pencil, Phone } from 'lucide-react';
-import { CATALOG_MAKERS } from '@/lib/vehicle-catalog';
+import { DOMESTIC_MAKERS, IMPORT_MAKERS, OTHER_MAKER, POPULAR_MAKERS, modelChoices, normalizeSearch } from '@/lib/car-catalog';
 import { MILEAGE_OPTIONS } from '@/lib/mileage';
 import { PHONE_TEL, PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 import {
@@ -19,7 +19,7 @@ import {
 export const CHAT_CTA_LABEL = '入力が難しい方は、チャットで1つずつ答える';
 const OPEN_EVENT = 'buymo:open-valuation-chat';
 const STORE_KEY = 'buymo_valuation_chat_v1';
-const POPULAR_MAKERS = ['トヨタ', 'ホンダ', '日産', 'スズキ', 'ダイハツ', 'マツダ', 'スバル', '三菱'];
+const POPULAR: readonly string[] = POPULAR_MAKERS;
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 1980 + 1 }, (_, i) => CURRENT_YEAR + 1 - i);
 
@@ -156,7 +156,10 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
   const sidRef = useRef(Math.random().toString(36).slice(2, 12));
   const headingRef = useRef<HTMLElement | null>(null);
   const setHeading = (el: HTMLElement | null) => { headingRef.current = el; };
-  const [modelOptions, setModelOptions] = useState<string[]>([]);
+  const [learnedModels, setLearnedModels] = useState<string[]>([]);
+  // 車名で「分からない／その他」を選んだとき（自由入力）。一覧にない車名が入っていれば最初からこちら
+  const [modelOther, setModelOther] = useState(() => !!answers.model.trim() && !modelChoices(answers.maker).includes(answers.model.trim()));
+  const [modelFilter, setModelFilter] = useState('');
 
   // 回答は同じタブの中だけ保持（閉じても・再読み込みしても続きから）
   useEffect(() => {
@@ -174,17 +177,39 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
 
   useEffect(() => { headingRef.current?.focus(); }, [step, done]);
 
+  // 車名の一覧：車種カタログ（lib/car-catalog.ts・人気の順）をすぐ出し、DB・実出品から学習した車名があれば後ろに足す（査定ページと同じ）
   useEffect(() => {
-    if (!answers.maker) { setModelOptions([]); return; }
+    setLearnedModels([]);
+    if (!answers.maker || answers.maker === OTHER_MAKER) return;
     let alive = true;
     fetch(`/api/models?maker=${encodeURIComponent(answers.maker)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { models?: string[] } | null) => { if (alive) setModelOptions(Array.isArray(d?.models) ? d!.models!.slice(0, 200) : []); })
+      .then((d: { models?: string[] } | null) => { if (alive && Array.isArray(d?.models)) setLearnedModels(d!.models!.slice(0, 200)); })
       .catch(() => {});
     return () => { alive = false; };
   }, [answers.maker]);
+  const modelOptions = modelChoices(answers.maker, learnedModels);
 
   const set = useCallback((patch: Partial<ChatAnswers>) => { setError(null); setAnswers((a) => ({ ...a, ...patch })); }, []);
+
+  // メーカーを変えたら、前のメーカーの車名は消す（同じメーカーを押し直したときはそのまま）
+  function pickMaker(maker: string) {
+    if (maker === answers.maker) return;
+    setModelOther(false);
+    setModelFilter('');
+    set({ maker, model: '' });
+  }
+  function pickModel(model: string) {
+    setModelOther(false);
+    set({ model: answers.model === model && !modelOther ? '' : model });
+  }
+  function pickOtherModel() {
+    if (modelOther) return;
+    setModelOther(true);
+    set({ model: '' });
+  }
+  const filterKey = normalizeSearch(modelFilter);
+  const shownModels = filterKey ? modelOptions.filter((m) => normalizeSearch(m).includes(filterKey)) : modelOptions;
 
   function goNext() {
     const err = checkStep(step, answers);
@@ -253,6 +278,7 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
     try { sessionStorage.removeItem(STORE_KEY); } catch { /* noop */ }
     submittingRef.current = false;
     setAnswers(EMPTY_ANSWERS); setDone(false); setStep('car'); setReturnToConfirm(false); setError(null);
+    setModelOther(false); setModelFilter('');
   }
 
   const n = stepNumber(step);
@@ -337,27 +363,66 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
                         <div>
                           <p className="label">メーカー</p>
                           <div className="grid grid-cols-4 gap-1.5">
-                            {POPULAR_MAKERS.map((m) => (
-                              <button type="button" key={m} onClick={() => set({ maker: m, model: answers.maker === m ? answers.model : '' })}
+                            {POPULAR.map((m) => (
+                              <button type="button" key={m} onClick={() => pickMaker(m)}
                                 aria-pressed={answers.maker === m}
                                 className={`rounded-lg border-2 px-1 py-2 text-sm font-bold transition ${answers.maker === m ? 'border-navy-500 bg-navy-50 text-navy-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'}`}>
                                 {m}
                               </button>
                             ))}
                           </div>
-                          <select className="input mt-2" aria-label="その他のメーカー"
-                            value={POPULAR_MAKERS.includes(answers.maker) ? '' : answers.maker}
-                            onChange={(e) => e.target.value && set({ maker: e.target.value, model: '' })}>
-                            <option value="">{POPULAR_MAKERS.includes(answers.maker) ? 'その他のメーカーから選ぶ' : 'メーカーを選ぶ'}</option>
-                            {CATALOG_MAKERS.filter((m) => !POPULAR_MAKERS.includes(m)).map((m) => <option key={m} value={m}>{m}</option>)}
+                          <select className="input mt-2" aria-label="その他のメーカー" data-chat-maker-select
+                            value={POPULAR.includes(answers.maker) ? '' : answers.maker}
+                            onChange={(e) => e.target.value && pickMaker(e.target.value)}>
+                            <option value="">{POPULAR.includes(answers.maker) ? 'その他のメーカーから選ぶ' : 'メーカーを選ぶ'}</option>
+                            <optgroup label="国産">{DOMESTIC_MAKERS.filter((m) => !POPULAR.includes(m)).map((m) => <option key={m} value={m}>{m}</option>)}</optgroup>
+                            <optgroup label="輸入車">{IMPORT_MAKERS.map((m) => <option key={m} value={m}>{m}</option>)}</optgroup>
+                            <option value={OTHER_MAKER}>一覧にないメーカー</option>
+                            {answers.maker && answers.maker !== OTHER_MAKER && !POPULAR.includes(answers.maker) && !DOMESTIC_MAKERS.includes(answers.maker) && !IMPORT_MAKERS.includes(answers.maker) && (
+                              <option value={answers.maker}>{answers.maker}</option>
+                            )}
                           </select>
                         </div>
-                        <div>
-                          <label className="label" htmlFor="chat-model">車名（分からなければ空欄で大丈夫です）</label>
-                          <input id="chat-model" className="input" list="chat-model-options" value={answers.model} maxLength={80}
-                            onChange={(e) => set({ model: e.target.value })} placeholder="例）プリウス" disabled={!answers.maker} />
-                          <datalist id="chat-model-options">{modelOptions.map((m) => <option key={m} value={m} />)}</datalist>
-                        </div>
+                        {answers.maker && (
+                          <div data-chat-models>
+                            {modelOptions.length > 0 && (
+                              <>
+                                <p className="label" id="chat-model-label">{answers.maker}の車名（人気の順・分からなければ選ばなくて大丈夫です）</p>
+                                {modelOptions.length > 12 && (
+                                  <input type="search" className="input mb-2" value={modelFilter} onChange={(e) => setModelFilter(e.target.value)}
+                                    placeholder="車名で絞り込む（例：プリウス）" aria-label="車名で絞り込む" autoComplete="off" />
+                                )}
+                                <div role="group" aria-labelledby="chat-model-label" data-chat-model-list
+                                  className="grid max-h-[min(16rem,40dvh)] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:grid-cols-3">
+                                  {shownModels.map((m) => (
+                                    <button type="button" key={m} onClick={() => pickModel(m)} aria-pressed={!modelOther && answers.model === m}
+                                      className={`min-h-10 rounded-lg border-2 px-2 py-1.5 text-left text-[13px] font-bold leading-tight break-words transition ${!modelOther && answers.model === m ? 'border-navy-500 bg-navy-50 text-navy-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>
+                                      {m}
+                                    </button>
+                                  ))}
+                                  {shownModels.length === 0 && (
+                                    <p className="col-span-full px-2 py-3 text-center text-xs text-slate-500">見つかりませんでした。下の「分からない／その他」から入力できます。</p>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                            {modelOptions.length > 0 && (
+                              <button type="button" onClick={pickOtherModel} aria-pressed={modelOther} data-chat-model-other
+                                className={`mt-2 w-full rounded-lg border-2 px-3 py-2 text-sm font-bold transition ${modelOther ? 'border-navy-500 bg-navy-50 text-navy-700' : 'border-dashed border-slate-300 bg-white text-slate-600 hover:border-slate-400'}`}>
+                                分からない／その他（一覧にない）
+                              </button>
+                            )}
+                            {(modelOther || modelOptions.length === 0) && (
+                              <div className="mt-2">
+                                <label className="label" htmlFor="chat-model">
+                                  {answers.maker === OTHER_MAKER ? 'メーカー名・車名（分かる範囲で。空欄でも大丈夫です）' : '車名（分からなければ空欄で大丈夫です）'}
+                                </label>
+                                <input id="chat-model" className="input" value={answers.model} maxLength={80} autoComplete="off"
+                                  onChange={(e) => set({ model: e.target.value })} placeholder={answers.maker === OTHER_MAKER ? '例）○○ ○○' : '例）車検証の「車名」の欄'} />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 
