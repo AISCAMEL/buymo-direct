@@ -11,6 +11,16 @@ body {
   @apply bg-white text-slate-800 antialiased;
 }
 
+/* 画面下の固定バーぶん、本文の下に余白をとる（スクロールの最後でも、フッターやボタンが隠れないように）
+   --bottom-nav-h：スマホの下部メニュー（電話・LINEのバー＋ナビ＋ホームバー分の safe-area）の実際の高さ（BottomNavLinks が入れる）
+   --compare-bar-h：比較バーを出しているときの高さ（CompareBar が入れる）。読み込み前は従来の 7rem＋safe-area */
+body {
+  padding-bottom: calc(var(--bottom-nav-h, calc(7rem + env(safe-area-inset-bottom))) + var(--compare-bar-h, 0px));
+}
+@media (min-width: 640px) {
+  body { padding-bottom: var(--compare-bar-h, 0px); }
+}
+
 /* スマホ最適化：iOSの自動テキスト拡大を抑止し、横はみ出しを防ぐ */
 html {
   -webkit-text-size-adjust: 100%;

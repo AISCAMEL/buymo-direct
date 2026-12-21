@@ -42,7 +42,7 @@ function safeRedirect(raw: string | null): string {
   return v;
 }
 
-// メール確認・マジックリンク・LINEログインのトークンをセッションに交換する。
+// メール確認・マジックリンク・LINEログイン・パスワード再設定のトークンをセッションに交換する。
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
@@ -70,5 +70,7 @@ export async function GET(request: Request) {
     console.warn('[auth-callback] exchangeCode ' + JSON.stringify({ message: error.message, status: error.status }));
   }
 
+  // パスワード再設定のリンク（期限切れ・使用済み・別の端末で開いた等）は、再設定メールの申請画面へ戻す
+  if (redirect.startsWith('/login/reset')) return NextResponse.redirect(`${origin}/login/forgot?error=expired`);
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }

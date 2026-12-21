@@ -58,7 +58,7 @@ export function CompareButton({ listingId }: { listingId: string }) {
       {toast && (
         <div
           role="alert"
-          className="fixed bottom-36 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white shadow-lg"
+          className="fixed bottom-[calc(var(--bottom-nav-h,7.25rem)+var(--compare-bar-h,0px)+0.75rem)] left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-800 px-4 py-2 text-sm text-white shadow-lg"
         >
           比較は3台までです
         </div>

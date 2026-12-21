@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ClipboardList, CheckCircle2, Building2, Handshake, Lock, Banknote, ShieldCheck } from 'lucide-react';
-import { hqQuote, initialLadder } from '@/lib/hq-pricing';
+import { initialLadder } from '@/lib/hq-pricing';
+import { appraisalDisplay, appraisalBadge, validRange } from '@/lib/appraisal-display';
 import { createClient } from '@/lib/supabase/server';
 import { formatYen } from '@/lib/format';
 import { PREFECTURES } from '@/lib/constants';
@@ -21,12 +22,6 @@ const CONDITIONS = [
   { value: 'fair', label: '普通（修復歴なし）' },
   { value: 'poor', label: '難あり（修復歴・不具合あり）' },
 ];
-
-const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: '申請受付中', cls: 'bg-amber-100 text-amber-700' },
-  in_review: { label: '査定中', cls: 'bg-navy-100 text-navy-700' },
-  completed: { label: '査定完了', cls: 'bg-emerald-100 text-emerald-700' },
-};
 
 export default async function AppraisalPage() {
   const supabase = await createClient();
@@ -132,7 +127,9 @@ export default async function AppraisalPage() {
         <div className="space-y-3">
           <h2 className="font-bold">過去の査定依頼</h2>
           {(requests ?? []).map((r: any) => {
-            const s = STATUS[r.status] ?? STATUS.pending;
+            // 状態バッジと金額の表示は同じ判定から出す（査定中に前回の金額を出さない・金額の無い「査定完了」を出さない）
+            const d = appraisalDisplay(r);
+            const s = appraisalBadge(d);
             return (
               <div key={r.id} className="card p-4 flex items-start gap-4">
                 <div className="flex-1">
@@ -144,9 +141,9 @@ export default async function AppraisalPage() {
                       <span>査定結果とお手続き（{STAGE_LABEL[journeys.get(r.id)!]}）</span><span aria-hidden="true">→</span>
                     </Link>
                   ) : (() => {
-                    const q = hqQuote(r);
-                    const first = initialLadder(r);
-                    if (q) {
+                    const first = validRange(r.ai_price_low, r.ai_price_high) ? initialLadder(r) : null;
+                    if (d.kind === 'quote') {
+                      const q = d.quote;
                       const sell = (deal: 'direct' | 'escrow') => `/sell?fromAppraisal=${r.id}&deal=${deal}`;
                       return (
                         <div className="mt-3 space-y-3 rounded-xl border border-navy-100 bg-navy-50/50 p-4">
@@ -183,33 +180,38 @@ export default async function AppraisalPage() {
                         </div>
                       );
                     }
-                    if (r.status === 'completed' && r.price_low && r.price_high) {
+                    if (d.kind === 'range') {
                       return (
                         <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2">
                           <div className="flex items-center gap-1.5">
                             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                            <span className="font-black text-emerald-700">推定価格: {formatYen(r.price_low)} 〜 {formatYen(r.price_high)}</span>
+                            <span className="font-black text-emerald-700">推定価格: {formatYen(d.low)} 〜 {formatYen(d.high)}</span>
                           </div>
                         </div>
                       );
                     }
-                    if (r.status !== 'completed') {
+                    if (d.kind === 'checking') {
                       return (
-                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
-                          {r.status === 'in_review' ? '担当者が情報と写真を確認しています。' : 'お申し込みを受け付けました。'}
-                          金額が決まりしだい、LINE・このページ・メールでお知らせします。
-                          {first && <> （はじめのAI査定：すぐ買取 {formatYen(first.aiLower)}〜{formatYen(first.aiUpper)}）</>}
+                        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                          担当者が金額を確認しています。確定しだい、LINE・このページ・メールでお知らせします。
+                          お急ぎの場合はお電話（050-1721-5674）でもお問い合わせいただけます。
                         </p>
                       );
                     }
-                    return null;
+                    return (
+                      <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                        {d.reviewing ? '担当者が情報と写真を確認しています。' : 'お申し込みを受け付けました。'}
+                        金額が決まりしだい、LINE・このページ・メールでお知らせします。
+                        {d.ai && <> （はじめのAI査定：すぐ買取 {formatYen(d.ai.low)}〜{formatYen(d.ai.high)}・参考）</>}
+                      </p>
+                    );
                   })()}
                   {/* 買取 → ダイレクトへの切り替え */}
                   {journeys.has(r.id) ? null : r.listing_id ? (
                     <Link href={`/listings/${r.listing_id}`} className="mt-2 inline-block text-xs font-bold text-navy-600 hover:underline">
                       ダイレクト出品を見る →
                     </Link>
-                  ) : hqQuote(r) ? null : (
+                  ) : d.kind === 'quote' ? null : (
                     <Link href={`/sell?fromAppraisal=${r.id}`} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold text-gold-600 hover:bg-gold-100">
                       この情報でダイレクト販売に出品する →
                     </Link>

@@ -6,6 +6,7 @@ import {
   ChevronDown, LayoutDashboard, MessageSquare, Store, ShieldAlert, LogOut,
   UserRound, Bell,
 } from 'lucide-react';
+import { badgeText, countLabel, labelWithCount } from '@/lib/badge';
 
 type Props = {
   unreadCount: number;
@@ -21,11 +22,13 @@ type Props = {
   skillTrack?: boolean;
 };
 
-function Badge({ n, color }: { n: number; color: string }) {
-  if (!n) return null;
+function Badge({ n, color, what }: { n: number; color: string; what: string }) {
+  const text = badgeText(n);
+  if (!text) return null;
   return (
     <span className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold text-white ${color}`}>
-      {n > 9 ? '9+' : n}
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{what} {countLabel(n)}</span>
     </span>
   );
 }
@@ -50,15 +53,15 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
       <button
         onClick={() => setOpen((v) => !v)}
         className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-        aria-label="アカウントメニュー"
+        aria-label={labelWithCount('アカウントメニュー', '未読・未対応', total)}
         aria-expanded={open}
       >
         <UserRound className="h-4 w-4" />
         <span className="hidden sm:inline">アカウント</span>
         <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
-        {total > 0 && !open && (
-          <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-            {total > 9 ? '9+' : total}
+        {badgeText(total) && !open && (
+          <span aria-hidden="true" className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+            {badgeText(total)}
           </span>
         )}
       </button>
@@ -68,11 +71,11 @@ export function UserMenu({ unreadCount, pendingReviews, pendingEscrows, isAdmin,
           {/* 各機能はマイページ左のサイドバーに集約。ここはアカウント操作だけに絞る。 */}
           <Link href="/dashboard" className={item} onClick={() => setOpen(false)}>
             <LayoutDashboard className="h-4 w-4 text-slate-400" /> マイページ
-            <Badge n={pendingEscrows} color="bg-amber-500" />
+            <Badge n={pendingEscrows} color="bg-amber-500" what="進行中の取引" />
           </Link>
           <Link href="/messages" className={item} onClick={() => setOpen(false)}>
             <MessageSquare className="h-4 w-4 text-slate-400" /> メッセージ
-            <Badge n={unreadCount} color="bg-red-500" />
+            <Badge n={unreadCount} color="bg-red-500" what="未読メッセージ" />
           </Link>
           <Link href="/dashboard/profile" className={item} onClick={() => setOpen(false)}>
             <UserRound className="h-4 w-4 text-slate-400" /> プロフィール

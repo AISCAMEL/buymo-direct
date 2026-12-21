@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { GitCompare, X } from 'lucide-react';
 import { getCompareIds, removeFromCompare, clearCompare } from '@/lib/compare-store';
@@ -14,6 +14,7 @@ export function CompareBar() {
   const router = useRouter();
   const pathname = usePathname() || '';
   const [ids, setIds] = useState<string[]>([]);
+  const barRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(() => {
     setIds(getCompareIds());
@@ -40,10 +41,25 @@ export function CompareBar() {
   // 一覧系ページ以外、または0台のときは完全に非表示（モバイルでのチラ見えも解消）
   const onComparePage = COMPARE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
     && !NO_COMPARE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
-  if (!onComparePage || ids.length === 0) return null;
+  const visible = onComparePage && ids.length > 0;
+
+  // 比較バーの高さを --compare-bar-h に入れる（本文の下の余白・サポートチャットのボタンが、その分だけ上に逃げる）
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = barRef.current;
+    if (!visible || !el) { root.style.setProperty('--compare-bar-h', '0px'); return; }
+    const set = () => root.style.setProperty('--compare-bar-h', `${el.getBoundingClientRect().height}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.setProperty('--compare-bar-h', '0px'); };
+  }, [visible]);
+
+  if (!visible) return null;
 
   return (
-    <div className="fixed bottom-[6.5rem] left-0 right-0 z-40 bg-navy-500 text-white shadow-lg sm:bottom-0">
+    // スマホ：下部メニューのすぐ上（高さは --bottom-nav-h。電話・LINEのバーの有無で変わる）
+    <div ref={barRef} data-compare-bar className="fixed bottom-[var(--bottom-nav-h,6.5rem)] left-0 right-0 z-40 bg-navy-500 text-white shadow-lg sm:bottom-0">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
         <GitCompare className="h-5 w-5 shrink-0 text-navy-200" />
 

@@ -8,6 +8,7 @@ import { ESCROW_NEXT_ACTION, isMyTurn } from '@/lib/escrow';
 import type { EscrowStatus } from '@/lib/types';
 import { checkListing } from '@/lib/listing-check';
 import { unreadConversationIds } from '@/lib/unread';
+import { badgeText, countLabel } from '@/lib/badge';
 import { GuideLink } from '@/components/GuideView';
 
 export const dynamic = 'force-dynamic';
@@ -143,7 +144,7 @@ export default async function DashboardHome() {
         <section className="card p-5">
           <h2 className="flex items-center gap-1.5 font-black"><FileText className="h-4 w-4 text-slate-400" />やりとり・お金</h2>
           <ul className="mt-2 divide-y divide-slate-100 text-sm">
-            <li><Link href="/messages" className="flex items-center justify-between py-2 hover:text-navy-600"><span className="flex items-center gap-1.5"><MessageCircle className="h-4 w-4 text-slate-400" />メッセージ{unread.size > 0 && <span className="badge bg-red-500 text-white">{unread.size}</span>}</span><ArrowRight className="h-4 w-4 text-slate-300" /></Link></li>
+            <li><Link href="/messages" className="flex items-center justify-between py-2 hover:text-navy-600"><span className="flex items-center gap-1.5"><MessageCircle className="h-4 w-4 text-slate-400" />メッセージ{badgeText(unread.size) && <span className="badge bg-red-500 text-white"><span aria-hidden="true">{badgeText(unread.size)}</span><span className="sr-only">未読 {countLabel(unread.size)}</span></span>}</span><ArrowRight className="h-4 w-4 text-slate-300" /></Link></li>
             <li><Link href="/dashboard/invoices" className="flex items-center justify-between py-2 hover:text-navy-600">見積書・請求書<ArrowRight className="h-4 w-4 text-slate-300" /></Link></li>
             <li><Link href="/dashboard/loans" className="flex items-center justify-between py-2 hover:text-navy-600">ローンの審査状況<ArrowRight className="h-4 w-4 text-slate-300" /></Link></li>
             <li><Link href="/dashboard/warranty" className="flex items-center justify-between py-2 hover:text-navy-600">故障保証・買取保証<ArrowRight className="h-4 w-4 text-slate-300" /></Link></li>
