@@ -6,6 +6,7 @@ import { getPricingConfig } from '@/lib/settings';
 import { escrowFeeRuleOf } from '@/lib/pricing-config';
 import { buyerEscrowFee, sellerEscrowFee, regularEscrowFeePerParty, escrowFeeRuleLabel, escrowFeeTierRangeLabel, isEscrowFeeCampaignActive, campaignEndLabel, ESCROW_FEE_EXAMPLES } from '@/lib/escrow-fee';
 import { titleServiceFee } from '@/lib/title-service';
+import { EscrowFlowChart, ImportantNotices, DirectDealFlow, ChatAndVisitGuide, ConsumptionTaxGuide } from '@/components/escrow/EscrowGuideSections';
 import { PurchaseRoles } from '@/components/PurchaseRoles';
 import { formatYen } from '@/lib/format';
 import { SITE_BASE } from '@/lib/seo';
@@ -167,6 +168,10 @@ export default async function EscrowPage() {
         </div>
       </section>
 
+      <ImportantNotices />
+
+      <EscrowFlowChart />
+
       {/* 安心の仕組み */}
       <section>
         <h2 className="mb-6 text-xl font-black text-navy-800">安心を支える3つの仕組み</h2>
@@ -266,6 +271,10 @@ export default async function EscrowPage() {
         <p className="mt-2 text-xs text-slate-400">※ 車庫証明は原則お客様が取得して本部へ送付してください。名義変更代行の料金に車庫証明の取得は含まれません。</p>
       </section>
 
+      <ConsumptionTaxGuide />
+
+      <ChatAndVisitGuide />
+
       {/* 分担 */}
       <section>
         <h2 className="mb-4 text-xl font-black text-navy-800">お客様がやること／BUYMOがやること</h2>
@@ -334,6 +343,8 @@ export default async function EscrowPage() {
         </div>
         <p className="mt-3 text-xs text-slate-500">※ 受け取り確認は、原則として「説明どおりの車両を受け取った」ことの確認です。気になる点がある場合は、受け取り確認の前に写真を撮って運営へご連絡ください。詳しくは<Link href="/terms" className="text-accent-600 underline">利用規約</Link>・<Link href="/cancellation" className="text-accent-600 underline">キャンセルポリシー</Link>・<Link href="/claims" className="text-accent-600 underline">クレーム・返品対応ポリシー</Link>をご覧ください。</p>
       </section>
+
+      <DirectDealFlow />
 
       {/* 比較 */}
       <section className="rounded-2xl bg-slate-50 p-6">

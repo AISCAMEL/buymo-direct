@@ -52,6 +52,11 @@ export function SchedulePanel({
         )}
       </div>
 
+      <p className="mb-3 text-xs leading-relaxed text-slate-500">
+        現車確認は、日程が<strong className="text-slate-700">確定してから</strong>伺えます（売り手の承認なしの訪問は禁止です）。確定するまで、住所や正確な保管場所は書かないでください。
+        当日は昼間に、できれば同行者と。人目のある場所での待ち合わせをおすすめします。
+      </p>
+
       {/* 確定済み */}
       {active?.status === 'confirmed' && active.confirmed_slot && (
         <div className="space-y-3">

@@ -119,7 +119,7 @@ export default async function AdminMessageDetailPage({ params }: { params: Promi
                 </div>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{m.body}</p>
                 {m.attachment_url && /^https:\/\//.test(m.attachment_url) && (
-                  <a href={m.attachment_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-bold text-navy-600 underline">添付画像を開く</a>
+                  <a href={m.attachment_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-bold text-navy-600 underline">添付（写真・動画）を開く</a>
                 )}
                 {ev && (
                   <div className={`mt-2 rounded-lg p-3 text-xs ${ev.level >= 3 ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'}`}>

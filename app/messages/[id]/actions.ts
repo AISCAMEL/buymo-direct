@@ -9,6 +9,7 @@ import { deliverMessage, SEND_ERRORS } from '@/lib/message-send';
 import { alertOps, escapeHtml } from '@/lib/ops-alert';
 import { sendNewMessageEmail } from '@/lib/email';
 import { lineUserIdFromEmail } from '@/lib/line';
+import { verifyChatAttachment } from '@/lib/chat-attachment';
 import type { Message } from '@/lib/types';
 
 export type SendMessageResult = { error: string | null; message?: Message; warning?: string | null };
@@ -30,6 +31,13 @@ export async function sendMessage(
     } = await supabase.auth.getUser();
     if (!user) return { error: SEND_ERRORS.login };
 
+    let attachedLabel = '画像';
+    if (attachmentUrl) {
+      const v = await verifyChatAttachment(attachmentUrl, { conversationId, userId: user.id }, process.env.NEXT_PUBLIC_SUPABASE_URL);
+      if (!v.ok) return { error: v.error };
+      if (v.kind === 'video') attachedLabel = '動画';
+    }
+
     const res = await deliverMessage(supabase, createServiceClient, {
       conversationId, userId: user.id, body, attachmentUrl, clientMessageId,
     });
@@ -42,7 +50,7 @@ export async function sendMessage(
         try {
           await sendPushToUser(res.recipientId, {
             title: '新着メッセージ',
-            body: res.message.body ? `${title}: ${res.message.body.slice(0, 60)}` : `${title}: 画像が届きました`,
+            body: res.message.body ? `${title}: ${res.message.body.slice(0, 60)}` : `${title}: ${attachedLabel}が届きました`,
             url: `/messages/${conversationId}`,
           });
         } catch (e) {
@@ -70,7 +78,7 @@ export async function sendMessage(
           await sendNewMessageEmail(email, {
             fromName: escapeHtml(me?.display_name ?? 'お相手'),
             listingTitle: escapeHtml(title),
-            preview: escapeHtml(res.message.body?.slice(0, 60) || '画像が届きました'),
+            preview: escapeHtml(res.message.body?.slice(0, 60) || `${attachedLabel}が届きました`),
             conversationId,
           });
         } catch (e) {

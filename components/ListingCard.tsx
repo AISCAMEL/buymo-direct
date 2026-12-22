@@ -7,6 +7,7 @@ import { CompareButton } from '@/components/CompareButton';
 import { LOAN_APR_FROM } from '@/lib/constants';
 import { monthlyPayment } from '@/lib/loan';
 import { sellerKind, SELLER_KIND_LABEL, SELLER_KIND_CLS } from '@/lib/listing-kind';
+import { taxShortNote } from '@/lib/consumption-tax';
 import type { ListingWithImages } from '@/lib/types';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -36,6 +37,7 @@ export function ListingCard({
 }) {
   const cover = listing.listing_images?.sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
   const kind = sellerKind(listing);
+  const tax = taxShortNote(listing);
   const views = listing.view_count ?? 0;
   const boosted = !!listing.boosted_until && new Date(listing.boosted_until) > new Date();
   const hot = boosted || views >= 50;
@@ -125,6 +127,7 @@ export function ListingCard({
           <p className="text-xs font-bold text-navy-400">{listing.maker} {listing.model}</p>
           <h3 className="mt-0.5 line-clamp-2 font-bold">{listing.title}</h3>
           <p className="mt-1 text-2xl font-black tabular-nums text-navy-700">{formatYen(listing.price)}</p>
+          {tax && <p className="text-[11px] text-slate-500">{tax}</p>}
           <p className="text-[11px] font-bold text-slate-500">
             ローン月々 {formatYen(monthlyPayment(listing.price, LOAN_APR_FROM, 60))}〜
           </p>
@@ -148,6 +151,7 @@ export function ListingCard({
         </p>
         <h3 className="mt-0.5 line-clamp-1 font-bold">{listing.title}</h3>
         <p className="mt-2 text-2xl font-black tabular-nums text-navy-700">{formatYen(listing.price)}</p>
+        {tax && <p className="text-[11px] text-slate-500">{tax}</p>}
         <p className="text-[11px] font-bold text-slate-500">
           ローン月々 {formatYen(monthlyPayment(listing.price, LOAN_APR_FROM, 60))}〜
         </p>

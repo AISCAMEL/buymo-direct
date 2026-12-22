@@ -5,6 +5,7 @@ import { dealMethodLabel } from '@/lib/deal-method';
 import { MapPin, Gauge, Calendar, Fuel, Settings2, Palette, ShieldCheck, Eye, Heart, Hash, Banknote, Tag, ArrowRight, Check, Calculator, ChevronDown, FileCheck2, MessageSquare } from 'lucide-react';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { priceHeading, taxNote } from '@/lib/consumption-tax';
 import { createServiceClient } from '@/lib/supabase/service';
 import { formatYen, formatMileage, formatDate } from '@/lib/format';
 import { startConversation } from './actions';
@@ -547,8 +548,13 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           </div>
           <p className="mt-0.5 text-xs text-slate-400">{SELLER_KIND_NOTE[sellerKind(listing)]}</p>
 
-          <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">車両価格（税込）</p>
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{priceHeading(listing)}</p>
           <p className="text-3xl font-black leading-tight text-navy-700">{formatYen(listing.price)}</p>
+          {taxNote(listing, dealerBiz?.tax_status) && (
+            <p className="mt-1 text-xs leading-relaxed text-slate-500" data-testid="tax-note">
+              {taxNote(listing, dealerBiz?.tax_status)} <Link href="/escrow#tax" className="text-accent-600 underline">消費税について</Link>
+            </p>
+          )}
           {marketMedian && listing.status === 'active' && (
             <PriceAssessment price={listing.price} median={marketMedian} sample={marketSample} />
           )}
