@@ -93,13 +93,16 @@ export async function updateDraft(id: string, patch: Partial<Pick<Draft, 'status
 }
 
 /** 承認済みで、予定日時を過ぎたもの（投稿の対象） */
-export async function dueApproved(now = new Date()): Promise<Draft[]> {
+/** 承認済みで予定日時が来たもの。since を渡すと、それより前の予約分は含めない */
+export async function dueApproved(now = new Date(), since?: Date): Promise<Draft[]> {
   try {
     const { data, error } = await createServiceClient()
       .from(TABLE)
       .select('*')
       .eq('status', 'approved')
-      .or(`scheduled_at.is.null,scheduled_at.lte.${now.toISOString()}`)
+      .or(since
+        ? `and(scheduled_at.is.null,approved_at.gte.${since.toISOString()}),and(scheduled_at.gte.${since.toISOString()},scheduled_at.lte.${now.toISOString()})`
+        : `scheduled_at.is.null,scheduled_at.lte.${now.toISOString()}`)
       .order('scheduled_at', { ascending: true })
       .limit(30);
     if (error) return [];

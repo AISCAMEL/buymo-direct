@@ -5,6 +5,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { cronStart } from '@/lib/cron-start';
 import { createNotification } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
@@ -25,11 +26,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Service client not configured' }, { status: 500 });
   }
 
+  // 定期処理を動かし始める前に終了していた出品は、落札の確定も通知もしない（本部が個別に確認する）
+  let since: Date;
+  try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+
   const nowIso = new Date().toISOString();
   const { data, error } = await svc
     .from('part_auctions')
     .select('id')
     .eq('status', 'active')
+    .gte('ends_at', since.toISOString())
     .lte('ends_at', nowIso)
     .limit(500);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

@@ -56,7 +56,9 @@ export async function runStepSelfTest(): Promise<{ ok: boolean; checks: SelfChec
   }
   const last = (await store.getLead(lead.id))!;
   await moveDealStage(deps, lead.id, last.updated_at, 'done');
-  add('完了後は送らない', (await run()).sent === 0 && (await run()).skipped.closed === 1);
+  add('完了の日にお礼を1通', (await run()).sent === 1);
+  at(DAY);
+  add('完了後はそれ以上送らない', (await run()).sent === 0 && (await run()).skipped.sent === 1);
   add('文面に連絡先・専用画面・配信停止がある', mails.every((m) => m.html.includes('050-1721-5674') && m.html.includes('/deal/') && m.html.includes('/mail-stop/')));
   const t = signDealToken('view', 'a', 'x@y.jp', 's', new Date(now.getTime() + DAY));
   add('ほかの人・ほかの案件・期限切れでは開けない', verifyDealToken(t, 'view', 'a', 'x@y.jp', 's', now) === 'ok' && verifyDealToken(t, 'view', 'b', 'x@y.jp', 's', now) === 'bad'

@@ -14,9 +14,11 @@ export const SEND_FROM_HOUR = 9;
 export const SEND_UNTIL_HOUR = 19;
 /** 段階に入ってからこの日数を過ぎたら、もう送らない */
 export const STAGE_MAX_DAYS = 14;
+/** 完了のお礼は、完了からこの日数を過ぎたら送らない（遅れて届くと不自然なため） */
+export const DONE_MAX_DAYS = 3;
 export const DEFAULT_DAILY_CAP = 50;
 
-export type MailStage = Extract<DealStage, 'apply' | 'quote' | 'contract' | 'handover' | 'payment'>;
+export type MailStage = Extract<DealStage, 'apply' | 'quote' | 'contract' | 'handover' | 'payment' | 'done'>;
 /** eve＝引渡し前日。それ以外は、段階に入ってからの日数 */
 export type StepKey = 'd0' | 'd1' | 'd2' | 'd3' | 'd5' | 'eve';
 export type StepDef = { key: StepKey; days: number; /** お客様の手続きが残っているときだけ送る */ remind: boolean; label: string };
@@ -26,6 +28,7 @@ export const STEPS: Record<MailStage, StepDef[]> = {
   contract: [{ key: 'd0', days: 0, remind: false, label: '契約の段階に入ったとき' }, { key: 'd2', days: 2, remind: true, label: '2日後' }, { key: 'd5', days: 5, remind: true, label: '5日後' }],
   handover: [{ key: 'd0', days: 0, remind: false, label: '引渡しの段階に入ったとき' }, { key: 'd2', days: 2, remind: true, label: '2日後' }, { key: 'd5', days: 5, remind: true, label: '5日後' }, { key: 'eve', days: 0, remind: false, label: '引渡しの前日' }],
   payment: [{ key: 'd0', days: 0, remind: false, label: '支払いの段階に入ったとき' }],
+  done: [{ key: 'd0', days: 0, remind: false, label: '支払いが完了したとき' }],
 };
 export const isMailStage = (s: DealStage): s is MailStage => s in STEPS;
 export const stepKeyOf = (leadId: string, stage: MailStage, step: StepKey) => `step:${leadId}:${stage}:${step}`;
@@ -58,12 +61,21 @@ export function isDummyEmail(e: string): boolean {
   return /(^|\.)example\.(com|net|org|jp|co\.jp)$/.test(domain) || /\.(test|invalid|localhost|example|local)$/.test(domain) || domain === 'test.com';
 }
 
+/**
+ * 完了のお礼を送ってよいか。状態の「完了」は、売買にならなかった申込を閉じるときにも使うので、
+ * 担当者が「完了（支払い済み）」にした案件か、支払いの段階から完了にした案件だけにする
+ */
+export function dealCompleted(lead: Pick<Lead, 'status' | 'followups'>): boolean {
+  const s = dealRecord(lead).stage;
+  return lead.status === 'closed' && (s === 'payment' || s === 'done');
+}
+
 /** 申込の記録だけで分かる「送らない理由」。null なら次の確認へ */
 export function leadSkip(lead: Lead, p: { config: StepConfig; owner: DealOwner; blocks: InquiryBlock[] | null; optedOut: boolean; contract: DealContract | null }): Skip | null {
   if (lead.kind !== 'kaitori') return no('kind', '車買取以外の申込');
   if (blockedMark(lead)) return no('blocked', 'ブロック済み');
   if (lead.status === 'lost') return no('lost', '見送り・キャンセル');
-  if (lead.status === 'closed') return no('closed', '完了済み');
+  if (lead.status === 'closed' && !dealCompleted(lead)) return no('closed', '完了済み（支払いまで進んだ記録なし）');
   if (lead.followups?.stopped_at) return no('stopped', '担当者が自動メールを停止');
   if (optoutAt(lead) || p.optedOut) return no('optout', 'お客様が配信停止');
   if (lead.status === 'contacted' || lead.status === 'in_review') return no('handling', '担当者が対応中');
@@ -95,7 +107,8 @@ export function stepDecision(lead: Lead, p: { config: StepConfig; owner: DealOwn
     if (on <= jstDate(now)) return no('handover_day', '引渡しの当日・引渡し後');
   }
   const elapsed = now.getTime() - Date.parse(at);
-  if (elapsed > STAGE_MAX_DAYS * DAY) return no('too_old', `段階に入って${STAGE_MAX_DAYS}日を過ぎた`);
+  const max = stage === 'done' ? DONE_MAX_DAYS : STAGE_MAX_DAYS;
+  if (elapsed > max * DAY) return no('too_old', `段階に入って${max}日を過ぎた`);
   const timed = steps.filter((s) => s.key !== 'eve');
   const due = timed.filter((s) => elapsed >= s.days * DAY);
   if (!due.length) return no('not_yet', '次のメールの日が来ていない');

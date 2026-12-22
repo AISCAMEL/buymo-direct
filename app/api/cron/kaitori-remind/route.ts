@@ -14,6 +14,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { isBusinessDay, jstParts, postSlack, reminderBlocks, slackWebhookUrl, type PendingRow } from '@/lib/kaitori-lead';
 import { emailLayout, opsEmail, sendEmail } from '@/lib/email';
 import { liveDeps, runFollowups } from '@/lib/leads/pipeline';
+import { cronStart } from '@/lib/cron-start';
 import { retryAuditFailures } from '@/lib/leads/audit';
 
 export const dynamic = 'force-dynamic';
@@ -33,9 +34,11 @@ export async function GET(req: NextRequest) {
   // 申込の一元管理（inquiries）があれば、そちらで全入口の後追いを行う（未対応・止まっている・返信待ち・申込者への声かけ）
   if (!dry) {
     const deps = await liveDeps();
-    if (await deps.store.ready()) return NextResponse.json({ ok: true, mode: 'inquiries', ...(await runFollowups(deps)) });
+    let since: Date;
+    try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+    if (await deps.store.ready()) return NextResponse.json({ ok: true, mode: 'inquiries', ...(await runFollowups(deps, since)) });
     // まだ無いあいだは、送信失敗の再送（audit_logs）をしてから従来のリマインド
-    await retryAuditFailures(deps).catch((e) => console.error('[kaitori-remind] 再送に失敗:', e));
+    await retryAuditFailures(deps, since).catch((e) => console.error('[kaitori-remind] 再送に失敗:', e));
   }
   if (!force && !isBusinessDay()) return NextResponse.json({ ok: true, skipped: 'holiday', date: jstParts().date });
 

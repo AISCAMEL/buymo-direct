@@ -9,16 +9,19 @@ import { isEmailConfigured, opsEmail } from '@/lib/email';
 import { dealSecret } from '@/lib/deal/service';
 import { liveConfig } from '@/lib/step-mail/live';
 import { inSendWindow } from '@/lib/step-mail/core';
+import { readCronStart } from '@/lib/cron-start';
 import { runStepSelfTest } from '@/lib/step-mail/selftest';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const [tables, contracts, config, selftest] = await Promise.all([new SupabaseStore().ready(), contractsReady().catch(() => false), liveConfig(), runStepSelfTest()]);
+  const [tables, contracts, config, selftest, cronStarted] = await Promise.all([new SupabaseStore().ready(), contractsReady().catch(() => false), liveConfig(), runStepSelfTest(), readCronStart().then((d) => d?.toISOString() ?? null).catch(() => 'error')]);
   return NextResponse.json({
     ok: selftest.ok,
     tables, contracts, link_secret: !!dealSecret(), email: isEmailConfigured(), ops_email: !!opsEmail(),
     cron_secret: !!process.env.CRON_SECRET, alert_cron_secret: !!process.env.ALERT_CRON_SECRET,
+    /** 定期処理が初めて動いた日時（null＝まだ一度も動いていない） */
+    cron_started_at: cronStarted,
     step_mail: { on: config.on, reason: config.reason, since: config.since, daily_cap: config.cap, in_send_window: inSendWindow(new Date()) },
     selftest,
   }, { headers: { 'Cache-Control': 'no-store' } });

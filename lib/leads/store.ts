@@ -22,7 +22,8 @@ export interface LeadStore {
   /** 種類ごとの送信の記録（新しい順）。since はその日時より後に作った・送ったもの */
   jobsByKind(kind: JobKind, since: Date | null, limit: number): Promise<Job[]>;
   jobsForLead(leadId: string): Promise<Job[]>;
-  dueJobs(now: Date, limit: number): Promise<Job[]>;
+  /** since を渡すと、それより前に作った送信は含めない */
+  dueJobs(now: Date, limit: number, since?: Date): Promise<Job[]>;
   listJobs(statuses: string[], limit: number): Promise<Job[]>;
   getJob(id: string): Promise<Job | null>;
   /** ブロックの印（followups.blocked）が付いた申込（新しい順） */
@@ -82,7 +83,7 @@ export class MemoryStore implements LeadStore {
   }
   async jobsForLead(leadId: string) { return this.jobs.filter((j) => j.lead_id === leadId); }
   // DB と同じく、取り出した時点の写しを返す（同時に動く2つの処理が、互いの変更を見てしまわないように）
-  async dueJobs(now: Date, limit: number) { return this.jobs.filter((j) => (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit).map((j) => ({ ...j })); }
+  async dueJobs(now: Date, limit: number, since?: Date) { return this.jobs.filter((j) => (!since || new Date(j.created_at) >= since) && (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit).map((j) => ({ ...j })); }
   async listJobs(statuses: string[], limit: number) { return this.jobs.filter((j) => statuses.includes(j.status)).slice(-limit).reverse(); }
   async getJob(id: string) { return this.jobs.find((j) => j.id === id) ?? null; }
   async listBlockedLeads(limit: number) { return this.leads.filter((l) => !!(l.followups as Record<string, unknown>)?.blocked).slice(-limit).reverse(); }
@@ -156,8 +157,10 @@ export class SupabaseStore implements LeadStore {
     return (data ?? []) as Job[];
   }
   async jobsForLead(leadId: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('lead_id', leadId).order('created_at'); return (data ?? []) as Job[]; }
-  async dueJobs(now: Date, limit: number) {
-    const { data } = await this.db().from('inquiry_outbox').select('*').in('status', ['pending', 'failed']).lte('next_attempt_at', now.toISOString()).order('next_attempt_at').limit(limit);
+  async dueJobs(now: Date, limit: number, since?: Date) {
+    let q = this.db().from('inquiry_outbox').select('*').in('status', ['pending', 'failed']).lte('next_attempt_at', now.toISOString());
+    if (since) q = q.gte('created_at', since.toISOString());
+    const { data } = await q.order('next_attempt_at').limit(limit);
     return (data ?? []) as Job[];
   }
   async listJobs(statuses: string[], limit: number) {

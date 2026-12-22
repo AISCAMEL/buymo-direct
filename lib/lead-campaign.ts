@@ -221,12 +221,17 @@ export function dueStepIndex(
   createdAtIso: string,
   offersSent: number,
   now: number = Date.now(),
+  /** 定期処理を動かし始めた日時。それより前に送る日が来ていた回は、送らずに飛ばす */
+  since: number = 0,
 ): number | null {
-  if (offersSent >= plan.intervalsDays.length) return null;
   const created = new Date(createdAtIso).getTime();
   if (!Number.isFinite(created)) return null;
-  const dueAt = created + plan.intervalsDays[offersSent] * DAY;
-  return now >= dueAt ? offersSent : null;
+  for (let i = offersSent; i < plan.intervalsDays.length; i++) {
+    const dueAt = created + plan.intervalsDays[i] * DAY;
+    if (dueAt < since) continue;
+    return now >= dueAt ? i : null;
+  }
+  return null;
 }
 
 export function isPlanComplete(plan: CampaignPlan, offersSent: number): boolean {

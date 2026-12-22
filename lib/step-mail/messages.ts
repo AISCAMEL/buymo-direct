@@ -32,21 +32,27 @@ const LEAD_IN: Record<MailStage, Partial<Record<StepKey, { subject: string; text
   payment: {
     d0: { subject: 'お支払いの手続きのご案内', text: 'お車をお引き渡しいただき、ありがとうございました。お支払いの段階に進みました。' },
   },
+  done: {
+    d0: { subject: 'お取引が完了しました（お礼）', text: 'このたびはBUYMOをご利用いただき、誠にありがとうございました。お支払いまでの手続きがすべて完了しました。' },
+  },
 };
+
+/** 完了のお礼に入れる、今後の案内 */
+export const DONE_NEXT = { title: 'お振り込みの金額をご確認ください', detail: '金額の違いやお気づきの点がありましたら、下の連絡先までお知らせください。お取引の内容は、専用画面でご確認いただけます。このほかに、お客様にお願いする手続きはありません。' };
 
 export type StepLinks = { deal: string; status: string; stop: string };
 
 export function stepMail(view: DealView, stage: MailStage, step: StepKey, o: { name: string | null; links: StepLinks }): { subject: string; html: string } {
   const lead = LEAD_IN[stage][step] ?? { subject: 'お手続きのご案内', text: 'お手続きの進み具合をお知らせします。' };
   const dues = view.dues.map((d) => `${esc(d.label)}：<b>${esc(d.text)}</b>${d.state === 'over' ? `（${esc(d.note)}）` : ''}`);
-  if (!view.dues.some((d) => d.label.startsWith('お支払い')) && view.payDueText) dues.push(`お支払い：${esc(view.payDueText)}`);
+  if (stage !== 'done' && !view.dues.some((d) => d.label.startsWith('お支払い')) && view.payDueText) dues.push(`お支払い：${esc(view.payDueText)}`);
   const money = view.amounts.map((a) => `${esc(a.label)}：<b>${a.value < 0 ? '−' : ''}${yen(Math.abs(a.value))}</b>`);
   // 書類・契約・本人確認へは専用画面から進む（リンクを知らない人が手続きに入れないように）。写真・日程などの連絡は LINE へ
   const contact = isContactHref(view.action.href);
   const rows = [
     row('お車', `${esc(view.car)}${view.caseId ? `<br><span style="color:#64748b;font-size:12px">受付番号 ${esc(view.caseId)}</span>` : ''}`),
     row('今の段階', `<b>${DEAL_STAGE_LABEL[view.stage]}</b>`),
-    row('次にやること', `<b style="color:#0C3A44;font-size:15px">${esc(view.action.title)}</b><br>${esc(view.action.detail)}`),
+    stage === 'done' ? row('今後のご案内', `<b style="color:#0C3A44;font-size:15px">${DONE_NEXT.title}</b><br>${DONE_NEXT.detail}`) : row('次にやること', `<b style="color:#0C3A44;font-size:15px">${esc(view.action.title)}</b><br>${esc(view.action.detail)}`),
     ...(dues.length ? [row('期限', dues.join('<br>'))] : []),
     ...(money.length ? [row('金額', money.join('<br>'))] : []),
   ].join('');
