@@ -2,7 +2,9 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { alertOps } from '@/lib/ops-alert';
 
 export async function bookTransport(formData: FormData): Promise<void> {
   const supabase = await createClient();
@@ -16,7 +18,7 @@ export async function bookTransport(formData: FormData): Promise<void> {
 
   if (!from_prefecture || !to_prefecture) return;
 
-  await (supabase as any).from('transport_bookings').insert({
+  const { error } = await (supabase as any).from('transport_bookings').insert({
     user_id: user.id,
     from_prefecture,
     to_prefecture,
@@ -24,6 +26,12 @@ export async function bookTransport(formData: FormData): Promise<void> {
     vehicle_info,
     status: 'pending',
   });
+  if (error) {
+    console.error('[dashboard/transport] 依頼の保存に失敗:', error.message);
+    redirect('/dashboard/transport?error=save');
+  }
+  after(() => alertOps('マイページから陸送の依頼が届きました', [`${from_prefecture} → ${to_prefecture}`], '/admin/transport'));
 
   revalidatePath('/dashboard/transport');
+  redirect('/dashboard/transport?sent=1');
 }

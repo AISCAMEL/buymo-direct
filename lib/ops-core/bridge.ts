@@ -8,7 +8,7 @@ export async function recordAppraisal(i: { name: string; phone: string | null; e
   const c = liveCtx('お客様');
   if (!(await c.store.ready())) return null;
   // お客様への受付通知は既存の受付の仕組みが送るため、ここでは社内向けの記録だけにする
-  const r = await submitApplication({ ...c, mode: 'test', transport: undefined, intakeHandled: true }, {
+  const r = await submitApplication({ ...c, mode: 'test', transport: undefined, intakeHandled: true, reuseRecent: true }, {
     kind: 'kaitori', name: i.name, phone: i.phone ?? undefined, email: i.email ?? undefined, prefecture: i.prefecture ?? undefined,
     vehicle: { maker: i.maker, model: i.model || '—', year: i.year, mileage_km: i.mileageKm, note: i.note ?? undefined }, source: i.source,
   });

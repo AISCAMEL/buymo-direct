@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { verifySquareWebhook } from '@/lib/square';
-import { settleSquarePaymentCompleted, clearFailedSquarePayment } from '@/lib/escrow-payment';
+import { verifySquareWebhook, escrowIdFromNote } from '@/lib/square';
+import { settleSquarePayment } from '@/lib/escrow-payment';
+import { notifyPaymentHeld } from '@/lib/escrow-service';
+import { alertOps } from '@/lib/ops-alert';
 import { createServiceClient } from '@/lib/supabase/service';
 
 // Square 決済の唯一の Webhook エンドポイント。
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
   const valid = await verifySquareWebhook(rawBody, receivedSig, url);
   if (!valid) {
     console.error('[Square webhook] Invalid HMAC signature — ignoring event');
-    // Square へは常に 200 を返す（再送ループを避ける）
+    // 署名が違うものは処理しない。再送ループを避けるため 200 を返す
     return NextResponse.json({ received: true });
   }
 
@@ -50,12 +52,6 @@ export async function POST(req: Request) {
   const squarePayment = (): Record<string, unknown> | undefined =>
     (data?.object as Record<string, unknown>)?.payment as Record<string, unknown> | undefined;
 
-  const paymentIds = (): string[] => {
-    const payment = squarePayment();
-    // 決済リンク経由では order_id が保存済みの識別子。payment.id もフォールバックで照合。
-    return [payment?.order_id as string | undefined, payment?.id as string | undefined].filter(Boolean) as string[];
-  };
-
   switch (eventType) {
     // Square は payment.created / payment.updated を送る。成否は status で判定する。
     // （payment.completed / payment.failed というイベントは存在しない）
@@ -65,17 +61,32 @@ export async function POST(req: Request) {
     case 'payment.completed':
     case 'payment.failed': {
       const status = (squarePayment()?.status as string | undefined)?.toUpperCase();
-      // 明示的な失敗イベント名は status を問わず失敗扱い
-      const isFailedEvent = eventType === 'payment.failed';
       if (status === 'COMPLETED' || (!status && eventType === 'payment.completed')) {
-        // 冪等に funds_held へ遷移（1回払い／2回分割払いの両対応）
-        const affectedId = await settleSquarePaymentCompleted(supabase, paymentIds());
-        if (affectedId) revalidatePath(`/escrow/${affectedId}`);
-      } else if (isFailedEvent || status === 'FAILED' || status === 'CANCELED') {
-        // 該当する回の識別子をクリアし、buyer に再入金を促す
-        const affectedId = await clearFailedSquarePayment(supabase, paymentIds());
-        if (affectedId) revalidatePath(`/escrow/${affectedId}`);
+        const p = squarePayment();
+        // 返金したときも payment.updated（COMPLETED のまま）が届く。入金として扱わない
+        if (((p?.refunded_money as { amount?: number } | undefined)?.amount ?? 0) > 0) break;
+        const amount = (p?.amount_money as { amount?: number } | undefined)?.amount;
+        let result;
+        try {
+          result = await settleSquarePayment(supabase, {
+            orderId: p?.order_id as string | undefined,
+            paymentId: p?.id as string | undefined,
+            amount,
+            escrowId: escrowIdFromNote(p?.note),
+          });
+        } catch (e) {
+          // DBの一時的な失敗。200 を返すと再送されず入金が反映されないので、エラーで返して Square に再送してもらう
+          console.error('[Square webhook] 入金の反映に失敗:', e instanceof Error ? e.message : e);
+          return NextResponse.json({ error: 'temporary failure' }, { status: 500 });
+        }
+        if (result.kind === 'held') await notifyPaymentHeld(result.escrowId);
+        if (result.kind === 'problem') {
+          await alertOps('カード入金の確認が必要です', [`取引ID：${result.escrowId}`, result.reason, `Square 決済番号：${String(p?.id ?? '不明')}`], '/admin/escrow');
+        }
+        if (result.kind !== 'none') revalidatePath(`/escrow/${result.escrowId}`);
       }
+      // 失敗・取消のときは何も消さない。決済リンクは同じ注文番号のまま支払い直せるため、
+      // 番号を消すと、そのあとの入金が取引に反映されなくなる。
       // APPROVED / PENDING 等の中間状態は何もしない（後続の updated を待つ）
       break;
     }

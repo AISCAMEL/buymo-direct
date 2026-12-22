@@ -21,6 +21,9 @@ export async function createAuctionListing(formData: FormData): Promise<void> {
 
   const cfg = await getPricingConfig();
   const svc = createServiceClient();
+  // 審査中・停止中の加盟店は出品できない
+  const { data: d } = await svc.from('dealers').select('status').eq('id', dealer.dealerId).maybeSingle();
+  if ((d as { status?: string } | null)?.status !== 'approved') redirect('/dealer/auctions/new');
   const { data: created } = await svc.from('auction_listings').insert({
     dealer_id: dealer.dealerId,
     user_id: user.id,

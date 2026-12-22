@@ -47,7 +47,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && needsAuth) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
-    url.searchParams.set('redirect', request.nextUrl.pathname);
+    // 引き継いだ内容（/sell?maker=… など）をログイン後も残すため、クエリごと戻り先に入れる
+    url.search = '';
+    url.searchParams.set('redirect', request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

@@ -16,13 +16,14 @@ const LEVEL_CLASS: Record<CheckLevel, string> = {
 export default async function AdminListingChecksPage() {
   const supabase = await createClient();
   const all = await checkAllListings(supabase);
+  // 非公開（確認中）の車は、出品者が直して指摘が0件になっても、公開に戻すまで必ず出す
   const flagged = all
-    .filter((l) => l.findings.length > 0)
+    .filter((l) => l.findings.length > 0 || l.status === 'draft')
     .sort((a, b) => {
       const ca = countByLevel(a.findings), cb = countByLevel(b.findings);
-      return cb.block - ca.block || cb.ask - ca.ask || cb.fix - ca.fix;
+      return Number(b.status === 'draft') - Number(a.status === 'draft') || cb.block - ca.block || cb.ask - ca.ask || cb.fix - ca.fix;
     });
-  const pending = flagged.filter((l) => l.status === 'draft' && l.findings.some((f) => f.level === 'block'));
+  const pending = flagged.filter((l) => l.status === 'draft');
   const total = flagged.reduce(
     (acc, l) => {
       const c = countByLevel(l.findings);
@@ -79,6 +80,9 @@ export default async function AdminListingChecksPage() {
                   </form>
                 )}
               </div>
+              {l.findings.length === 0 && (
+                <p className="mt-3 text-sm text-slate-600">いまの内容に指摘はありません。確認して問題なければ「公開に戻す」を押してください。</p>
+              )}
               <ul className="mt-3 space-y-1.5">
                 {l.findings.map((f) => (
                   <li key={f.code} className="flex items-start gap-2 text-sm">

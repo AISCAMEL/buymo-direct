@@ -120,7 +120,7 @@ export default async function AdminHaishaPage({ searchParams }: { searchParams: 
                     <span>{r.pref}{r.side ? ` ${r.side}` : ''}</span>
                     <span>{r.disp_idx != null ? DISP_CLASSES[r.disp_idx] : '-'}</span>
                     <span>{r.year}年 / {r.mileage}</span>
-                    <span>提示 <b className="text-accent-600">{r.offer_price != null ? formatYen(r.offer_price) : '別途'}</b></span>
+                    <span>提示 <b className="text-accent-600">{r.needs_assessment ? `別途見積${r.offer_price != null ? `（価格表では ${formatYen(r.offer_price)}）` : ''}` : r.offer_price != null ? formatYen(r.offer_price) : '別途'}</b></span>
                     <span>還付 <b className="text-gold-600">{formatYen(r.refund_total ?? 0)}</b></span>
                     <span className="inline-flex items-center gap-1"><User className="h-3 w-3" />{r.contact_name}</span>
                   </div>

@@ -3,9 +3,12 @@
 import { yenOf } from '@/lib/yen';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createNotification } from '@/lib/notifications';
+import { alertOps } from '@/lib/ops-alert';
+import { maskPartText } from '@/lib/moderation';
 import {
   type PartCategory,
 } from '@/lib/part-auction';
@@ -26,8 +29,8 @@ export async function createPartAuction(formData: FormData): Promise<{ ok: boole
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/parts/new');
 
-  const title = String(formData.get('title') || '').trim();
-  const description = String(formData.get('description') || '').trim() || null;
+  const title = maskPartText(String(formData.get('title') || ''));
+  const description = maskPartText(String(formData.get('description') || '')) || null;
   const category = toCategory(String(formData.get('category') || 'other'));
   const item_condition = String(formData.get('item_condition') || 'used') === 'new' ? 'new' : 'used';
   const startPrice = yenOf(formData.get('start_price')) ?? 0;
@@ -239,7 +242,7 @@ export async function askQuestion(formData: FormData): Promise<{ ok: boolean; er
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=/parts/${auctionId}`);
 
-  const { error } = await supabase.from('part_questions').insert({ auction_id: auctionId, asker_id: user.id, body });
+  const { error } = await supabase.from('part_questions').insert({ auction_id: auctionId, asker_id: user.id, body: maskPartText(body) });
   if (error) return { ok: false, error: '質問の送信に失敗しました。' };
 
   // 出品者へ通知
@@ -272,6 +275,8 @@ export async function reportAuction(formData: FormData): Promise<{ ok: boolean; 
     note,
   });
   if (error) return { ok: false, error: '通報の送信に失敗しました。' };
+  const reasonLabel = ({ prohibited: '禁止・違法な出品物', fake: '偽物・説明と違う', shill: '不正な価格の吊り上げ' } as Record<string, string>)[reason] ?? 'その他';
+  after(() => alertOps('【通報】部品の出品', [`理由：${reasonLabel}`], '/admin/reports'));
   return { ok: true };
 }
 
@@ -290,7 +295,7 @@ export async function answerQuestion(formData: FormData): Promise<{ ok: boolean;
   // RLS: 出品者本人のみ更新可
   const { data: updated, error } = await supabase
     .from('part_questions')
-    .update({ answer, answered_at: new Date().toISOString() })
+    .update({ answer: maskPartText(answer), answered_at: new Date().toISOString() })
     .eq('id', questionId)
     .select('asker_id')
     .maybeSingle();

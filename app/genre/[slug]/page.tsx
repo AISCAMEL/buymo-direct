@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title,
     description: isParts
       ? `${g.desc} ヤフオク形式で${g.label}を出品・入札。即決にも対応（買取保証対象外）。`
-      : `${g.desc} 手数料0円・買取保証つき・エスクロー決済で安心のBUYMO ダイレクト。`,
+      : `${g.desc} 直接取引は手数料0円・買取保証つき。エスクロー決済も選べます（利用時は手数料あり）。`,
     alternates: { canonical: `${BASE}/genre/${slug}` },
     openGraph: { title: `${title} | BUYMO ダイレクト`, description: g.desc, url: `${BASE}/genre/${slug}`, images: [DEFAULT_OG_IMAGE] },
   };
@@ -184,8 +184,8 @@ export default async function GenrePage({ params }: { params: Params }) {
               ]
             : [
                 { icon: ShieldCheck, t: '買取保証つき', d: '売れなくてもBUYMOが買取' },
-                { icon: Banknote, t: '手数料0円・査定無料', d: '写真査定でネット完結' },
-                { icon: ShieldCheck, t: 'エスクロー決済', d: '代金を第三者が一時保全' },
+                { icon: Banknote, t: '直接取引は手数料0円', d: '写真査定でネット完結' },
+                { icon: ShieldCheck, t: 'エスクローも選べる', d: '利用時は手数料あり' },
               ]
           ).map(({ icon: Icon, t, d }) => (
             <div key={t} className="card flex items-center gap-3 p-4">

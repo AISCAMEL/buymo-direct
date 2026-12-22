@@ -83,7 +83,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
       <div className={`rounded-xl px-4 py-3 text-sm ${mode === 'sandbox' ? 'bg-sky-50 text-sky-900' : 'bg-slate-100 text-slate-800'}`}>
         {mode === 'sandbox'
           ? 'テストモードです。データはこのブラウザの中だけに保存され、本番のデータベースには書き込みません。通知は送らずに「テスト」として記録します。'
-          : snap.mode === 'live' ? '本番の運営画面です。申込の状況を変えると、お客様へのお知らせメールが実際に送信されます（受付時の通知は既存の受付の仕組みが送るため、ここでは送りません）。' : '本番の運営画面です。通知は現在テストモード（送らずに記録だけ）です。環境変数 OPS_NOTIFY_MODE の設定で止めています。'}
+          : snap.mode === 'live' ? '本番の運営画面です。おまかせ出品の状況を変えると、お客様へのお知らせメールが実際に送信されます。買取査定の状況を変えてもお客様へは送りません（査定額のご案内は「査定依頼」の画面から送ります。（受付時の通知は既存の受付の仕組みが送るため、ここでは送りません）。' : '本番の運営画面です。通知は現在テストモード（送らずに記録だけ）です。環境変数 OPS_NOTIFY_MODE の設定で止めています。'}
       </div>
 
       {snap.undecided.length ? (
@@ -120,7 +120,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
               <button type="button" className={btnSub} onClick={() => download('ledgerCsv', '問い合わせ課金台帳')}>CSVを書き出す</button>
             </div>
           </div>
-          <p className="text-sm text-slate-600">BUYMO掲載店に問い合わせを送ったときだけ記録します。同じ問い合わせは1回だけ、重複・テスト・上限超えは「課金なし」として残します。取り消しは記録を消さず、打ち消しの記録を足します。</p>
+          <p className="text-sm text-slate-600">申込の担当店をBUYMO掲載店に決めたときだけ記録します（車両への問い合わせチャット・見積相談・店舗への相談は、まだこの台帳に入りません）。同じ問い合わせは1回だけ、重複・テスト・上限超えは「課金なし」として残します。取り消しは記録を消さず、打ち消しの記録を足します。</p>
           <Table head={['事業者', '課金', '課金なし', '取消', '差し引き件数', '金額（税抜）']} empty={!snap.monthly.length}>
             {snap.monthly.map((m) => (
               <tr key={m.partner_id}><td className={td}>{m.partner_name}</td><td className={td}>{m.charges}</td><td className={td}>{m.excluded}</td><td className={td}>{m.adjustments}</td><td className={td}>{m.net_count}</td><td className={`${td} whitespace-nowrap`}>{m.amount == null ? <Undecided /> : yen(m.amount)}</td></tr>
@@ -227,8 +227,8 @@ function AppsTab({ snap, busy, run, partnerName }: P & { partnerName: (id: strin
                 ))}
                 {receivers.length ? (
                   <select className="min-w-0 max-w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" defaultValue="" disabled={busy}
-                    onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) void run('sendToPartner', { id: a.id, partnerId: v }, '事業者に問い合わせを送りました'); }}>
-                    <option value="">事業者に問い合わせを送る…</option>
+                    onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) void run('sendToPartner', { id: a.id, partnerId: v }, '担当店を記録しました（事業者への通知は送っていません。別途ご連絡ください）'); }}>
+                    <option value="">担当店を決める（記録のみ・通知なし）…</option>
                     {receivers.map((p) => <option key={p.id} value={p.id}>{p.name}（{PARTNER_CLASS_LABEL[p.cls]}）</option>)}
                   </select>
                 ) : null}

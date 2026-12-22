@@ -41,6 +41,18 @@ export async function startDealerConsult(formData: FormData): Promise<void> {
   ].filter(Boolean) as string[];
   const body = lines.join('\n');
 
+  // 続けて押されたとき（5分以内・同じ内容）は、新しく作らずに前の相談を開く
+  const { data: recent } = await svc
+    .from('cases')
+    .select('id')
+    .eq('user_id', user.id).eq('partner_id', dealer.id).eq('detail', body)
+    .gte('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
+    .order('created_at').limit(1).maybeSingle();
+  if (recent) {
+    const { data: prev } = await svc.from('conversations').select('id').eq('case_id', (recent as { id: string }).id).limit(1).maybeSingle();
+    redirect(prev ? `/messages/${(prev as { id: string }).id}?started=1` : '/dashboard/cases?created=1');
+  }
+
   const { data: kase, error } = await svc
     .from('cases')
     .insert({

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Flag, CheckCircle2 } from 'lucide-react';
+import { reportConversation } from '@/app/messages/[id]/report-actions';
+import { CHAT_REPORT_REASONS } from '@/lib/report-reasons';
 
 export function ReportButton({ conversationId }: { conversationId: string }) {
   const [open, setOpen] = useState(false);
@@ -9,22 +11,23 @@ export function ReportButton({ conversationId }: { conversationId: string }) {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const REASONS = [
-    '外部決済への誘導',
-    '詐欺・なりすましの疑い',
-    '不審な個人情報の要求',
-    '脅迫・ハラスメント',
-    'その他',
-  ];
+  const [detail, setDetail] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!reason) return;
+    if (!reason || submitting) return;
     setSubmitting(true);
-    // 実際はAPIを叩いて reports テーブルに保存
-    await new Promise(r => setTimeout(r, 800));
-    setDone(true);
-    setOpen(false);
-    setSubmitting(false);
+    setError(null);
+    try {
+      const res = await reportConversation(conversationId, reason, detail);
+      if (res.error) { setError(res.error); return; }
+      setDone(true);
+      setOpen(false);
+    } catch {
+      setError('通報を送信できませんでした。通信の状態を確認して、もう一度お試しください。');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (done) {
@@ -54,7 +57,7 @@ export function ReportButton({ conversationId }: { conversationId: string }) {
               通報内容は本部スタッフのみが確認します。不正・詐欺・規約違反を発見した場合にご利用ください。
             </p>
             <div className="space-y-2 mb-4">
-              {REASONS.map(r => (
+              {CHAT_REPORT_REASONS.map(r => (
                 <label key={r} className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="reason" value={r} className="text-navy-700"
                     checked={reason === r} onChange={() => setReason(r)} />
@@ -62,6 +65,11 @@ export function ReportButton({ conversationId }: { conversationId: string }) {
                 </label>
               ))}
             </div>
+            <textarea
+              value={detail} onChange={e => setDetail(e.target.value)} maxLength={1000} rows={3}
+              className="input mb-3" placeholder="くわしい状況（任意）" aria-label="くわしい状況"
+            />
+            {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-2 text-sm font-bold text-red-700">{error}</p>}
             <div className="space-y-2">
               <button
                 onClick={submit}

@@ -3,10 +3,13 @@
 import { yenOf } from '@/lib/yen';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireDealer, generateApiKey } from '@/lib/dealer';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendDealerInviteEmail } from '@/lib/email';
+import { alertOps } from '@/lib/ops-alert';
+import { maskContacts } from '@/lib/moderation';
 import { PREFECTURES } from '@/lib/constants';
 
 // ─── 加盟店申込 ─────────────────────────────────────────────────────────────
@@ -21,6 +24,7 @@ export async function applyDealer(formData: FormData): Promise<void> {
     .from('dealers')
     .select('id, status')
     .eq('owner_id', user.id)
+    .limit(1)
     .maybeSingle();
   if (existing) redirect('/dealer');
 
@@ -30,16 +34,19 @@ export async function applyDealer(formData: FormData): Promise<void> {
   const address = String(formData.get('address') || '').trim() || null;
   const phone = String(formData.get('phone') || '').trim() || null;
   const website_url = String(formData.get('website_url') || '').trim() || null;
-  const description = String(formData.get('description') || '').trim() || null;
+  const description = maskContacts(String(formData.get('description') || '')) || null;
 
-  if (!name || !PREFECTURES.includes(prefecture)) return;
+  if (!name || !PREFECTURES.includes(prefecture)) redirect('/dealer/register?error=input');
 
   const { data: dealer, error } = await supabase.from('dealers').insert({
     owner_id: user.id,
     name, company_name, prefecture, address, phone, website_url, description,
     status: 'pending',
   }).select('id').single();
-  if (error || !dealer) return;
+  if (error || !dealer) {
+    console.error('[dealer/register] 申込の保存に失敗:', error?.message);
+    redirect('/dealer/register?error=save');
+  }
 
   // オーナーを dealer_staff にも登録
   await supabase.from('dealer_staff').insert({
@@ -49,7 +56,10 @@ export async function applyDealer(formData: FormData): Promise<void> {
   });
 
   // 加盟店申込で業者トラック（買取加盟＝全開放）へ
-  await supabase.from('profiles').update({ account_type: 'business', business_kind: 'buyback' }).eq('id', user.id);
+  // （区分は本人が直接変えられない項目のため、本人の行だけをサーバー権限で更新する）
+  await createServiceClient().from('profiles').update({ account_type: 'business', business_kind: 'buyback' }).eq('id', user.id);
+
+  after(() => alertOps('加盟店の申込が届きました', [`店舗名：${name}`, `都道府県：${prefecture}`], '/admin/dealers'));
 
   redirect('/dealer?applied=1');
 }
@@ -76,7 +86,7 @@ export async function updateDealerProfile(formData: FormData): Promise<void> {
       address: str('address'),
       phone: str('phone'),
       website_url: str('website_url'),
-      description: str('description'),
+      description: maskContacts(str('description') ?? '') || null,
       // 追加プロフィール項目
       tagline: str('tagline'),
       cover_url: str('cover_url'),
@@ -191,7 +201,7 @@ export async function inviteStaff(formData: FormData): Promise<void> {
   if (!['owner', 'manager'].includes(dealer.role)) return;
 
   const email = String(formData.get('email')).trim().toLowerCase();
-  const role = String(formData.get('role')) as 'manager' | 'staff';
+  const role = String(formData.get('role')) === 'manager' ? 'manager' : 'staff';
   if (!email) return;
 
   const { data: inv } = await (supabase as any)
@@ -200,7 +210,7 @@ export async function inviteStaff(formData: FormData): Promise<void> {
     .select('token')
     .single();
 
-  // 招待メール送信（Resend 未設定時はスキップ＝招待待ちに残る）
+  // 招待メール送信（届かない場合は、招待待ちの一覧のリンクを直接送れる）
   if (inv?.token) {
     const { data: d } = await (supabase as any)
       .from('dealers')
@@ -275,7 +285,7 @@ export async function removeStaff(staffId: string): Promise<void> {
 
 export async function updateStaffRole(staffId: string, role: string): Promise<void> {
   const { dealer, supabase } = await requireDealer() as any;
-  if (!dealer.isOwner) return;
+  if (!dealer.isOwner || !['manager', 'staff'].includes(role)) return;
 
   await (supabase as any)
     .from('dealer_staff')

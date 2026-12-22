@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runAiMonitor } from '@/lib/monitor';
 import { setAppSetting } from '@/lib/settings';
+import { alertOps } from '@/lib/ops-alert';
 import { isAdminUser } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,11 @@ export async function GET(req: NextRequest) {
     await setAppSetting('monitor_last', JSON.stringify(record));
   } catch {
     /* 保存失敗は点検結果に影響させない */
+  }
+
+  // 定期実行のときだけ知らせる（管理者が画面で開いたときは送らない）
+  if (report.status === 'critical' && authed(req)) {
+    await alertOps('AI監視：至急の対応があります', report.alerts.filter((a) => a.severity === 'critical').map((a) => `${a.label}：${a.count ?? '—'}件`), '/admin/monitor');
   }
 
   return NextResponse.json({ ok: true, ...record });

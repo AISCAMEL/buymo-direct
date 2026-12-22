@@ -49,7 +49,7 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
   if (saved) {
     return (
       <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700">
-        <CheckCircle2 className="h-3.5 w-3.5" /> アラート設定完了
+        <CheckCircle2 className="h-3.5 w-3.5" /> 目標価格をメモしました
       </div>
     );
   }
@@ -60,7 +60,7 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
         onClick={remove}
         className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors"
       >
-        <BellOff className="h-3.5 w-3.5" /> アラート解除
+        <BellOff className="h-3.5 w-3.5" /> 目標価格のメモを消す
       </button>
     );
   }
@@ -71,7 +71,7 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500 hover:border-amber-300 hover:text-amber-600 transition-colors"
       >
-        <Bell className="h-3.5 w-3.5" /> 値下げ通知
+        <Bell className="h-3.5 w-3.5" /> 目標価格をメモ
       </button>
 
       {open && (
@@ -85,27 +85,27 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
           >
             <div className="flex items-center gap-2 mb-1">
               <Bell className="h-5 w-5 text-amber-500" />
-              <h3 className="text-base font-black text-navy-800">値下げ通知を設定</h3>
+              <h3 className="text-base font-black text-navy-800">目標価格をメモする</h3>
             </div>
             <p className="text-xs text-slate-500 mb-4">
-              この車両の価格が設定額以下になったときにお知らせします。
+              買いたい価格をこの端末にメモします。お知らせは届きません。値下げは車のページか「目標価格のメモ」でご確認ください。
             </p>
             <div className="rounded-xl bg-slate-50 p-3 mb-4 text-sm">
               <p className="text-xs text-slate-400 mb-0.5">現在の価格</p>
               <p className="font-black text-navy-700">{formatYen(currentPrice)}</p>
             </div>
             <div className="mb-4">
-              <label className="text-xs font-bold text-slate-600 mb-1 block">通知する価格（円）</label>
+              <label className="text-xs font-bold text-slate-600 mb-1 block">目標の価格（円）</label>
               <YenInput
                 value={targetPrice}
                 onChange={(v) => setTargetPrice(v ?? 0)}
                 min={1}
                 max={currentPrice - 1}
                 className="input text-sm"
-                aria-label="通知する価格（円）"
+                aria-label="目標の価格（円）"
               />
               <p className="text-xs text-slate-400 mt-1">
-                現在より {formatYen(currentPrice - targetPrice)} 安くなったら通知
+                現在より {formatYen(currentPrice - targetPrice)} 安い金額
               </p>
             </div>
             <div className="space-y-2">
@@ -114,7 +114,7 @@ export function PriceAlertButton({ listingId, currentPrice, title }: Props) {
                 disabled={targetPrice <= 0 || targetPrice >= currentPrice}
                 className="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-40 transition-colors"
               >
-                通知を設定する
+                メモを保存する
               </button>
               <button
                 onClick={() => setOpen(false)}

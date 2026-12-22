@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { BookmarkPlus, Check, Loader2 } from 'lucide-react';
 import { saveSearch } from '@/app/searches/actions';
-import { describeSearch } from '@/lib/search';
+import { describeSearch, pickSearchParams, searchHref } from '@/lib/search';
 
 export function SaveSearchButton({ loggedIn }: { loggedIn: boolean }) {
   const router = useRouter();
@@ -17,7 +17,7 @@ export function SaveSearchButton({ loggedIn }: { loggedIn: boolean }) {
     params.forEach((v, k) => { obj[k] = v; });
 
     if (!loggedIn) {
-      router.push('/login?redirect=/listings');
+      router.push(`/login?redirect=${encodeURIComponent(searchHref(pickSearchParams(obj)))}`);
       return;
     }
     const name = window.prompt('保存する検索の名前', describeSearch(obj));

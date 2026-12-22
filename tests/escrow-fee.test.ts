@@ -375,14 +375,17 @@ test('購入手続き・名義変更・特商法・FAQ・エスクローペー�
 });
 
 test('取引作成（申込・オファー合意）は売り手手数料を共通の計算で記録し、名義変更代行を必須で付ける', () => {
+  // 取引を作る処理は1か所だけ。申込もオファーもそこを通る
+  const svc = readFileSync('lib/escrow-service.ts', 'utf8');
+  assert.ok(svc.includes('seller_fee: sellerSideEscrowFee('));
+  assert.ok(svc.includes('title_fee: titleServiceFee('));
   const esc = readFileSync('app/escrow/actions.ts', 'utf8');
-  assert.ok(esc.includes('seller_fee: sellerSideEscrowFee('));
-  assert.ok(esc.includes('title_fee: titleServiceFee('));
-  assert.ok(esc.includes("if (option === 'self') redirect("), 'エスクロー取引で名義変更「自分で行う」を選べない');
+  assert.ok(esc.includes("option === 'self'"), 'エスクロー取引で名義変更「自分で行う」を選べない');
   const offers = readFileSync('app/dashboard/offers/actions.ts', 'utf8');
-  assert.ok(offers.includes('seller_fee: sellerSideEscrowFee('));
-  assert.ok(!/seller_fee:\s*0\b/.test(offers));
-  assert.ok(offers.includes('title_fee: titleServiceFee('), 'オファー合意の取引も名義変更代行の区分を共通の決め方で付ける');
+  for (const src of [esc, offers]) {
+    assert.ok(src.includes('startEscrow('));
+    assert.ok(!/from\('escrow_transactions'\)\s*\.insert/.test(src), '取引を別の場所で作らない');
+  }
 });
 
 test('マイグレーション 20240812 の保存値はコードの既定値と同じ・追加のみ（削除・上書きなし）', () => {

@@ -4,7 +4,7 @@ import { ShieldCheck, Clock, AlertTriangle, CheckCircle2, XCircle } from 'lucide
 import { createClient } from '@/lib/supabase/server';
 import { getDealerForUser } from '@/lib/dealer';
 import { formatYen } from '@/lib/format';
-import { buybackPriceOf, guaranteeUntil, guaranteeStatus, GUARANTEE_DAYS } from '@/lib/buyback';
+import { guaranteeOf, guaranteeUntil, guaranteeStatus, GUARANTEE_DAYS, type GuaranteeSource } from '@/lib/buyback';
 import { redeemBuyback, extendGuarantee, optOutGuarantee, resumeGuarantee } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -51,7 +51,7 @@ export default async function BuybackPage() {
 async function BuybackForIndividual({ userId }: { userId: string }) {
   const supabase = await createClient();
 
-  const [{ data: listings }, { data: reqRows }] = await Promise.all([
+  const [{ data: listings }, { data: reqRows }, { data: apRows }] = await Promise.all([
     supabase
       .from('listings')
       .select('id, maker, model, year, mileage_km, price, ai_price_min, ai_price_max, status, created_at, guarantee_until, guarantee_opt_out')
@@ -62,7 +62,14 @@ async function BuybackForIndividual({ userId }: { userId: string }) {
       .select('id, listing_id, maker, model, year, buyback_price, status, rejection_reason, created_at, transport_fee, payout_amount')
       .eq('seller_id', userId)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('appraisal_requests')
+      .select('listing_id, hq_guarantee, price_low, price_high, ai_price_low, ai_price_high')
+      .eq('user_id', userId)
+      .not('listing_id', 'is', null),
   ]);
+  // 査定から出品した車は、査定で提示した買取保証額を出す
+  const appraisalOf = new Map(((apRows ?? []) as (GuaranteeSource & { listing_id: string })[]).map((a) => [a.listing_id, a]));
 
   const requests = reqRows ?? [];
   const lockedListingIds = new Set(
@@ -83,7 +90,7 @@ async function BuybackForIndividual({ userId }: { userId: string }) {
       const { daysLeft, state } = guaranteeStatus(until, now);
       return {
         id: l.id, maker: l.maker, model: l.model, year: l.year, price: l.price,
-        buybackPrice: buybackPriceOf(aiMin, aiMax), until, daysLeft, state,
+        buybackPrice: guaranteeOf(appraisalOf.get(l.id), aiMin, aiMax), until, daysLeft, state,
         optedOut: !!l.guarantee_opt_out,
       };
     });

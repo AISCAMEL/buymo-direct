@@ -1,6 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isAdminUser } from '@/lib/admin';
+import { alertOps } from '@/lib/ops-alert';
+import { createNotification } from '@/lib/notifications';
+import { createServiceClient } from '@/lib/supabase/service';
 import { getDealerForUser } from '@/lib/dealer';
 import { saveHearing, listHearing, type HearingData } from '@/lib/hearing';
 
@@ -45,6 +48,18 @@ export async function POST(req: Request) {
     note: String(b.note ?? '').trim() || null,
   });
   if (!res.ok) return NextResponse.json({ ok: false, error: res.error }, { status: 500 });
+  after(async () => {
+    await alertOps('ヒアリングシートが届きました', ['管理画面で内容を確認してください。'], '/admin/hearing');
+    // 加盟店の番号は公開フォームの入力なので、承認済みの加盟店だけに知らせる
+    if (typeof b.dealerId !== 'string' || !b.dealerId) return;
+    try {
+      const { data } = await createServiceClient().from('dealers').select('owner_id').eq('id', b.dealerId).eq('status', 'approved').maybeSingle();
+      const ownerId = (data as { owner_id?: string } | null)?.owner_id;
+      if (ownerId) await createNotification(ownerId, 'system', 'ヒアリングシートが届きました', 'お客様がヒアリングシートを送信しました。内容をご確認ください。', '/dealer/hearing');
+    } catch (e) {
+      console.error('[hearing] 加盟店への通知に失敗:', e instanceof Error ? e.message : e);
+    }
+  });
   return NextResponse.json({ ok: true, id: res.id });
 }
 

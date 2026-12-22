@@ -5,6 +5,7 @@ import { dealMethodLabel } from '@/lib/deal-method';
 import { MapPin, Gauge, Calendar, Fuel, Settings2, Palette, ShieldCheck, Eye, Heart, Hash, Banknote, Tag, ArrowRight, Check, Calculator, ChevronDown, FileCheck2, MessageSquare } from 'lucide-react';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { formatYen, formatMileage, formatDate } from '@/lib/format';
 import { startConversation } from './actions';
 import { requestVehicleQuote } from '@/app/cases/actions';
@@ -31,7 +32,7 @@ import { MakeOfferButton } from '@/components/MakeOfferButton';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { getPricingConfig } from '@/lib/settings';
 import { sellerKind, SELLER_KIND_LABEL, SELLER_KIND_CLS, SELLER_KIND_NOTE } from '@/lib/listing-kind';
-import { buybackPriceOf } from '@/lib/buyback';
+import { guaranteeOf, type GuaranteeSource } from '@/lib/buyback';
 import { SellerTrustPanel } from '@/components/SellerTrustPanel';
 import { businessDisplayName, invoiceLabel, BUSINESS_TYPE_LABEL, TAX_STATUS_LABEL, type BusinessType, type TaxStatus } from '@/lib/business';
 import { totalPayment, hasBreakdown } from '@/lib/listing-pricing';
@@ -48,6 +49,20 @@ import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
 export const revalidate = 300; // ISR: rebuild listing detail at most once per 5 minutes
 
 type Params = Promise<{ id: string }>;
+
+/** 出品者の完了した取引の件数。取引は当事者しか読めない（RLS）ため、件数だけを service role で数える。 */
+async function completedSales(sellerId: string): Promise<number> {
+  try {
+    const { count } = await createServiceClient()
+      .from('escrow_transactions')
+      .select('id', { count: 'exact', head: true })
+      .eq('seller_id', sellerId)
+      .eq('status', 'completed');
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
@@ -137,6 +152,12 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   }
   const images = [...(listing.listing_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   const isOwner = user?.id === listing.seller_id;
+  // 買取保証額は、査定で提示した額を優先する（マイページ・管理画面と同じ決め方）
+  const { data: ownerAppraisalRow } = isOwner
+    ? await supabase.from('appraisal_requests').select('hq_guarantee, price_low, price_high, ai_price_low, ai_price_high')
+        .eq('listing_id', listing.id).eq('user_id', listing.seller_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const ownerAppraisal = ownerAppraisalRow as GuaranteeSource | null;
 
   // プレミアム（会員限定）領域の閲覧可否
   let viewerTier: string | null = null;
@@ -156,7 +177,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
   }
 
   // 独立した集計はまとめて並列取得（DB往復を削減して高速化）
-  const [reviewsRes, favCountRes, favoritedIds, activity, sellerSoldRes] = await Promise.all([
+  const [reviewsRes, favCountRes, favoritedIds, activity, sellerSoldCount] = await Promise.all([
     supabase.from('reviews').select('rating').eq('reviewee_id', listing.seller_id),
     supabase.from('favorites').select('*', { count: 'exact', head: true }).eq('listing_id', listing.id),
     favoritedSet(supabase, user?.id, [listing.id]),
@@ -164,14 +185,13 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
       views: (listing.view_count ?? 0) + (isOwner ? 0 : 1),
       status: listing.status,
     }),
-    supabase.from('escrow_transactions').select('*', { count: 'exact', head: true }).eq('seller_id', listing.seller_id).eq('status', 'completed'),
+    completedSales(listing.seller_id),
   ]);
   const sellerReviews = reviewsRes.data;
   const reviewCount = sellerReviews?.length ?? 0;
   const avgRating = reviewCount
     ? (sellerReviews as { rating: number }[]).reduce((s, r) => s + r.rating, 0) / reviewCount
     : 0;
-  const sellerSoldCount = sellerSoldRes.count ?? 0;
   // 出品者の信頼シグナル（システム連携・自動表示）
   const sellerProf = (listing.profiles ?? {}) as { kyc_status?: string | null; phone_verified_at?: string | null; created_at?: string | null; prefecture?: string | null };
   const sellerTrust = {
@@ -250,6 +270,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
     isFollowing = (count ?? 0) > 0;
   }
 
+  const { drivetrain, shaken_until } = listing as unknown as { drivetrain?: string | null; shaken_until?: string | null };
   const specs = [
     { icon: Calendar, label: '年式', value: `${listing.year}年` },
     { icon: Gauge, label: '走行距離', value: formatMileage(listing.mileage_km) },
@@ -257,6 +278,8 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
     { icon: Settings2, label: 'ミッション', value: listing.transmission ?? '—' },
     { icon: Fuel, label: '燃料', value: listing.fuel ?? '—' },
     { icon: Palette, label: 'カラー', value: listing.color ?? '—' },
+    { icon: Settings2, label: '駆動方式', value: drivetrain ?? '—' },
+    { icon: FileCheck2, label: '車検満了日', value: shaken_until ? formatDate(shaken_until) : '—' },
   ];
 
   const SITE_URL = SITE_BASE;
@@ -532,7 +555,7 @@ export default async function ListingDetailPage({ params }: { params: Params }) 
           {isOwner && sellerKind(listing) === 'user' && listing.ai_price_min != null && listing.ai_price_max != null && (
             <div className="mt-2 rounded-xl border border-gold-200 bg-gold-50 p-3">
               <p className="text-[11px] font-bold uppercase tracking-wider text-gold-600">買取保証額の目安（あなたへの提示）</p>
-              <p className="mt-0.5 text-xl font-black text-navy-700">{formatYen(buybackPriceOf(listing.ai_price_min, listing.ai_price_max))}</p>
+              <p className="mt-0.5 text-xl font-black text-navy-700">{formatYen(guaranteeOf(ownerAppraisal, listing.ai_price_min, listing.ai_price_max))}</p>
               <p className="mt-0.5 text-xs text-slate-500">保証期間内に売れなかった場合の買取保証額です。詳細はマイページの「買取保証」でご確認ください。</p>
             </div>
           )}

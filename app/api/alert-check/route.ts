@@ -85,7 +85,9 @@ export async function GET(req: NextRequest) {
     if (newCount > 0) {
       // ユーザーのメールアドレスを取得（auth.users, サービスロール必須）
       const { data: userData } = await supabase.auth.admin.getUserById(search.user_id);
-      const email = userData?.user?.email;
+      // 設定で「保存した検索条件の新着」を切っている会員には送らない
+      const { data: prof } = await supabase.from('profiles').select('notify_saved_search').eq('id', search.user_id).maybeSingle();
+      const email = prof?.notify_saved_search === false ? null : userData?.user?.email;
 
       if (email) {
         const href = `${SITE_URL}${searchHref(params)}`;

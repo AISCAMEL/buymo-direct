@@ -46,7 +46,8 @@ const PLAN_LABEL: Record<string, string> = {
   premium: 'プレミアム 1年',
 };
 
-export default async function WarrantyPage() {
+export default async function WarrantyPage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
+  const sp = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dashboard/warranty');
@@ -65,6 +66,8 @@ export default async function WarrantyPage() {
         <ShieldCheck className="h-6 w-6 text-navy-400" />
         <h1 className="text-2xl font-black">延長保証</h1>
       </div>
+      {sp.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-600">お申し込みを保存できませんでした。時間をおいてもう一度お試しください。</p>}
+      {sp.sent && !sp.error && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-700">保証のお申し込みを受け付けました。</p>}
 
       {activeSub && (
         <div className="card border-2 border-emerald-200 bg-emerald-50 p-5">

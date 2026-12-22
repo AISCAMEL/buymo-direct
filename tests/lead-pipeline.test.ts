@@ -65,7 +65,7 @@ test('①→⑧を通しで進め、各段階の記録が残る', () => {
   assert.ok(l.records.remind);
   assert.equal(l.records.memo?.temp, '高い');
   l = run(l, [
-    ['review', { checks: ['活動エリアの確定', '条件（費用・契約内容）の合意'], area: 'いわき市' }],
+    ['review', { checks: ['本人確認書類（法人は登記簿・印鑑証明）', '活動エリアの確定', '条件（費用・契約内容）の合意'], reason_license: '申請中', area: 'いわき市' }],
     ['contract_sent', { at: '2026-12-21T11:00', service: 'PDF' }],
     ['contract_signed', { at: '2026-12-22T11:00' }],
   ]);
@@ -93,7 +93,7 @@ test('次にやることの文（各段階）', () => {
   assert.equal(w({ ...lead(), stage: 'review' }), '審査書類と条件を確認する');
   assert.equal(w({ ...lead(), stage: 'contract' }), '契約書を送る');
   assert.equal(w({ ...lead(), stage: 'issue', user_id: null }), '会員登録をお願いする');
-  assert.equal(nextActionOf({ ...lead(), stage: 'issue', user_id: null }, NOW.getTime()).primary?.disabled, '発行には本人の会員登録が必要です');
+  assert.equal(nextActionOf({ ...lead(), stage: 'issue', user_id: null }, NOW.getTime()).primary?.disabled, undefined, '押すとメールで会員を探す');
 });
 
 test('入力の検証（空・必須チェック・段階違い・URL）', () => {
@@ -108,6 +108,12 @@ test('入力の検証（空・必須チェック・段階違い・URL）', () =>
   assert.match(bad(l4, 'memo', { text: '' }), /面談メモ/);
   const l5 = run(lead(), TO_REVIEW);
   assert.match(bad(l5, 'review', { checks: ['活動エリアの確定'] }), /チェック/);
+  const must = ['活動エリアの確定', '条件（費用・契約内容）の合意'];
+  assert.match(bad(l5, 'review', { checks: must }), /本人確認書類/);
+  assert.match(bad(l5, 'review', { checks: must, reason_identity: '郵送待ち', reason_license: ' ' }), /古物商許可/);
+  const okReview = run(l5, [['review', { checks: must, reason_identity: '郵送待ち', reason_license: '申請中' }]]);
+  assert.equal(okReview.stage, 'contract');
+  assert.deepEqual(okReview.records.review?.unchecked, [{ label: '本人確認書類', reason: '郵送待ち' }, { label: '古物商許可', reason: '申請中' }]);
   assert.match(bad({ ...lead(), stage: 'issue', user_id: null }, 'issue'), /会員登録/);
   assert.match(bad({ ...lead(), stage: 'contract' }, 'contract_signed', { at: '2026-12-22T10:00' }), /送った記録/);
   assert.match(bad(lead(), 'back'), /前の段階/);

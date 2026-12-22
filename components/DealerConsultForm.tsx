@@ -1,5 +1,6 @@
 import { MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { startDealerConsult } from '@/app/dealers/actions';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 import { CONSULT_TOPICS } from '@/lib/dealer-directory';
 
 /** 全国の加盟店ページ：お客様が加盟店に直接相談するフォーム（相談無料・チャットで続く）。 */
@@ -32,7 +33,7 @@ export function DealerConsultForm({ dealerId, dealerName, phone, loggedIn }: { d
         </div>
         <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-1 text-xs text-slate-500"><ShieldCheck className="h-3.5 w-3.5" />相談・査定は無料です。{!loggedIn && '送るときにログイン（無料登録）が必要です。'}</p>
-          <button className="btn-accent">{loggedIn ? 'チャットで相談する' : 'ログインして相談する'}</button>
+          <PendingSubmitButton className="btn-accent" pendingText="送信中…">{loggedIn ? 'チャットで相談する' : 'ログインして相談する'}</PendingSubmitButton>
         </div>
       </form>
 

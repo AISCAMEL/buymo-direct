@@ -9,7 +9,7 @@ async function myDealerId() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { supabase, dealerId: null as string | null };
-  const { data } = await supabase.from('dealers').select('id').eq('owner_id', user.id).maybeSingle();
+  const { data } = await supabase.from('dealers').select('id').eq('owner_id', user.id).order('created_at').limit(1).maybeSingle();
   return { supabase, dealerId: (data as { id: string } | null)?.id ?? null };
 }
 

@@ -17,7 +17,8 @@ type Row = {
   user?: { display_name: string | null } | null;
 };
 
-export default async function AdminFranchisePage() {
+export default async function AdminFranchisePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const { supabase } = await requireAdmin();
   const { data } = await supabase
     .from('franchise_applications')
@@ -36,6 +37,8 @@ export default async function AdminFranchisePage() {
         <h1 className="text-2xl font-black">買取加盟申込</h1>
         <p className="text-sm text-slate-500">申込→（請求）→入金確認→承認で、加盟店作成・業者（買取加盟）・有料会員化まで自動で行います。ログインした方が加盟金の支払い方法を選んで申し込む画面（/franchise）の分だけが下に並びます。</p>
       </div>
+
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
 
       <DealerLeadsNotice supabase={supabase} />
 

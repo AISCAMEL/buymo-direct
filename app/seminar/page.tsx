@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function SeminarPage() {
   const points = [
-    { icon: Store, t: '加盟までの流れ', d: '無料相談・審査申込→審査→資料送付→電子契約→研修→加盟店として開始。資料は審査OKの方にだけお渡しします。' },
+    { icon: Store, t: '加盟までの流れ', d: '無料相談・審査申込→資料送付→審査→金額のご案内・電子契約→研修→加盟店として開始。' },
     { icon: MessagesSquare, t: '問い合わせ単価の優遇', d: '在庫掲載の問い合わせ課金は、加盟店は掲載店より優遇されます。具体的な金額は審査OK後の資料でご案内します。' },
     { icon: Users, t: '加盟店の特典', d: '買取案件の配分、研修（加盟店アカデミー）、優先表示。在庫掲載だけの方は掲載店募集ページをご覧ください。' },
   ];
@@ -29,7 +29,7 @@ export default function SeminarPage() {
           BUYMO FC加盟店の<span className="text-gold-600">始め方を説明します。</span>
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          無料相談・審査申込→審査→資料送付→電子契約→研修→加盟店として開始。
+          無料相談・審査申込→資料送付→審査→金額のご案内・電子契約→研修→加盟店として開始。
           この流れと加盟店の特典を、無料オンライン説明会でお伝えします。
           具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。
         </p>

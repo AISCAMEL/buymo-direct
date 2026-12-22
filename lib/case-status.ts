@@ -53,7 +53,7 @@ export function stepOf(stage: string): number {
   return i >= 0 ? i : 0;
 }
 
-const SITE_STAGE: Record<string, string> = { pending: '新規受付', in_review: '査定中', completed: '査定額提示' };
+const SITE_STAGE: Record<string, string> = { pending: '新規受付', in_review: '査定中', completed: '査定額提示', won: '契約', lost: '見送り', closed: '完了' };
 
 function parseJsonp(t: string): unknown {
   const s = t.trim();
@@ -91,7 +91,7 @@ type SiteRow = { id: string; created_at: string; status: string; maker: string; 
 
 export function siteCase(r: SiteRow): StatusCase {
   // 査定完了でも金額が無い・0円・下限と上限が逆なら、金額を出さず「査定中」のまま見せる（「査定額をお知らせしました」と金額なしが食い違わないように）
-  const range = r.status === 'completed' ? validRange(r.price_low, r.price_high) : null;
+  const range = ['completed', 'won', 'closed'].includes(r.status) ? validRange(r.price_low, r.price_high) : null;
   const stage = r.status === 'completed' && !range ? '査定中' : SITE_STAGE[r.status] ?? '新規受付';
   return {
     kind: 'site', id: r.id.slice(0, 8).toUpperCase(), date: r.created_at.slice(0, 10).replace(/-/g, '/'), stage, step: stepOf(stage),
@@ -203,6 +203,23 @@ export async function lookupByNumber(noRaw: string, telRaw: string): Promise<Loo
 
 export type LookupResult = { ok: true; cases: StatusCase[] } | { ok: false; reason: 'input' | 'not_found' | 'badpw' };
 
+/** 受付一覧の記録（refs）から、同じ申込の「案件ボードの案件」と「サイトの査定」を1件にまとめる */
+export function mergeCases(board: StatusCase[], site: { appraisalId: string; c: StatusCase }[], refs: { table: string; id: string | null }[][]): StatusCase[] {
+  const usedBoard = new Set<string>();
+  const mergedSite = new Map<string, StatusCase>();
+  for (const group of refs) {
+    const b = board.filter((x) => group.some((r) => r.table === 'board' && r.id === x.id));
+    const s = site.filter((x) => group.some((r) => r.table === 'appraisal_requests' && r.id === x.appraisalId));
+    // 1件ずつ対応しているときだけまとめる（車が複数ある申込は、どちらの進み具合か分からないので両方出す）
+    if (b.length !== 1 || s.length !== 1 || usedBoard.has(b[0].id) || mergedSite.has(s[0].appraisalId)) continue;
+    const [bc, sc] = [b[0], s[0].c];
+    const lead = sc.step < 0 ? sc : bc.step < 0 ? bc : bc.step > sc.step ? bc : sc; // 進んでいるほうを見せる
+    usedBoard.add(bc.id);
+    mergedSite.set(s[0].appraisalId, { ...sc, kind: 'board', id: bc.id, stage: lead.stage, step: lead.step, range: sc.range, amount: sc.range ? null : bc.amount ?? null });
+  }
+  return [...board.filter((x) => !usedBoard.has(x.id)), ...site.map((x) => mergedSite.get(x.appraisalId) ?? x.c)];
+}
+
 /** メール＋電話番号の下4桁で、そのお客様の案件を探す */
 export async function lookupStatus(emailRaw: string, telRaw: string): Promise<LookupResult> {
   const email = String(emailRaw ?? '').trim().toLowerCase();
@@ -210,7 +227,7 @@ export async function lookupStatus(emailRaw: string, telRaw: string): Promise<Lo
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || pin.length !== 4) return { ok: false, reason: 'input' };
 
   // サイトの査定受付（メール一致＋電話下4桁一致）
-  let site: StatusCase[] = [];
+  let site: { appraisalId: string; c: StatusCase }[] = [];
   try {
     const { data } = await createServiceClient()
       .from('appraisal_requests')
@@ -219,16 +236,16 @@ export async function lookupStatus(emailRaw: string, telRaw: string): Promise<Lo
       .order('created_at', { ascending: false })
       .limit(20);
     const leads = await leadsByEmail(email);
-    site = ((data ?? []) as SiteRow[]).filter((r) => sameContact(r, email, pin)).map((r) => withLead(siteCase(r), 'appraisal_requests', r.id, leads));
+    site = ((data ?? []) as SiteRow[]).filter((r) => sameContact(r, email, pin)).map((r) => ({ appraisalId: r.id, c: withLead(siteCase(r), 'appraisal_requests', r.id, leads) }));
   } catch { /* 表が読めないときは案件ボードだけ */ }
-  site = [...site, ...(await otherSiteCases(email, pin))];
+  const other = await otherSiteCases(email, pin); // 廃車・おまかせ出品・お問い合わせ
 
   // 案件ボード（GAS）：authcheck で照合してから mycase
   let board: StatusCase[] = [];
   let boardReason: string | null = null;
   const auth = (await gasGet({ action: 'authcheck', email, pw: pin })) as { ok?: boolean; reason?: string; nophone?: boolean; test?: boolean } | null;
   // 電話未登録で照合できない案件（nophone）は、サイト側で電話が一致したときだけ見せる
-  const boardOk = !!auth?.ok && !auth.test && (!auth.nophone || site.length > 0);
+  const boardOk = !!auth?.ok && !auth.test && (!auth.nophone || site.length + other.length > 0);
   if (boardOk) {
     const list = (await gasGet({ action: 'mycase', email })) as GasCase[] | null;
     board = (Array.isArray(list) ? list : []).map(boardCase).filter((x): x is StatusCase => !!x);
@@ -236,7 +253,14 @@ export async function lookupStatus(emailRaw: string, telRaw: string): Promise<Lo
     boardReason = auth?.reason ?? null;
   }
 
-  const cases = [...board, ...site];
+  let refs: { table: string; id: string | null }[][] = [];
+  if (board.length && site.length) {
+    try {
+      const { data } = await createServiceClient().from('inquiries').select('refs').eq('email_norm', email).order('created_at', { ascending: false }).limit(50);
+      refs = ((data ?? []) as { refs: { table: string; id: string | null }[] }[]).map((x) => x.refs ?? []);
+    } catch { /* 突き合わせできないときは、そのまま両方出す */ }
+  }
+  const cases = [...mergeCases(board, site, refs), ...other];
   if (cases.length) return { ok: true, cases };
   return { ok: false, reason: boardReason === 'badpw' || boardReason === 'need_pw' ? 'badpw' : 'not_found' };
 }

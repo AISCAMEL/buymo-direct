@@ -2,7 +2,10 @@
 // サービス種別（スキル）ごとに料率を変え、案件成立時に手数料を算出する。
 // 副作用なしのプレーン定義（クライアント/サーバー両方から import 可）。
 
-import type { PricingConfig } from '@/lib/pricing-config';
+import { tierFee, type PricingConfig } from '@/lib/pricing-config';
+
+/** 案件の手数料計算に使う設定だけ（画面の試算に渡す分） */
+export type CaseFeeConfig = Pick<PricingConfig, 'matchingFeeRateByCategory' | 'matchingFeeDefaultRate' | 'matchingFeeMinFee' | 'matchingFeeTaxRate' | 'hqReferralFeeTiers'>;
 
 /** スキルキー → サービスカテゴリー。料率はカテゴリー単位で管理する。 */
 export const SKILL_CATEGORY: Record<string, string> = {
@@ -39,7 +42,7 @@ export interface MatchingFeeBreakdown {
 export function computeMatchingFee(
   skillKey: string,
   base: number,
-  cfg: PricingConfig
+  cfg: CaseFeeConfig
 ): MatchingFeeBreakdown {
   const category = skillCategory(skillKey);
   const rate = matchingRate(category, cfg);
@@ -55,8 +58,22 @@ export function computeMatchingFee(
   return { category, rate, base: amount, feeExclTax, tax, total: feeExclTax + tax, minApplied };
 }
 
+/**
+ * 案件を完了したときの手数料。請求の作成と画面の試算の両方で使う。
+ * - PARTNER（加盟店ページからの直接相談）：手数料なし → null
+ * - HQ（本部からの紹介）：買取額の価格帯ごとの紹介料（税別）
+ * - それ以外：カテゴリーの料率によるマッチング手数料
+ */
+export function computeCaseFee(source: string, skillKey: string, amount: number, cfg: CaseFeeConfig): MatchingFeeBreakdown | null {
+  if (source === 'PARTNER') return null;
+  if (source !== 'HQ') return computeMatchingFee(skillKey, amount, cfg);
+  const feeExclTax = tierFee(amount, cfg.hqReferralFeeTiers);
+  const tax = Math.round(feeExclTax * (cfg.matchingFeeTaxRate ?? 0.1));
+  return { category: '本部紹介料', rate: 0, base: amount, feeExclTax, tax, total: feeExclTax + tax, minApplied: false };
+}
+
 /** カテゴリーの適用料率（個別設定 → デフォルト料率）。 */
-export function matchingRate(category: string, cfg: PricingConfig): number {
+export function matchingRate(category: string, cfg: CaseFeeConfig): number {
   const byCat = cfg.matchingFeeRateByCategory ?? {};
   const r = byCat[category];
   if (typeof r === 'number' && Number.isFinite(r) && r >= 0) return r;

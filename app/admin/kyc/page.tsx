@@ -18,25 +18,34 @@ const STATUS_CLASS: Record<string, string> = {
   rejected: 'bg-red-100 text-red-700',
 };
 
-export default async function AdminKycPage() {
+export default async function AdminKycPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireAdmin();
+  const { error: notice } = await searchParams;
 
   const service = createServiceClient();
-  const { data: docs } = await service
+  const { data: docs, error: loadError } = await service
     .from('kyc_documents')
-    .select('*, profiles(display_name, kyc_status)')
+    .select('*')
     .order('submitted_at', { ascending: true });
+  if (loadError) console.error('[admin/kyc] 書類の取得に失敗:', loadError.message);
 
-  const rows = (docs ?? []) as any[];
+  // kyc_documents は auth.users に紐づくため profiles を一緒に引けない。氏名・電話は別に取得して合わせる
+  const ids = [...new Set(((docs ?? []) as any[]).map((d) => d.user_id))];
+  const { data: profs } = ids.length
+    ? await service.from('profiles').select('id, display_name, kyc_status, prefecture, created_at').in('id', ids)
+    : { data: [] };
+  const byId = new Map(((profs ?? []) as any[]).map((p) => [p.id, p]));
+  const rows = ((docs ?? []) as any[]).map((d) => ({ ...d, profiles: byId.get(d.user_id) ?? null }));
 
-  // Generate signed URLs for document viewing (1 hour expiry)
+  // 書類は非公開の保管場所にある。審査待ちの分だけ、10分で切れる閲覧用リンクを作る
   const rowsWithUrls = await Promise.all(
     rows.map(async (row) => {
+      if (row.status !== 'pending') return { ...row, idSignedUrl: undefined, selfieSignedUrl: undefined };
       const { data: idUrl } = await service.storage
         .from('kyc-documents')
-        .createSignedUrl(row.id_front_url, 3600);
+        .createSignedUrl(row.id_front_url, 600);
       const selfieUrl = row.selfie_url
-        ? (await service.storage.from('kyc-documents').createSignedUrl(row.selfie_url, 3600)).data
+        ? (await service.storage.from('kyc-documents').createSignedUrl(row.selfie_url, 600)).data
         : null;
       return { ...row, idSignedUrl: idUrl?.signedUrl, selfieSignedUrl: selfieUrl?.signedUrl };
     })
@@ -48,6 +57,14 @@ export default async function AdminKycPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-black">本人確認 審査キュー</h1>
+      {(notice || loadError) && (
+        <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
+          {loadError ? '書類の一覧を読み込めませんでした。時間をおいて開き直してください。' : notice}
+        </p>
+      )}
+      <p className="text-sm text-slate-500">
+        書類の氏名・有効期限・顔写真と、自撮りの顔が一致するかを目で確認してから承認してください。承認すると、購入・売却の手続きに進めるようになります。書類は本部だけが見られます。
+      </p>
 
       {pending.length === 0 ? (
         <div className="card p-8 text-center text-sm text-slate-500">
@@ -82,6 +99,7 @@ export default async function AdminKycPage() {
                     </a>
                   </div>
                 )}
+                {!row.selfie_url && <p className="rounded-lg bg-amber-50 p-3 text-xs font-bold text-amber-800">自撮りの提出がありません。書類だけで本人と確かめられないときは、理由を書いて差し戻してください。</p>}
                 {row.selfieSignedUrl && (
                   <div>
                     <p className="mb-1 text-xs font-bold text-slate-500">自撮り</p>
@@ -97,7 +115,7 @@ export default async function AdminKycPage() {
                 )}
               </div>
 
-              {/* 自動審査 */}
+              {/* 参考情報（承認・却下はしない） */}
               <KycAutoScoreButton kycId={row.id} />
 
               {/* 承認 / 却下 */}
@@ -105,7 +123,7 @@ export default async function AdminKycPage() {
                 <form
                   action={async () => {
                     'use server';
-                    await adminApproveKyc(row.user_id);
+                    await adminApproveKyc(row.user_id, row.id, row.submitted_at);
                   }}
                 >
                   <button className="btn-accent px-5">承認する</button>
@@ -115,16 +133,17 @@ export default async function AdminKycPage() {
                   action={async (fd: FormData) => {
                     'use server';
                     const note = String(fd.get('note') ?? '').trim();
-                    await adminRejectKyc(row.user_id, note);
+                    await adminRejectKyc(row.user_id, row.id, row.submitted_at, note);
                   }}
                   className="flex flex-1 items-center gap-2"
                 >
                   <input
                     name="note"
                     className="input flex-1 text-sm"
-                    placeholder="却下理由（任意）"
+                    required
+                    placeholder="差し戻す理由（ご本人に伝わります）"
                   />
-                  <button className="btn-outline text-red-600 hover:bg-red-50">却下</button>
+                  <button className="btn-outline text-red-600 hover:bg-red-50">差し戻す</button>
                 </form>
               </div>
             </li>

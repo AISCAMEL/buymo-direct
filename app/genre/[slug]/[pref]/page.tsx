@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const a = AREA_BY_SLUG[pref];
   if (!g || !a) return { title: '見つかりません' };
   const BASE = SITE_BASE;
-  const desc = `${a.name}の${g.buyback}・ダイレクト販売。${g.desc} 手数料0円・買取保証つき・エスクロー決済のBUYMO ダイレクト。`;
+  const desc = `${a.name}の${g.buyback}・ダイレクト販売。${g.desc} 直接取引は手数料0円・買取保証つき。エスクロー決済も選べます（利用時は手数料あり）。`;
   return {
     title: `${a.name}の${g.buyback}｜${g.label}`,
     description: desc,

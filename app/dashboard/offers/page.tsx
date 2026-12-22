@@ -11,7 +11,7 @@ import type { Offer } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, { label: string; className: string }> = {
-  pending:   { label: '審査待ち',   className: 'bg-amber-100 text-amber-700' },
+  pending:   { label: '返答待ち',   className: 'bg-amber-100 text-amber-700' },
   countered: { label: '反対提示中', className: 'bg-navy-100 text-navy-700' },
   accepted:  { label: '成立',       className: 'bg-emerald-100 text-emerald-700' },
   rejected:  { label: '拒否',       className: 'bg-red-100 text-red-700' },
@@ -39,7 +39,15 @@ function OfferDelta({ amount, price }: { amount?: number | null; price?: number 
   );
 }
 
-export default async function OffersPage() {
+type SP = Promise<{ error?: string; kyc?: string }>;
+
+/** 結果の案内つきで画面を開き直す。 */
+function back(res: { error: string | null; needKyc?: boolean }): never {
+  redirect(res.error ? `/dashboard/offers?error=${encodeURIComponent(res.error)}${res.needKyc ? '&kyc=1' : ''}` : '/dashboard/offers');
+}
+
+export default async function OffersPage({ searchParams }: { searchParams: SP }) {
+  const { error: notice, kyc } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dashboard/offers');
@@ -65,12 +73,23 @@ export default async function OffersPage() {
     buyer: { display_name: nameById.get(o.buyer_id) ?? '—' },
     seller: { display_name: nameById.get(o.seller_id) ?? '—' },
   }));
+  // 期限を過ぎたものは「期限切れ」として見せる
+  for (const o of offers) {
+    const exp = (o as { expires_at?: string | null }).expires_at;
+    if ((o.status === 'pending' || o.status === 'countered') && exp && new Date(exp) < new Date()) o.status = 'expired';
+  }
   const received = offers.filter((o) => o.seller_id === user.id);
   const sent     = offers.filter((o) => o.buyer_id  === user.id);
 
   return (
     <div className="space-y-10">
       <h1 className="text-2xl font-black">オファー管理</h1>
+      {notice && (
+        <div className="-mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900">
+          <p>{notice.slice(0, 200)}</p>
+          {kyc && <Link href="/dashboard/kyc" className="mt-2 inline-block underline">本人確認へ進む</Link>}
+        </div>
+      )}
 
       {/* 受け取ったオファー（売主として） */}
       <section>
@@ -110,6 +129,7 @@ export default async function OffersPage() {
                         'use server';
                         const res = await sellerAcceptOffer(o.id);
                         if (!res.error && res.escrowId) redirect(`/escrow/${res.escrowId}`);
+                        back(res);
                       }}>
                         <button className="btn-accent w-full">
                           <CheckCircle2 className="h-4 w-4" /> このオファーを承認してエスクローへ
@@ -121,7 +141,7 @@ export default async function OffersPage() {
                         'use server';
                         const ca = yenOf(fd.get('counter_amount')) ?? 0;
                         const cm = String(fd.get('counter_message') ?? '');
-                        await sellerCounterOffer(o.id, ca, cm);
+                        back(await sellerCounterOffer(o.id, ca, cm));
                       }} className="space-y-2">
                         <div className="flex gap-2">
                           <YenInput
@@ -147,7 +167,7 @@ export default async function OffersPage() {
                       {/* 拒否 */}
                       <form action={async () => {
                         'use server';
-                        await sellerRejectOffer(o.id);
+                        back(await sellerRejectOffer(o.id));
                       }}>
                         <button className="w-full text-center text-xs font-bold text-red-500 hover:underline">
                           <XCircle className="mr-1 inline h-3.5 w-3.5" /> 拒否する
@@ -214,6 +234,7 @@ export default async function OffersPage() {
                           'use server';
                           const res = await buyerAcceptCounter(o.id);
                           if (!res.error && res.escrowId) redirect(`/escrow/${res.escrowId}`);
+                        back(res);
                         }} className="flex-1">
                           <button className="btn-accent w-full text-sm">
                             <CheckCircle2 className="h-3.5 w-3.5" /> 承諾してエスクローへ
@@ -221,7 +242,7 @@ export default async function OffersPage() {
                         </form>
                         <form action={async () => {
                           'use server';
-                          await buyerCancelOffer(o.id);
+                          back(await buyerCancelOffer(o.id));
                         }}>
                           <button className="btn-outline text-sm text-red-500 hover:bg-red-50">断る</button>
                         </form>
@@ -233,7 +254,7 @@ export default async function OffersPage() {
                   {o.status === 'pending' && (
                     <form action={async () => {
                       'use server';
-                      await buyerCancelOffer(o.id);
+                      back(await buyerCancelOffer(o.id));
                     }}>
                       <button className="text-xs font-bold text-slate-400 hover:text-red-500 hover:underline">
                         <Clock className="mr-0.5 inline h-3 w-3" /> オファーを取り消す

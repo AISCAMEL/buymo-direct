@@ -1,15 +1,17 @@
 // 車買取の申込 → カーメルシステム（本部「買取査定」）への一括送信・確認。
 //
 // GET /api/integrations/carmel/sync?scope=backfill|live|all&dry=1（既定は dry-run）[&id=<受付ID>]
+// 使えるのは、cron の認証（CRON_SECRET / ALERT_CRON_SECRET）か、管理者でログイン中のときだけ（それ以外は 401）。
 //   dry-run：何も登録せず、件数だけを返す（個人情報は返さない）
 //     total・カーメルに取り込み済み（existing）・新しく入る件数（wouldCreate）・確認キー不一致（invalid）・
 //     このサイトの中で同じ電話番号が複数ある件数・カーメルの既存の依頼と電話番号が同じ件数・テスト申込の件数・状態別の件数
 //     と、実行用の確認コード（confirm）を返す。
 //   実行（dry=0）：dry-run で返した confirm を付ける（対象の組が変わっていたら受け付けない＝必ず dry-run を見てから実行）
-//     か、cron の認証（CRON_SECRET / ALERT_CRON_SECRET）。カーメル側は受付IDから決まる id で登録するので何度実行しても二重にならない。
+//     か、cron の認証。カーメル側は受付IDから決まる id で登録するので何度実行しても二重にならない。
 //   毎日の cron（/api/cron/daily）から scope=live&dry=0 で呼び、連携開始後に取り込めていない分を再送する。
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { isAdminUser } from '@/lib/admin';
 import { CARMEL_LIVE_FROM, listForCarmel, pushChunks, syncConfirmCode, type Scope } from '@/lib/carmel-buyback';
 import { normPhone } from '@/lib/leads/types';
 
@@ -19,14 +21,15 @@ export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
+  const cron = process.env.CRON_SECRET, alert = process.env.ALERT_CRON_SECRET;
+  const isCron = !!((cron && req.headers.get('authorization') === `Bearer ${cron}`) || (alert && (req.headers.get('x-alert-secret') ?? sp.get('secret')) === alert));
+  if (!isCron && !(await isAdminUser())) return NextResponse.json({ error: '管理者のログインが必要です' }, { status: 401 });
+
   const scope: Scope = sp.get('scope') === 'live' ? 'live' : sp.get('scope') === 'backfill' ? 'backfill' : 'all';
   const dry = sp.get('dry') !== '0';
   const idParam = sp.get('id');
   const id = idParam && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idParam) ? idParam.toLowerCase() : null;
   if (idParam && !id) return NextResponse.json({ error: 'id の形が正しくありません' }, { status: 400 });
-
-  const cron = process.env.CRON_SECRET, alert = process.env.ALERT_CRON_SECRET;
-  const isCron = !!((cron && req.headers.get('authorization') === `Bearer ${cron}`) || (alert && (req.headers.get('x-alert-secret') ?? sp.get('secret')) === alert));
 
   let rows: Awaited<ReturnType<typeof listForCarmel>>;
   try { rows = await listForCarmel(createServiceClient(), { scope, id, sinceDays: isCron && scope === 'live' ? 30 : undefined }); }

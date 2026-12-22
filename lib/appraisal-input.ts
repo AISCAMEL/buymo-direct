@@ -4,6 +4,9 @@
 export const CONDITIONS = ['excellent', 'good', 'fair'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
+/** 状態の言葉（管理画面・社内通知で同じ言葉にする） */
+export const CONDITION_LABEL: Record<string, string> = { excellent: '優良', good: '良好', fair: '普通（多少の傷・使用感あり）', poor: '難あり' };
+
 export const MIN_YEAR = 1950;
 export const MAX_MILEAGE_KM = 2_000_000;
 
@@ -14,6 +17,14 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 export function clip(v: unknown, max: number): string | null {
   const s = String(v ?? '').trim();
   return s ? s.slice(0, max) : null;
+}
+
+/** 手入力の数字を読む（全角・「,」・km・年・万 を許す）。空なら null、読めなければ NaN */
+export function looseNumber(v: unknown): number | null {
+  const s = String(v ?? '').normalize('NFKC').replace(/[\s,、]/g, '').replace(/(km|キロ(メートル)?|年(式)?)$/i, '');
+  if (!s) return null;
+  const m = s.match(/^(\d+(?:\.\d+)?)(万)?$/);
+  return m ? Math.round(Number(m[1]) * (m[2] ? 10_000 : 1)) : NaN;
 }
 
 /** 車両の基本情報（メーカー・車名・年式・走行距離・状態） */
@@ -53,12 +64,15 @@ export function appraisalPhotoPrefix(supabaseUrl = process.env.NEXT_PUBLIC_SUPAB
   return base ? `${base}/storage/v1/object/public/listing-images/appraisals/` : null;
 }
 
+/** 写真の上限（申込画面と受付で同じ数にする。カーメル連携の上限とも同じ） */
+export const MAX_APPRAISAL_PHOTOS = 20;
+
 export function checkPhotos(v: unknown, prefix = appraisalPhotoPrefix()): { url: string; caption: string | null }[] {
   if (!Array.isArray(v) || !prefix) return [];
   return v
     .filter((p): p is { url: string; caption?: unknown } => !!p && typeof p === 'object' && typeof (p as { url?: unknown }).url === 'string')
     .filter((p) => p.url.startsWith(prefix) && p.url.length <= 500 && !p.url.includes('..'))
-    .slice(0, 20)
+    .slice(0, MAX_APPRAISAL_PHOTOS)
     .map((p) => ({ url: p.url, caption: clip(p.caption, 40) }));
 }
 

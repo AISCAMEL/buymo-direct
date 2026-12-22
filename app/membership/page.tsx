@@ -11,7 +11,7 @@ import { applyMembership, cancelMembership } from '@/app/membership/actions';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '有料会員' };
 
-export default async function MembershipPage({ searchParams }: { searchParams: Promise<{ applied?: string }> }) {
+export default async function MembershipPage({ searchParams }: { searchParams: Promise<{ applied?: string; error?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -50,6 +50,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6">
+      {sp.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-600">お申し込みを保存できませんでした。時間をおいてもう一度お試しください。</p>}
       <div className="text-center">
         <Crown className="mx-auto h-10 w-10 text-gold-500" />
         <h1 className="mt-2 text-3xl font-black leading-tight">買取で、<span className="text-gold-600">もっと利益を。</span></h1>

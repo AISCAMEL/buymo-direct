@@ -19,7 +19,7 @@ export const metadata = {
 export default async function SellPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fromAppraisal?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const supabase = await createClient();
   const {
@@ -27,10 +27,14 @@ export default async function SellPage({
   } = await supabase.auth.getUser();
   const sp = await searchParams;
   if (!user) {
-    if (sp.fromAppraisal) redirect(`/login?redirect=${encodeURIComponent(`/sell?fromAppraisal=${sp.fromAppraisal}`)}`);
+    // かんたん出品・査定から渡された内容（車種・価格の目安など）は、ログイン後も引き継ぐ。広告の計測用の値だけなら説明ページを見せる
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string') q.set(k, v);
+    const carried = [...q.keys()].some((k) => !/^(utm_|gclid|fbclid|yclid|ttclid|lang$)/.test(k));
+    if (carried) redirect(`/login?redirect=${encodeURIComponent(`/sell?${q}`)}`);
     return <SellIntro />;
   }
-  const fromAppraisalId = sp.fromAppraisal;
+  const fromAppraisalId = typeof sp.fromAppraisal === 'string' ? sp.fromAppraisal : undefined;
 
   // 加盟店オーナー/スタッフなら販売店(B2C)出品として dealer_id を付与
   const dealerCtx = await getDealerForUser(user.id);

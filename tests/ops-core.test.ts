@@ -14,6 +14,7 @@ function ctx(t0 = '2026-12-18T01:00:00Z') {
   return { c, store };
 }
 const kaitori = (o: Partial<S.ApplyInput> = {}): S.ApplyInput => ({ kind: 'kaitori', name: '山田（テスト）', phone: '090-0000-0001', email: 't1@example.com', vehicle: { maker: 'トヨタ', model: 'アクア', year: 2018, mileage_km: 60000 }, ...o });
+const omakase = (o: Partial<S.ApplyInput> = {}): S.ApplyInput => ({ ...kaitori(), kind: 'omakase', detail: { timing: '3か月以内' }, ...o });
 
 test('査定申込 → 申込管理に保存 → 状態変更 → 通知（テストモードは送らずに記録）', async () => {
   const { c, store } = ctx();
@@ -32,7 +33,7 @@ test('査定申込 → 申込管理に保存 → 状態変更 → 通知（テ�
   assert.equal(res.sent, 0, 'テストモードでは送らない');
   const ns = await store.list('ops_notifications');
   assert.ok(ns.every((n) => n.status === 'test' || n.status === 'skipped'));
-  assert.equal(ns.filter((n) => n.template === 'status').length, 2, 'contacted と quoted だけお知らせ（appraising は社内のみ）');
+  assert.equal(ns.filter((n) => n.template === 'status').length, 0, '買取査定の状況は、査定の画面から知らせるのでここでは作らない');
   // 同じ通知は2回作らない
   assert.equal((await S.dispatch(c)).test, 0);
   for (const n of ns) assert.ok(!/AI|本部|\d[\d,]*円/.test(n.subject + n.body), n.subject);
@@ -54,13 +55,13 @@ function liveOf(c: S.Ctx, result: { ok: boolean; error?: string } = { ok: true }
 test('本番：受付の通知は送らず（既存の仕組みが送る）、状況の変更だけその場で1回送る', async () => {
   const { c } = ctx();
   const { live, sent } = liveOf(c);
-  const a = await S.submitApplication({ ...live, intakeHandled: true }, kaitori());
+  const a = await S.submitApplication({ ...live, intakeHandled: true }, omakase());
   const id = a.ok ? a.app.id : '';
   assert.ok((await c.store.list('ops_notifications')).every((n) => n.status === 'skipped' && n.last_error === '既存の受付の仕組みで送信'));
-  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'contacted' });
+  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'reviewing' });
   assert.deepEqual(sent, ['status:email']);
   await ADMIN_METHODS.dispatch(live, {});
-  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'appraising' });
+  await ADMIN_METHODS.setApplicationStatus(live, { id, to: 'preparing' });
   assert.equal(sent.length, 1, '社内だけの状況は送らない・再処理でも二重に送らない');
   assert.equal((await c.store.list('ops_notifications', { status: 'sent' })).length, 1);
 });
@@ -68,7 +69,7 @@ test('本番：受付の通知は送らず（既存の仕組みが送る）、�
 test('本番：同時に処理しても1回だけ・ほかの申込の分は送らない・古い送信待ちは送らない・失敗は記録', async () => {
   const { c } = ctx();
   const { live, sent } = liveOf(c);
-  const mk = async () => { const a = await S.submitApplication({ ...live, intakeHandled: true }, kaitori()); const id = a.ok ? a.app.id : ''; await S.setApplicationStatus(live, id, 'contacted'); return id; };
+  const mk = async () => { const a = await S.submitApplication({ ...live, intakeHandled: true }, omakase()); const id = a.ok ? a.app.id : ''; await S.setApplicationStatus(live, id, 'reviewing'); return id; };
   const one = await mk(); await mk();
   await Promise.all([S.dispatch(live, one), S.dispatch(live, one), S.dispatch(live, one)]);
   assert.equal(sent.length, 1);
@@ -240,4 +241,15 @@ test('マイグレーション：新しいテーブルだけ・RLS・戻しが�
   for (const t of created) assert.ok(body.includes(`alter table public.${t} enable row level security`), t);
   const rb = readFileSync('docs/setup/2026-12-18_ops_core.rollback.sql', 'utf8');
   for (const t of created) assert.ok(rb.includes(`drop table if exists public.${t};`), t);
+});
+
+test('送り直し：10分以内のまったく同じ申込は1件にまとめ、違う内容・時間が経ったものは別の申込にする', async () => {
+  const { c } = ctx();
+  const r: S.Ctx = { ...c, reuseRecent: true };
+  const no = async (x: S.Ctx, i: S.ApplyInput) => { const a = await S.submitApplication(x, i); return a.ok ? a.app.no : null; };
+  const first = await no(r, omakase());
+  assert.equal(await no(r, omakase()), first);
+  assert.equal((await c.store.list('ops_notifications')).length, 2, '通知も増えない');
+  assert.notEqual(await no(r, omakase({ detail: { timing: 'すぐ' } })), first);
+  assert.notEqual(await no({ ...r, now: () => new Date(c.now().getTime() + 11 * 60_000) }, omakase()), first);
 });

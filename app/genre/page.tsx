@@ -11,7 +11,7 @@ const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: '買取ジャンル一覧｜廃車・事故車・不動車・人気車種の車買取',
-  description: '廃車・事故車・不動車から、ハイエース・ランドクルーザー・軽自動車・輸入車・旧車・パーツまで。ジャンル別の車買取・無料査定はBUYMO。手数料0円、個人売買なら買取保証つき。',
+  description: '廃車・事故車・不動車から、ハイエース・ランドクルーザー・軽自動車・輸入車・旧車・パーツまで。ジャンル別の車買取・無料査定はBUYMO。買取と直接取引は手数料0円、個人売買なら買取保証つき。',
   alternates: { canonical: `${BASE}/genre` },
 };
 

@@ -2,11 +2,12 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { carLine, leadText, sourceLine, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
-import { intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
-import { maskPhone } from '@/lib/leads/types';
+import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
+import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
-import { checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
+import { findResent } from '@/lib/appraisal-dedupe';
+import { CONDITION_LABEL, checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
 import { lpMileageLabel, notifyCarmel } from '@/lib/carmel-buyback';
 
 // 受付後の送信（案件ボード・通知・カーメル連携）を after まで含めて終えられるように
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
   const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   // DB保存（service role・ベストエフォート）
   let appraisalId: string | null = null;
+  let resent = false; // 同じ内容の送り直し（保存・お知らせは1回だけ）
   try {
     const service = createServiceClient();
     const row: Record<string, unknown> = {
@@ -152,17 +154,20 @@ export async function POST(req: Request) {
     // 初回AIの販売相場（本部プライシングの比較用）。列が未作成なら外して保存し直す。
     const retail = { ai_retail_low: num(body.retailLow), ai_retail_high: num(body.retailHigh) };
     const link = valuationId ? { valuation_id: valuationId } : {};
-    let res = await service.from('appraisal_requests').insert({ ...row, ...retail, ...link }).select('id').maybeSingle();
-    if (res.error && /ai_retail|valuation_id/.test(res.error.message)) {
-      res = await service.from('appraisal_requests').insert(row).select('id').maybeSingle();
+    appraisalId = await findResent(service, row);
+    resent = !!appraisalId;
+    if (!resent) {
+      let res = await service.from('appraisal_requests').insert({ ...row, ...retail, ...link }).select('id').maybeSingle();
+      if (res.error && /ai_retail|valuation_id/.test(res.error.message)) {
+        res = await service.from('appraisal_requests').insert(row).select('id').maybeSingle();
+      }
+      if (res.error) throw new Error(res.error.message);
+      appraisalId = (res.data as { id: string } | null)?.id ?? null;
     }
-    if (res.error) throw new Error(res.error.message);
-    appraisalId = (res.data as { id: string } | null)?.id ?? null;
   } catch (err) {
     console.error('[appraisal] DB保存に失敗:', err instanceof Error ? err.message : err);
   }
 
-  const COND: Record<string, string> = { excellent: 'とても良い', good: '良い', fair: '傷・へこみあり' };
   const url = (v: unknown) => { const t = String(v ?? '').trim(); return /^https?:\/\//.test(t) ? t.slice(0, 500) : null; };
   const pageUrl = url(body.pageUrl);
   const landingUrl = url(body.landingUrl);
@@ -173,7 +178,7 @@ export async function POST(req: Request) {
     model: model || '(未指定)',
     year,
     mileageKm,
-    condition: str(body.conditionLabel, 40) ?? COND[condition],
+    condition: str(body.conditionLabel, 40) ?? CONDITION_LABEL[condition],
     color: str(body.color, 40),
     repair: str(body.repairLabel, 40) ?? (body.repairDetail ? String(body.repairDetail).slice(0, 60) : null),
     prefecture: prefecture || null,
@@ -201,6 +206,7 @@ export async function POST(req: Request) {
     : needsCheck ? 'かんたん査定：条件により、お車を確認して確定額をご案内します' : null;
   let caseId: string | null = null;
   let mail: MailState = email ? 'delayed' : 'none';
+  let accepted = false;
   try {
     const r = await intakeLead({
       kind: 'kaitori',
@@ -217,9 +223,13 @@ export async function POST(req: Request) {
     }, await liveDeps());
     caseId = r.caseId;
     mail = r.mail;
+    accepted = intakeAccepted(r);
   } catch (err) {
     console.error('[appraisal] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
   }
+
+  // 保存も社内への通知もできなかったときは、受け付けたと見せない
+  if (!appraisalId && !accepted) return NextResponse.json({ error: INTAKE_FAILED }, { status: 500 });
 
   // 運営データ（申込管理）にも記録する（本番だけ・表が用意されているときだけ・失敗しても受付は止めない）
   try {
@@ -230,7 +240,7 @@ export async function POST(req: Request) {
   }
 
   // 会員にはマイページのお知らせ（LINE は一元管理の自動返信で送る）
-  if (userId && appraisalId) {
+  if (userId && appraisalId && !resent) {
     try {
       await createNotification(
         userId,
@@ -244,7 +254,7 @@ export async function POST(req: Request) {
   }
 
   // カーメルシステム（本部「買取査定」）へ連携：レスポンスの後に送る（失敗してもお客様の申込は完了。ログに残し再送する）
-  if (appraisalId) {
+  if (appraisalId && !resent) {
     const id = appraisalId;
     after(async () => { try { await notifyCarmel(id); } catch (e) { console.error('[carmel] 連携に失敗:', e instanceof Error ? e.message : e); } });
   }

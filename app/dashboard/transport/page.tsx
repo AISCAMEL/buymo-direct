@@ -21,7 +21,8 @@ const ZONE_EXTRA: Record<string, number> = {
   '青森県': 18000, '岩手県': 16000, '秋田県': 17000,
 };
 
-export default async function TransportPage() {
+export default async function TransportPage({ searchParams }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
+  const sp = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/dashboard/transport');
@@ -38,6 +39,8 @@ export default async function TransportPage() {
         <Truck className="h-6 w-6 text-navy-400" />
         <h1 className="text-2xl font-black">陸送手配</h1>
       </div>
+      {sp.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-600">お申し込みを保存できませんでした。時間をおいてもう一度お試しください。</p>}
+      {sp.sent && !sp.error && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-700">陸送の依頼を受け付けました。</p>}
 
       {/* Price guide */}
       <div className="card p-5">

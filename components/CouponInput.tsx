@@ -1,63 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Tag, CheckCircle2, Loader2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { applyEscrowCoupon, removeEscrowCoupon } from '@/app/escrow/actions';
 import { formatYen } from '@/lib/format';
-import type { Coupon } from '@/lib/types';
 
-export function CouponInput({
-  totalAmount,
-  onApply,
-}: {
-  totalAmount: number;
-  onApply: (discount: number, couponId: string) => void;
-}) {
+/** クーポンの適用・取り外し。割引額の計算と使用済みの確認はサーバー側で行い、内訳に反映する。 */
+export function CouponInput({ escrowId, discount, disabled }: { escrowId: string; discount: number; disabled?: boolean }) {
+  const router = useRouter();
   const [code, setCode] = useState('');
-  const [applied, setApplied] = useState<Coupon | null>(null);
-  const [discount, setDiscount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, startTransition] = useTransition();
 
-  async function apply() {
-    if (!code.trim()) return;
-    setLoading(true);
+  function run(fn: () => Promise<{ error: string | null }>) {
     setError(null);
-
-    const supabase = createClient();
-    const { data } = await supabase
-      .from('coupons')
-      .select('*')
-      .eq('code', code.trim().toUpperCase())
-      .eq('active', true)
-      .maybeSingle();
-
-    setLoading(false);
-
-    if (!data) { setError('このクーポンコードは無効です'); return; }
-    const c = data as Coupon;
-    if (c.expires_at && new Date(c.expires_at) < new Date()) { setError('このクーポンは期限切れです'); return; }
-    if (c.max_uses != null && c.used_count >= c.max_uses) { setError('このクーポンは使用済みです'); return; }
-    if (totalAmount < c.min_amount) { setError(`このクーポンは¥${c.min_amount.toLocaleString()}以上の取引が対象です`); return; }
-
-    const disc = c.type === 'fixed'
-      ? Math.min(c.value, totalAmount)
-      : Math.round((totalAmount * c.value) / 100);
-
-    setApplied(c);
-    setDiscount(disc);
-    onApply(disc, c.id);
+    startTransition(async () => {
+      const r = await fn();
+      if (r.error) setError(r.error);
+      else setCode('');
+      router.refresh();
+    });
   }
 
-  if (applied) {
+  if (discount > 0) {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
-        <CheckCircle2 className="h-4 w-4 shrink-0" />
-        クーポン「{applied.code}」適用中 — {formatYen(discount)} 割引
+      <div className="space-y-1">
+        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="flex-1">クーポン適用中：{formatYen(discount)} 割引</span>
+          {!disabled && (
+            <button type="button" disabled={loading} onClick={() => run(() => removeEscrowCoupon(escrowId))} className="text-xs underline">
+              外す
+            </button>
+          )}
+        </div>
+        {error && <p className="text-xs text-red-500">{error}</p>}
       </div>
     );
   }
 
+  const apply = () => { if (code.trim() && !loading) run(() => applyEscrowCoupon(escrowId, code)); };
   return (
     <div className="space-y-1">
       <div className="flex gap-2">
@@ -65,13 +48,14 @@ export function CouponInput({
           <Tag className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={code}
+            disabled={disabled}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             className="input pl-9 uppercase tracking-wider"
             placeholder="クーポンコード"
-            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), apply())}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
           />
         </div>
-        <button type="button" onClick={apply} disabled={loading || !code.trim()} className="btn-outline shrink-0">
+        <button type="button" onClick={apply} disabled={disabled || loading || !code.trim()} className="btn-outline shrink-0">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : '適用'}
         </button>
       </div>

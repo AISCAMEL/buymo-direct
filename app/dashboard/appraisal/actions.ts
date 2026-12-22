@@ -3,6 +3,9 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { CONDITION_LABEL } from '@/lib/appraisal-input';
+import { normEmail } from '@/lib/leads/types';
+import { isAppraisalEnded } from '@/lib/leads/source-status';
 
 export async function requestAppraisal(formData: FormData): Promise<void> {
   const supabase = await createClient();
@@ -12,41 +15,62 @@ export async function requestAppraisal(formData: FormData): Promise<void> {
   const year = parseInt(String(formData.get('year') ?? ''));
   const mileage_km = parseInt(String(formData.get('mileage_km') ?? ''));
 
-  if (!formData.get('maker') || !formData.get('model') || !year || !mileage_km || !formData.get('prefecture')) {
-    return;
+  if (!formData.get('maker') || !String(formData.get('model') ?? '').trim() || !year || !Number.isFinite(mileage_km) || mileage_km < 0 || !formData.get('prefecture')) {
+    redirect('/dashboard/appraisal?r=input');
   }
 
   const maker = String(formData.get('maker')).trim();
   const model = String(formData.get('model')).trim();
-  const { data: ins } = await (supabase as any).from('appraisal_requests').insert({
+  const condition = String(formData.get('condition') ?? 'good');
+  const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string; phone?: string };
+  const contactEmail = normEmail(user.email); // LINE ログインの仮のメールは null になる
+  const row = {
     user_id: user.id,
     maker,
     model,
     year,
     mileage_km,
     prefecture: String(formData.get('prefecture')),
-    condition: String(formData.get('condition') ?? 'good'),
+    condition,
     notes: String(formData.get('notes') ?? '').trim() || null,
-  }).select('id').maybeSingle();
+    // 連絡先も残す（担当者からの連絡・査定結果のメール・/status の照合に使う）
+    contact_name: meta.full_name || meta.name || null,
+    contact_phone: meta.phone || null,
+    contact_email: contactEmail,
+  };
+  let appraisalId: string | null = null;
+  try {
+    const { createServiceClient } = await import('@/lib/supabase/service');
+    const { findResent } = await import('@/lib/appraisal-dedupe');
+    const service = createServiceClient();
+    appraisalId = await findResent(service, row);
+    if (!appraisalId) {
+      const { data, error } = await service.from('appraisal_requests').insert(row).select('id').maybeSingle();
+      if (error) throw new Error(error.message);
+      appraisalId = (data as { id: string } | null)?.id ?? null;
+    }
+  } catch (err) {
+    console.error('[appraisal] DB保存に失敗:', err instanceof Error ? err.message : err);
+  }
+  // この画面の一覧に残らない申込は「受け付けた」と見せない
+  if (!appraisalId) redirect('/dashboard/appraisal?r=error');
 
   // 一元管理：これまで通知も自動返信も無かった入口。会員の連絡先（メール・LINE）で受付を知らせ、社内に通知する
   try {
     const { intakeLead, liveDeps } = await import('@/lib/leads/pipeline');
-    const { normEmail } = await import('@/lib/leads/types');
-    const meta = (user!.user_metadata ?? {}) as { full_name?: string; name?: string; phone?: string };
     const car = `${maker} ${model} ${year}年 / ${mileage_km.toLocaleString('ja-JP')}km`;
     await intakeLead({
       kind: 'kaitori',
       entry: 'マイページの査定依頼',
       name: meta.full_name || meta.name || '会員',
       phone: meta.phone ?? null,
-      email: normEmail(user!.email),
+      email: contactEmail,
       userId: user!.id,
       summary: car,
-      lines: [`お車：${car}`, `地域：${String(formData.get('prefecture'))}`],
+      lines: [`お車：${car}`, `地域：${String(formData.get('prefecture'))}`, `状態：${CONDITION_LABEL[condition] ?? condition}`],
       customerLines: [`お車：${car}`, `地域：${String(formData.get('prefecture'))}`],
       internalNotes: String(formData.get('notes') ?? '').trim() || null,
-      ref: { table: 'appraisal_requests', id: (ins as { id: string } | null)?.id ?? null },
+      ref: { table: 'appraisal_requests', id: appraisalId },
       register: true,
       source: 'マイページ',
     }, await liveDeps());
@@ -55,6 +79,7 @@ export async function requestAppraisal(formData: FormData): Promise<void> {
   }
 
   revalidatePath('/dashboard/appraisal');
+  redirect('/dashboard/appraisal?r=sent');
 }
 
 /** 本部の提示を見て「すぐ買取」を申し込む。本部の案件ボードへ届け、お知らせを残す。 */
@@ -68,15 +93,15 @@ export async function chooseBuyback(formData: FormData): Promise<void> {
   const { createServiceClient } = await import('@/lib/supabase/service');
   const service = createServiceClient();
   const { data } = await service.from('appraisal_requests')
-    .select('id, user_id, maker, model, year, mileage_km, prefecture, contact_name, contact_phone, contact_email, price_low, price_high, customer_choice')
+    .select('id, user_id, maker, model, year, mileage_km, prefecture, contact_name, contact_phone, contact_email, price_low, price_high, customer_choice, status')
     .eq('id', id).maybeSingle();
   const a = data as {
     user_id: string | null; maker: string; model: string; year: number; mileage_km: number; prefecture: string | null;
     contact_name: string | null; contact_phone: string | null; contact_email: string | null;
-    price_low: number | null; price_high: number | null; customer_choice?: string | null;
+    price_low: number | null; price_high: number | null; customer_choice?: string | null; status: string;
   } | null;
   if (!a || a.user_id !== user.id || !a.price_low || !a.price_high) return;
-  if (a.customer_choice === 'buyback') return; // 申し込み済み
+  if (a.customer_choice === 'buyback' || isAppraisalEnded(a.status)) return; // 申し込み済み・対応が終わった査定
 
   await service.from('appraisal_requests').update({ customer_choice: 'buyback', chosen_at: new Date().toISOString() }).eq('id', id);
 
@@ -85,7 +110,6 @@ export async function chooseBuyback(formData: FormData): Promise<void> {
   let lineAck = true; // 新しい案件になったときは、一元管理の自動返信（LINE）が届くので二重に送らない
   try {
     const { intakeLead, liveDeps, syncStatusByRef } = await import('@/lib/leads/pipeline');
-    const { normEmail } = await import('@/lib/leads/types');
     const deps = await liveDeps();
     const car = `${a.maker} ${a.model} ${a.year}年 / ${a.mileage_km.toLocaleString('ja-JP')}km`;
     const r = await intakeLead({

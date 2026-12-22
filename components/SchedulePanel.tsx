@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { CalendarClock, Check, X, Clock } from 'lucide-react';
+import { isoToJstInput } from '@/lib/jst-datetime';
+import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 import { formatDateTime } from '@/lib/format';
 import {
   APPT_KIND_LABEL,
@@ -13,11 +15,9 @@ import {
 } from '@/lib/appointments';
 import { proposeAppointment, respondAppointment, cancelAppointment } from '@/app/messages/[id]/schedule-actions';
 
-/** datetime-local の min 用：現在時刻（ローカル）を "YYYY-MM-DDTHH:mm" で返す。 */
-function nowLocalValue(): string {
-  const d = new Date(Date.now() + 60 * 60 * 1000); // 1時間後以降を既定の下限に
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** datetime-local の min 用：1時間後（日本時間）を "YYYY-MM-DDTHH:mm" で返す。 */
+function minSlotValue(): string {
+  return isoToJstInput(Date.now() + 60 * 60 * 1000);
 }
 
 export function SchedulePanel({
@@ -37,7 +37,7 @@ export function SchedulePanel({
       : null;
   const isProposer = active?.proposed_by === currentUserId;
   const [showForm, setShowForm] = useState(false);
-  const minValue = nowLocalValue();
+  const minValue = minSlotValue();
 
   return (
     <div className="card p-4">
@@ -68,9 +68,9 @@ export function SchedulePanel({
           </a>
           <form action={cancelAppointment}>
             <input type="hidden" name="appointment_id" value={active.id} />
-            <button className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
+            <PendingSubmitButton className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
               予定をキャンセル
-            </button>
+            </PendingSubmitButton>
           </form>
         </div>
       )}
@@ -93,9 +93,9 @@ export function SchedulePanel({
               </ul>
               <form action={cancelAppointment}>
                 <input type="hidden" name="appointment_id" value={active.id} />
-                <button className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
+                <PendingSubmitButton className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
                   提案を取り消す
-                </button>
+                </PendingSubmitButton>
               </form>
             </>
           ) : (
@@ -108,10 +108,10 @@ export function SchedulePanel({
                       <input type="hidden" name="appointment_id" value={active.id} />
                       <input type="hidden" name="action" value="confirm" />
                       <input type="hidden" name="slot" value={s} />
-                      <button className="flex w-full items-center justify-between rounded-lg border-2 border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800 hover:border-emerald-400">
+                      <PendingSubmitButton className="flex w-full items-center justify-between rounded-lg border-2 border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800 hover:border-emerald-400">
                         <span>{formatDateTime(s)}</span>
                         <span className="flex items-center gap-1 text-xs"><Check className="h-4 w-4" />この日時で確定</span>
-                      </button>
+                      </PendingSubmitButton>
                     </form>
                   </li>
                 ))}
@@ -119,9 +119,9 @@ export function SchedulePanel({
               <form action={respondAppointment}>
                 <input type="hidden" name="appointment_id" value={active.id} />
                 <input type="hidden" name="action" value="decline" />
-                <button className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
+                <PendingSubmitButton className="w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50">
                   <X className="mr-1 inline h-3.5 w-3.5" />どの候補も都合が合わない（お断り）
-                </button>
+                </PendingSubmitButton>
               </form>
             </>
           )}
@@ -154,7 +154,7 @@ export function SchedulePanel({
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="label">候補日時（最大{MAX_SLOTS}件・1件以上）</label>
+                <label className="label">候補日時（日本時間・最大{MAX_SLOTS}件・1件以上）</label>
                 {Array.from({ length: MAX_SLOTS }, (_, i) => (
                   <input
                     key={i}
@@ -172,7 +172,7 @@ export function SchedulePanel({
                 <input name="note" className="input" placeholder="例）午後希望／最寄り駅まで送迎できます など" />
               </div>
               <div className="flex gap-2">
-                <button type="submit" className="btn-accent flex-1">この候補で提案する</button>
+                <PendingSubmitButton className="btn-accent flex-1">この候補で提案する</PendingSubmitButton>
                 <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-500 hover:bg-slate-50">
                   やめる
                 </button>

@@ -16,7 +16,7 @@ export const metadata = { title: 'マイページ' };
 
 type Todo = { key: string; title: string; note?: string; href: string; cta: string; tone: 'red' | 'amber' | 'navy' };
 
-const APPRAISAL_LABEL: Record<string, string> = { pending: '査定の受付済み', in_review: '査定中', completed: '査定結果が届きました' };
+const APPRAISAL_LABEL: Record<string, string> = { pending: '査定の受付済み', in_review: '査定中', completed: '査定結果が届きました', won: 'ご成約', lost: '見送り', closed: '完了' };
 const TERMINAL = ['completed', 'cancelled', 'disputed'];
 
 export default async function DashboardHome() {

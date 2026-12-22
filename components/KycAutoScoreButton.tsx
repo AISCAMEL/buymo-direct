@@ -1,38 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Zap } from 'lucide-react';
-import type { KycScoreResult } from '@/lib/kyc-score';
+import { Info } from 'lucide-react';
+import type { KycReferenceItem } from '@/lib/kyc-score';
 
-interface Props {
-  kycId: string;
-}
-
-const GRADE_COLOR: Record<string, string> = {
-  A: 'text-emerald-600',
-  B: 'text-navy-600',
-  C: 'text-amber-600',
-  D: 'text-red-600',
-};
-
-const DECISION_JA: Record<string, string> = {
-  approved: '自動承認',
-  manual_review: '手動審査が必要',
-  rejected: '自動却下',
-};
-
-const DECISION_BG: Record<string, string> = {
-  approved: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-  manual_review: 'bg-amber-50 border-amber-200 text-amber-700',
-  rejected: 'bg-red-50 border-red-200 text-red-700',
-};
-
-export function KycAutoScoreButton({ kycId }: Props) {
+/** 審査の参考情報を表示する（承認・差し戻しはしない）。 */
+export function KycAutoScoreButton({ kycId }: { kycId: string }) {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<(KycScoreResult & { kyc_id: string }) | null>(null);
+  const [items, setItems] = useState<KycReferenceItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleAutoScore() {
+  async function load() {
     setLoading(true);
     setError(null);
     try {
@@ -41,47 +19,37 @@ export function KycAutoScoreButton({ kycId }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kyc_id: kycId }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error ?? `HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      setResult(data as KycScoreResult & { kyc_id: string });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '不明なエラー');
+      const data = (await res.json().catch(() => ({}))) as { items?: KycReferenceItem[]; error?: string };
+      if (!res.ok || !data.items) throw new Error(data.error);
+      setItems(data.items);
+    } catch {
+      setError('参考情報を読み込めませんでした。もう一度お試しください。');
     } finally {
       setLoading(false);
     }
   }
 
-  if (result) {
-    const gradeColor = GRADE_COLOR[result.grade] ?? 'text-slate-600';
-    const decisionBg = DECISION_BG[result.autoDecision] ?? 'bg-slate-50 border-slate-200 text-slate-700';
+  if (items) {
     return (
-      <div className={`rounded-lg border px-3 py-2 text-sm ${decisionBg}`}>
-        <p className="font-bold">
-          スコア: <span className={`font-black ${gradeColor}`}>{result.score}</span>
-          <span className="ml-1 text-xs">({result.grade}級)</span>
-          <span className="ml-2">{DECISION_JA[result.autoDecision] ?? result.autoDecision}</span>
-        </p>
-        {result.reasons.length > 0 && (
-          <ul className="mt-1 space-y-0.5 text-xs opacity-80">
-            {result.reasons.map((r, i) => <li key={i}>・{r}</li>)}
-          </ul>
-        )}
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <p className="text-xs font-bold text-slate-600">参考情報（承認するかどうかは、書類を見て決めてください）</p>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          {items.map((i) => (
+            <div key={i.label} className="flex justify-between gap-2">
+              <dt className="text-slate-500">{i.label}</dt>
+              <dd className={`font-bold ${i.caution ? 'text-amber-700' : 'text-slate-700'}`}>{i.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     );
   }
 
   return (
     <div className="space-y-1">
-      <button
-        onClick={handleAutoScore}
-        disabled={loading}
-        className="flex items-center gap-1.5 rounded-lg bg-navy-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-700 disabled:opacity-50"
-      >
-        <Zap className="h-3.5 w-3.5" />
-        {loading ? '自動審査中…' : '自動審査'}
+      <button type="button" onClick={load} disabled={loading} className="btn-outline text-xs">
+        <Info className="h-3.5 w-3.5" />
+        {loading ? '読み込み中…' : '参考情報を見る'}
       </button>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

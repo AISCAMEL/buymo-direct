@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { AlertTriangle, Flag, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
+import { requireAdmin } from '@/lib/admin';
 import { formatDateTime } from '@/lib/format';
 import { adminSetReportStatus } from '@/app/admin/actions';
 import type { Report, ReportStatus, ReportTarget } from '@/lib/types';
@@ -28,16 +30,24 @@ const TARGET_LABEL: Record<ReportTarget, string> = { listing: '出品', user: '�
 function targetHref(type: ReportTarget, id: string): string | null {
   if (type === 'listing') return `/listings/${id}`;
   if (type === 'user') return `/users/${id}`;
+  if (type === 'review') return `/admin/reviews?id=${id}`;
   return null;
 }
 
+type PartReport = { id: string; auction_id: string; reason: string; note: string | null; created_at: string };
+const PART_REASON: Record<string, string> = { prohibited: '禁止・違法な出品物', fake: '偽物・説明と違う', shill: '不正な価格の吊り上げ', other: 'その他' };
+
 export default async function AdminReportsPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from('reports')
     .select('*, reporter:profiles!reports_reporter_id_fkey(display_name)')
     .order('created_at', { ascending: false });
   const reports = (data ?? []) as ReportWithReporter[];
+  const { data: partRows, error: partError } = await createServiceClient().from('part_reports')
+    .select('id, auction_id, reason, note, created_at').order('created_at', { ascending: false }).limit(200);
+  const partReports = (partRows ?? []) as PartReport[];
 
   const count = (s: ReportStatus | 'all') => (s === 'all' ? reports.length : reports.filter((r) => r.status === s).length);
   const openCount = count('open');
@@ -61,7 +71,10 @@ export default async function AdminReportsPage() {
         ))}
       </div>
 
-      <h1 className="text-xl font-black">通報の管理（{reports.length}）</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-black">通報の管理（{reports.length}）</h1>
+        <Link href="/admin/reviews" className="text-sm font-bold text-navy-400 hover:underline">評価の管理へ</Link>
+      </div>
 
       {reports.length === 0 ? (
         <p className="card p-8 text-center text-sm text-slate-500">通報はありません。</p>
@@ -70,6 +83,9 @@ export default async function AdminReportsPage() {
           <BulkDeleteBar tableKey="reports" total={reports.length} />
           {reports.map((r) => {
             const href = targetHref(r.target_type, r.target_id);
+            // 取引メッセージからの通報は、会話の内容へ直接進めるようにする
+            const chat = r.detail?.match(/\/admin\/messages\/[0-9a-f-]{36}/)?.[0];
+            const note = r.detail?.replace(/\n?取引メッセージ：\/admin\/messages\/[0-9a-f-]{36}$/, '');
             const StatusIcon = STATUS_ICON[r.status];
             return (
               <li key={r.id} className={`card p-4 ${r.status === 'open' ? 'border-red-200' : ''}`}>
@@ -80,10 +96,11 @@ export default async function AdminReportsPage() {
                       <span className="badge mr-2 bg-slate-100 text-slate-600">{TARGET_LABEL[r.target_type]}</span>
                       {r.reason}
                     </p>
-                    {r.detail && <p className="mt-1 text-sm text-slate-600">{r.detail}</p>}
+                    {note && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{note}</p>}
                     <p className="mt-1 text-xs text-slate-400">
                       通報者: {r.reporter?.display_name ?? '—'} ・ {formatDateTime(r.created_at)}
                       {href && (<> ・ <Link href={href} className="font-bold text-navy-400 hover:underline">対象を見る</Link></>)}
+                      {chat && (<> ・ <Link href={chat} className="font-bold text-navy-400 hover:underline">やりとりを見る</Link></>)}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
@@ -108,6 +125,27 @@ export default async function AdminReportsPage() {
           })}
         </ul>
       )}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-black">部品の出品への通報（{partReports.length}）</h2>
+        {partError ? (
+          <p className="card p-4 text-sm text-red-600">部品の通報を読み込めませんでした。時間をおいて開き直してください。</p>
+        ) : partReports.length === 0 ? (
+          <p className="card p-6 text-center text-sm text-slate-500">部品への通報はありません。</p>
+        ) : (
+          <ul className="space-y-2">
+            {partReports.map((r) => (
+              <li key={r.id} className="card p-4">
+                <p className="font-bold">{PART_REASON[r.reason] ?? r.reason}</p>
+                {r.note && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{r.note}</p>}
+                <p className="mt-1 text-xs text-slate-400">
+                  {formatDateTime(r.created_at)} ・ <Link href={`/parts/${r.auction_id}`} className="font-bold text-navy-400 hover:underline">対象を見る</Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

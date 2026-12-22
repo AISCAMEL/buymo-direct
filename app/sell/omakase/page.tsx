@@ -10,7 +10,7 @@ const BASE = SITE_BASE;
 
 export const metadata: Metadata = {
   title: 'おまかせ出品｜写真と情報を送るだけ、出品はBUYMOが代行',
-  description: '忙しい方・出品が不安な方へ。写真と車の情報を送るだけで、BUYMOのスタッフが出品作成を代行します。買取保証つき・手数料0円で、売れなくても安心です。',
+  description: '忙しい方・出品が不安な方へ。写真と車の情報を送るだけで、BUYMOのスタッフが出品作成を代行します。買取保証つきで、売れなくても安心です。直接取引は手数料0円、エスクローも選べます（利用時は手数料あり）。',
   alternates: { canonical: `${BASE}/sell/omakase` },
 };
 
@@ -42,7 +42,7 @@ export default function OmakasePage() {
         <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-3 py-1 text-xs font-black text-[#2E2408]"><Sparkles className="h-3.5 w-3.5" />おまかせ出品</span>
         <h1 className="text-3xl font-black sm:text-4xl">写真と情報を送るだけ。<br className="hidden sm:block" />出品はBUYMOが代行します。</h1>
         <p className="mt-3 max-w-2xl text-white/85">
-          出品が不安な方・忙しい方へ。基本情報と写真を送っていただければ、相場をふまえた価格の目安づくりから出品ページの作成までBUYMOがサポート。<strong>買取保証つき・手数料0円</strong>なので、売れなくても安心です。
+          出品が不安な方・忙しい方へ。基本情報と写真を送っていただければ、相場をふまえた価格の目安づくりから出品ページの作成までBUYMOがサポート。<strong>買取保証つき</strong>なので、売れなくても安心です。直接取引は手数料0円、エスクローも選べます（利用時は手数料あり）。
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/sell/omakase/apply" className="inline-flex items-center gap-1.5 rounded-xl bg-gold-500 px-5 py-2.5 text-sm font-black text-[#2E2408] hover:bg-gold-600">おまかせ出品を申し込む <ArrowRight className="h-4 w-4" /></Link>

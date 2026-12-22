@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { createNotification } from '@/lib/notifications';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -11,6 +12,39 @@ import {
   MAX_SLOTS,
   type AppointmentKind,
 } from '@/lib/appointments';
+
+/**
+ * 日程の記録をメッセージに残し、会話の最終時刻も進める。
+ * conversations には更新のRLSが無くDBのトリガーでは進まないため、service role で更新する
+ * （相手の未読バッジと一覧の並び順に使う。lib/message-send.ts と同じ）。失敗しても日程の操作は成功のまま。
+ */
+async function postScheduleMessage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  conversationId: string,
+  senderId: string,
+  body: string,
+) {
+  const { data: msg, error } = await supabase
+    .from('messages')
+    .insert({ conversation_id: conversationId, sender_id: senderId, body })
+    .select('created_at')
+    .single();
+  if (error || !msg) {
+    console.error('[schedule] メッセージの保存に失敗:', error?.message);
+    return;
+  }
+  try {
+    const { error: upErr } = await createServiceClient()
+      .from('conversations')
+      .update({ last_message_at: msg.created_at })
+      .eq('id', conversationId)
+      .lt('last_message_at', msg.created_at);
+    if (upErr) console.error('[schedule] 最終時刻の更新に失敗:', upErr.message);
+    await supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId });
+  } catch (e) {
+    console.error('[schedule] 最終時刻の更新に失敗:', e instanceof Error ? e.message : e);
+  }
+}
 
 /** 候補日時を提案する（買い手・売り手どちらでも可）。相手が1つ選んで確定する。 */
 export async function proposeAppointment(formData: FormData): Promise<void> {
@@ -34,6 +68,18 @@ export async function proposeAppointment(formData: FormData): Promise<void> {
     .maybeSingle();
   if (!conv || (conv.buyer_id !== user.id && conv.seller_id !== user.id)) return;
 
+  // 進行中の日程があれば二重に作らない（二度押し・相手と同時の提案）
+  const { data: current } = await supabase
+    .from('appointments')
+    .select('id')
+    .eq('conversation_id', conv.id)
+    .in('status', ['proposed', 'confirmed'])
+    .limit(1);
+  if (current?.length) {
+    revalidatePath(`/messages/${conversationId}`);
+    return;
+  }
+
   const { error } = await supabase.from('appointments').insert({
     conversation_id: conv.id,
     listing_id: conv.listing_id,
@@ -48,11 +94,7 @@ export async function proposeAppointment(formData: FormData): Promise<void> {
   if (error) return;
 
   // チャットにも残す（会話の記録として）
-  await supabase.from('messages').insert({
-    conversation_id: conv.id,
-    sender_id: user.id,
-    body: `📅 ${APPT_KIND_LABEL[kind]}の候補日時を${slots.length}件提案しました。上の「日程調整」からお選びください。`,
-  });
+  await postScheduleMessage(supabase, conv.id, user.id, `📅 ${APPT_KIND_LABEL[kind]}の候補日時を${slots.length}件提案しました。上の「日程調整」からお選びください。`);
 
   const counterparty = conv.buyer_id === user.id ? conv.seller_id : conv.buyer_id;
   await createNotification(
@@ -98,19 +140,15 @@ export async function respondAppointment(formData: FormData): Promise<void> {
     patch.status = 'declined';
   }
 
-  const { error } = await supabase.from('appointments').update(patch).eq('id', appointmentId).eq('status', 'proposed');
-  if (error) return;
+  const { data: updated, error } = await supabase
+    .from('appointments').update(patch).eq('id', appointmentId).eq('status', 'proposed').select('id');
+  if (error || !updated?.length) return;
 
   const kindLabel = APPT_KIND_LABEL[(appt.kind as AppointmentKind) ?? 'visit'];
   // チャットに結果を自動投稿
-  await supabase.from('messages').insert({
-    conversation_id: appt.conversation_id,
-    sender_id: user.id,
-    body:
-      action === 'confirm'
+  await postScheduleMessage(supabase, appt.conversation_id, user.id, action === 'confirm'
         ? `✅ ${kindLabel}の日程が確定しました：${formatDateTime(slot)}`
-        : `🙏 ${kindLabel}の候補日程を見送りました。別の候補日時を調整できます。`,
-  });
+        : `🙏 ${kindLabel}の候補日程を見送りました。別の候補日時を調整できます。`);
 
   if (action === 'confirm') {
     await createNotification(
@@ -150,19 +188,16 @@ export async function cancelAppointment(formData: FormData): Promise<void> {
   if (!appt) return;
   if (appt.buyer_id !== user.id && appt.seller_id !== user.id) return;
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('appointments')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('id', appointmentId)
-    .in('status', ['proposed', 'confirmed']);
-  if (error) return;
+    .in('status', ['proposed', 'confirmed'])
+    .select('id');
+  if (error || !updated?.length) return;
 
   const kindLabel = APPT_KIND_LABEL[(appt.kind as AppointmentKind) ?? 'visit'];
-  await supabase.from('messages').insert({
-    conversation_id: appt.conversation_id,
-    sender_id: user.id,
-    body: `❌ ${kindLabel}の予定をキャンセルしました。`,
-  });
+  await postScheduleMessage(supabase, appt.conversation_id, user.id, `❌ ${kindLabel}の予定をキャンセルしました。`);
 
   const counterparty = appt.buyer_id === user.id ? appt.seller_id : appt.buyer_id;
   await createNotification(

@@ -45,6 +45,14 @@ export type IntakeResult = {
 };
 
 export type MailState = 'sent' | 'delayed' | 'none';
+/** 申込が社内に届いたか（一元管理に記録できた、または社内への送信が1つでも成功した） */
+export function intakeAccepted(r: IntakeResult | null): boolean {
+  if (!r) return false;
+  return r.persistent || !!r.blocked || r.jobs.some((j) => j.status === 'sent' && (j.kind === 'gas' || j.kind === 'ops_email' || j.kind === 'slack'));
+}
+
+/** おまかせ出品の申込か（お問い合わせと同じ kind なので、受付の記録で見分ける） */
+const isOmakase = (refs: { table: string }[]) => refs.some((r) => r.table === 'ops_applications');
 
 const DAY = 86_400_000;
 /** 同じ案件への自動返信の上限（1時間あたり）。他人のアドレスを使った大量送信よけで、ふつうの申込では届かない回数にする */
@@ -87,7 +95,8 @@ async function intakeWith(input: LeadInput, deps: Deps, persistent: boolean): Pr
   const block = deps.blocks ? await findBlock({ email: input.email, phone: input.phone }, deps.blocks) : null;
   if (block) return intakeBlocked(input, block, { store, persistent, phone, email, refEntry, now });
 
-  const existing = await store.findOpen(phone, email, input.kind, now);
+  // おまかせ出品とふつうのお問い合わせは、別の案件として受け付ける（自動返信がどちらにも届くように）
+  const existing = await store.findOpen(phone, email, input.kind, now, (l) => isOmakase(l.refs) === isOmakase([refEntry]));
   const queued: Job[] = [];
   const adhoc = new Set<string>();
   const add = async (kind: JobKind, key: string, extra: Record<string, unknown> = {}) => {

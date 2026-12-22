@@ -38,7 +38,6 @@ export default async function DealerIndexPage({ searchParams }: Props) {
         </p>
         <ul className="space-y-2 text-sm text-slate-700">
           {[
-            '在庫は BUYMO 買取保証つきで販売（売れ残りリスクを軽減）',
             '在庫一括管理・スタッフアカウント追加',
             'REST API で外部 DMS と在庫同期',
             '取引完了時の Webhook 通知',

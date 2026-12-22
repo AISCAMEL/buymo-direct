@@ -53,7 +53,7 @@ export default async function DealerListingsPage({ searchParams }: { searchParam
       {/* ステータスフィルタ */}
       <div className="flex gap-2 flex-wrap">
         {['all', 'active', 'reserved', 'sold', 'draft', 'closed'].map((s) => (
-          <Link key={s} href={`/dealer/listings${s === 'all' ? '' : `?status=${s}`}`}
+          <Link key={s} href={`/dealer/listings?status=${s}`}
             className={`rounded-full px-3 py-1 text-sm font-bold border transition ${statusFilter === s ? 'bg-navy-600 text-white border-navy-600' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}`}>
             {s === 'all' ? 'すべて' : STATUS_LABEL[s]}
           </Link>

@@ -26,6 +26,7 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
     .select('id')
     .eq('user_id', user.id)
     .in('status', ['pending', 'invoiced', 'paid'])
+    .limit(1)
     .maybeSingle();
   if (existing) redirect('/franchise?applied=1');
 
@@ -56,8 +57,8 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
   }
   if (error) return { ok: false, error: error.message };
 
-  // 業者トラック（買取加盟）として明示
-  await supabase.from('profiles').update({ account_type: 'business', business_kind: 'buyback' }).eq('id', user.id);
+  // 業者トラック（買取加盟）として明示（本人が直接変えられない項目のため、本人の行だけをサーバー権限で更新する）
+  await createServiceClient().from('profiles').update({ account_type: 'business', business_kind: 'buyback' }).eq('id', user.id);
 
   // 買取加盟に至ったので、この申込者宛の買取オファー・ローンチは停止する（user_id またはメール一致）。
   try {
@@ -93,7 +94,8 @@ export async function cancelFranchise(id: string): Promise<void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-  await supabase.from('franchise_applications')
+  // 本人には更新の権限が無いため、本人の申込だけをサーバー権限で取り消す
+  await createServiceClient().from('franchise_applications')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
     .eq('id', id).eq('user_id', user.id).in('status', ['pending', 'invoiced']);
   revalidatePath('/franchise');

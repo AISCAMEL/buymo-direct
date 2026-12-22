@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { analyzeMessage } from '@/lib/moderation';
+import { analyzeMessage, maskContacts } from '@/lib/moderation';
 import { createNotification } from '@/lib/notifications';
 
 const ALLOWED = ['beginner', 'question', 'consult', 'success'];
@@ -14,7 +14,7 @@ export async function createPost(formData: FormData): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/community');
 
-  const title = String(formData.get('title') || '').trim();
+  const title = maskContacts(String(formData.get('title') || ''));
   const bodyRaw = String(formData.get('body') || '').trim();
   const category = ALLOWED.includes(String(formData.get('category'))) ? String(formData.get('category')) : 'question';
   if (!title) return;

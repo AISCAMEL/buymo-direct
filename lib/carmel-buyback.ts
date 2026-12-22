@@ -9,6 +9,7 @@
 // 送信に失敗してもお客様の申込は止めない（after で送る）。失敗はログに残し、次の申込の送信時と毎日の cron
 // （/api/integrations/carmel/sync?scope=live）で、取り込まれていない分をまとめて再送する。
 // 連携を始める前の申込（過去分）は、/api/integrations/carmel/sync?scope=backfill で件数・重複を確認（dry-run）してから取り込む。
+import { isAppraisalEnded } from '@/lib/leads/source-status';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /** 連携の対象（買取LP と サイトの正式査定。どちらも /api/appraisal で受け付ける車買取の申込） */
@@ -97,7 +98,8 @@ export function toCarmelLead(r: Row, v?: { price_est?: unknown; reasoning?: unkn
     external_id: String(r.id).toLowerCase(),
     created_at: String(r.created_at ?? ''),
     channel,
-    status: s(r.status, 40),
+    // カーメル側が知っている状態だけを返す（BUYMO の成約・見送り・完了は「査定完了」として渡す）
+    status: isAppraisalEnded(s(r.status, 40)) ? 'completed' : s(r.status, 40),
     name: s(r.contact_name, 100) ?? '（お名前なし）',
     phone: s(r.contact_phone, 40),
     email: s(r.contact_email, 200),

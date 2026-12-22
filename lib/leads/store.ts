@@ -6,7 +6,7 @@ import { caseIdFor, DEDUPE_DAYS, OPEN_STATUSES, type Job, type JobKind, type Lea
 export interface LeadStore {
   ready(): Promise<boolean>;
   /** 同じお客様の、まだ終わっていない案件（電話かメールが一致・期間内） */
-  findOpen(phone: string | null, email: string | null, kind: string, now: Date): Promise<Lead | null>;
+  findOpen(phone: string | null, email: string | null, kind: string, now: Date, match?: (l: Lead) => boolean): Promise<Lead | null>;
   createLead(l: Omit<Lead, 'id' | 'lead_no' | 'case_id' | 'created_at' | 'updated_at' | 'status_at' | 'entries' | 'followups' | 'status'>, now: Date): Promise<Lead>;
   updateLead(id: string, patch: Partial<Lead>, now: Date): Promise<void>;
   getLead(id: string): Promise<Lead | null>;
@@ -34,10 +34,10 @@ export class MemoryStore implements LeadStore {
   /** assignCaseId=false：サイトの受付番号を振らない（申込テーブルが無いときの一時的な処理用） */
   constructor(private assignCaseId = true) {}
   async ready() { return true; }
-  async findOpen(phone: string | null, email: string | null, kind: string, now: Date) {
+  async findOpen(phone: string | null, email: string | null, kind: string, now: Date, match: (l: Lead) => boolean = () => true) {
     const since = now.getTime() - DEDUPE_DAYS * 86_400_000;
     return [...this.leads].reverse().find((l) => l.kind === kind && OPEN_STATUSES.includes(l.status) && new Date(l.created_at).getTime() >= since &&
-      ((phone && l.phone_norm === phone) || (email && l.email_norm === email))) ?? null;
+      ((phone && l.phone_norm === phone) || (email && l.email_norm === email)) && match(l)) ?? null;
   }
   async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
     const no = ++this.seq;
@@ -77,12 +77,12 @@ export class SupabaseStore implements LeadStore {
       return !a.error && !b.error;
     } catch { return false; }
   }
-  async findOpen(phone: string | null, email: string | null, kind: string, now: Date) {
+  async findOpen(phone: string | null, email: string | null, kind: string, now: Date, match: (l: Lead) => boolean = () => true) {
     if (!phone && !email) return null;
     const since = new Date(now.getTime() - DEDUPE_DAYS * 86_400_000).toISOString();
     const ors = [phone ? `phone_norm.eq.${phone}` : null, email ? `email_norm.eq.${email}` : null].filter(Boolean).join(',');
-    const { data } = await this.db().from('inquiries').select('*').eq('kind', kind).in('status', OPEN_STATUSES).gte('created_at', since).or(ors).order('created_at', { ascending: false }).limit(1);
-    return ((data ?? [])[0] as Lead | undefined) ?? null;
+    const { data } = await this.db().from('inquiries').select('*').eq('kind', kind).in('status', OPEN_STATUSES).gte('created_at', since).or(ors).order('created_at', { ascending: false }).limit(20);
+    return ((data ?? []) as Lead[]).find(match) ?? null;
   }
   async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
     const { data, error } = await this.db().from('inquiries').insert({ ...l, status_at: now.toISOString() }).select('*').single();

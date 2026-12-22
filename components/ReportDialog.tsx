@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Flag, Loader2, X } from 'lucide-react';
-import { submitReport, REPORT_REASONS } from '@/app/reports/actions';
+import { submitReport } from '@/app/reports/actions';
+import { REPORT_REASONS } from '@/lib/report-reasons';
 import type { ReportTarget } from '@/lib/types';
 
 export function ReportDialog({
