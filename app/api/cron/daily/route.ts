@@ -27,6 +27,7 @@ const TASKS = [
   '/api/cron/seller-journey', // 査定提示〜出品：出品期限・保証の選択期限・出品中のリマインダー
   '/api/cron/marketing', // 買取集客：週次の下書き（月曜）・口コミ返信案・承認済みの予約公開/投稿
   '/api/integrations/carmel/sync?scope=live&dry=0', // 車買取の申込 → カーメルの買取査定：取り込めていない分の再送
+  '/api/cron/step-mail', // ステップメール：朝の定期処理で送りきれなかった分・その日に段階へ入った分（送信は9〜19時だけ）
   '/api/cron/generate-column', // AIコラムを1日1本自動生成・公開（時間がかかるので最後）
 ];
 

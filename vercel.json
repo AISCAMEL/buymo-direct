@@ -17,6 +17,10 @@
     {
       "path": "/api/cron/kaitori-remind",
       "schedule": "0 0 * * 1-5"
+    },
+    {
+      "path": "/api/cron/step-mail",
+      "schedule": "0 1 * * *"
     }
   ],
   "functions": {

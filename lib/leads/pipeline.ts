@@ -28,6 +28,8 @@ export type Deps = {
   store: LeadStore; tx: Transport; now: () => Date; audit?: AuditSink;
   /** ブロック（業者の営業など）の一覧。無ければブロックの確認をしない */
   blocks?: BlockStore;
+  /** ステップメール（lib/step-mail）。無ければステップメールは送らない・後追いは従来どおり */
+  step?: import('@/lib/step-mail/engine').StepEnv;
 };
 
 export type IntakeResult = {
@@ -298,10 +300,16 @@ async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult
       // 対応が進んだら（査定額提示の状態でなくなったら）送らない
       if (!lead || lead.status !== 'quoted') return { ok: false, skipped: true, error: `状態が変わったため送らない（${lead?.status ?? '削除'}）` };
       if (followupsStopped(lead)) return { ok: false, skipped: true, error: '担当者が後追いを停止' };
+      if (await hasOptedOut(lead, store)) return { ok: false, skipped: true, error: 'お客様が配信停止' };
       const to = normEmail(p.to ?? lead.email_norm);
       if (!to) return { ok: false, skipped: true, error: '宛先なし' };
       const m = followupEmail(p.step ?? 'q2', lead.name ?? 'お客', caseId);
       return tx.email(to, m.subject, m.html);
+    }
+    case 'step_mail': {
+      if (!lead || !deps.step) return { ok: false, skipped: true, error: 'ステップメールを送れない環境' };
+      const { sendStep } = await import('@/lib/step-mail/engine');
+      return sendStep(job, lead, deps, deps.step);
     }
     case 'digest': {
       const text = p.text ?? '';
@@ -318,9 +326,15 @@ export async function processJob(job: Job, deps: Deps): Promise<Job['status']> {
   const now = deps.now();
   const lead = job.lead_id ? await deps.store.getLead(job.lead_id) : null;
   let r: SendResult;
+  // ステップメールは定期処理が2つ重なっても1通だけにする（先に取ったほうだけが送る）
+  if (job.kind === 'step_mail' && !(await deps.store.claimJob(job, new Date(now.getTime() + 10 * 60_000), now))) return 'pending';
   // ブロック済みの相手には何も送らない（社内リマインドは申込に紐づかないので対象外）
   if (lead && blockedMark(lead)) r = { ok: false, skipped: true, error: 'ブロック済みの相手のため送らない' };
   else try { r = await send(job, lead, deps); } catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  if (r.deferUntil) {
+    await deps.store.updateJob(job.id, { status: 'pending', next_attempt_at: r.deferUntil, last_error: r.error ?? null }, now);
+    return 'pending';
+  }
   const attempts = job.attempts + 1;
   if (r.ok) {
     await deps.store.updateJob(job.id, { status: 'sent', attempts, sent_at: now.toISOString(), last_error: null }, now);
@@ -368,10 +382,17 @@ export async function setLeadStatus(leadId: string, status: LeadStatus, deps: De
   if (!lead || lead.status === status) return false;
   const now = deps.now();
   await deps.store.updateLead(leadId, { status, status_at: now.toISOString() }, now);
+  await afterStatusChange(lead, status, deps);
+  return true;
+}
+
+/** 状態を変えたあとの片付け（lead は変える前の案件）：送っていない後追いを止め、案件ボードに合わせる */
+export async function afterStatusChange(lead: Lead, status: LeadStatus, deps: Deps): Promise<void> {
+  const now = deps.now();
   if (!OPEN_STATUSES.includes(status)) {
     // 対応済み：送っていない後追いは止める
-    for (const j of await deps.store.jobsForLead(leadId)) {
-      if ((j.kind === 'followup_email' || j.kind === 'digest') && (j.status === 'pending' || j.status === 'failed')) {
+    for (const j of await deps.store.jobsForLead(lead.id)) {
+      if ((j.kind === 'followup_email' || j.kind === 'digest' || (j.kind === 'step_mail' && status !== 'won')) && (j.status === 'pending' || j.status === 'failed')) {
         await deps.store.updateJob(j.id, { status: 'skipped', last_error: `対応済み（${status}）のため停止` }, now);
       }
     }
@@ -382,7 +403,13 @@ export async function setLeadStatus(leadId: string, status: LeadStatus, deps: De
     const r = await deps.tx.gas({ type: 'case', id, stage: BOARD_STAGE[status] }).catch((e) => ({ ok: false, error: String(e) }));
     if (!r.ok) console.error('[inquiry] 案件ボードのステージ更新に失敗:', r.error);
   }
-  return true;
+}
+
+/** お客様が自動メールの配信を停止しているか（同じメールアドレスの別の案件で停止した場合も含む） */
+export async function hasOptedOut(lead: Pick<Lead, 'followups' | 'email_norm'>, store: LeadStore): Promise<boolean> {
+  if (lead.followups?.optout_at) return true;
+  if (!lead.email_norm) return false;
+  return (await store.listLeadsMatching('email', lead.email_norm, 100)).some((l) => !!l.followups?.optout_at);
 }
 
 /** お客様への後追い（声かけメール）を止めているか */
@@ -402,7 +429,7 @@ export async function setFollowupsStopped(leadId: string, stop: boolean, deps: D
   await deps.store.updateLead(leadId, { followups: stop ? { ...rest, stopped_at: now.toISOString() } : rest }, now);
   if (stop) {
     for (const j of await deps.store.jobsForLead(leadId)) {
-      if (j.kind === 'followup_email' && (j.status === 'pending' || j.status === 'failed')) {
+      if ((j.kind === 'followup_email' || j.kind === 'step_mail') && (j.status === 'pending' || j.status === 'failed')) {
         await deps.store.updateJob(j.id, { status: 'skipped', last_error: '担当者が後追いを停止' }, now);
       }
     }
@@ -434,6 +461,8 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
   const { startUtc, date } = jstParts(now);
   const items: DigestItem[] = [];
   let followups = 0;
+  // 車買取で、ステップメールを始めたあとに提示した案件は、声かけをステップメール（提示から2日・5日）に任せる（二重に送らない）
+  const stepSince = await deps.step?.config().then((c) => (c.on ? c.since : null)).catch(() => null) ?? null;
   for (const l of await deps.store.listLeads(OPEN_STATUSES, 500)) {
     if (blockedMark(l)) continue; // ブロック済みの相手には声かけしない・社内リマインドにも出さない
     const since = (now.getTime() - new Date(l.status_at).getTime()) / DAY;
@@ -444,7 +473,7 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
       // 担当者が「後追いを止める」を押した案件には、お客様への声かけメールを送らない（社内リマインドは続ける）
       let rec = { ...(l.followups ?? {}) };
       for (const [step, d] of [['q2', 2], ['q5', 5]] as const) {
-        if (since >= d && l.email_norm && !followupsStopped(l)) {
+        if (since >= d && l.email_norm && !followupsStopped(l) && !(stepSince && l.kind === 'kaitori' && Date.parse(l.status_at) >= Date.parse(stepSince))) {
           const j = await deps.store.enqueue({ lead_id: l.id, kind: 'followup_email', dedupe_key: `followup:${step}:${l.id}:${l.status_at}`, payload: { step, to: l.email_norm } }, now);
           // 2日目・5日目が同じ日に重なっても、両方の記録が残るように積み上げる
           if (j) { followups++; rec = { ...rec, [step]: now.toISOString() }; await deps.store.updateLead(l.id, { followups: rec }, now); }
@@ -468,7 +497,8 @@ export async function liveDeps(): Promise<Deps> {
   const { SupabaseStore } = await import('@/lib/leads/store');
   const { auditSink } = await import('@/lib/leads/audit');
   const { SupabaseBlockStore } = await import('@/lib/leads/blocks');
-  return { store: new SupabaseStore(), tx: liveTransport, now: () => new Date(), audit: auditSink, blocks: new SupabaseBlockStore() };
+  const { liveStepEnv } = await import('@/lib/step-mail/live');
+  return { step: liveStepEnv(), store: new SupabaseStore(), tx: liveTransport, now: () => new Date(), audit: auditSink, blocks: new SupabaseBlockStore() };
 }
 
 /** 管理画面の操作から、一元管理の状態を進める（ベストエフォート・失敗しても元の操作は止めない） */

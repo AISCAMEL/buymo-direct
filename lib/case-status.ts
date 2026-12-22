@@ -41,6 +41,10 @@ export type StatusCase = {
   steps?: readonly string[];
   /** いまの状況の説明（steps を使うもの） */
   text?: string;
+  /** 申込の一元管理の案件（専用画面のリンクを作るため。お客様には返さない） */
+  leadId?: string;
+  /** 契約・引渡し・支払いの専用画面 */
+  dealUrl?: string;
 };
 
 export function last4(v: unknown): string {
@@ -101,8 +105,8 @@ export function siteCase(r: SiteRow): StatusCase {
 
 // ── 受付番号・その後の段階（申込の一元管理 inquiries から補う） ─────────────
 
-export type LeadRow = { case_id: string | null; kind: string; status: LeadStatus; summary: string | null; phone_norm: string | null; created_at: string; refs: { table: string; id: string | null; source: string; at: string }[] | null };
-const LEAD_COLS = 'case_id, kind, status, summary, phone_norm, created_at, refs';
+export type LeadRow = { id?: string; case_id: string | null; kind: string; status: LeadStatus; summary: string | null; phone_norm: string | null; created_at: string; refs: { table: string; id: string | null; source: string; at: string }[] | null };
+const LEAD_COLS = 'id, case_id, kind, status, summary, phone_norm, created_at, refs';
 
 /** 検索（ilike）の「%」「_」「*」は何にでも当たる記号なので、DB の結果をもう一度、文字どおりに照合する */
 export function sameContact(r: { contact_email?: string | null; contact_phone: string | null }, email: string, pin: string): boolean {
@@ -115,7 +119,7 @@ export function withLead(c: StatusCase, table: string, id: string, leads: LeadRo
   if (!lead) return c;
   const alone = (lead.refs ?? []).filter((r) => r.table === table).length === 1;
   const stage = c.steps || !alone ? null : lead.status === 'won' ? '契約' : lead.status === 'closed' ? '完了' : lead.status === 'lost' ? '見送り' : null;
-  return { ...c, no: lead.case_id, ...(stage ? { stage, step: stepOf(stage) } : {}) };
+  return { ...c, no: lead.case_id, ...(lead.kind === 'kaitori' && lead.id ? { leadId: lead.id } : {}), ...(stage ? { stage, step: stepOf(stage) } : {}) };
 }
 
 export const HAISHA_STEPS = ['新規受付', '確認中', '引取りの手配', '引取り完了', 'お支払い', '廃車の手続き完了'] as const;
@@ -202,6 +206,19 @@ export async function lookupByNumber(noRaw: string, telRaw: string): Promise<Loo
 }
 
 export type LookupResult = { ok: true; cases: StatusCase[] } | { ok: false; reason: 'input' | 'not_found' | 'badpw' };
+
+/**
+ * 案件ボードでの段階（STAGES の位置）。メールで探し、案件IDが一致したものだけを見る。
+ * 案件ボードに無いときは null、つながらない・読めないときは 'error'（呼び出し側は安全側に倒す）。
+ */
+export async function boardStepOf(email: string | null, boardIds: string[]): Promise<number | null | 'error'> {
+  const base = process.env.GAS_LEAD_URL ?? DEFAULT_GAS_LEAD_URL;
+  if (!email || !boardIds.length || !base || base === 'off') return null;
+  const list = await gasGet({ action: 'mycase', email });
+  if (!Array.isArray(list)) return 'error';
+  const c = (list as GasCase[]).map(boardCase).find((x) => x && boardIds.includes(x.id));
+  return c ? c.step : null;
+}
 
 /** 受付一覧の記録（refs）から、同じ申込の「案件ボードの案件」と「サイトの査定」を1件にまとめる */
 export function mergeCases(board: StatusCase[], site: { appraisalId: string; c: StatusCase }[], refs: { table: string; id: string | null }[][]): StatusCase[] {

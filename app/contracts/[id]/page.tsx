@@ -31,6 +31,8 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
     : c.status === 'completed' ? '契約が完了しました。控えとして保存・印刷できます。'
       : agreed ? (c.type === 'c2c_escrow' ? 'ご同意を受け付けました。お相手の同意と、お二人の本人確認がそろうと、契約が完了します。' : 'ご同意を受け付けました。BUYMOが内容と本人確認を確かめ、承諾すると契約が完了します。')
         : '内容を最後までお読みのうえ、よろしければ同意をお願いします。';
+  // 買取の契約は、契約 → 引渡し → 支払いの専用画面へ戻れるようにする（開けるのは本人だけ）
+  const dealId = c.type === 'kaitori' && c.source_ref?.startsWith('inquiries:') ? `/deal/${c.source_ref.slice('inquiries:'.length)}` : null;
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <h1 className="text-xl font-black sm:text-2xl">{c.title}</h1>
@@ -47,6 +49,7 @@ export default async function ContractPage({ params }: { params: Promise<{ id: s
       <ContractRecord b={b} ownPartyId={viewer.party.id} />
       <div className="flex flex-wrap gap-3">
         <a href={`/contracts/${c.id}/document`} className="btn-outline" target="_blank" rel="noreferrer">印刷・PDFで保存する</a>
+        {dealId && <Link href={dealId} className="btn-outline">引渡し・支払いの進み具合へ</Link>}
         {c.escrow_id && viewer.via === 'login' && <Link href={`/escrow/${c.escrow_id}`} className="btn-outline">取引の画面へ</Link>}
       </div>
     </div>

@@ -10,6 +10,9 @@ Disallow: /escrow/
 Disallow: /messages/
 Disallow: /dealer/
 Disallow: /demo/
+Disallow: /contracts/
+Disallow: /deal/
+Disallow: /mail-stop/
 
 Sitemap: ${BASE}/sitemap.xml`;
 

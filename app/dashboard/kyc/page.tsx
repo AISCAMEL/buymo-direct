@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -74,6 +75,7 @@ export default async function KycPage() {
         currentStatus={kycStatus}
         existingNote={kycDoc?.note}
       />
+      <p className="text-sm"><Link href="/dashboard/deals" className="font-bold underline">契約・引渡し・支払いの進み具合へ</Link></p>
     </div>
   );
 }

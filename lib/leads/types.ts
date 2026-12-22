@@ -8,7 +8,9 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 
 export type JobKind = 'autoreply_email' | 'autoreply_line' | 'ops_email' | 'slack' | 'gas' | 'gas_note' | 'followup_email' | 'digest'
   /** 査定提示〜出品のお知らせ（lib/seller-journey）。中身は送る時点の文面をそのまま持つ */
-  | 'notify_email' | 'notify_line';
+  | 'notify_email' | 'notify_line'
+  /** ステップメール（lib/step-mail）。payload は { stage, step, to } だけで、文面は送る時点の内容で作る */
+  | 'step_mail';
 export type JobStatus = 'pending' | 'sent' | 'failed' | 'dead' | 'skipped';
 
 /** 受付1件（入口ごとの入力を共通の形に） */

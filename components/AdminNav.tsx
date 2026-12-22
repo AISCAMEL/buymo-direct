@@ -12,6 +12,8 @@ const GROUPS: Group[] = [
     { href: '/admin', label: 'ダッシュボード（やること）' },
     { href: '/admin/inquiries', label: '申込の一元管理' },
     { href: '/admin/ops', label: '運営（申込・台帳・契約・口コミ）' },
+    { href: '/admin/deals', label: '契約・引渡し・支払い' },
+    { href: '/admin/step-mail', label: 'ステップメール' },
     { href: '/admin/contracts', label: '電子契約' },
     { href: '/admin/seller-journeys', label: '査定提示〜出品' },
     { href: '/admin/dealer-support', label: '加盟店サポート' },
