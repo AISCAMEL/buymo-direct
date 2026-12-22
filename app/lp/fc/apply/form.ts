@@ -1,6 +1,8 @@
 // /lp/fc の資料請求・個別相談フォームの入力を、既存の申込受付（app/join/actions.ts submitLead）向けに整える。
 // DBやメールには触れない純粋な関数だけを置く（tests/lp-fc.test.ts で確認）。
 
+import { checkEmail, checkPhone, EMAIL_DOMAIN_ERROR, EMAIL_ERROR, PHONE_ERROR } from '@/lib/appraisal-input';
+
 export const FC_LP_SOURCE = 'fc-lp';
 export const FC_LP_WISH = 'dealer_franchise';
 
@@ -21,6 +23,8 @@ export const PUBLIC_ERRORS = new Set([
   'お名前とメールアドレスをご入力ください。',
   '電話番号をご入力ください。',
   'プライバシーポリシーへの同意が必要です。',
+  '送信の回数が多いため、しばらくおいてからお試しください。',
+  PHONE_ERROR, EMAIL_ERROR, EMAIL_DOMAIN_ERROR,
 ]);
 export const GENERIC_ERROR = '送信できませんでした。時間をおいて、もう一度お試しいただくか、お電話（050-1721-5674）でご相談ください。';
 
@@ -41,9 +45,9 @@ export function prepareLeadForm(src: FormData): PrepareResult {
   }
   if (!values.name) return { ok: false, error: 'お名前をご入力ください。' };
   if (!values.phone) return { ok: false, error: '電話番号をご入力ください。' };
-  if (!/^[0-9０-９+＋\-－ー()（）\s]{6,30}$/.test(values.phone)) return { ok: false, error: '電話番号をご確認ください。' };
+  if (!checkPhone(values.phone)) return { ok: false, error: PHONE_ERROR };
   if (!values.email) return { ok: false, error: 'メールアドレスをご入力ください。' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return { ok: false, error: 'メールアドレスをご確認ください。' };
+  if (!checkEmail(values.email)) return { ok: false, error: EMAIL_ERROR };
   if (!field(src, 'privacy_consent')) return { ok: false, error: 'プライバシーポリシーへの同意が必要です。' };
 
   const kind = KIND_LABELS[field(src, 'kind')] ?? KIND_LABELS.doc;

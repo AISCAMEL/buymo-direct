@@ -1,5 +1,6 @@
 import { UserPlus, Shield, Trash2 } from 'lucide-react';
 import { requireDealer } from '@/lib/dealer';
+import { EMAIL_ERROR } from '@/lib/appraisal-input';
 import { formatDate } from '@/lib/format';
 import { createServiceClient } from '@/lib/supabase/service';
 import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
@@ -14,7 +15,8 @@ const ROLE_CLASS: Record<string, string> = {
   staff: 'bg-slate-100 text-slate-600',
 };
 
-export default async function DealerStaffPage() {
+export default async function DealerStaffPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const { supabase, dealer } = await requireDealer() as any;
 
   const { data: staffRows } = await (supabase as any)
@@ -100,6 +102,9 @@ export default async function DealerStaffPage() {
           <h2 className="mb-4 flex items-center gap-2 font-bold">
             <UserPlus className="h-4 w-4" /> スタッフを招待
           </h2>
+          {error === 'email' && (
+            <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">招待を送れませんでした。{EMAIL_ERROR}</p>
+          )}
           <form action={inviteStaff} className="flex flex-wrap gap-3">
             <input name="email" type="email" required className="input flex-1 min-w-48" placeholder="staff@example.com" />
             <select name="role" className="input w-36">

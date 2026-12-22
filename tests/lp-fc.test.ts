@@ -5,6 +5,7 @@ import { BUYMO_FC_LP_HTML as HTML } from '../app/lp/fc/lp-html';
 import { GET } from '../app/lp/fc/route';
 import { GET as APPLY_GET } from '../app/lp/fc/apply/route';
 import { FC_LP_SOURCE, FC_LP_WISH, GENERIC_ERROR, PUBLIC_ERRORS, SITUATIONS, isSameOrigin, prepareLeadForm } from '../app/lp/fc/apply/form';
+import { EMAIL_ERROR, PHONE_ERROR } from '../lib/appraisal-input';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -351,8 +352,8 @@ test('フォーム：既存の申込受付（/lp/fc/apply）に送り、個人�
 
 test('送信の整形：source=fc-lp・FC加盟店希望で既存の受付へ渡す', () => {
   const f = new FormData();
-  f.set('kind', 'consult'); f.set('name', ' 山田 太郎 '); f.set('company', '〇〇商店'); f.set('phone', '090-0000-0000');
-  f.set('email', 'taro@example.com'); f.set('area', '福島県いわき市'); f.set('situation', SITUATIONS[0]);
+  f.set('kind', 'consult'); f.set('name', ' 山田 太郎 '); f.set('company', '〇〇商店'); f.set('phone', '090-3210-8765');
+  f.set('email', 'taro.yamada@gmail.com'); f.set('area', '福島県いわき市'); f.set('situation', SITUATIONS[0]);
   f.set('message', '進め方を知りたい'); f.set('privacy_consent', '1');
   const r = prepareLeadForm(f);
   assert.ok(r.ok);
@@ -378,16 +379,16 @@ test('送信の整形：source=fc-lp・FC加盟店希望で既存の受付へ渡
 test('送信の整形：必須・形式・長さ・同意を確かめる', () => {
   const base = () => {
     const f = new FormData();
-    f.set('name', '山田'); f.set('phone', '090-0000-0000'); f.set('email', 'a@example.com'); f.set('privacy_consent', '1');
+    f.set('name', '山田'); f.set('phone', '090-3210-8765'); f.set('email', 'a.yamada@gmail.com'); f.set('privacy_consent', '1');
     return f;
   };
   const err = (mut: (f: FormData) => void) => { const f = base(); mut(f); const r = prepareLeadForm(f); return r.ok ? '' : r.error; };
   assert.equal(err(() => {}), '');
   assert.equal(err((f) => f.delete('name')), 'お名前をご入力ください。');
   assert.equal(err((f) => f.set('phone', ' ')), '電話番号をご入力ください。');
-  assert.equal(err((f) => f.set('phone', 'abc')), '電話番号をご確認ください。');
+  assert.equal(err((f) => f.set('phone', 'abc')), PHONE_ERROR);
   assert.equal(err((f) => f.delete('email')), 'メールアドレスをご入力ください。');
-  assert.equal(err((f) => f.set('email', 'no-at')), 'メールアドレスをご確認ください。');
+  assert.equal(err((f) => f.set('email', 'no-at')), EMAIL_ERROR);
   assert.equal(err((f) => f.delete('privacy_consent')), 'プライバシーポリシーへの同意が必要です。');
   assert.match(err((f) => f.set('message', 'あ'.repeat(2001))), /長すぎる/);
   assert.ok(PUBLIC_ERRORS.has('プライバシーポリシーへの同意が必要です。'));

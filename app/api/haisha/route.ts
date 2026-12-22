@@ -7,7 +7,7 @@ import { cachedHaishaMarket, getValuationAiSettings, haishaOfferFromMarket } fro
 import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
-import { checkEmail, checkPhone } from '@/lib/appraisal-input';
+import { checkEmail, checkPhone, EMAIL_ERROR, PHONE_ERROR } from '@/lib/appraisal-input';
 import { emailDomainError } from '@/lib/contact-validation.server';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 
@@ -24,9 +24,9 @@ export async function POST(req: Request) {
   const emailResult = checkEmail(body.email);
   const email = emailResult || '';
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone) return NextResponse.json({ error: '電話番号の桁数や数字をご確認ください。日本国内で使用中の番号を入力してください。' }, { status: 400 });
+  if (!phone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
   if (emailResult === false) {
-    return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
+    return NextResponse.json({ error: EMAIL_ERROR }, { status: 400 });
   }
   if (email) {
     const emailError = await emailDomainError(email);

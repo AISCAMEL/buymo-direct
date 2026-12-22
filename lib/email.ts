@@ -1,4 +1,6 @@
 // メール送信（Resend REST API）。SDK 依存なし。
+import { MAIL_ERROR, resendErrorJa } from '@/lib/email-error';
+
 // 環境変数:
 //   RESEND_API_KEY      … Resend のAPIキー（未設定なら送信スキップ＝デモ動作）
 //   EMAIL_FROM          … 送信元（例: "BUYMO ダイレクト <noreply@buymo.me>"）
@@ -66,11 +68,13 @@ async function sendOnce(params: { subject: string; html: string; headers?: Recor
     });
     if (!res.ok) {
       const t = await res.text();
-      return { ok: false, error: `Resend ${res.status}: ${t.slice(0, 200)}`, retry: res.status === 429 || res.status >= 500 };
+      console.error(`[email] Resend ${res.status}: ${t.slice(0, 200)}`); // 生の理由はログだけに残す
+      return { ok: false, error: resendErrorJa(res.status, t), retry: res.status === 429 || res.status >= 500 };
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'email failed', retry: true };
+    console.error('[email] 接続に失敗:', err instanceof Error ? err.message : err);
+    return { ok: false, error: MAIL_ERROR.network, retry: true };
   }
 }
 

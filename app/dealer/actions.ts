@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { sendDealerInviteEmail } from '@/lib/email';
 import { alertOps } from '@/lib/ops-alert';
 import { maskContacts } from '@/lib/moderation';
+import { checkPhone } from '@/lib/appraisal-input';
 import { PREFECTURES } from '@/lib/constants';
 
 // ─── 加盟店申込 ─────────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ export async function applyDealer(formData: FormData): Promise<void> {
   const description = maskContacts(String(formData.get('description') || '')) || null;
 
   if (!name || !PREFECTURES.includes(prefecture)) redirect('/dealer/register?error=input');
+  if (phone && !checkPhone(phone)) redirect('/dealer/register?error=phone');
 
   const { data: dealer, error } = await supabase.from('dealers').insert({
     owner_id: user.id,
@@ -203,6 +205,8 @@ export async function inviteStaff(formData: FormData): Promise<void> {
   const email = String(formData.get('email')).trim().toLowerCase();
   const role = String(formData.get('role')) === 'manager' ? 'manager' : 'staff';
   if (!email) return;
+  const { emailDomainError } = await import('@/lib/contact-validation.server');
+  if (await emailDomainError(email)) redirect('/dealer/staff?error=email');
 
   const { data: inv } = await (supabase as any)
     .from('dealer_invitations')

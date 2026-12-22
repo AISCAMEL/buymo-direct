@@ -9,7 +9,7 @@ import { SupabaseStore } from '@/lib/leads/store';
 import { DEAL_STAGE_LABEL, DOC_STATE_LABEL, SET_STAGES, buildDealView, dealRecord, siteStage, type DocState } from '@/lib/deal/core';
 import { contractsForLeads, loadDealLead, loadFacts } from '@/lib/deal/service';
 import { optoutAt, stepLabel } from '@/lib/step-mail/core';
-import { JOB_CLS, JOB_LABEL, fmt } from '../../inquiries/labels';
+import { JOB_CLS, JOB_LABEL, fmt, jobNote } from '../../inquiries/labels';
 import { saveDeal, setDealMail, setDealStage } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -88,7 +88,7 @@ export default async function AdminDealPage({ params, searchParams }: { params: 
           <form action={setDealMail}><input type="hidden" name="id" value={lead.id} /><input type="hidden" name="op" value={followupsStopped(lead) ? 'resume' : 'stop'} /><PendingSubmitButton className="btn-outline">{followupsStopped(lead) ? '自動メールを再開' : '自動メールを止める'}</PendingSubmitButton></form>
           {!out && <form action={setDealMail}><input type="hidden" name="id" value={lead.id} /><input type="hidden" name="op" value="optout" /><PendingSubmitButton className="btn-outline">お客様の希望で配信停止にする</PendingSubmitButton></form>}
         </div>
-        {mails.length > 0 && <ul className="divide-y">{mails.map((j) => <li key={j.id} className="flex flex-wrap items-center gap-2 py-2"><span className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB_LABEL[j.status]}</span>{DEAL_STAGE_LABEL[j.payload.stage as 'quote'] ?? ''}・{stepLabel(String(j.payload.stage), String(j.payload.step))}<span className="text-xs text-slate-500">{fmt(j.sent_at ?? j.next_attempt_at)}</span>{j.last_error && <span className="w-full text-xs text-slate-600">{j.last_error}</span>}</li>)}</ul>}
+        {mails.length > 0 && <ul className="divide-y">{mails.map((j) => <li key={j.id} className="flex flex-wrap items-center gap-2 py-2"><span className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB_LABEL[j.status]}</span>{DEAL_STAGE_LABEL[j.payload.stage as 'quote'] ?? ''}・{stepLabel(String(j.payload.stage), String(j.payload.step))}<span className="text-xs text-slate-500">{fmt(j.sent_at ?? j.next_attempt_at)}</span>{j.last_error && <span className="w-full text-xs text-slate-600">{jobNote(j)}</span>}</li>)}</ul>}
       </section>
 
       <h2 className="pt-2 text-lg font-bold">お客様に見えている内容</h2>

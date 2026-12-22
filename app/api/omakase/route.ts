@@ -32,7 +32,8 @@ export async function POST(req: Request) {
     note: clip(b.note, 1000), timing: clip(b.timing, 30), wish: clip(b.wish, 1000), source: 'web',
   };
   const errors = validateApply({ kind: 'omakase', name: args.name, phone: args.phone, email: args.email, vehicle: { maker: args.maker, model: args.model, year: args.year ?? null, mileage_km: null }, detail: { timing: args.timing } });
-  errors.push(...await contactValidationErrors({ phone: args.phone, email: args.email, requireOne: true }));
+  // validateApply と同じ指摘は重ねて出さない（ここではドメインの実在だけが新しく分かる）
+  for (const m of await contactValidationErrors({ phone: args.phone, email: args.email })) if (!errors.includes(m)) errors.push(m);
   // 読めない数字を黙って捨てない
   if (Number.isNaN(year)) errors.push('年式は西暦の数字で入力してください（例：2018）');
   if (Number.isNaN(mileage) || (mileage ?? 0) > 2_000_000) errors.push('走行距離は数字で入力してください（例：62000）');

@@ -1,4 +1,5 @@
 // 申込の一元管理（一覧・詳細）で使う表示名
+import { mailErrorJa } from '@/lib/email-error';
 
 export const KIND: Record<string, string> = { kaitori: '車買取', haisha: '廃車買取', contact: 'お問い合わせ' };
 export const JOB: Record<string, string> = {
@@ -21,7 +22,7 @@ export function jobNote(j: { kind: string; last_error: string | null }): string 
   if (e.includes('RESEND_API_KEY')) return 'メール送信が未設定のため送っていません';
   if (e.includes('LINE_MESSAGING_ACCESS_TOKEN')) return '公式LINEが未設定のため送っていません';
   if (e.includes('GAS_LEAD_URL')) return '案件ボードへの登録は止めています';
-  return e;
+  return mailErrorJa(e);
 }
 /** 赤字にするのは本当の失敗だけ（「送らない」は灰色の案内） */
 export const jobNoteCls = (status: string): string => (status === 'failed' || status === 'dead' ? 'text-red-700' : 'text-slate-600');

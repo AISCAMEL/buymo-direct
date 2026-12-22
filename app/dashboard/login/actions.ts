@@ -25,6 +25,9 @@ export async function sendLoginEmailCode(rawEmail: string): Promise<LoginEmailRe
   if (!m) return fail('ログインし直してから、もう一度お試しください。');
   const newEmail = normEmail(String(rawEmail ?? ''));
   if (!newEmail) return fail('メールアドレスの形式をご確認ください。');
+  const { emailDomainError } = await import('@/lib/contact-validation.server');
+  const emailError = await emailDomainError(newEmail);
+  if (emailError) return fail(emailError);
   try {
     if (!(await takeSendSlot(createServiceClient(), codeLogKey(m.user.id)))) {
       return fail('続けて送ることはできません。1分以上おいてからお試しください（1日10回まで）。');

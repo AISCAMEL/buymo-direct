@@ -26,6 +26,7 @@ const CONDITIONS = [
 const RESULT: Record<string, { ok: boolean; text: string }> = {
   sent: { ok: true, text: '査定のご依頼を受け付けました。金額が決まりしだいお知らせします。' },
   input: { ok: false, text: '入力内容をご確認ください（車種名・年式・走行距離）。' },
+  contact: { ok: false, text: 'ご登録のメールアドレスまたは電話番号が、架空または使えないもののようです。登録内容をご確認のうえ、お問い合わせフォームからご連絡ください。' },
   error: { ok: false, text: '査定のご依頼を保存できませんでした。時間をおいてもう一度お試しいただくか、お電話（050-1721-5674）でご連絡ください。' },
 };
 

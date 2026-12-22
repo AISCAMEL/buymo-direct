@@ -38,6 +38,9 @@ export async function submitLoanApplication(
   if (!input.fullName.trim() || !input.email.trim()) {
     return { error: 'お名前とメールアドレスは必須です' };
   }
+  const { contactValidationErrors } = await import('@/lib/contact-validation.server');
+  const contactErrors = await contactValidationErrors({ phone: input.phone, email: input.email });
+  if (contactErrors.length) return { error: contactErrors[0] };
   const term = LOAN_TERMS.includes(input.termMonths) ? input.termMonths : 60;
   // ローン購入：車両価格＋エスクロー＋OP＋ローン手数料 − 頭金 が融資額
   const addOns = Math.max(0, input.escrowFee ?? 0) + Math.max(0, input.optionsTotal ?? 0) + Math.max(0, input.loanFee ?? 0);
