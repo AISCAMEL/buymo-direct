@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { getDealerForUser } from '@/lib/dealer';
 import { ListingForm, type ListingInitial } from '@/components/ListingForm';
 import { PRIVATE_CAPTIONS } from '@/lib/photo-guide';
+import { SellIntro } from '@/components/SellIntro';
 import { Suspense } from 'react';
 
 export const dynamic = 'force-dynamic';
@@ -26,11 +27,12 @@ export default async function SellPage({
   } = await supabase.auth.getUser();
   const sp = await searchParams;
   if (!user) {
-    // かんたん出品・査定から渡された内容（車種・価格の目安など）をログイン後も引き継ぐ
+    // かんたん出品・査定から渡された内容（車種・価格の目安など）は、ログイン後も引き継ぐ。広告の計測用の値だけなら説明ページを見せる
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (typeof v === 'string') q.set(k, v);
-    const qs = q.toString();
-    redirect(`/login?redirect=${encodeURIComponent(qs ? `/sell?${qs}` : '/sell')}`);
+    const carried = [...q.keys()].some((k) => !/^(utm_|gclid|fbclid|yclid|ttclid|lang$)/.test(k));
+    if (carried) redirect(`/login?redirect=${encodeURIComponent(`/sell?${q}`)}`);
+    return <SellIntro />;
   }
   const fromAppraisalId = typeof sp.fromAppraisal === 'string' ? sp.fromAppraisal : undefined;
 

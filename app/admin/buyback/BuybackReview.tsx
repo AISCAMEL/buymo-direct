@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useState } from 'react';
 import { formatYen } from '@/lib/format';
 import { updateBuybackStatus } from './actions';
@@ -33,6 +34,7 @@ export function BuybackReviewButton({ row }: { row: AdminBuybackRow }) {
   const payout = Math.max(0, row.buyback_price - (Number(transport) || 0));
 
   async function submit(status: string) {
+    if (!yenInputsOk()) return; // 陸送費が使えない金額のまま進めない
     setSubmitting(true);
     const fd = new FormData();
     fd.set('id', row.id);
@@ -79,12 +81,7 @@ export function BuybackReviewButton({ row }: { row: AdminBuybackRow }) {
               </div>
               <label className="block">
                 <span className="text-slate-500">陸送費（遠方のみ控除・目安 {formatYen(row.transport_estimate)}）</span>
-                <input
-                  type="number" min={0} step={1000} inputMode="numeric"
-                  className="input mt-1 text-sm"
-                  value={transport}
-                  onChange={(e) => setTransport(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-                />
+                <YenInput className="input text-sm" wrapClassName="mt-1" value={transport} onChange={(v) => setTransport(v ?? 0)} />
                 <span className="mt-1 block text-xs text-slate-400">近隣（陸送不要）なら 0 円に。保証額から差し引いて取引します。</span>
               </label>
               <div className="flex justify-between border-t pt-2">

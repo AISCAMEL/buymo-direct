@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LOAN_APR_FROM } from '@/lib/constants';
 import { LOAN_TERMS, monthlyPayment } from '@/lib/loan';
-import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
+import { sendEmail, sendReceiptEmail, emailLayout, opsEmail } from '@/lib/email';
 import { findBlock } from '@/lib/leads/blocks';
 import { formatYen } from '@/lib/format';
 
@@ -28,7 +28,7 @@ export interface LoanApplyInput {
 /** ローン仮審査申込を登録（要ログイン・本人のみ／RLS）。 */
 export async function submitLoanApplication(
   input: LoanApplyInput
-): Promise<{ error: string | null; id?: string }> {
+): Promise<{ error: string | null; id?: string; mail?: 'sent' | 'delayed' | 'none' }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -71,6 +71,13 @@ export async function submitLoanApplication(
   // 運営へ通知（ベストエフォート）。ブロック中の相手（/admin/inquiries/blocks）からの申込は通知しない（申込は記録する）
   const block = await findBlock({ email: input.email, phone: input.phone });
   if (block) console.warn(`[loan] ブロック中の相手（${block.kind}）からの申込：運営通知を送りません（${data.id}）`);
+  // 申込者への受付メール（ブロック中の相手には送らない）
+  const mail = block ? 'delayed' as const : await sendReceiptEmail('loan', input.email, {
+    subject: '【BUYMO】ローン仮審査のお申し込みを受け付けました', title: 'ローン仮審査のお申し込みを受け付けました', name: input.fullName.trim(),
+    lines: [`車両価格：${formatYen(input.vehiclePrice)}`, `頭金：${formatYen(Math.max(0, input.downPayment))}／${term}回払い`, `月々の目安：${formatYen(est)}`],
+    after: ['担当者が正式な申請フォームをメールでお送りします。ご記入・ご返送をお願いします。', '審査の状況はマイページでも確認できます。'],
+    link: { label: '申込状況を確認する', path: '/dashboard/loans' },
+  });
   const ops = block ? null : opsEmail();
   if (ops) {
     await sendEmail({
@@ -84,11 +91,12 @@ export async function submitLoanApplication(
            <li>メール: ${input.email.trim()}</li>
            <li>車両価格: ${formatYen(input.vehiclePrice)} / 頭金 ${formatYen(input.downPayment)} / ${term}回</li>
            <li>月々目安: ${formatYen(est)}</li>
+           <li>申込者への受付メール: ${mail === 'sent' ? '送信済み' : '送れていません（電話でご連絡ください）'}</li>
          </ul>
          <p>管理画面の「ローン審査」からご対応ください。</p>`
       ),
     });
   }
 
-  return { error: null, id: data.id };
+  return { error: null, id: data.id, mail };
 }

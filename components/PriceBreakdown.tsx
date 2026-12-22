@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Receipt, Wallet, CreditCard, ArrowRight, PiggyBank } from 'lucide-react';
@@ -201,7 +202,7 @@ export function PriceBreakdown({ price, vehicle, pricing = PRICING_DEFAULTS, lis
           )}
           <label className="block">
             <span className="mb-0.5 block text-[11px] font-bold text-slate-500">陸送費（自動・手入力でも可）</span>
-            <input type="number" min={0} step={1000} className="input" value={transportFee || ''} onChange={(e) => setTransportFee(Math.max(0, Number(e.target.value)))} placeholder="お届け先を選ぶと自動入力" />
+            <YenInput value={transportFee || null} onChange={(v) => setTransportFee(v ?? 0)} placeholder="お届け先を選ぶと自動入力" />
           </label>
           <p className="text-[10px] text-slate-400">※ 目安（片道・キャリアカー）。<Link href="/transport" target="_blank" className="text-accent-600 underline">詳細シミュレーション</Link>。離島・特殊車両（ローダウン・旧車等）は変動します。</p>
         </div>
@@ -215,7 +216,7 @@ export function PriceBreakdown({ price, vehicle, pricing = PRICING_DEFAULTS, lis
             <div className="space-y-2 p-3">
               <label className="block">
                 <span className="mb-0.5 block text-[11px] font-bold text-slate-500">頭金（円）</span>
-                <input type="number" inputMode="numeric" min={0} step={10000} className="input" value={downPayment || ''} onChange={(e) => setDownPayment(Math.max(0, Number(e.target.value)))} placeholder="0" />
+                <YenInput value={downPayment || null} onChange={(v) => setDownPayment(v ?? 0)} placeholder="0" />
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">

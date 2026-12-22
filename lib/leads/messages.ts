@@ -40,19 +40,20 @@ const NEXT: Record<LeadKind, string[]> = {
   contact: ['担当者が内容を確認し、通常1〜2営業日以内にご返信します。'],
 };
 
-/** 申込直後の自動返信（1回だけ） */
-export function autoreplyEmail(s: CustomerSnapshot, caseId: string | null): { subject: string; html: string } {
+/** 申込直後の自動返信（申込1回につき1通）。n は同じお客様からの何回目の申込か */
+export function autoreplyEmail(s: CustomerSnapshot, caseId: string | null, n = 1): { subject: string; html: string } {
   const what = s.kind === 'contact' ? 'お問い合わせ' : 'お申し込み';
   const items = s.customerLines.map((l) => `<li>${esc(l)}</li>`).join('');
   const steps = NEXT[s.kind].map((t, i) => `<li style="margin:4px 0">${i + 1}. ${esc(t)}</li>`).join('');
   return {
-    subject: `【BUYMO】${what}を受け付けました${caseId ? `（受付番号 ${caseId}）` : ''}`,
+    subject: `【BUYMO】${what}を受け付けました${caseId ? `（受付番号 ${caseId}${n > 1 ? `・${n}回目` : ''}）` : ''}`,
     html: layout(`${what}を受け付けました`, `${p(`${esc(s.name)} 様`)}${p(`この度はBUYMOに${what}いただき、ありがとうございます。以下の内容で受け付けました。`)}
 ${caseId ? p(`受付番号：<strong style="color:#0C3A44">${esc(caseId)}</strong>`) : ''}
+${n > 1 && caseId ? p('前回のお申し込み・お問い合わせとあわせて、同じ受付番号で担当者が対応します。') : ''}
 <ul style="margin:8px 0 8px 18px;padding:0;color:#475569;font-size:14px;line-height:1.7">${items}</ul>
 <h3 style="margin:18px 0 6px;font-size:15px;color:#0C3A44">この後の流れ</h3><ul style="list-style:none;margin:0;padding:0;color:#475569;font-size:14px;line-height:1.7">${steps}</ul>
 ${lineBox(caseId)}${p(`お急ぎの場合はお電話でもどうぞ：<strong style="color:#0C3A44">${TEL}</strong>（24時間受付）`)}
-${p('進み具合は <a href="https://buymo.me/status">申込状況のページ</a> でも確認できます（お申し込み時のメールアドレスと、携帯番号の下4桁でご確認ください）。')}`),
+${s.kind === 'contact' ? '' : p('進み具合は <a href="https://buymo.me/status">申込状況のページ</a> でも確認できます。会員登録やログインは不要です（お申し込み時のメールアドレスと、電話番号の下4桁でご確認ください）。')}`),
   };
 }
 

@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import { redirect } from 'next/navigation';
 import { Wrench, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -40,7 +41,7 @@ export default async function DealerSkillsPage() {
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-slate-500">料金（〜から・円）</span>
-          <input name="price_from" type="number" min={0} className="input h-10 text-sm" placeholder="例）11000（空欄で要見積り）" />
+          <YenInput name="price_from" className="input h-10 text-sm" placeholder="例）11,000（空欄で要見積り）" />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-slate-500">対応エリア</span>

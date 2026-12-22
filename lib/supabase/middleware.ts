@@ -35,7 +35,8 @@ export async function updateSession(request: NextRequest) {
   // 未ログインでも利用できる例外（前方一致）：正式査定の詳細入力など
   const publicExceptions = ['/sell/appraisal', '/sell/omakase'];
   // 未ログインでも利用できる例外（完全一致）：サービス紹介ページ（/escrow は取引ページ /escrow/[id] と区別）
-  const exactPublic = ['/escrow'];
+  // /sell は未ログインなら出品方法の説明を出す（入力フォームはログイン後。査定からの引き継ぎは本人確認が要るのでログインへ）
+  const exactPublic = request.nextUrl.searchParams.has('fromAppraisal') ? ['/escrow'] : ['/escrow', '/sell'];
   const path = request.nextUrl.pathname;
   // 完全一致またはサブパスのみ保護（例：'/dealer' が公開の '/dealers' に誤一致しないように）
   const needsAuth =

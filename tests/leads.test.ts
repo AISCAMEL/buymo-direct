@@ -86,12 +86,13 @@ test('e2e: 申込 → 自動返信1回 → 登録 → 後追い → 対応済み
   assert.ok(sent.some((s) => s.ch === 'email' && s.to === 'ops@example.test' && /CS-7101/.test(s.subject!)));
   assert.ok(sent.some((s) => s.ch === 'slack' && /090-0000-1234/.test(s.body) && /新規受付/.test(s.body)));
 
-  // 2) 同じお客様が別の入口（お問い合わせ・買取の相談）から → 同じ案件にまとめ、自動返信は送らない
+  // 2) 同じお客様が別の入口（お問い合わせ・買取の相談）から → 同じ案件にまとめ、自動返信は今回の分も送る
   const r2 = await intakeLead(lp({ entry: 'お問い合わせフォーム（買取・無料査定について）', replyKind: 'contact', phone: null, email: 'TEST-TARO@example.test', ref: { table: 'contact_messages', id: 'cm-1' } }), deps);
   assert.equal(r2.duplicate, true);
   assert.equal(r2.caseId, 'CS-7101');
-  assert.deepEqual(r2.jobs.map((j) => j.kind).sort(), ['gas_note', 'ops_email', 'slack']);
-  assert.equal(sent.filter((s) => s.ch === 'email' && s.to === 'test-taro@example.test').length, 1, '自動返信は1回だけ');
+  assert.deepEqual(r2.jobs.map((j) => j.kind).sort(), ['autoreply_email', 'gas_note', 'ops_email', 'slack']);
+  assert.equal(r2.mail, 'sent');
+  assert.equal(sent.filter((s) => s.ch === 'email' && s.to === 'test-taro@example.test').length, 2, '自動返信は申込1回につき1通');
   assert.equal(store.leads.length, 1);
   assert.equal(store.leads[0].entries, 2);
   assert.ok(sent.some((s) => s.ch === 'gas' && /"type":"note"/.test(s.body) && /CS-7101/.test(s.body)));

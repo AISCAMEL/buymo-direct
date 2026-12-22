@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Gavel, Calculator } from 'lucide-react';
@@ -108,9 +109,9 @@ export default async function AuctionDetailPage({ params }: { params: Promise<{ 
 function SettlementForm({ id, listingFee, prefill, advanceRate }: { id: string; listingFee: number; prefill: Settlement | null; advanceRate: number }) {
   return (
     <form action={saveSettlement.bind(null, id)} className="mt-4 space-y-3">
-      <div><label className="label">落札額（円）*</label><input name="sale_price" type="number" required defaultValue={prefill?.sale_price || ''} className="input" placeholder="1200000" /></div>
-      <div><label className="label">仕入れ原価（円）*</label><input name="purchase_cost" type="number" required defaultValue={prefill?.purchase_cost || ''} className="input" placeholder="900000" /></div>
-      <div><label className="label">諸経費（陸送・整備など／円）</label><input name="expenses" type="number" defaultValue={prefill?.expenses || ''} className="input" placeholder="30000" /></div>
+      <div><label className="label">落札額（円）*</label><YenInput name="sale_price" required defaultValue={prefill?.sale_price || null} placeholder="1,200,000" /></div>
+      <div><label className="label">仕入れ原価（円）*</label><YenInput name="purchase_cost" required defaultValue={prefill?.purchase_cost || null} placeholder="900,000" /></div>
+      <div><label className="label">諸経費（陸送・整備など／円）</label><YenInput name="expenses" defaultValue={prefill?.expenses || null} placeholder="30,000" /></div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="advanced" defaultChecked={!!(prefill as { advanced?: boolean } | null)?.advanced} />
         本部の立て替えを使った車（成約手数料は利益の {(advanceRate * 100).toFixed(0)}%）

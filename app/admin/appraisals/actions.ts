@@ -1,12 +1,13 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { syncInquiryStatus } from '@/lib/leads/pipeline';
 import { revalidatePath } from 'next/cache';
 import { isAdminUser } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendAppraisalResultEmail, sendAppraisalQuoteEmail } from '@/lib/email';
 import { createNotification } from '@/lib/notifications';
-import { hqQuote, quoteSummary } from '@/lib/hq-pricing';
+import { hqQuote, parseQuote, quoteSummary } from '@/lib/hq-pricing';
 import { guaranteeOf } from '@/lib/buyback';
 import { validRange } from '@/lib/appraisal-display';
 
@@ -15,8 +16,8 @@ export async function updateAppraisalQuote(formData: FormData): Promise<void> {
   if (!(await isAdminUser())) return;
 
   const id = String(formData.get('id') ?? '');
-  const low = Number(formData.get('price_low'));
-  const high = Number(formData.get('price_high'));
+  const low = yenOf(formData.get('price_low')) ?? 0;
+  const high = yenOf(formData.get('price_high')) ?? 0;
   const status = String(formData.get('status') ?? 'completed');
   if (!id) return;
   // 下限と上限が逆の金額は保存しない（お客様の画面で「¥高〜¥低」と出ないように。quoteAppraisal と同じ扱い）
@@ -204,25 +205,19 @@ export async function markAppraisalInReview(formData: FormData): Promise<void> {
 }
 
 /** 本部が見直した4つの価格を保存して提示（査定完了）。LINE・マイページ・メールでお知らせ。 */
-export async function quoteAppraisal(formData: FormData): Promise<void> {
-  if (!(await isAdminUser())) return;
+export async function quoteAppraisal(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  if (!(await isAdminUser())) return { ok: false, error: '管理者としてログインし直してください' };
   const id = String(formData.get('id') ?? '');
-  const n = (k: string) => {
-    const v = Math.round(Number(formData.get(k)));
-    return Number.isFinite(v) && v > 0 ? v : null;
-  };
-  const market = n('hq_market');
-  const direct = n('hq_direct');
-  const low = n('price_low');
-  const high = n('price_high');
-  const guarantee = n('hq_guarantee');
+  const p = parseQuote((k) => formData.get(k));
+  if (!p.ok) return { ok: false, error: p.error };
+  const { market, direct, low, high, guarantee } = p.value;
   const comment = String(formData.get('hq_comment') ?? '').trim().slice(0, 1000) || null;
-  if (!id || !direct || !low || !high || low > high) return;
+  if (!id) return { ok: false, error: '査定が見つかりません。画面を再読み込みしてください' };
 
   const service = createServiceClient();
   const now = new Date().toISOString();
   const { data, error } = await service.from('appraisal_requests').update({
-    hq_market: market ?? direct,
+    hq_market: market,
     hq_direct: direct,
     hq_guarantee: guarantee,
     hq_comment: comment,
@@ -234,7 +229,7 @@ export async function quoteAppraisal(formData: FormData): Promise<void> {
   }).eq('id', id).select('*').maybeSingle();
   if (error) {
     console.error('[quoteAppraisal]', error.message);
-    return;
+    return { ok: false, error: '保存できませんでした。時間をおいてもう一度お試しください' };
   }
   // 一元管理：査定額提示（返信待ち）→ 2日・5日後に声かけ、7日で社内リマインド。成約・見送りにすると止まる
   await syncInquiryStatus('appraisal_requests', id, 'quoted');
@@ -258,4 +253,5 @@ export async function quoteAppraisal(formData: FormData): Promise<void> {
   }
   revalidatePath('/admin/appraisals');
   revalidatePath('/dashboard/appraisal');
+  return { ok: true };
 }

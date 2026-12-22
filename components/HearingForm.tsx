@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useState } from 'react';
 import { Loader2, CheckCircle2, Plus, X, Printer } from 'lucide-react';
 import Link from 'next/link';
@@ -29,6 +30,7 @@ export function HearingForm({ dealerId, storeLabel }: { dealerId?: string; store
   }
 
   async function submit() {
+    if (!yenInputsOk()) return;
     setErr('');
     if (!name.trim() && !tel.trim()) { setErr('お名前または連絡先を入力してください。'); return; }
     setBusy(true);
@@ -85,7 +87,7 @@ export function HearingForm({ dealerId, storeLabel }: { dealerId?: string; store
           {competitors.map((c, i) => (
             <div key={i} className="flex items-center gap-2">
               <input value={c.name} onChange={(e) => setCompetitors((xs) => xs.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} placeholder="他社名" className="input h-10 flex-1 text-sm" />
-              <input value={c.price} onChange={(e) => setCompetitors((xs) => xs.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} placeholder="金額（円）" inputMode="numeric" className="input h-10 w-32 text-sm" />
+              <YenInput value={c.price ? Number(c.price) : null} onChange={(v) => setCompetitors((xs) => xs.map((x, j) => j === i ? { ...x, price: v == null ? '' : String(v) } : x))} placeholder="金額（円）" className="input h-10 text-sm" wrapClassName="w-36" aria-label="他社の金額（円）" />
               {competitors.length > 1 && <button type="button" onClick={() => setCompetitors((xs) => xs.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-500"><X className="h-4 w-4" /></button>}
             </div>
           ))}
@@ -94,7 +96,10 @@ export function HearingForm({ dealerId, storeLabel }: { dealerId?: string; store
       </Section>
 
       <Section title="ご希望・ご状況">
-        <F label="希望金額（あれば）" value={hope} onChange={setHope} inputMode="numeric" />
+        <label className="block">
+          <span className="text-[11px] font-bold text-slate-500">希望金額（あれば・円）</span>
+          <YenInput value={hope ? Number(hope) : null} onChange={(v) => setHope(v == null ? '' : String(v))} className="input h-10 text-sm" wrapClassName="mt-0.5" />
+        </label>
         <div className="mt-3">
           <p className="mb-1.5 text-sm font-bold text-slate-700">売却時期</p>
           <div className="flex flex-wrap gap-2">

@@ -15,7 +15,7 @@ async function mockStatus(page: Page, body: unknown, status = 200, delayMs = 300
 async function submit(page: Page) {
   await page.goto('/status');
   await page.getByLabel('メールアドレス').fill('taro@example.com');
-  await page.getByLabel('携帯番号の下4桁').fill('1234');
+  await page.getByLabel('電話番号の下4桁').fill('1234');
   const btn = page.locator('form button[type="submit"]');
   await btn.click();
   return btn;

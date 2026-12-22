@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState } from 'react';
 import { Tag, ChevronDown, ChevronUp, Loader2, CheckCircle2 } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -120,14 +121,14 @@ export function MakeOfferButton({
           <div>
             <label className="label text-xs">提示額（円）</label>
             <div className="flex items-center gap-2">
-              <input
-                type="number"
+              <YenInput
                 required
                 min={1}
                 max={listingPrice * 2}
                 value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                className="input flex-1"
+                onChange={(v) => setAmount(v ?? 0)}
+                wrapClassName="min-w-0 flex-1"
+                aria-label="提示額（円）"
               />
               <span className="shrink-0 text-xs text-slate-500">
                 定価比 {listingPrice > 0 ? Math.round((amount / listingPrice) * 100) : 0}%

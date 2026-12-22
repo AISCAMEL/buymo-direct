@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { carLine, leadText, sourceLine, utmOf, type KaitoriLead } from '@/lib/kaitori-lead';
-import { intakeAccepted, intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
@@ -27,6 +27,8 @@ export async function POST(req: Request) {
     email?: string;
     preferredContact?: string;
     notes?: string;
+    /** お客様が書いた備考（買取LP）。notes（査定条件の要約）と分けて受け取り、保存は同じ列にまとめる */
+    remarks?: string;
     aiLow?: number;
     aiHigh?: number;
     retailLow?: number;
@@ -100,6 +102,8 @@ export async function POST(req: Request) {
   const needsCheck = !!body.needsCheck;
   // ジャンル別ページ（kaitori.buymo.me/kei など）からなら、そのジャンル名
   const lpGenre = fromLp ? genreLabel(body.lpPage) : null;
+  const remarks = str(body.remarks, 1000);
+  const notes = [str(body.notes, remarks ? 450 : 1500), remarks && `【お客様の備考】${remarks}`].filter(Boolean).join('\n') || null;
   const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   // DB保存（service role・ベストエフォート）
   let appraisalId: string | null = null;
@@ -114,7 +118,7 @@ export async function POST(req: Request) {
       mileage_km: mileageKm,
       prefecture: prefecture || '(未指定)',
       condition,
-      notes: str(body.notes, 1500),
+      notes,
       contact_name: name,
       contact_phone: phone,
       contact_email: email || null,
@@ -191,16 +195,17 @@ export async function POST(req: Request) {
       referrer: url(body.referrer),
       utm: utmOf(landingUrl) ?? utmOf(pageUrl),
     },
-    notes: str(body.notes, 1500),
+    notes,
     appraisalId,
   };
-  // 受付後の動線は一元管理（lib/leads）に任せる：重複判定 → 案件ボード登録 → 自動返信（1回だけ）→ 社内通知。
+  // 受付後の動線は一元管理（lib/leads）に任せる：重複判定 → 案件ボード登録 → 自動返信（申込ごと）→ 社内通知。
   // 送信の失敗は記録して再送する（申込そのものは必ず受け付ける）。
   const vehicle = carLine(lead);
   const est = lead.estimate?.low && lead.estimate?.high
     ? `かんたん査定の目安：${lead.estimate.low.toLocaleString('ja-JP')}円〜${lead.estimate.high.toLocaleString('ja-JP')}円（お車の確認後に確定します）`
     : needsCheck ? 'かんたん査定：条件により、お車を確認して確定額をご案内します' : null;
   let caseId: string | null = null;
+  let mail: MailState = email ? 'delayed' : 'none';
   let accepted = false;
   try {
     const r = await intakeLead({
@@ -208,8 +213,8 @@ export async function POST(req: Request) {
       entry: fromLp ? `買取LP${lpGenre ? `（${lpGenre}）` : ''}` : 'サイトの正式査定',
       name, phone, email: email || null, userId,
       summary: vehicle,
-      lines: leadText(lead).split('\n').filter((l) => !/^(氏名|電話|メール|流入元|備考|写真)：/.test(l)),
-      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, ...(email ? [`メール：${email}`] : []), `お車：${vehicle}`, `状態：${lead.condition}`, ...(est ? [est] : []), `写真：${photos.length ? `${photos.length}枚` : 'なし'}`],
+      lines: leadText(lead).split('\n').filter((l) => !/^(氏名|電話|メール|流入元|備考|写真)：/.test(l)).concat(remarks ? [`備考（お客様）：${remarks}`] : []),
+      customerLines: [`お名前：${name} 様`, `お電話：${maskPhone(phone)}`, ...(email ? [`メール：${email}`] : []), `お車：${vehicle}`, `状態：${lead.condition}`, ...(est ? [est] : []), `写真：${photos.length ? `${photos.length}枚` : 'なし'}`, ...(remarks ? [`備考：${remarks}`] : [])],
       internalNotes: lead.notes ?? null,
       ref: { table: 'appraisal_requests', id: appraisalId },
       register: true,
@@ -217,6 +222,7 @@ export async function POST(req: Request) {
       photos: lead.photos,
     }, await liveDeps());
     caseId = r.caseId;
+    mail = r.mail;
     accepted = intakeAccepted(r);
   } catch (err) {
     console.error('[appraisal] 受付後の動線に失敗:', err instanceof Error ? err.message : err);
@@ -233,14 +239,14 @@ export async function POST(req: Request) {
     console.error('[appraisal] 申込管理への記録に失敗:', err instanceof Error ? err.message : err);
   }
 
-  // 会員にはマイページのお知らせ（LINE は一元管理の自動返信で1回だけ送る）
+  // 会員にはマイページのお知らせ（LINE は一元管理の自動返信で送る）
   if (userId && appraisalId && !resent) {
     try {
       await createNotification(
         userId,
         'system',
         '査定のお申し込みを受け付けました',
-        `${maker} ${model}の情報と写真をもとに、担当者が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
+        `${maker} ${model}の${photos.length ? '情報と写真' : '情報'}をもとに、担当者が金額を見直してご提示します。結果はLINE・マイページ・メールでお知らせします。`,
         '/dashboard/appraisal',
         { line: false },
       );
@@ -253,5 +259,5 @@ export async function POST(req: Request) {
     after(async () => { try { await notifyCarmel(id); } catch (e) { console.error('[carmel] 連携に失敗:', e instanceof Error ? e.message : e); } });
   }
 
-  return NextResponse.json({ ok: true, caseId });
+  return NextResponse.json({ ok: true, caseId, mail, member: !!userId });
 }

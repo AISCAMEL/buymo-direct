@@ -13,6 +13,8 @@ import { formatYen } from '@/lib/format';
 import { MAX_APPRAISAL_PHOTOS } from '@/lib/appraisal-input';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
 import { PhoneButton } from '@/components/PhoneButton';
+import { ReceiptNotice } from '@/components/ReceiptNotice';
+import { toReceipt, type Receipt } from '@/lib/receipt';
 
 const CURRENT_YEAR = new Date().getFullYear();
 function wareki(year: number): string {
@@ -93,7 +95,10 @@ export function AppraisalDetailForm() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  // 連絡先の入力エラー：送信ボタンを押したときだけ出し、その欄を入力し直したら消す
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
+  const clearField = (k: 'name' | 'phone' | 'email') => { setFieldErrors((f) => (f[k] ? { ...f, [k]: undefined } : f)); setError(null); };
+  const [done, setDone] = useState<Receipt | null>(null);
 
   const finalModel = model === '__other__' ? otherModel.trim() : model;
   const finalColor = colorChoice === 'その他' ? colorOther.trim() : colorChoice;
@@ -138,22 +143,31 @@ export function AppraisalDetailForm() {
 
   function goNext() {
     setError(null);
+    setFieldErrors({});
     if (step === 1 && !maker) { setError('メーカーを選択してください。'); return; }
     setStep((s) => Math.min(STEPS.length, s + 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function goBack() {
     setError(null);
+    setFieldErrors({});
     setStep((s) => Math.max(1, s - 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // 途中のステップで Enter を押したときは、送信ではなく「次へ」
+    if (step < STEPS.length) { goNext(); return; }
     setError(null);
     if (!maker) { setError('メーカーを選択してください。'); setStep(1); return; }
-    if (!name.trim()) { setError('お名前を入力してください。'); return; }
-    if (!phone.trim()) { setError('電話番号を入力してください。'); return; }
+    const missing: typeof fieldErrors = {};
+    if (!name.trim()) missing.name = 'お名前を入力してください。';
+    if (!phone.trim()) missing.phone = '電話番号を入力してください。';
+    else if (phone.normalize('NFKC').replace(/[^0-9]/g, '').length < 9) missing.phone = '電話番号をご確認ください（例：09012345678）。';
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) missing.email = 'メールアドレスをご確認ください。';
+    setFieldErrors(missing);
+    if (Object.keys(missing).length) { document.getElementById(`apr-${Object.keys(missing)[0]}`)?.focus(); return; }
     if (uploading) { setError('写真のアップロード完了までお待ちください。'); return; }
 
     setSubmitting(true);
@@ -177,8 +191,9 @@ export function AppraisalDetailForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '送信に失敗しました');
-      setDone(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setDone(toReceipt(data));
+      // 完了画面に切り替わってから上へ戻す（フォームより短いので、先に動かすとフッターが見えたままになる）
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, 0)));
     } catch (e) {
       setError(e instanceof Error ? e.message : '送信に失敗しました');
     } finally {
@@ -193,12 +208,13 @@ export function AppraisalDetailForm() {
           <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
           <h1 className="text-xl font-black text-navy-800">正式査定のお申し込みを受け付けました</h1>
           <p className="mt-2 text-sm text-slate-500">
-            いただいた車両情報・写真をもとに担当が確認し、確定金額をご案内します（通常1〜2営業日）。
+            {photos.some((p) => p.url) ? 'お送りいただいた車両情報と写真' : 'いただいた車両情報'}をもとに担当が確認し、確定金額をご案内します（通常1〜2営業日）。
             ご連絡先：{phone}{email ? ` / ${email}` : ''}
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {!photos.some((p) => p.url) && <p className="mt-2 text-sm text-slate-500">お車の写真は、公式LINEから後でお送りいただけます。写真があると、確定金額を早くご案内できます。</p>}
+          <ReceiptNotice receipt={done} email={email} phone={phone} memberHref="/dashboard/appraisal" />
+          <div className="mt-4 flex justify-center">
             <Link href="/" className="btn-outline">トップへ戻る</Link>
-            <Link href="/dashboard/appraisal" className="btn-primary">査定状況を見る（マイページ）</Link>
           </div>
         </div>
       </div>
@@ -249,7 +265,7 @@ export function AppraisalDetailForm() {
         })}
       </div>
 
-      <form onSubmit={submit} className="space-y-5">
+      <form onSubmit={submit} className="space-y-5" noValidate>
         {/* STEP 1: 車両情報 */}
         {step === 1 && (
           <section className="card space-y-4 p-5">
@@ -522,16 +538,19 @@ export function AppraisalDetailForm() {
               <h2 className="font-bold text-slate-700">ご連絡先</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="label">お名前 *</label>
-                  <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="山田 太郎" />
+                  <label className="label" htmlFor="apr-name">お名前 *</label>
+                  <input id="apr-name" className="input" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); clearField('name'); }} placeholder="山田 太郎" aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'apr-name-err' : undefined} />
+                  {fieldErrors.name && <p id="apr-name-err" role="alert" className="mt-1 text-sm font-bold text-red-600">{fieldErrors.name}</p>}
                 </div>
                 <div>
-                  <label className="label">電話番号 *</label>
-                  <input className="input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09012345678" />
+                  <label className="label" htmlFor="apr-phone">電話番号 *</label>
+                  <input id="apr-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => { setPhone(e.target.value); clearField('phone'); }} placeholder="09012345678" aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? 'apr-phone-err' : undefined} />
+                  {fieldErrors.phone && <p id="apr-phone-err" role="alert" className="mt-1 text-sm font-bold text-red-600">{fieldErrors.phone}</p>}
                 </div>
                 <div>
-                  <label className="label">メールアドレス</label>
-                  <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="任意（査定結果の送付に使用）" />
+                  <label className="label" htmlFor="apr-email">メールアドレス</label>
+                  <input id="apr-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); clearField('email'); }} placeholder="任意（確認メール・査定結果の送付に使用）" aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'apr-email-err' : undefined} />
+                  {fieldErrors.email && <p id="apr-email-err" role="alert" className="mt-1 text-sm font-bold text-red-600">{fieldErrors.email}</p>}
                 </div>
                 <div>
                   <label className="label">ご連絡方法</label>
@@ -560,11 +579,12 @@ export function AppraisalDetailForm() {
           )}
 
           {step < STEPS.length ? (
-            <button type="button" onClick={goNext} className="btn-primary inline-flex items-center gap-1 px-8">
+            // key を分ける：同じボタンの使い回しだと、「次へ」を押した瞬間に送信ボタンへ変わり、未入力のまま送信扱いになる
+            <button key="next" type="button" onClick={goNext} className="btn-primary inline-flex items-center gap-1 px-8">
               次へ <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
-            <button type="submit" disabled={submitting || uploading} className="btn-primary px-8 disabled:opacity-60">
+            <button key="submit" type="submit" disabled={submitting || uploading} className="btn-primary px-8 disabled:opacity-60">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? '送信中…' : '正式査定を依頼する'}
             </button>

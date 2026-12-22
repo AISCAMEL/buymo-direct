@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -91,7 +92,7 @@ export function InspectionEditor({ sheet, basePath }: { sheet: InspectionSheet; 
     }
   }, [sheet.id, payload]);
 
-  // 変更を1.2秒後に自動保存
+  // 変更を1.2秒後に自動保存（使えない金額を打っている間は、最後に正しかった金額のまま）
   const firstRun = useRef(true);
   useEffect(() => {
     if (firstRun.current) { firstRun.current = false; return; }
@@ -328,14 +329,14 @@ export function InspectionEditor({ sheet, basePath }: { sheet: InspectionSheet; 
             <label className="text-sm font-bold text-slate-700">査定額（提案用に表示）</label>
             <div className="mt-1 flex items-center gap-1">
               <span className="text-slate-400">¥</span>
-              <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" placeholder="例：1250000" className="input h-10 flex-1 text-sm" />
+              <YenInput value={price === '' ? null : Number(price)} onChange={(v, valid) => { if (valid) setPrice(v == null ? '' : String(v)); }} placeholder="例：1,250,000" className="input h-10 text-sm" wrapClassName="min-w-0 flex-1" />
             </div>
           </div>
           <div>
             <label className="text-sm font-bold text-slate-700">整備概算（内部）</label>
             <div className="mt-1 flex items-center gap-1">
               <span className="text-slate-400">¥</span>
-              <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="numeric" placeholder="例：80000" className="input h-10 flex-1 text-sm" />
+              <YenInput value={cost === '' ? null : Number(cost)} onChange={(v, valid) => { if (valid) setCost(v == null ? '' : String(v)); }} placeholder="例：80,000" className="input h-10 text-sm" wrapClassName="min-w-0 flex-1" />
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { SingleImageUploader } from '@/components/ImageUploader';
 import { WORK_CASE_CATEGORIES, type WorkCase } from '@/lib/work-cases';
 
@@ -36,7 +37,7 @@ export function WorkCaseForm({
       <div><label className="label">作業内容</label><textarea name="description" rows={3} className="input" defaultValue={v('description') as string} placeholder="どんな作業をしたか、仕上がりのポイントなど" /></div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div><label className="label">料金（円）</label><input name="price" type="number" className="input" defaultValue={(v('price') as number) || ''} placeholder="22000" /></div>
+        <div><label className="label">料金（円）</label><YenInput name="price" defaultValue={(v('price') as number) || null} placeholder="22,000" /></div>
         <div><label className="label">所要時間</label><input name="duration" className="input" defaultValue={v('duration') as string} placeholder="例）半日 / 30分" /></div>
         <div><label className="label">実施日</label><input name="work_date" type="date" className="input" defaultValue={v('work_date') as string} /></div>
       </div>

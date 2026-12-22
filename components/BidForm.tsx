@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Gavel, Loader2, Info } from 'lucide-react';
@@ -19,19 +20,15 @@ export function BidForm({
 }) {
   const router = useRouter();
   // 入力額は「上限額（自動入札の上限）」。システムは最小額で自動的にリードする。
-  const [maxAmount, setMaxAmount] = useState<string>(String(minBid));
+  const [maxAmount, setMaxAmount] = useState<number | null>(minBid);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState<null | 'bid' | 'buy'>(null);
 
-  function onAmountChange(v: string) {
-    const digits = v.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-    setMaxAmount(digits);
-  }
-
   async function doBid() {
     setError(null); setInfo(null);
-    const ceiling = Math.round(Number(maxAmount) || 0);
+    if (!yenInputsOk()) return;
+    const ceiling = maxAmount ?? 0;
     if (ceiling < minBid) { setError(`上限額は最低 ${formatYen(minBid)} 以上で入力してください。`); return; }
     setLoading('bid');
     const fd = new FormData();
@@ -61,14 +58,14 @@ export function BidForm({
       <div className="space-y-2">
         <label className="label">上限額（自動入札・最低 {formatYen(minBid)}）</label>
         <div className="flex gap-2">
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
+          <YenInput
+            min={minBid}
+            required
             value={maxAmount}
-            onChange={(e) => onAmountChange(e.target.value)}
-            placeholder={String(minBid)}
-            className="input flex-1"
+            onChange={setMaxAmount}
+            placeholder={minBid.toLocaleString('ja-JP')}
+            wrapClassName="min-w-0 flex-1"
+            aria-label="上限額（円）"
           />
           <button onClick={doBid} disabled={!!loading} className="btn-accent shrink-0 disabled:opacity-50">
             {loading === 'bid' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gavel className="h-4 w-4" />} 入札する

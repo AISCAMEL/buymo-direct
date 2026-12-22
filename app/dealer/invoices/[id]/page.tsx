@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -57,7 +58,7 @@ export default async function DealerInvoiceDetailPage({ params }: { params: Prom
           <form action={recordPayment.bind(null, inv.id)} className="flex flex-wrap items-end gap-2">
             <div>
               <label className="label">入金額（円）</label>
-              <input name="amount" type="number" min={1} defaultValue={balance} className="input w-40" />
+              <YenInput name="amount" min={1} required defaultValue={balance} wrapClassName="w-40" />
             </div>
             <div>
               <label className="label">方法</label>

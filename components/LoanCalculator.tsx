@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState, useMemo } from 'react';
 import { Calculator } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -39,25 +40,11 @@ export function LoanCalculator({ initialPrice = 2000000, onApply }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">車両価格</label>
-          <input
-            type="number"
-            value={price}
-            step="10000"
-            min="0"
-            onChange={e => setPrice(Number(e.target.value))}
-            className="input w-full"
-          />
+          <YenInput value={price} onChange={(v) => setPrice(v ?? 0)} aria-label="車両価格（円）" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">頭金</label>
-          <input
-            type="number"
-            value={down}
-            step="10000"
-            min="0"
-            onChange={e => setDown(Number(e.target.value))}
-            className="input w-full"
-          />
+          <YenInput value={down} onChange={(v) => setDown(v ?? 0)} aria-label="頭金（円）" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">金利（年率 %）</label>

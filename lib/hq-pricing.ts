@@ -1,5 +1,6 @@
 // 本部プライシング：AI査定（初回）→ 詳しい情報でのAI再査定（下書き）→ 本部が見直して提示する4つの価格。
 // 提示は「市場の販売相場（参考）／ダイレクト販売／買取（すぐ現金化）／買取保証」。エスクローの受け取りも計算して見せる。
+import { checkYen } from '@/lib/yen';
 import { priceLadder, type PriceLadder } from '@/lib/price-ladder';
 import { sellerSideEscrowFee } from '@/lib/fees';
 import { formatYen } from '@/lib/format';
@@ -74,6 +75,31 @@ export function quoteDefaults(r: AppraisalPricingRow): { market: number; direct:
   const l = suggestedLadder(r) ?? initialLadder(r);
   if (!l) return null;
   return { market: l.market, direct: l.direct, low: l.aiLower, high: l.aiUpper, guarantee: l.guarantee };
+}
+
+/** 本部の提示フォームの金額の決まり（画面とサーバーで同じものを使う）。1円単位・0以上。 */
+export const QUOTE_FIELDS: readonly { name: string; label: string; required?: boolean; min?: number }[] = [
+  { name: 'hq_market', label: '市場相場（参考）' },
+  { name: 'hq_direct', label: 'ダイレクト推奨価格', required: true, min: 1 },
+  { name: 'price_low', label: 'すぐ買取（下限）', required: true, min: 1 },
+  { name: 'price_high', label: 'すぐ買取（上限）', required: true, min: 1 },
+  { name: 'hq_guarantee', label: '買取保証' },
+];
+
+export type QuoteInput = { market: number; direct: number; low: number; high: number; guarantee: number | null };
+
+/** 本部の提示フォームの金額を読み取る。使えない金額は、どの欄がなぜだめかを返す。 */
+export function parseQuote(get: (name: string) => unknown): { ok: true; value: QuoteInput } | { ok: false; error: string } {
+  const v: Record<string, number | null> = {};
+  for (const f of QUOTE_FIELDS) {
+    const r = checkYen(get(f.name), f);
+    if (!r.ok) return { ok: false, error: `${f.label}：${r.message}` };
+    v[f.name] = r.value;
+  }
+  const direct = v.hq_direct!, low = v.price_low!, high = v.price_high!;
+  if (low > high) return { ok: false, error: `すぐ買取の下限（${formatYen(low)}）が上限（${formatYen(high)}）より高くなっています。下限は上限以下にしてください` };
+  // 市場相場が空欄・0円ならダイレクト推奨価格を使う。買取保証が空欄・0円なら保証なし
+  return { ok: true, value: { market: v.hq_market || direct, direct, low, high, guarantee: v.hq_guarantee || null } };
 }
 
 /** LINE・お知らせ用の短い文面。 */

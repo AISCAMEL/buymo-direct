@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireDealer } from '@/lib/dealer';
@@ -30,7 +31,7 @@ export async function createAuctionListing(formData: FormData): Promise<void> {
     maker: String(formData.get('maker') || '').trim() || null,
     model_year: toInt(formData.get('model_year')) || null,
     mileage: toInt(formData.get('mileage')) || null,
-    reserve_price: toInt(formData.get('reserve_price')) || null,
+    reserve_price: yenOf(formData.get('reserve_price')) || null,
     listing_fee: cfg.auctionListingFee,
     status: 'listed',
   }).select('id').single();
@@ -66,9 +67,9 @@ export async function saveSettlement(listingId: string, formData: FormData): Pro
   if (!l || l.dealer_id !== dealer.dealerId) return;
 
   const cfg = await getPricingConfig();
-  const salePrice = toInt(formData.get('sale_price'));
-  const purchaseCost = toInt(formData.get('purchase_cost'));
-  const expenses = toInt(formData.get('expenses'));
+  const salePrice = (yenOf(formData.get('sale_price')) ?? 0);
+  const purchaseCost = (yenOf(formData.get('purchase_cost')) ?? 0);
+  const expenses = (yenOf(formData.get('expenses')) ?? 0);
   const listingFee = Math.max(0, Math.round(l.listing_fee ?? cfg.auctionListingFee));
   // 本部が立て替えた車は手数料率が変わる（利益の50%など。料金設定で変更可）
   const advanced = formData.get('advanced') === 'on';

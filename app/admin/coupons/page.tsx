@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import { Tag, ToggleLeft, ToggleRight, Trash2, Gift } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -54,11 +55,11 @@ export default async function AdminCouponsPage() {
           </div>
           <div>
             <label className="label text-xs">割引額・率 *</label>
-            <input name="value" type="number" min={1} required className="input text-sm" placeholder="1000" />
+            <YenInput name="value" min={1} required className="input text-sm" placeholder="1,000" unit="" />
           </div>
           <div>
             <label className="label text-xs">最低購入額（円）</label>
-            <input name="min_amount" type="number" min={0} className="input text-sm" placeholder="0（無制限）" />
+            <YenInput name="min_amount" className="input text-sm" placeholder="0（無制限）" />
           </div>
           <div>
             <label className="label text-xs">最大使用回数</label>

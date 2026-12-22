@@ -1,5 +1,6 @@
 // 査定提示 → チャレンジ提案 → 出品 → 売れなかったときの買取保証 → 次は買いたい、の「決まりごと」（純粋な関数）。
 // DB・送信には触らない（service.ts から使う。テストはここを直接たたく）。
+import { yenOf } from '@/lib/yen';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { sellerSideEscrowFee } from '@/lib/fees';
 import { estimateBuybackTransport } from '@/lib/buyback';
@@ -405,7 +406,7 @@ export const TIMING_LABEL: Record<BuyIntent['timing'], string> = {
 
 export function parseBuyIntent(f: Record<string, unknown>): BuyIntent | null {
   const s = (k: string, n = 60) => String(f[k] ?? '').trim().slice(0, n);
-  const budget = Number(String(f.budget ?? '').replace(/[^0-9]/g, ''));
+  const budget = yenOf(f.budget) ?? 0;
   const timing = (['now', 'within3m', 'after_sale', 'undecided'] as const).find((t) => t === f.timing) ?? 'undecided';
   const it: BuyIntent = {
     maker: s('maker'), model: s('model'), budgetMax: Number.isFinite(budget) && budget > 0 ? budget : null,
