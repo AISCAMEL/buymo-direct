@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { linkedLoginEmail } from '@/lib/login-email';
 import { readOAuthState } from '@/lib/oauth-state';
 import { isAllowedReturnOrigin, lineLoginChannelId, lineLoginChannelSecret, lineLoginSecretSource } from '@/lib/line-login';
 
@@ -113,12 +114,22 @@ export async function GET(request: Request) {
   };
 
   // LINE user ID から決定論的なメールアドレスを生成（プロバイダーIDとして使用）
-  const email = `line_${profile.userId}@line.noreply.buymo.me`;
+  let email = `line_${profile.userId}@line.noreply.buymo.me`;
 
   const service = createServiceClient();
 
+  // メールアドレスとパスワードも登録した会員は、登録したメールの会員として入る（別の会員を作らない）
+  let linked: string | null;
+  try {
+    linked = await linkedLoginEmail(service, profile.userId);
+  } catch (e) {
+    logFail('line_link', { message: e instanceof Error ? e.message : 'failed' });
+    return clearCookies(NextResponse.redirect(fail('line_auth')));
+  }
+  if (linked) email = linked;
+
   // ユーザーを作成（既存なら無視）
-  const { error: createError } = await service.auth.admin.createUser({
+  const { error: createError } = linked ? { error: null } : await service.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: {

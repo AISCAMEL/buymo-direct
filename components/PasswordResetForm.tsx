@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage, isNetworkAuthError, RESET_REQUEST_SENT } from '@/lib/auth-errors';
+import { safeRedirectPath } from '@/lib/safe-redirect';
+import { requestPasswordReset } from '@/app/login/actions';
 
-/** 再設定メールの申請（Supabase Auth 標準の resetPasswordForEmail）。登録の有無にかかわらず同じ案内を出す。 */
+/** 設定・再設定メールの申請（BUYMOのメール送信。未設定の環境では Supabase 標準の resetPasswordForEmail）。登録の有無にかかわらず同じ案内を出す。 */
 export function ForgotPasswordForm() {
   const params = useSearchParams();
+  const next = safeRedirectPath(params.get('redirect'), '/dashboard');
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -22,6 +25,10 @@ export function ForgotPasswordForm() {
     setError(null);
     setLoading(true);
     try {
+      if ((await requestPasswordReset(email.trim(), next)) === 'accepted') {
+        setSent(true);
+        return;
+      }
       const supabase = createClient();
       const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent('/login/reset')}`,
@@ -43,7 +50,7 @@ export function ForgotPasswordForm() {
   return (
     <div className="mx-auto max-w-md">
       <div className="card p-8">
-        <h1 className="text-center text-2xl font-black">パスワードの再設定</h1>
+        <h1 className="text-center text-2xl font-black">パスワードの設定・再設定</h1>
         <p className="mt-2 text-center text-sm text-slate-500">
           ご登録のメールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。
         </p>
@@ -51,7 +58,6 @@ export function ForgotPasswordForm() {
         {expired && !sent && (
           <p role="alert" className="mt-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             再設定用のリンクの有効期限が切れたか、すでに使われています。お手数ですが、もう一度メールをお送りください。
-            （メールを開く端末・ブラウザが申請したときと違う場合も、リンクが使えないことがあります）
           </p>
         )}
 
@@ -83,17 +89,22 @@ export function ForgotPasswordForm() {
         )}
 
         <p className="mt-6 text-xs leading-relaxed text-slate-500">
-          LINE・Googleで登録した方はパスワードの設定は不要です。
-          <Link href="/login" className="font-bold text-navy-400 hover:underline">ログイン画面</Link>
-          のボタンからそのままログインできます。
+          Googleで登録した方も、同じメールアドレスでパスワードを設定できます。LINEで登録した方は、LINEでログインしたあと、マイページの
+          <Link href="/dashboard/login" className="font-bold text-navy-400 hover:underline">ログイン方法</Link>
+          でメールアドレスとパスワードを登録できます。
         </p>
       </div>
     </div>
   );
 }
 
-/** 再設定リンクから来た方の、新しいパスワードの設定（Supabase Auth 標準の updateUser）。 */
+/**
+ * 再設定リンクから来た方の、新しいパスワードの設定。
+ * リンクの合言葉（# の後ろ）は、パスワードを送信したときに初めて使う（メールの安全確認ソフトが先に開いても無効にならない）。
+ */
 export function ResetPasswordForm() {
+  const next = safeRedirectPath(useSearchParams().get('redirect'), '/dashboard');
+  const tokenHash = useRef<string | null>(null);
   const [ready, setReady] = useState<'checking' | 'ok' | 'none'>('checking');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -101,8 +112,14 @@ export function ResetPasswordForm() {
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // 再設定リンク（/auth/callback）でログイン状態になっているかを確かめる
   useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token_hash');
+    if (token) {
+      tokenHash.current = token;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    if (tokenHash.current) { setReady('ok'); return; }
+    // Supabase 標準のメール（/auth/callback 経由）で来たときは、ログイン状態になっているかを確かめる
     let alive = true;
     createClient()
       .auth.getUser()
@@ -118,7 +135,18 @@ export function ResetPasswordForm() {
     if (password !== confirm) { setError('確認用のパスワードが一致しません。同じパスワードを2回入力してください。'); return; }
     setLoading(true);
     try {
-      const { error: err } = await createClient().auth.updateUser({ password });
+      const supabase = createClient();
+      if (tokenHash.current) {
+        const { error: otpError } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash.current });
+        if (otpError) {
+          if (isNetworkAuthError(otpError)) throw otpError;
+          tokenHash.current = null;
+          setReady('none');
+          return;
+        }
+        tokenHash.current = null; // 合言葉は1回だけ。パスワードの入れ直しは、このログイン状態で続けられる
+      }
+      const { error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
       setDone(true);
     } catch (err) {
@@ -147,9 +175,9 @@ export function ResetPasswordForm() {
         {ready === 'ok' && done && (
           <div className="mt-6 space-y-4">
             <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-              パスワードを変更しました。次回からは新しいパスワードでログインしてください。
+              パスワードを設定しました。次回からは、メールアドレスとこのパスワードでログインできます。
             </p>
-            <Link href="/dashboard" className="btn-primary w-full justify-center">マイページへ</Link>
+            <Link href={next} className="btn-primary w-full justify-center">{next.startsWith('/admin') ? '管理画面へ' : next === '/dashboard' ? 'マイページへ' : '続ける'}</Link>
           </div>
         )}
 
@@ -183,7 +211,7 @@ export function ResetPasswordForm() {
             </div>
             {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-600">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full py-3">
-              {loading ? '変更しています…' : 'パスワードを変更する'}
+              {loading ? '設定しています…' : 'パスワードを設定する'}
             </button>
           </form>
         )}

@@ -43,6 +43,7 @@ const GROUPS: Group[] = [
     { href: '/dashboard/kyc', label: '本人確認' },
     { href: '/dashboard/phone', label: '電話認証' },
     { href: '/dashboard/reviews', label: '評価・レビュー' },
+    { href: '/dashboard/login', label: 'ログイン方法' },
     { href: '/dashboard/settings', label: '通知・メール設定' },
   ] },
 ];

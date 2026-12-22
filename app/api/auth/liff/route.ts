@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { linkedLoginEmail } from '@/lib/login-email';
 import { liffChannelId, lineEmailFor, safePath } from '@/lib/line';
 
 // LINE ミニアプリ（LIFF）の中で開いたときの自動ログイン。
@@ -34,12 +35,20 @@ export async function POST(request: Request) {
   if (!v) return NextResponse.json({ error: 'invalid_token' }, { status: 401 });
 
   const svc = createServiceClient();
-  const email = lineEmailFor(v.sub);
+  // メールアドレスとパスワードも登録した会員は、登録したメールの会員として入る（別の会員を作らない）
+  let linked: string | null;
+  try {
+    linked = await linkedLoginEmail(svc, v.sub);
+  } catch (e) {
+    console.warn('[liff-login] line_link ' + (e instanceof Error ? e.message : 'failed'));
+    return NextResponse.json({ error: 'auth_failed' }, { status: 500 });
+  }
+  const email = linked ?? lineEmailFor(v.sub);
   const meta = { display_name: v.name ?? 'LINEユーザー', avatar_url: v.picture ?? null, provider: 'line', line_user_id: v.sub };
 
   // 会員を作る（すでにいれば何もしない）
-  const created = await svc.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta });
-  if (created.error) {
+  const created = linked ? null : await svc.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta });
+  if (created?.error) {
     // 既存会員：LINEのユーザーIDだけ控えておく（お知らせの送り先に使う）
     const { data: link } = await svc.auth.admin.generateLink({ type: 'magiclink', email });
     const uid = link?.user?.id;
