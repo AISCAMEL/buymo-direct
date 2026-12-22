@@ -6,7 +6,6 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
 import { BLOCK_KIND_LABEL, findBlock } from '@/lib/leads/blocks';
 import { createNotification } from '@/lib/notifications';
-import { contactValidationErrors } from '@/lib/contact-validation.server';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 申込の動線は2つに分かれている（混ぜない）。
@@ -162,6 +161,7 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
 
   // ハニーポット（ボット対策）：人間には見えない項目が埋まっていたら無視（成功扱い）
   if (String(formData.get('website') || '').trim() || String(formData.get('website2') || '').trim()) return { ok: true };
+  const { contactValidationErrors } = await import('@/lib/contact-validation.server');
   const contactErrors = await contactValidationErrors({ phone, email, requireOne: true });
   if (contactErrors.length) return { ok: false, error: contactErrors[0] };
 

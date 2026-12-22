@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardCase, last4, lookupStatus, siteCase, stepOf } from '../lib/case-status';
+import { boardCase, last4, lookupByNumber, lookupStatus, siteCase, stepOf } from '../lib/case-status';
 
 test('電話番号の下4桁・ステージの位置', () => {
   assert.equal(last4('090-1234-5678'), '5678');
@@ -22,29 +22,7 @@ test('サイトの査定受付：状態の対応と提示額', () => {
   assert.deepEqual(s.range, { low: 600000, high: 700000 });
 });
 
-test('照合：入力が足りないときは確認しない', async () => {
-  assert.deepEqual(await lookupStatus('bad', '12'), { ok: false, reason: 'input' });
-});
-
-test('照合：案件ボードで下4桁が一致したら、そのメールの案件だけ返す', async () => {
-  process.env.GAS_LEAD_URL = 'https://script.example/exec';
-  process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'x';
-  const orig = globalThis.fetch;
-  const seen: string[] = [];
-  globalThis.fetch = (async (u: string) => {
-    const url = String(u); seen.push(url);
-    if (url.includes('script.example')) {
-      const q = new URL(url).searchParams;
-      if (q.get('action') === 'authcheck') return new Response(`cb(${JSON.stringify(q.get('pw') === '5678' ? { ok: true } : { ok: false, reason: 'badpw' })})`);
-      if (q.get('action') === 'mycase') return new Response(`cb(${JSON.stringify([{ id: 'CS-7003', date: '2026/12/11', stage: '査定中', tel: '09012345678', memo: 'x' }])})`);
-    }
-    throw new Error('offline');
-  }) as typeof fetch;
-  try {
-    const ok = await lookupStatus('Taro@Example.com', '090-1234-5678');
-    assert.equal(ok.ok, true);
-    if (ok.ok) { assert.equal(ok.cases[0].id, 'CS-7003'); assert.ok(!JSON.stringify(ok.cases).includes('memo')); }
-    assert.ok(seen.some((u) => u.includes('email=taro%40example.com')), 'メールは小文字にして照合');
-    assert.deepEqual(await lookupStatus('taro@example.com', '0000'), { ok: false, reason: 'badpw' });
-  } finally { globalThis.fetch = orig; }
+test('旧方式のメール＋下4桁・受付番号＋電話では照会できない', async () => {
+  assert.deepEqual(await lookupStatus('taro@example.com', '5678'), { ok: false, reason: 'badpw' });
+  assert.deepEqual(await lookupByNumber('WB-00012', '09012345678'), { ok: false, reason: 'badpw' });
 });

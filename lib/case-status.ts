@@ -2,7 +2,7 @@
 import { createServiceClient } from '@/lib/supabase/service';
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
 import { validRange } from '@/lib/appraisal-display';
-import { normPhone, type LeadStatus } from '@/lib/leads/types';
+import type { LeadStatus } from '@/lib/leads/types';
 
 /** 案件ボードのステージ（お客様向けの表示順） */
 export const STAGES = ['新規受付', '査定中', '査定額提示', '商談中', '契約', '入金待ち', '完了'] as const;
@@ -159,44 +159,17 @@ async function leadsByEmail(email: string): Promise<LeadRow[]> {
 
 const HAISHA_COLS = 'id, created_at, status, maker, model, year, contact_email, contact_phone';
 
-async function otherSiteCases(email: string, pin: string): Promise<StatusCase[]> {
-  const out: StatusCase[] = [];
-  const leads = await leadsByEmail(email);
-  try {
-    const { data } = await createServiceClient().from('haisha_requests').select(HAISHA_COLS).ilike('contact_email', email).order('created_at', { ascending: false }).limit(20);
-    out.push(...((data ?? []) as HaishaRow[]).filter((r) => sameContact(r, email, pin)).map((r) => withLead(haishaCase(r), 'haisha_requests', r.id, leads)));
-  } catch { /* 表が無ければ出さない */ }
-  out.push(...leads.filter((l) => contactOnly(l) && l.phone_norm && last4(l.phone_norm) === pin).map(contactCase));
-  return out;
-}
-
-export async function lookupByNumber(noRaw: string, telRaw: string): Promise<LookupResult> {
-  const no = String(noRaw ?? '').normalize('NFKC').trim().toUpperCase();
-  const phone = normPhone(String(telRaw ?? '').normalize('NFKC'));
-  if (!/^[A-Z]{2,4}-\d{1,8}$/.test(no) || !phone || phone.length < 10) return { ok: false, reason: 'input' };
-  try {
-    const db = createServiceClient();
-    const { data } = await db.from('inquiries').select(LEAD_COLS).eq('case_id', no).limit(1);
-    const lead = ((data ?? []) as LeadRow[])[0];
-    if (!lead || lead.phone_norm !== phone) return { ok: false, reason: 'not_found' };
-    if (contactOnly(lead)) return { ok: true, cases: [contactCase(lead)] };
-    const ids = (t: string) => (lead.refs ?? []).filter((r) => r.table === t && r.id).map((r) => r.id as string);
-    const mine = <T extends { contact_phone: string | null }>(rows: unknown) => ((rows ?? []) as T[]).filter((r) => normPhone(r.contact_phone) === phone);
-    const [a, h] = [ids('appraisal_requests'), ids('haisha_requests')];
-    const cases: StatusCase[] = [];
-    if (a.length) {
-      const { data: rows } = await db.from('appraisal_requests').select('id, created_at, status, maker, model, year, contact_phone, price_low, price_high').in('id', a).order('created_at', { ascending: false });
-      cases.push(...mine<SiteRow>(rows).map((r) => withLead(siteCase(r), 'appraisal_requests', r.id, [lead])));
-    }
-    if (h.length) {
-      const { data: rows } = await db.from('haisha_requests').select(HAISHA_COLS).in('id', h).order('created_at', { ascending: false });
-      cases.push(...mine<HaishaRow>(rows).map((r) => withLead(haishaCase(r), 'haisha_requests', r.id, [lead])));
-    }
-    return cases.length ? { ok: true, cases } : { ok: false, reason: 'not_found' };
-  } catch { return { ok: false, reason: 'not_found' }; }
-}
-
 export type LookupResult = { ok: true; cases: StatusCase[] } | { ok: false; reason: 'input' | 'not_found' | 'badpw' };
+
+/** Legacy direct lookup is disabled; callers must use an authenticated account or email OTP. */
+export async function lookupByNumber(_noRaw: string, _telRaw: string): Promise<LookupResult> {
+  return { ok: false, reason: 'badpw' };
+}
+
+/** Legacy email plus phone-suffix lookup is disabled. */
+export async function lookupStatus(_emailRaw: string, _telRaw: string): Promise<LookupResult> {
+  return { ok: false, reason: 'badpw' };
+}
 
 /**
  * 案件ボードでの段階（STAGES の位置）。メールで探し、案件IDが一致したものだけを見る。
@@ -267,10 +240,29 @@ export async function attachVerifiedEmailToUser(userId: string, emailRaw: string
   const email = String(emailRaw ?? '').trim().toLowerCase();
   if (!userId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
   const db = createServiceClient();
+  const [appraisals, haisha, leads] = await Promise.all([
+    db.from('appraisal_requests').select('id, contact_email').ilike('contact_email', email).is('user_id', null),
+    db.from('haisha_requests').select('id, contact_email').ilike('contact_email', email).is('user_id', null),
+    db.from('inquiries').select('id').eq('email_norm', email).is('user_id', null),
+  ]);
+  for (const result of [appraisals, haisha, leads]) {
+    if (result.error) console.error('[status] verified email account link lookup failed:', result.error.message);
+  }
+  const appIds = ((appraisals.data ?? []) as { id: string; contact_email?: string | null }[])
+    .filter((row) => row.contact_email?.trim().toLowerCase() === email).map((row) => row.id);
+  const haishaIds = ((haisha.data ?? []) as { id: string; contact_email?: string | null }[])
+    .filter((row) => row.contact_email?.trim().toLowerCase() === email).map((row) => row.id);
+  const leadIds = (leads.data ?? []).map((row) => row.id);
   const updates = await Promise.all([
-    db.from('appraisal_requests').update({ user_id: userId }).ilike('contact_email', email).is('user_id', null),
-    db.from('haisha_requests').update({ user_id: userId }).ilike('contact_email', email).is('user_id', null),
-    db.from('inquiries').update({ user_id: userId }).eq('email_norm', email).is('user_id', null),
+    appIds.length
+      ? db.from('appraisal_requests').update({ user_id: userId }).in('id', appIds)
+      : Promise.resolve({ error: null }),
+    haishaIds.length
+      ? db.from('haisha_requests').update({ user_id: userId }).in('id', haishaIds)
+      : Promise.resolve({ error: null }),
+    leadIds.length
+      ? db.from('inquiries').update({ user_id: userId }).in('id', leadIds)
+      : Promise.resolve({ error: null }),
   ]);
   for (const result of updates) {
     if (result.error) console.error('[status] verified email account link failed:', result.error.message);

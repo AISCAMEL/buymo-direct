@@ -88,7 +88,7 @@ test('live でもテストデータ（is_test）は送らない／宛先なし�
   const sent: string[] = [];
   const live: S.Ctx = { ...c, mode: 'live', transport: { async send(n) { sent.push(n.id); return { ok: true }; } } };
   await S.submitApplication(live, kaitori({ is_test: true }));
-  await S.submitApplication(live, kaitori({ email: '', phone: '090-1111-2222', name: '電話のみ' }));
+  await S.submitApplication(live, kaitori({ email: '', phone: '090-3210-8765', name: '電話のみ' }));
   const r = await S.dispatch(live);
   assert.equal(r.test, 2);
   assert.equal(r.skipped, 1);

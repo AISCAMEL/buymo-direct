@@ -15,6 +15,9 @@ export const maxDuration = 60;
 const byIp = createAttemptLimiter({ max: 10, windowMs: 15 * 60_000 });
 
 export async function POST(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return NextResponse.json({ error: '送信の回数が多いため、しばらくおいてからお試しください。' }, { status: 429 });
+  byIp.fail(ip);
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const haisha = b.kind === 'haisha';
   const name = clip(b.name, 101) ?? '';
@@ -31,10 +34,6 @@ export async function POST(req: Request) {
   }
   if (!phone && !email) return NextResponse.json({ error: '電話番号またはメールアドレスを入力してください。' }, { status: 400 });
   if (!message) return NextResponse.json({ error: 'ご相談の内容を入力してください。' }, { status: 400 });
-
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
-  if (byIp.blocked(ip)) return NextResponse.json({ error: '送信の回数が多いため、しばらくおいてからお試しください。' }, { status: 429 });
-  byIp.fail(ip);
 
   const genre = haisha ? null : genreLabel(String(b.page ?? ''));
   const entry = haisha ? '廃車買取LPのチャット' : `買取LP${genre ? `（${genre}）` : ''}のチャット`;

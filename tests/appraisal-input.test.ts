@@ -25,13 +25,13 @@ test('車両：メーカー必須・年式は1950〜来年・走行距離は0〜
 });
 
 test('電話番号：国内形式を受け付け、架空パターンや桁・文字の不正を断る', () => {
-  assert.equal(checkPhone('090-1234-5678'), '090-1234-5678');
-  assert.equal(checkPhone('０９０ー１２３４ー５６７８'), '090-1234-5678');
+  assert.equal(checkPhone('090-3210-8765'), '090-3210-8765');
+  assert.equal(checkPhone('０９０ー３２１０ー８７６５'), '090-3210-8765');
   assert.equal(checkPhone('+81 50 1721 5674'), '+81 50 1721 5674');
   assert.equal(checkPhone('12345'), null);
   assert.equal(checkPhone('090-1234-abcd'), null);
   assert.equal(checkPhone('0'.repeat(31)), null);
-  for (const phone of ['0000000000', '1111111111', '090-0000-0000', '080-1111-2222', '111-1111-1111', '0123456789', '090-1234-567']) {
+  for (const phone of ['0000000000', '1111111111', '090-0000-0000', '080-1111-2222', '111-1111-1111', '0123456789', '090-1234-567', '090-1234-5678']) {
     assert.equal(checkPhone(phone), null, phone);
   }
   assert.equal(checkPhone('090-3210-8765'), '090-3210-8765');
