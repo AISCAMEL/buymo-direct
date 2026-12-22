@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 
@@ -17,11 +18,10 @@ export async function addPartnerSkill(formData: FormData): Promise<void> {
   const { supabase, dealerId } = await myDealerId();
   if (!dealerId) return;
   const skill_key = String(formData.get('skill_key') ?? '');
-  const priceRaw = String(formData.get('price_from') ?? '').trim();
   const area = String(formData.get('area') ?? '').trim() || null;
   const note = String(formData.get('note') ?? '').trim() || null;
   if (!skill_key) return;
-  const price_from = priceRaw ? Math.max(0, Number(priceRaw)) : null;
+  const price_from = yenOf(formData.get('price_from'));
 
   await supabase.from('partner_skills').upsert(
     { dealer_id: dealerId, skill_key, price_from, area, note, active: true },

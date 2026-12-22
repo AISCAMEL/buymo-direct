@@ -317,7 +317,7 @@ export function SearchFilters() {
                   className="input pr-8"
                   placeholder="最低価格"
                   min={0}
-                  step={10}
+                  step={1}
                   value={priceMin ? String(Math.round(Number(priceMin) / 10000)) : ''}
                   onChange={(e) => {
                     const v = e.target.value ? String(Number(e.target.value) * 10000) : null;
@@ -335,7 +335,7 @@ export function SearchFilters() {
                   className="input pr-8"
                   placeholder="最高価格"
                   min={0}
-                  step={10}
+                  step={1}
                   value={priceMax ? String(Math.round(Number(priceMax) / 10000)) : ''}
                   onChange={(e) => {
                     const v = e.target.value ? String(Number(e.target.value) * 10000) : null;

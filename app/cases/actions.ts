@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
@@ -143,8 +144,8 @@ export async function partnerCompleteCase(caseId: string, formData: FormData): P
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
 
-  const amount = Math.round(Number(formData.get('amount') ?? 0));
-  if (!Number.isFinite(amount) || amount <= 0) return;
+  const amount = yenOf(formData.get('amount'), { required: true, min: 1 });
+  if (amount == null) return; // 使えない金額のまま完了・請求しない（画面側で理由を出して止めている）
 
   const kase = await getOwnPartnerCase(supabase, caseId, user.id);
   // 完了できるのは受注・対応中・確認待ちのみ

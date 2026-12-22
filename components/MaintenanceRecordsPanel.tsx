@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState, useTransition } from 'react';
 import { Wrench, Plus, Trash2, Paperclip, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -145,7 +146,7 @@ export function MaintenanceRecordsPanel({
             </div>
             <div>
               <label className="label text-xs">費用(円)</label>
-              <input type="number" min={0} className="input text-sm" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} placeholder="5000" />
+              <YenInput className="input text-sm" value={form.cost === '' ? null : Number(form.cost)} onChange={(v) => setForm({ ...form, cost: v == null ? '' : String(v) })} placeholder="5,000" aria-label="費用（円）" />
             </div>
           </div>
           <div>

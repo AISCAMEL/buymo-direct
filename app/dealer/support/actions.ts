@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
@@ -41,11 +42,11 @@ export async function createSupportRequest(formData: FormData): Promise<void> {
     maker: text(formData.get('maker')),
     model_year: toInt(formData.get('model_year')),
     mileage: toInt(formData.get('mileage')),
-    customer_price: toInt(formData.get('customer_price')),
-    self_price: toInt(formData.get('self_price')),
-    requested_amount: kind === 'advance' ? toInt(formData.get('requested_amount')) : null,
+    customer_price: yenOf(formData.get('customer_price')),
+    self_price: yenOf(formData.get('self_price')),
+    requested_amount: kind === 'advance' ? yenOf(formData.get('requested_amount')) : null,
     sale_route: text(formData.get('sale_route')),
-    expected_sale: toInt(formData.get('expected_sale')),
+    expected_sale: yenOf(formData.get('expected_sale')),
     attachment_url: attachment && attachment.startsWith('https://') ? attachment : null,
     note: text(formData.get('note')),
   });

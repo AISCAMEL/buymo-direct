@@ -1,5 +1,7 @@
 'use client';
 
+import { ReceiptNotice } from '@/components/ReceiptNotice';
+import { toReceipt, type Receipt } from '@/lib/receipt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Loader2, CheckCircle2, AlertTriangle, Info, FileText, ArrowRight, X as XIcon, RotateCcw, Eye } from 'lucide-react';
 import { formatYen } from '@/lib/format';
@@ -64,7 +66,7 @@ export function HaishaSimulator() {
   const [agree, setAgree] = useState(false); // 個人情報の取り扱いへの同意（初期は未チェック）
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<Receipt | null>(null);
 
   const sideNeeded = SIDE_PREFS.includes(pref);
   const input: HaishaInput = {
@@ -179,7 +181,7 @@ export function HaishaSimulator() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '送信に失敗しました');
-      setDone(true);
+      setDone(toReceipt(data));
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : '送信に失敗しました');
     } finally {
@@ -196,6 +198,7 @@ export function HaishaSimulator() {
           担当より無料引取り・正式金額・必要書類をご案内します（通常1〜2営業日）。
           ご連絡先：{phone}{email ? ` / ${email}` : ''}
         </p>
+        <ReceiptNotice receipt={done} email={email} phone={phone} memberHref="/dashboard/haisha" />
       </div>
     );
   }

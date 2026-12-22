@@ -4,7 +4,7 @@ import { applyFromArgs } from '@/lib/ops-core/rpc';
 import { validateApply } from '@/lib/ops-core/service';
 import { liveAllowed, liveCtx } from '@/lib/ops-core/live';
 import { SupabaseCoreStore } from '@/lib/ops-core/supabase-store';
-import { intakeAccepted, intakeLead, liveDeps } from '@/lib/leads/pipeline';
+import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 
 export const dynamic = 'force-dynamic';
@@ -44,17 +44,22 @@ export async function POST(req: Request) {
   } catch (e) { console.error('[omakase] 申込管理への保存に失敗:', e instanceof Error ? e.message : e); }
 
   const car = `${args.maker} ${args.model}${args.year ? `（${args.year}年）` : ''}`;
+  let caseId: string | null = null;
+  let mail: MailState = args.email ? 'delayed' : 'none';
   let accepted = false;
   try {
-    accepted = intakeAccepted(await intakeLead({
+    const r = await intakeLead({
       kind: 'contact', entry: 'おまかせ出品の申込', name: args.name, phone: args.phone || null, email: args.email || null, userId: null,
       summary: `おまかせ出品：${car}`,
-      lines: [`お車：${car}`, `走行距離：${args.mileage_km ? `${args.mileage_km.toLocaleString()}km` : '—'}`, `地域：${args.prefecture || '—'}`, `売りたい時期：${args.timing}`, ...(args.wish ? [`ご希望：${args.wish}`] : []), ...(args.note ? [`車の状態など：${args.note}`] : []), ...(no ? [`受付番号：${no}`] : [])],
-      customerLines: [`お名前：${args.name} 様`, ...(args.phone ? [`お電話：${maskPhone(args.phone)}`] : []), ...(args.email ? [`メール：${args.email}`] : []), `お車：${car}`, `売りたい時期：${args.timing}`],
+      lines: [`お車：${car}`, `走行距離：${args.mileage_km ? `${args.mileage_km.toLocaleString()}km` : '—'}`, `地域：${args.prefecture || '—'}`, `売りたい時期：${args.timing}`, ...(args.wish ? [`ご希望：${args.wish}`] : []), ...(args.note ? [`車の状態など：${args.note}`] : []), ...(no ? [`申込管理の番号：${no}`] : [])],
+      customerLines: [`お名前：${args.name} 様`, ...(args.phone ? [`お電話：${maskPhone(args.phone)}`] : []), ...(args.email ? [`メール：${args.email}`] : []), `お車：${car}`, `売りたい時期：${args.timing}`, ...(args.wish ? [`ご希望：${args.wish}`] : [])],
       internalNotes: null, ref: { table: 'ops_applications', id: appId }, register: true, source: 'おまかせ出品の申込フォーム',
-    }, await liveDeps()));
+    }, await liveDeps());
+    caseId = r.caseId;
+    mail = r.mail;
+    accepted = intakeAccepted(r);
   } catch (e) { console.error('[omakase] 受付の通知に失敗:', e instanceof Error ? e.message : e); }
   // 保存も社内への通知もできなかったときは、受け付けたと見せない
   if (!appId && !accepted) return NextResponse.json({ ok: false, errors: [INTAKE_FAILED] }, { status: 500 });
-  return NextResponse.json({ ok: true, no });
+  return NextResponse.json({ ok: true, no, caseId, mail });
 }

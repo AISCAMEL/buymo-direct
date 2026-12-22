@@ -1,5 +1,6 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
 import { useState } from 'react';
 import { formatYen } from '@/lib/format';
 import { LOAN_TERMS, simulateLoan } from '@/lib/loan';
@@ -32,11 +33,11 @@ export function LoanSimulator({ principal, aprFrom }: { principal: number; aprFr
         </label>
         <label className="text-xs">
           <span className="font-bold text-slate-700">頭金（円）</span>
-          <input
-            type="number" min={0} max={principal} step={10000}
+          <YenInput
+            max={principal}
             className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-navy-400 focus:outline-none"
-            value={downPayment || ''}
-            onChange={(e) => setDownPayment(Math.max(0, Number(e.target.value)))}
+            value={downPayment || null}
+            onChange={(v) => setDownPayment(v ?? 0)}
             placeholder="0"
           />
         </label>
@@ -44,11 +45,11 @@ export function LoanSimulator({ principal, aprFrom }: { principal: number; aprFr
 
       <label className="block text-xs">
         <span className="font-bold text-slate-700">ボーナス加算元金（円・半年ごと）</span>
-        <input
-          type="number" min={0} max={plan.financed} step={10000}
+        <YenInput
+          max={plan.financed}
           className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-navy-400 focus:outline-none disabled:bg-slate-100"
-          value={bonusPrincipal || ''}
-          onChange={(e) => setBonusPrincipal(Math.max(0, Number(e.target.value)))}
+          value={bonusPrincipal || null}
+          onChange={(v) => setBonusPrincipal(v ?? 0)}
           disabled={plan.bonusCount === 0}
           placeholder={plan.bonusCount === 0 ? 'この回数ではボーナス払い不可' : '0'}
         />

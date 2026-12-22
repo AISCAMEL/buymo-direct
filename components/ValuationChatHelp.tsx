@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { ReceiptNotice } from '@/components/ReceiptNotice';
+import { toReceipt, type Receipt } from '@/lib/receipt';
 import { MessageCircle, X, ArrowLeft, ArrowRight, ImagePlus, Loader2, CheckCircle2, Pencil, Phone } from 'lucide-react';
 import { DOMESTIC_MAKERS, IMPORT_MAKERS, OTHER_MAKER, POPULAR_MAKERS, modelChoices, normalizeSearch } from '@/lib/car-catalog';
 import { MILEAGE_OPTIONS } from '@/lib/mileage';
@@ -126,12 +128,12 @@ export function ValuationChatBar() {
   );
 }
 
-function loadStored(): { answers: ChatAnswers; done: boolean } | null {
+function loadStored(): { answers: ChatAnswers; done: boolean; receipt: Receipt | null } | null {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
     if (!raw) return null;
-    const v = JSON.parse(raw) as { answers?: Partial<ChatAnswers>; done?: boolean };
-    return { answers: { ...EMPTY_ANSWERS, ...(v.answers ?? {}), photos: Array.isArray(v.answers?.photos) ? v.answers!.photos : [] }, done: !!v.done };
+    const v = JSON.parse(raw) as { answers?: Partial<ChatAnswers>; done?: boolean; receipt?: unknown };
+    return { answers: { ...EMPTY_ANSWERS, ...(v.answers ?? {}), photos: Array.isArray(v.answers?.photos) ? v.answers!.photos : [] }, done: !!v.done, receipt: v.receipt ? toReceipt(v.receipt) : null };
   } catch { return null; }
 }
 
@@ -152,6 +154,7 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
   const [uploading, setUploading] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<boolean>(() => (typeof window !== 'undefined' ? loadStored()?.done ?? false : false));
+  const [receipt, setReceipt] = useState<Receipt | null>(() => (typeof window !== 'undefined' ? loadStored()?.receipt ?? null : null));
   const submittingRef = useRef(false);
   const sidRef = useRef(Math.random().toString(36).slice(2, 12));
   const headingRef = useRef<HTMLElement | null>(null);
@@ -163,8 +166,8 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
 
   // 回答は同じタブの中だけ保持（閉じても・再読み込みしても続きから）
   useEffect(() => {
-    try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ answers, done })); } catch { /* 保存できなくても続ける */ }
-  }, [answers, done]);
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ answers, done, receipt })); } catch { /* 保存できなくても続ける */ }
+  }, [answers, done, receipt]);
 
   // 開いている間は背面のスクロールを止め、Esc で閉じる
   useEffect(() => {
@@ -265,7 +268,7 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || '送信できませんでした。');
-      setDone(true);
+      setReceipt(toReceipt(data)); setDone(true);
     } catch (e) {
       submittingRef.current = false; // 失敗したときだけ、もう一度押せるようにする
       setError(e instanceof Error ? e.message : '送信できませんでした。時間をおいてもう一度お試しください。');
@@ -277,7 +280,7 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
   function startOver() {
     try { sessionStorage.removeItem(STORE_KEY); } catch { /* noop */ }
     submittingRef.current = false;
-    setAnswers(EMPTY_ANSWERS); setDone(false); setStep('car'); setReturnToConfirm(false); setError(null);
+    setAnswers(EMPTY_ANSWERS); setDone(false); setReceipt(null); setStep('car'); setReturnToConfirm(false); setError(null);
     setModelOther(false); setModelFilter('');
   }
 
@@ -314,8 +317,8 @@ function ChatDialog({ seed, onClose }: { seed?: Seed; onClose: () => void }) {
               <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
               <h2 ref={setHeading} tabIndex={-1} className="mt-2 text-lg font-black text-navy-800 outline-none">お申し込みを受け付けました</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">いただいた内容をもとに、担当者がご連絡します（通常1〜2営業日）。</p>
+              <ReceiptNotice receipt={receipt ?? toReceipt(null)} email={answers.email} phone={answers.phone} memberHref="/dashboard/appraisal" />
               <div className="mt-4 flex flex-col gap-2">
-                <Link href="/dashboard/appraisal" className="btn-primary justify-center">査定の状況を見る（マイページ）</Link>
                 <button type="button" onClick={onClose} className="btn-outline justify-center">閉じる</button>
                 <button type="button" onClick={startOver} className="text-xs font-bold text-slate-400 hover:text-slate-600">別のお車を申し込む</button>
               </div>

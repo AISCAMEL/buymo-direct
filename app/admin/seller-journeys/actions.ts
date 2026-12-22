@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -14,7 +15,7 @@ async function staff(): Promise<S.Viewer | null> {
   return user ? { id: user.id, isAdmin: true, email: user.email ?? null } : null;
 }
 
-const num = (f: FormData, k: string) => { const n = Number(String(f.get(k) ?? '').replace(/[^0-9]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const num = (f: FormData, k: string) => yenOf(f.get(k)) ?? 0;
 const id = (f: FormData) => String(f.get('id') ?? '');
 
 /** 結果を画面に返す（?r=…）。失敗も黙らない */

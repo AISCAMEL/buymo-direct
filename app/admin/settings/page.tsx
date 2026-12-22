@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import { requireAdmin } from '@/lib/admin';
 import { getPricingConfig, getBankAccount } from '@/lib/settings';
 import { Settings, Landmark } from 'lucide-react';
@@ -8,6 +9,19 @@ import { escrowFee } from '@/lib/fees';
 import { formatYen } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
+
+/** 金額の設定欄（1円単位・カンマ区切り） */
+function YenField({ name, label, defaultValue, suffix }: { name: string; label: string; defaultValue: number; suffix?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-bold text-slate-600">{label}</span>
+      <div className="flex items-start gap-1">
+        <YenInput name={name} defaultValue={defaultValue} className="input h-9 text-sm" wrapClassName="min-w-0 flex-1" />
+        {suffix && <span className="pt-3 text-xs text-slate-400">{suffix}</span>}
+      </div>
+    </label>
+  );
+}
 
 function Field({ name, label, defaultValue, suffix, step }: { name: string; label: string; defaultValue: number; suffix?: string; step?: string }) {
   return (
@@ -57,14 +71,14 @@ export default async function AdminSettingsPage() {
             変更は新しく作られるエスクロー取引から適用され、作成済みの取引の金額は変わりません。
           </p>
           <div className="grid gap-3 sm:grid-cols-4">
-            <Field name="esc_max1" label="区分1の上限（円以下）" defaultValue={(c.escrowFeeTiers[0]?.max as number) ?? 1000000} />
-            <Field name="esc_max2" label="区分2の上限（円以下）" defaultValue={(c.escrowFeeTiers[1]?.max as number) ?? 2000000} />
-            <Field name="esc_max3" label="区分3の上限（円以下）" defaultValue={(c.escrowFeeTiers[2]?.max as number) ?? 4000000} />
+            <YenField name="esc_max1" label="区分1の上限（円以下）" defaultValue={(c.escrowFeeTiers[0]?.max as number) ?? 1000000} />
+            <YenField name="esc_max2" label="区分2の上限（円以下）" defaultValue={(c.escrowFeeTiers[1]?.max as number) ?? 2000000} />
+            <YenField name="esc_max3" label="区分3の上限（円以下）" defaultValue={(c.escrowFeeTiers[2]?.max as number) ?? 4000000} />
             <div />
-            <Field name="esc_fee1" label="通常：区分1（1者あたり）" defaultValue={c.escrowFeeTiers[0]?.fee ?? 19800} suffix="円" />
-            <Field name="esc_fee2" label="通常：区分2" defaultValue={c.escrowFeeTiers[1]?.fee ?? 39800} suffix="円" />
-            <Field name="esc_fee3" label="通常：区分3" defaultValue={c.escrowFeeTiers[2]?.fee ?? 59800} suffix="円" />
-            <Field name="esc_fee4" label="通常：それ以上" defaultValue={c.escrowFeeTiers[3]?.fee ?? 79800} suffix="円" />
+            <YenField name="esc_fee1" label="通常：区分1（1者あたり）" defaultValue={c.escrowFeeTiers[0]?.fee ?? 19800} suffix="円" />
+            <YenField name="esc_fee2" label="通常：区分2" defaultValue={c.escrowFeeTiers[1]?.fee ?? 39800} suffix="円" />
+            <YenField name="esc_fee3" label="通常：区分3" defaultValue={c.escrowFeeTiers[2]?.fee ?? 59800} suffix="円" />
+            <YenField name="esc_fee4" label="通常：それ以上" defaultValue={c.escrowFeeTiers[3]?.fee ?? 79800} suffix="円" />
           </div>
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
             <p className="text-sm font-bold text-rose-700">キャンペーン（エスクロー手数料のみ・名義変更代行／車庫証明代行は対象外）</p>
@@ -79,10 +93,10 @@ export default async function AdminSettingsPage() {
               </label>
               <TextField name="esc_cp_name" label="キャンペーン名" defaultValue={c.escrowFeeCampaign.name} />
               <div />
-              <Field name="esc_cp_fee1" label="キャンペーン：区分1" defaultValue={c.escrowFeeCampaign.tiers[0]?.fee ?? 9900} suffix="円" />
-              <Field name="esc_cp_fee2" label="キャンペーン：区分2" defaultValue={c.escrowFeeCampaign.tiers[1]?.fee ?? 19900} suffix="円" />
-              <Field name="esc_cp_fee3" label="キャンペーン：区分3" defaultValue={c.escrowFeeCampaign.tiers[2]?.fee ?? 29900} suffix="円" />
-              <Field name="esc_cp_fee4" label="キャンペーン：それ以上" defaultValue={c.escrowFeeCampaign.tiers[3]?.fee ?? 39900} suffix="円" />
+              <YenField name="esc_cp_fee1" label="キャンペーン：区分1" defaultValue={c.escrowFeeCampaign.tiers[0]?.fee ?? 9900} suffix="円" />
+              <YenField name="esc_cp_fee2" label="キャンペーン：区分2" defaultValue={c.escrowFeeCampaign.tiers[1]?.fee ?? 19900} suffix="円" />
+              <YenField name="esc_cp_fee3" label="キャンペーン：区分3" defaultValue={c.escrowFeeCampaign.tiers[2]?.fee ?? 29900} suffix="円" />
+              <YenField name="esc_cp_fee4" label="キャンペーン：それ以上" defaultValue={c.escrowFeeCampaign.tiers[3]?.fee ?? 39900} suffix="円" />
             </div>
             <p className="mt-2 text-xs font-bold text-rose-700">
               現在：{isEscrowFeeCampaignActive(escrowRule) ? `キャンペーン適用中（${campaignEndLabel(escrowRule.campaign)}まで）` : 'キャンペーンなし（通常料金）'}
@@ -99,7 +113,7 @@ export default async function AdminSettingsPage() {
           <h2 className="font-bold text-slate-700">ローン手数料</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field name="loan_rate_pct" label="料率" defaultValue={Math.round(c.loanRate * 1000) / 10} suffix="%" step="0.1" />
-            <Field name="loan_fee_min" label="下限額" defaultValue={c.loanFeeMin} suffix="円" />
+            <YenField name="loan_fee_min" label="下限額" defaultValue={c.loanFeeMin} suffix="円" />
           </div>
         </section>
 
@@ -107,8 +121,8 @@ export default async function AdminSettingsPage() {
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">名義変更代行</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="transfer_normal" label="普通車" defaultValue={c.transferNormal} suffix="円" />
-            <Field name="transfer_kei" label="軽自動車" defaultValue={c.transferKei} suffix="円" />
+            <YenField name="transfer_normal" label="普通車" defaultValue={c.transferNormal} suffix="円" />
+            <YenField name="transfer_kei" label="軽自動車" defaultValue={c.transferKei} suffix="円" />
           </div>
         </section>
 
@@ -133,12 +147,12 @@ export default async function AdminSettingsPage() {
           <h2 className="font-bold text-slate-700">故障保証（旧・計算式フォールバック）</h2>
           <p className="text-xs text-slate-400">※ 料金表に該当が無い場合の予備計算です。通常は上の「料金表の調整」を使います。</p>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field name="w_base_kei" label="基本料 軽（6ヶ月）" defaultValue={c.warrantyBaseKei} suffix="円" />
-            <Field name="w_base_dom" label="基本料 国産（6ヶ月）" defaultValue={c.warrantyBaseDomestic} suffix="円" />
-            <Field name="w_base_imp" label="基本料 輸入（6ヶ月）" defaultValue={c.warrantyBaseImport} suffix="円" />
+            <YenField name="w_base_kei" label="基本料 軽（6ヶ月）" defaultValue={c.warrantyBaseKei} suffix="円" />
+            <YenField name="w_base_dom" label="基本料 国産（6ヶ月）" defaultValue={c.warrantyBaseDomestic} suffix="円" />
+            <YenField name="w_base_imp" label="基本料 輸入（6ヶ月）" defaultValue={c.warrantyBaseImport} suffix="円" />
             <Field name="w_age_free" label="年式：無加算の年数" defaultValue={c.warrantyAgeFreeYears} suffix="年まで" />
             <Field name="w_age_step_pct" label="年式：1年ごと加算" defaultValue={Math.round(c.warrantyAgeStep * 1000) / 10} suffix="%" step="0.1" />
-            <Field name="w_cap" label="保証料の上限" defaultValue={c.warrantyCap} suffix="円" />
+            <YenField name="w_cap" label="保証料の上限" defaultValue={c.warrantyCap} suffix="円" />
             <Field name="w_km_free" label="距離：無加算のkm" defaultValue={c.warrantyMileageFreeKm} suffix="kmまで" />
             <Field name="w_km_step_pct" label="距離：1万kmごと加算" defaultValue={Math.round(c.warrantyMileageStep * 1000) / 10} suffix="%" step="0.1" />
           </div>
@@ -151,23 +165,23 @@ export default async function AdminSettingsPage() {
           <p className="text-xs text-slate-500">BUYMOダイレクトで売れた車（売価で判定。利益の%はかけません）</p>
           <p className="text-xs text-amber-700">※ この表は現在、エスクロー取引の売主受取額からの控除には使っていません（加盟店の出品の売り手側エスクロー手数料は現行の扱いのまま。成約報酬は加盟店の業販レートで別計上）。</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="dsf_max1" label="区分1の上限（円未満）" defaultValue={(c.directSaleFeeTiers[0]?.max as number) ?? 500000} />
-            <Field name="dsf_fee1" label="区分1の手数料" defaultValue={c.directSaleFeeTiers[0]?.fee ?? 10000} suffix="円" />
-            <Field name="dsf_max2" label="区分2の上限（円未満）" defaultValue={(c.directSaleFeeTiers[1]?.max as number) ?? 1000000} />
-            <Field name="dsf_fee2" label="区分2の手数料" defaultValue={c.directSaleFeeTiers[1]?.fee ?? 20000} suffix="円" />
-            <Field name="dsf_max3" label="区分3の上限（円未満）" defaultValue={(c.directSaleFeeTiers[2]?.max as number) ?? 2000000} />
-            <Field name="dsf_fee3" label="区分3の手数料" defaultValue={c.directSaleFeeTiers[2]?.fee ?? 30000} suffix="円" />
-            <Field name="dsf_fee4" label="それ以上の手数料" defaultValue={c.directSaleFeeTiers[3]?.fee ?? 50000} suffix="円" />
+            <YenField name="dsf_max1" label="区分1の上限（円未満）" defaultValue={(c.directSaleFeeTiers[0]?.max as number) ?? 500000} />
+            <YenField name="dsf_fee1" label="区分1の手数料" defaultValue={c.directSaleFeeTiers[0]?.fee ?? 10000} suffix="円" />
+            <YenField name="dsf_max2" label="区分2の上限（円未満）" defaultValue={(c.directSaleFeeTiers[1]?.max as number) ?? 1000000} />
+            <YenField name="dsf_fee2" label="区分2の手数料" defaultValue={c.directSaleFeeTiers[1]?.fee ?? 20000} suffix="円" />
+            <YenField name="dsf_max3" label="区分3の上限（円未満）" defaultValue={(c.directSaleFeeTiers[2]?.max as number) ?? 2000000} />
+            <YenField name="dsf_fee3" label="区分3の手数料" defaultValue={c.directSaleFeeTiers[2]?.fee ?? 30000} suffix="円" />
+            <YenField name="dsf_fee4" label="それ以上の手数料" defaultValue={c.directSaleFeeTiers[3]?.fee ?? 50000} suffix="円" />
           </div>
           <p className="pt-2 text-xs text-slate-500">本部からの案件紹介料（成約した買取額で判定。全国の加盟店ページからの直接相談は手数料なし）</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="hrf_max1" label="区分1の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[0]?.max as number) ?? 300000} />
-            <Field name="hrf_fee1" label="区分1の紹介料" defaultValue={c.hqReferralFeeTiers[0]?.fee ?? 10000} suffix="円" />
-            <Field name="hrf_max2" label="区分2の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[1]?.max as number) ?? 1000000} />
-            <Field name="hrf_fee2" label="区分2の紹介料" defaultValue={c.hqReferralFeeTiers[1]?.fee ?? 20000} suffix="円" />
-            <Field name="hrf_max3" label="区分3の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[2]?.max as number) ?? 2000000} />
-            <Field name="hrf_fee3" label="区分3の紹介料" defaultValue={c.hqReferralFeeTiers[2]?.fee ?? 30000} suffix="円" />
-            <Field name="hrf_fee4" label="それ以上の紹介料" defaultValue={c.hqReferralFeeTiers[3]?.fee ?? 50000} suffix="円" />
+            <YenField name="hrf_max1" label="区分1の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[0]?.max as number) ?? 300000} />
+            <YenField name="hrf_fee1" label="区分1の紹介料" defaultValue={c.hqReferralFeeTiers[0]?.fee ?? 10000} suffix="円" />
+            <YenField name="hrf_max2" label="区分2の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[1]?.max as number) ?? 1000000} />
+            <YenField name="hrf_fee2" label="区分2の紹介料" defaultValue={c.hqReferralFeeTiers[1]?.fee ?? 20000} suffix="円" />
+            <YenField name="hrf_max3" label="区分3の上限（円未満）" defaultValue={(c.hqReferralFeeTiers[2]?.max as number) ?? 2000000} />
+            <YenField name="hrf_fee3" label="区分3の紹介料" defaultValue={c.hqReferralFeeTiers[2]?.fee ?? 30000} suffix="円" />
+            <YenField name="hrf_fee4" label="それ以上の紹介料" defaultValue={c.hqReferralFeeTiers[3]?.fee ?? 50000} suffix="円" />
           </div>
         </section>
 
@@ -175,12 +189,12 @@ export default async function AdminSettingsPage() {
         <section className="card space-y-3 p-5">
           <h2 className="font-bold text-slate-700">加盟・有料会員・オークション</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="membership_monthly" label="有料会員 月額＝会費（税別）" defaultValue={c.membershipMonthlyFee} suffix="円" />
-            <Field name="franchise_system_fee" label="システム利用料 月額（税別・加盟店の月額の内数）" defaultValue={c.franchiseSystemFee} suffix="円" />
-            <Field name="joining_fee" label="買取加盟金（初回・税別）" defaultValue={c.joiningFee} suffix="円" />
-            <Field name="franchise_deposit" label="保証金（税込）" defaultValue={c.franchiseDeposit} suffix="円" />
+            <YenField name="membership_monthly" label="有料会員 月額＝会費（税別）" defaultValue={c.membershipMonthlyFee} suffix="円" />
+            <YenField name="franchise_system_fee" label="システム利用料 月額（税別・加盟店の月額の内数）" defaultValue={c.franchiseSystemFee} suffix="円" />
+            <YenField name="joining_fee" label="買取加盟金（初回・税別）" defaultValue={c.joiningFee} suffix="円" />
+            <YenField name="franchise_deposit" label="保証金（税込）" defaultValue={c.franchiseDeposit} suffix="円" />
             <Field name="square_surcharge_pct" label="カード決済の上乗せ率" defaultValue={Math.round(c.squareSurchargeRate * 1000) / 10} suffix="%" step="0.1" />
-            <Field name="auction_listing_fee" label="オークション出品料（1台）" defaultValue={c.auctionListingFee} suffix="円" />
+            <YenField name="auction_listing_fee" label="オークション出品料（1台）" defaultValue={c.auctionListingFee} suffix="円" />
             <Field name="deal_commission_pct" label="成約手数料率（利益に対して）" defaultValue={Math.round(c.dealCommissionRate * 1000) / 10} suffix="%" step="0.1" />
             <Field name="advance_commission_pct" label="本部が立て替えた車の手数料率（利益に対して）" defaultValue={Math.round(c.advanceCommissionRate * 1000) / 10} suffix="%" step="0.1" />
           </div>

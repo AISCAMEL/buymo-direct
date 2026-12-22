@@ -23,13 +23,30 @@ export async function sendEmail(params: {
   const to = Array.isArray(params.to) ? params.to : [params.to];
   if (to.length === 0 || !to[0]) return { ok: false, skipped: true };
 
+  // 混雑（429）・一時的な障害（5xx・通信エラー）は、少し待って送り直す。
+  // 同じ Idempotency-Key を付けるので、実は受け付けられていた場合でも二重には届かない。
+  const key = crypto.randomUUID();
+  let r = await sendOnce(params, to, key);
+  for (const wait of EMAIL_RETRY_MS) {
+    if (r.ok || !r.retry) break;
+    await new Promise((done) => setTimeout(done, wait));
+    r = await sendOnce(params, to, key);
+  }
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
+
+const EMAIL_RETRY_MS = [700, 1800];
+
+async function sendOnce(params: { subject: string; html: string }, to: string[], key: string): Promise<{ ok: boolean; error?: string; retry?: boolean }> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': key,
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         from: process.env.EMAIL_FROM,
         to,
@@ -39,11 +56,11 @@ export async function sendEmail(params: {
     });
     if (!res.ok) {
       const t = await res.text();
-      return { ok: false, error: `Resend ${res.status}: ${t.slice(0, 200)}` };
+      return { ok: false, error: `Resend ${res.status}: ${t.slice(0, 200)}`, retry: res.status === 429 || res.status >= 500 };
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'email failed' };
+    return { ok: false, error: err instanceof Error ? err.message : 'email failed', retry: true };
   }
 }
 
@@ -183,20 +200,29 @@ export async function sendDealCompletedEmail(
   });
 }
 
-/** ローン仮審査受付メール。 */
-export async function sendLoanApplicationEmail(
-  to: string,
-  opts: { applicantName: string; amount: number; appId: string },
-): Promise<void> {
-  const url = `${_siteUrl()}/dashboard/loans`;
-  const html = _wrap(`
-    ${_h('ローン仮審査を受け付けました')}
-    ${_p(`${_strong(opts.applicantName)} 様のローン仮審査申請を受け付けました。`)}
-    ${_p(`申請額: ${_strong('¥' + opts.amount.toLocaleString())}`)}
-    ${_p('審査結果は1営業日以内にメールでお知らせします。')}
-    ${_btn('申込状況を確認する', url)}
-  `);
-  await sendEmail({ to, subject: '【BUYMO】ローン仮審査を受け付けました', html });
+/** 申込者あての受付メール（一元管理を通らない申込フォーム用：ローン・買取加盟）。失敗はログに残し、結果を返す。 */
+export async function sendReceiptEmail(
+  tag: string,
+  to: string | null | undefined,
+  m: { subject: string; title: string; name: string; lines: string[]; after: string[]; link?: { label: string; path: string } },
+): Promise<'sent' | 'delayed' | 'none'> {
+  const addr = String(to ?? '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr) || addr.endsWith('@line.noreply.buymo.me')) return 'none';
+  const e = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const r = await sendEmail({
+    to: addr,
+    subject: m.subject,
+    html: _wrap(`
+    ${_h(e(m.title))}
+    ${_p(`${_strong(e(m.name))} 様`)}
+    ${m.lines.map((l) => _p(e(l))).join('')}
+    ${m.after.map((l) => _p(e(l))).join('')}
+    ${m.link ? _btn(e(m.link.label), `${_siteUrl()}${m.link.path}`) : ''}
+    ${_p('お急ぎの場合はお電話（050-1721-5674・24時間受付）でもどうぞ。')}
+  `),
+  });
+  if (!r.ok) console.error(`[${tag}] 申込者への受付メールを送れません:`, r.error ?? (r.skipped ? 'メール送信の設定がありません' : '不明'));
+  return r.ok ? 'sent' : 'delayed';
 }
 
 /** 本人確認完了メール。 */

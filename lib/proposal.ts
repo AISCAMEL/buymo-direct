@@ -2,6 +2,7 @@
 // - ヒアリング（他社査定額・希望額・売却時期・動機）＝お客様の事情
 // - 査定表（展開図の損傷・評価点・概算価格）＝車両のコンディション
 // この2つを突き合わせて、商談で使える提案文をAIに作らせる。
+import { formatYenInput } from '@/lib/yen';
 import type { HearingSheet } from '@/lib/hearing';
 import type { InspectionSheet } from '@/lib/inspection';
 import { computeEvaluation, damageTypeMeta, sizeLabel, viewLabel } from '@/lib/inspection-spec';
@@ -70,8 +71,8 @@ export function summarizeHearing(h: HearingSheet): string {
   lines.push(`お客様: ${h.customer_name || '（匿名）'}${h.tel ? ` / ${h.tel}` : ''}`);
   if (car) lines.push(`申告車両: ${car}${h.plate ? `（${h.plate}）` : ''}`);
   const comps = (d.competitors ?? []).filter((c) => c.name || c.price);
-  if (comps.length) lines.push(`他社の査定額: ${comps.map((c) => `${c.name || '他社'} ¥${c.price || '?'}`).join(' / ')}`);
-  if (d.hopePrice) lines.push(`ご希望額: ¥${d.hopePrice}`);
+  if (comps.length) lines.push(`他社の査定額: ${comps.map((c) => `${c.name || '他社'} ¥${formatYenInput(c.price) || '?'}`).join(' / ')}`);
+  if (d.hopePrice) lines.push(`ご希望額: ¥${formatYenInput(d.hopePrice)}`);
   if (d.sellTiming) lines.push(`売却時期: ${d.sellTiming}`);
   if (d.motives?.length) lines.push(`売却動機: ${d.motives.join('・')}`);
   if (d.situation) lines.push(`現在の状況: ${d.situation}`);

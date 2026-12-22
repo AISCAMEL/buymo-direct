@@ -1,5 +1,6 @@
 'use server';
 
+import { yenOf } from '@/lib/yen';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -13,8 +14,8 @@ export async function createCoupon(formData: FormData): Promise<void> {
 
   const code = String(formData.get('code')).toUpperCase().trim();
   const type = String(formData.get('type')) as 'percent' | 'fixed';
-  const value = Number(formData.get('value'));
-  const min_amount = Number(formData.get('min_amount') || 0);
+  const value = yenOf(formData.get('value'));
+  const min_amount = yenOf(formData.get('min_amount')) ?? 0;
   const max_uses = formData.get('max_uses') ? Number(formData.get('max_uses')) : null;
   const expires_at = formData.get('expires_at') ? new Date(String(formData.get('expires_at'))).toISOString() : null;
 

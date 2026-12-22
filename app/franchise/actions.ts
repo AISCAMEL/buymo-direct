@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getPricingConfig } from '@/lib/settings';
 import { computeFranchiseFee, type FranchisePaymentMethod } from '@/lib/franchise';
+import { sendReceiptEmail } from '@/lib/email';
+import { findBlock } from '@/lib/leads/blocks';
 import { readAttribution, attributionColumns } from '@/lib/attribution';
 
 /** 買取加盟の申込。加盟金を支払い方法に応じて算出して記録。 */
@@ -70,6 +72,17 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
       .in('campaign_status', ['active', 'stopped']);
   } catch {
     /* ベストエフォート：失敗しても申込は成立 */
+  }
+
+  // 申込者への受付メール（ブロック中の相手には送らない）。失敗しても申込は成立（ログに残る）
+  const block = await findBlock({ email: user.email ?? null, phone: baseRow.phone });
+  if (!block) {
+    await sendReceiptEmail('franchise', user.email, {
+      subject: '【BUYMO】買取加盟のお申し込みを受け付けました', title: '買取加盟のお申し込みを受け付けました', name: contactName,
+      lines: [...(baseRow.company_name ? [`会社名：${baseRow.company_name}`] : []), `お支払い方法：${method === 'card' ? 'カード' : '請求書'}`, `加盟金の合計：${fee.total.toLocaleString('ja-JP')}円`],
+      after: ['担当者が内容を確認し、お支払いと今後の流れをご連絡します。'],
+      link: { label: '申込状況を確認する', path: '/franchise' },
+    });
   }
 
   revalidatePath('/franchise');

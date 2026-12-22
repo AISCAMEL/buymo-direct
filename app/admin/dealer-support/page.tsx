@@ -1,3 +1,4 @@
+import { YenInput } from '@/components/YenInput';
 import Link from 'next/link';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -98,7 +99,7 @@ export default async function AdminDealerSupportPage({ searchParams }: { searchP
                     </div>
                     <div>
                       <label className="label">{r.kind === 'judge' ? '修正後の金額' : '承認額'}（円）</label>
-                      <input name="hq_amount" type="number" inputMode="numeric" className="input" placeholder={String(r.kind === 'judge' ? r.self_price ?? '' : r.requested_amount ?? '')} />
+                      <YenInput name="hq_amount" placeholder={(r.kind === 'judge' ? r.self_price : r.requested_amount)?.toLocaleString('ja-JP') ?? ''} />
                     </div>
                     <div>
                       <label className="label">加盟店へのひとこと</label>

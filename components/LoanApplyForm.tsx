@@ -1,5 +1,7 @@
 'use client';
 
+import { YenInput } from '@/components/YenInput';
+import { mailNote, type ReceiptMail } from '@/lib/receipt';
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, ShieldCheck, Info } from 'lucide-react';
@@ -84,6 +86,7 @@ export function LoanApplyForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneId, setDoneId] = useState<string | null>(null);
+  const [mail, setMail] = useState<ReceiptMail>('none');
 
   function breakdownText(): string {
     const lines = [
@@ -131,6 +134,7 @@ export function LoanApplyForm({
       setError(res.error);
       setBusy(false);
     } else {
+      setMail(res.mail ?? 'none');
       setDoneId(res.id ?? 'ok');
     }
   }
@@ -144,6 +148,7 @@ export function LoanApplyForm({
           この内容で受付しました。<strong>担当が正式な申請フォームをメールでお送りします</strong>ので、
           ご記入・ご返送ください。審査状況はマイページでも確認できます。
         </p>
+        {mail !== 'none' && <p className="text-sm text-slate-600">{mailNote(mail)}</p>}
         <div className="flex justify-center gap-2 pt-2">
           <Link href="/dashboard/loans" className="btn-primary">申込状況を見る</Link>
           <Link href="/listings" className="btn-outline">車を探す</Link>
@@ -162,11 +167,11 @@ export function LoanApplyForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs">
             <span className="font-bold text-slate-700">車両価格(円)</span>
-            <input type="number" min={1} className="input mt-1" value={price || ''} onChange={(e) => setPrice(Math.max(0, Number(e.target.value)))} />
+            <YenInput min={1} required wrapClassName="mt-1" value={price || null} onChange={(v) => setPrice(v ?? 0)} />
           </label>
           <label className="text-xs">
             <span className="font-bold text-slate-700">頭金(円)</span>
-            <input type="number" min={0} step={10000} className="input mt-1" value={down || ''} onChange={(e) => setDown(Math.max(0, Number(e.target.value)))} placeholder="0" />
+            <YenInput wrapClassName="mt-1" value={down || null} onChange={(v) => setDown(v ?? 0)} placeholder="0" />
           </label>
           <label className="text-xs">
             <span className="font-bold text-slate-700">支払回数</span>
@@ -275,7 +280,7 @@ export function LoanApplyForm({
                 <p className="mb-1 text-xs text-slate-500">
                   金額は<Link href="/transport" target="_blank" className="text-accent-600 underline">陸送シミュレーション</Link>でご確認のうえ入力してください
                 </p>
-                <input type="number" min={0} step={1000} className="input w-40" value={transportFee || ''} onChange={(e) => setTransportFee(Math.max(0, Number(e.target.value)))} placeholder="例）44000" />
+                <YenInput wrapClassName="w-40" value={transportFee || null} onChange={(v) => setTransportFee(v ?? 0)} placeholder="例）44,000" aria-label="陸送費（円）" />
               </div>
             )}
           </div>
@@ -342,7 +347,7 @@ export function LoanApplyForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label">年収（万円）</label>
-            <input name="annual_income" type="number" min={0} step={10} className="input" placeholder="400" />
+            <YenInput name="annual_income" max={100_000} unit="万円" placeholder="400" aria-label="年収（万円）" />
           </div>
           <div>
             <label className="label">雇用形態</label>
