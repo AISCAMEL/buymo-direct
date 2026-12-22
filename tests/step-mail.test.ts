@@ -140,7 +140,7 @@ test('段階が進んだら前の段階のメールは止まる（送信待ち�
   assert.equal(x.s.mails.length, 0);
 });
 
-test('契約 → 引渡し → 支払い → 完了：段階ごとに1通。完了したら送らない', async () => {
+test('契約 → 引渡し → 支払い → 完了：段階ごとに1通。完了のお礼を最後に、あとは送らない', async () => {
   const x = setup();
   const l = await x.add({ status: 'quoted' });
   const seen: string[] = [];
@@ -149,8 +149,32 @@ test('契約 → 引渡し → 支払い → 完了：段階ごとに1通。完�
     await moveDealStage(x.deps, l.id, l.updated_at, st);
     seen.push(await x.why(l)); await x.run(); x.go(DAY);
   }
-  assert.deepEqual(seen, ['send:contract:d0', 'send:handover:d0', 'send:payment:d0', 'closed']);
-  assert.equal(x.s.mails.length, 3);
+  assert.deepEqual(seen, ['send:contract:d0', 'send:handover:d0', 'send:payment:d0', 'send:done:d0']);
+  assert.equal(x.s.mails.length, 4);
+  assert.match(x.s.mails[3].subject, /お取引が完了しました/);
+  for (let d = 0; d < 20; d++) { await x.run(); await x.run(); x.go(DAY); }
+  assert.equal(x.s.mails.length, 4, '完了のお礼は1通だけ');
+});
+
+test('完了のお礼：支払いまで進んだ案件だけ。止めた・配信停止・始める前・日がたった完了には送らない', async () => {
+  const done = (o: Record<string, unknown> = {}) => ({ status: 'closed' as const, followups: { deal: { stage: 'done', stage_at: SINCE }, ...o } });
+  const x = setup();
+  assert.equal(await x.why(await x.add(done(), H)), 'send:done:d0');
+  assert.equal(await x.why(await x.add({ status: 'closed', followups: { deal: { stage: 'payment' } } }, H)), 'send:done:d0', '一元管理の画面で完了にした');
+  assert.equal(await x.why(await x.add({ status: 'closed', followups: { deal: { stage: 'handover' } } }, H)), 'closed', '支払いの記録がない');
+  assert.equal(await x.why(await x.add({ status: 'closed' }, H)), 'closed');
+  assert.equal(await x.why(await x.add(done({ stopped_at: SINCE }), H)), 'stopped');
+  assert.equal(await x.why(await x.add(done({ optout_at: SINCE }), H)), 'optout');
+  assert.equal(await x.why(await x.add({ ...done(), name: '導線テスト' }, H)), 'test');
+  assert.equal(await x.why(await x.add(done(), 4 * DAY)), 'too_old');
+  assert.equal(await x.why(await x.add(done(), 12 * DAY)), 'before');
+});
+
+test('開始日時：定期処理が初めて動いた日時・設定・決まった日のうち、いちばん遅いもの', () => {
+  const env = {};
+  assert.equal(Date.parse(stepConfig(null, env, new Date('2027-03-01T00:00:00Z')).since), Date.parse('2027-03-01T00:00:00Z'));
+  assert.equal(Date.parse(stepConfig(null, env, new Date('2026-12-01T00:00:00Z')).since), Date.parse('2026-12-23T00:00:00+09:00'));
+  assert.equal(Date.parse(stepConfig({ mode: 'on', since: '2027-04-01T00:00:00Z' }, env, new Date('2027-03-01T00:00:00Z')).since), Date.parse('2027-04-01T00:00:00Z'));
 });
 
 test('リマインドは、お客様の手続きが残っているときだけ', async () => {
@@ -287,8 +311,8 @@ test('文面：段階・次にやること・期限・金額・リンク・連�
   for (const st of Object.keys(STEPS) as MailStage[]) for (const s of STEPS[st]) {
     const v = sampleDeal(st, START).view;
     const m = stepMail(v, st, s.key, { name: '<b>x', links: { deal: 'https://d.test/deal', status: 'https://d.test/status', stop: 'https://d.test/mail-stop' } });
-    for (const w of ['今の段階', '次にやること', v.action.title, 'https://d.test/deal', 'https://d.test/status', '050-1721-5674', 'https://lin.ee/', 'https://d.test/mail-stop', '&lt;b&gt;x 様']) assert.ok(m.html.includes(w), `${st}:${s.key} ${w}`);
-    if (st !== 'apply') assert.ok(m.html.includes('期限') && m.html.includes('金額'), `${st}:${s.key}`);
+    for (const w of ['今の段階', ...(st === 'done' ? ['今後のご案内', 'ありがとうございました'] : ['次にやること', v.action.title]), 'https://d.test/deal', 'https://d.test/status', '050-1721-5674', 'https://lin.ee/', 'https://d.test/mail-stop', '&lt;b&gt;x 様']) assert.ok(m.html.includes(w), `${st}:${s.key} ${w}`);
+    if (st !== 'apply' && st !== 'done') assert.ok(m.html.includes('期限') && m.html.includes('金額'), `${st}:${s.key}`);
     assert.ok(!m.html.includes('undefined') && !m.html.includes('/deal-contact'));
     assert.match(m.subject, /導線テスト/);
   }

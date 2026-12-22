@@ -343,15 +343,21 @@ export async function updateCare(c: Ctx, staff: Viewer, appraisalId: string, p: 
 
 // ── 定期処理（期限・リマインダー）──────────────────────────────────────
 
-export async function tick(c: Ctx, only?: { appraisalId: string }): Promise<{ expired: number; lapsed: number; reminded: number; skipped: number }> {
-  const out = { expired: 0, lapsed: 0, reminded: 0, skipped: 0 };
+export async function tick(c: Ctx, only?: { appraisalId: string }, since?: Date): Promise<{ expired: number; lapsed: number; reminded: number; skipped: number; held: number }> {
+  const out = { expired: 0, lapsed: 0, reminded: 0, skipped: 0, held: 0 };
   if (!(await c.repo.ready())) return out;
   const cfg = cfgOf(c);
+  // since（定期処理を動かし始めた日時）より前に期限・案内の日が来ていた分は、自動では動かさない（担当者が個別に対応）
+  const old = (at: string | null | undefined) => !!since && !!at && Date.parse(at) < since.getTime();
   const now = c.now();
   for (let j of await c.repo.activeJourneys(['listing', 'expired'])) {
     if (only && j.appraisal_id !== only.appraisalId) continue; // 社内テストは自分の案件だけ
     const a = await c.repo.getAppraisal(j.appraisal_id);
     if (!a) continue;
+    if (j.offer) {
+      const limit = deadlines(j.offer, j.listing_started_at);
+      if (old(j.stage === 'listing' ? limit.listingUntil : limit.claimUntil)) { out.held++; continue; }
+    }
     const sys: Viewer = { id: 'system', isAdmin: true };
     // 期限到来 → 選択待ちへ／保証の選択期限切れ
     if (j.stage === 'listing' && step(stateOf(j), { type: 'expire' }, now).ok) {
@@ -366,6 +372,7 @@ export async function tick(c: Ctx, only?: { appraisalId: string }): Promise<{ ex
     const sent = await c.repo.noticeKeys(j.id);
     const due = dueReminder({ id: j.id, stage: j.stage, listingStartedAt: j.listing_started_at, listingDays: j.terms.listingDays }, cfg.reminders, new Set([...sent].map((k) => k.replace(/:(email|line|ops|site)$/, ''))), now);
     if (!due) continue;
+    if (old(due.dueAt)) { out.held++; continue; }
     for (const k of due.skipped) { if (await c.repo.claimNotice(`${k}:site`, j.id, 'site')) { await c.repo.markNotice(`${k}:site`, 'skipped', 'まとめて届かないよう、遅れた分は送らない'); out.skipped++; } }
     const d = deadlines(j.offer!, j.listing_started_at);
     const vars = {

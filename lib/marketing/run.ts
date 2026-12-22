@@ -71,9 +71,10 @@ export async function draftReviewReplies(): Promise<{ created: string[]; errors:
   return { created, errors, connected: true };
 }
 
-export async function publishDue(now = new Date()): Promise<{ published: string[]; errors: string[] }> {
+/** 予定日時が来た分を公開する。since（定期処理を動かし始めた日時）より前の予約分は公開しない（管理画面から個別に公開） */
+export async function publishDue(now = new Date(), since?: Date): Promise<{ published: string[]; errors: string[] }> {
   const published: string[] = []; const errors: string[] = [];
-  for (const d of await dueApproved(now)) {
+  for (const d of await dueApproved(now, since)) {
     if ((d.result as { manual?: boolean } | null)?.manual) continue; // 手動投稿待ちは自動では再試行しない
     const r = await publishDraft(d);
     if (r.status === 'published') published.push(`${d.channel}：${d.title ?? d.id}`);
@@ -82,7 +83,7 @@ export async function publishDue(now = new Date()): Promise<{ published: string[
   return { published, errors };
 }
 
-export async function runMarketing(now = new Date(), opts: { forceWeekly?: boolean } = {}): Promise<RunReport> {
+export async function runMarketing(now = new Date(), opts: { forceWeekly?: boolean; since?: Date } = {}): Promise<RunReport> {
   if (!(await tableReady())) return { ok: false, created: [], published: [], errors: [], skipped: 'marketing_drafts が未作成（マイグレーション 20240807 未適用）' };
   const created: string[] = []; const errors: string[] = [];
   if (aiReady()) {
@@ -93,7 +94,7 @@ export async function runMarketing(now = new Date(), opts: { forceWeekly?: boole
   } else {
     errors.push('文面の自動作成が使えません（ANTHROPIC_API_KEY 未設定）');
   }
-  const p = await publishDue(now);
+  const p = await publishDue(now, opts.since);
   errors.push(...p.errors);
   if (created.length) await notifySlack(`:memo: 買取集客の下書きが ${created.length} 件できました（承認すると公開・投稿されます）\n${created.map((c) => `• ${c}`).join('\n')}\n管理画面：https://buymo.me/admin/marketing`);
   if (p.published.length) await notifySlack(`:white_check_mark: 承認済みの ${p.published.length} 件を公開・投稿しました\n${p.published.map((c) => `• ${c}`).join('\n')}`);

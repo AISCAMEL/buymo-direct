@@ -97,7 +97,7 @@ export async function runStepMail(deps: Deps, env: StepEnv, o: { dry?: boolean }
   let retried = 0;
   if (!o.dry) {
     // 失敗・夜間の繰り延べで残っている分を先に
-    const due = (await deps.store.dueJobs(deps.now(), 200)).filter((j) => j.kind === 'step_mail');
+    const due = (await deps.store.dueJobs(deps.now(), 200, new Date(config.since))).filter((j) => j.kind === 'step_mail');
     for (const j of due.slice(0, RUN_BATCH)) { await processJob(j, deps); retried++; }
   }
   const { rows } = await planSteps(deps, env);

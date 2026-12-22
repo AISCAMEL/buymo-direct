@@ -56,8 +56,8 @@ export async function retryAuditFailure(id: string, deps: Pick<Deps, 'tx' | 'now
 }
 
 /** cron：3日以内の未解決の失敗を、合計 MAX_ATTEMPTS 回まで自動で再送 */
-export async function retryAuditFailures(deps: Pick<Deps, 'tx' | 'now'>): Promise<{ tried: number; sent: number }> {
-  const since = deps.now().getTime() - 3 * 86_400_000;
+export async function retryAuditFailures(deps: Pick<Deps, 'tx' | 'now'>, start?: Date): Promise<{ tried: number; sent: number }> {
+  const since = Math.max(deps.now().getTime() - 3 * 86_400_000, start?.getTime() ?? 0);
   const list = (await listAuditFailures(100)).filter((f) => !f.resolved && f.attempts < MAX_ATTEMPTS && new Date(f.created_at).getTime() >= since);
   let sent = 0;
   for (const f of list.slice(0, 20)) if ((await retryAuditFailure(f.id, deps)) === 'sent') sent++;

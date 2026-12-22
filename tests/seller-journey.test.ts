@@ -229,6 +229,27 @@ test('リマインダー：同じものは1回だけ・溜まった古い分は�
   assert.equal(count(), before);
 });
 
+test('定期処理を動かし始める前に期限・案内の日が来ていた分は、自動では動かさない・送らない', async () => {
+  const late = await toListing();
+  const n = late.sent.length;
+  const since = new Date(T0.getTime() + 40 * DAY);
+  late.at(new Date(since.getTime() + 3600_000));
+  const r = await S.tick(late.c, undefined, since);
+  assert.equal(r.held, 1); assert.equal(r.expired + r.lapsed + r.reminded, 0);
+  assert.equal(late.repo.js[0].stage, 'listing'); assert.equal(late.sent.length, n);
+  // 動かし始めたあとに来る案内は今まで通り
+  const x = await toListing();
+  const s2 = new Date(T0.getTime() + 8 * DAY); // 1週目の案内は動かす前
+  x.at(new Date(s2.getTime() + 3600_000));
+  assert.equal((await S.tick(x.c, undefined, s2)).reminded, 0);
+  x.at(new Date(T0.getTime() + 27 * DAY));
+  await S.tick(x.c, undefined, s2);
+  assert.ok(x.sent.some((s) => s.ch === 'line' && s.text.includes('近づいて')));
+  assert.ok(!x.sent.some((s) => /出品1週目|出品2週目/.test(s.text)));
+  x.at(new Date(T0.getTime() + 30 * DAY + 3600_000));
+  assert.equal((await S.tick(x.c, undefined, s2)).expired, 1);
+});
+
 test('成約で止まり、「次は買いたい」へ。希望は既存の保存した検索（通知に同意したときだけ）につながる', async () => {
   const { c, repo, sent, at } = await toListing();
   at(new Date(T0.getTime() + 5 * DAY));

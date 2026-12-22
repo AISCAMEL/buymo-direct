@@ -5,6 +5,7 @@
 // 認証：Bearer CRON_SECRET / x-alert-secret / ?secret=ALERT_CRON_SECRET、または管理者。
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { beforeStart, cronStart } from '@/lib/cron-start';
 import { maskContacts } from '@/lib/moderation';
 import { HIDE_CODES } from '@/lib/listing-check';
 import { checkAllListings } from '@/lib/listing-check-run';
@@ -27,13 +28,20 @@ export async function GET(req: NextRequest) {
   if (!authed(req) && !(await isAdminUser())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // 定期実行では、動かし始める前からある出品は変えない・知らせない（件数だけ返す。本部は /admin/listing-checks で確認できる）
+  let since: Date | null = null;
+  if (authed(req)) {
+    try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+  }
   const svc = createServiceClient();
   const checked = await checkAllListings(svc, ['active']);
 
   let masked = 0;
   let hidden = 0;
   let asked = 0;
+  let held = 0;
   for (const l of checked) {
+    if (beforeStart(l.created_at, since)) { if (l.findings.length) held++; continue; }
     const codes = new Set(l.findings.map((f) => f.code));
 
     // 表記：連絡先は自動で伏せ字に
@@ -77,5 +85,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, checked: checked.length, masked, hidden, asked });
+  return NextResponse.json({ ok: true, checked: checked.length, masked, hidden, asked, held });
 }

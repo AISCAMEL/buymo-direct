@@ -23,6 +23,18 @@ test('掲載店申込にステップメールが発動する（1・3・7・14日
   for (const s of plan.steps) assert.equal(s.ctaPath, '/for-shops');
 });
 
+test('定期処理を動かし始める前に送る日が来ていた回は飛ばし、これからの回だけ送る', () => {
+  const plan = campaignPlanForWish('dealer_listing')!;
+  const c = Date.parse(created);
+  const since = c + 5 * DAY; // 1日後・3日後の分は動かす前
+  assert.equal(dueStepIndex(plan, created, 0, since, since), null);
+  assert.equal(dueStepIndex(plan, created, 0, c + 7 * DAY, since), 2);
+  assert.equal(dueStepIndex(plan, created, 3, c + 14 * DAY, since), 3);
+  assert.equal(dueStepIndex(plan, created, 0, c + 400 * DAY, c + 60 * DAY), null, '全部過ぎていれば何も送らない');
+  const later = new Date(since + DAY).toISOString();
+  assert.equal(dueStepIndex(plan, later, 0, since + 2 * DAY, since), 0, '動かしたあとの申込は今まで通り');
+});
+
 test('FC加盟店申込にステップメールが発動する（FCページ・説明会へ）', () => {
   const plan = campaignPlanForWish('dealer_franchise')!;
   assert.equal(plan.track, 'franchise');

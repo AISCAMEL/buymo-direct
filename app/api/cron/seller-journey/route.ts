@@ -7,6 +7,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { liveCtx } from '@/lib/seller-journey/live';
+import { cronStart } from '@/lib/cron-start';
 import { tick } from '@/lib/seller-journey/service';
 
 export const dynamic = 'force-dynamic';
@@ -25,5 +26,7 @@ export async function GET(req: NextRequest) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const c = await liveCtx();
   if (!(await c.repo.ready())) return NextResponse.json({ ok: true, ready: false });
-  return NextResponse.json({ ok: true, ready: true, ...(await tick(c)) });
+  let since: Date;
+  try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+  return NextResponse.json({ ok: true, ready: true, ...(await tick(c, undefined, since)) });
 }

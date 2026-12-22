@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { cronStart } from '@/lib/cron-start';
 import { createNotification } from '@/lib/notifications';
 import { sendEmail, emailLayout } from '@/lib/email';
 import {
@@ -79,6 +80,10 @@ export async function GET(req: NextRequest) {
     (apps ?? []).forEach((a: { user_id: string | null }) => a.user_id && buybackUsers.add(a.user_id));
   }
 
+  // 定期処理を動かし始める前に送る日が来ていた回は送らない（過去の申込へまとめて送らないため）
+  let since: Date;
+  try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+
   const now = Date.now();
   let sent = 0;
   let converted = 0;
@@ -104,7 +109,7 @@ export async function GET(req: NextRequest) {
       continue;
     }
 
-    const idx = dueStepIndex(plan, lead.created_at, lead.offers_sent, now);
+    const idx = dueStepIndex(plan, lead.created_at, lead.offers_sent, now, since.getTime());
     if (idx === null) {
       // 送信すべき時期でない、または全て送信済み
       if (isPlanComplete(plan, lead.offers_sent)) {
@@ -138,7 +143,7 @@ export async function GET(req: NextRequest) {
       if (lead.user_id) {
         await createNotification(lead.user_id, 'system', step.heading, step.body[0], step.ctaPath);
       }
-      const nextSent = lead.offers_sent + 1;
+      const nextSent = idx + 1;
       await svc
         .from('dealer_leads')
         .update({
