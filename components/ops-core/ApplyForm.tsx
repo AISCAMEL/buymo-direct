@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { APPLICATION_KIND_LABEL, type ApplicationKind } from '@/lib/ops-core/types';
 import { ReceiptNotice } from '@/components/ReceiptNotice';
-import { toReceipt, type Receipt } from '@/lib/receipt';
+import { formatReceiptNumber, toReceipt, type Receipt } from '@/lib/receipt';
 import { sandboxCaller } from './caller';
 
 const PREFS = ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県', '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県', '新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県', '静岡県', '愛知県', '三重県', '滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県', '鳥取県', '島根県', '岡山県', '広島県', '山口県', '徳島県', '香川県', '愛媛県', '高知県', '福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'];
@@ -43,7 +43,7 @@ export function ApplyForm({ kind, mode }: { kind: ApplicationKind; mode: 'sandbo
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900" role="status">
         <p className="text-lg font-bold">お申込みを受け付けました</p>
         {done.preview ? <p className="mt-2 text-sm">確認用の環境のため、この申込は保存・送信していません。</p> : (
-          <p className="mt-2 text-sm">{!done.receipt && done.no ? `受付番号：${done.no}。` : ''}担当者から改めてご連絡します。お急ぎの場合はお電話（050-1721-5674）または公式LINEへどうぞ。</p>
+          <p className="mt-2 text-sm">{!done.receipt && done.no ? `受付番号：${formatReceiptNumber(`OM-${done.no}`)}。` : ''}担当者から改めてご連絡します。お急ぎの場合はお電話（050-1721-5674）または公式LINEへどうぞ。</p>
         )}
         {done.receipt ? <ReceiptNotice receipt={done.receipt} email={f.email} phone={f.phone} /> : null}
         {mode === 'sandbox' ? <p className="mt-3 text-sm"><Link href="/sandbox" className="font-semibold underline">運営画面（テスト）で確認する</Link></p> : (

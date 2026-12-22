@@ -13,7 +13,7 @@ function ctx(t0 = '2026-12-18T01:00:00Z') {
   const c: S.Ctx = { store, now: () => new Date((t += 60_000)), actor: 'テスト担当', mode: 'test' };
   return { c, store };
 }
-const kaitori = (o: Partial<S.ApplyInput> = {}): S.ApplyInput => ({ kind: 'kaitori', name: '山田（テスト）', phone: '090-0000-0001', email: 't1@example.com', vehicle: { maker: 'トヨタ', model: 'アクア', year: 2018, mileage_km: 60000 }, ...o });
+const kaitori = (o: Partial<S.ApplyInput> = {}): S.ApplyInput => ({ kind: 'kaitori', name: '山田（テスト）', phone: '090-3210-8765', email: 't1@buymo.me', vehicle: { maker: 'トヨタ', model: 'アクア', year: 2018, mileage_km: 60000 }, ...o });
 const omakase = (o: Partial<S.ApplyInput> = {}): S.ApplyInput => ({ ...kaitori(), kind: 'omakase', detail: { timing: '3か月以内' }, ...o });
 
 test('査定申込 → 申込管理に保存 → 状態変更 → 通知（テストモードは送らずに記録）', async () => {
@@ -88,7 +88,7 @@ test('live でもテストデータ（is_test）は送らない／宛先なし�
   const sent: string[] = [];
   const live: S.Ctx = { ...c, mode: 'live', transport: { async send(n) { sent.push(n.id); return { ok: true }; } } };
   await S.submitApplication(live, kaitori({ is_test: true }));
-  await S.submitApplication(live, kaitori({ email: '', phone: '090-1111-2222', name: '電話のみ' }));
+  await S.submitApplication(live, kaitori({ email: '', phone: '090-3210-8765', name: '電話のみ' }));
   const r = await S.dispatch(live);
   assert.equal(r.test, 2);
   assert.equal(r.skipped, 1);
@@ -123,8 +123,8 @@ test('問い合わせ課金台帳：冪等・重複・取消・月次・CSV・�
   const { c, store } = ctx();
   const p = await seedPartners(c);
   const a1 = await S.submitApplication(c, kaitori());
-  const a2 = await S.submitApplication(c, kaitori({ name: '同じ人', email: 't1@example.com', phone: '' }));
-  const a3 = await S.submitApplication(c, kaitori({ name: '別の人', phone: '080-1234-5678', email: 'x@example.com' }));
+  const a2 = await S.submitApplication(c, kaitori({ name: '同じ人', email: 't1@buymo.me', phone: '' }));
+  const a3 = await S.submitApplication(c, kaitori({ name: '別の人', phone: '080-2468-1357', email: 'x@buymo.me' }));
   const ids = [a1, a2, a3].map((x) => (x.ok ? x.app.id : ''));
   const r1 = await S.sendToPartner(c, ids[0], p.listing.id);
   const again = await S.sendToPartner(c, ids[0], p.listing.id);
@@ -221,7 +221,7 @@ test('設定：未確定は null のまま・壊れた値は既定・未確定�
 test('画面の操作（rpc）で一通り通る', async () => {
   const { c } = ctx();
   const p = await seedPartners(c);
-  const a = await applyFromArgs(c, { kind: 'omakase', name: '佐藤', email: 's@example.com', maker: 'ホンダ', model: 'フィット', timing: '3か月以内' });
+  const a = await applyFromArgs(c, { kind: 'omakase', name: '佐藤', email: 's@buymo.me', maker: 'ホンダ', model: 'フィット', timing: '3か月以内' });
   assert.ok(a.ok);
   await ADMIN_METHODS.sendToPartner(c, { id: a.ok ? a.app.id : '', partnerId: p.listing.id });
   await ADMIN_METHODS.dispatch(c, {});

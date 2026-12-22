@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { History } from 'lucide-react';
 import { formatYen } from '@/lib/format';
-import { addRecentView, getRecentViews, type RecentView } from '@/lib/recent-views';
+import { addRecentView, filterRecentViews, getRecentViews, saveRecentViews, type RecentView } from '@/lib/recent-views';
 
 /** 車両詳細で閲覧履歴を記録（表示なし）。 */
 export function RecordView({ item }: { item: RecentView }) {
@@ -22,7 +22,20 @@ export function RecentlyViewed({ excludeId, title = '最近見た車' }: { exclu
   const [items, setItems] = useState<RecentView[]>([]);
 
   useEffect(() => {
-    setItems(getRecentViews().filter((v) => v.id !== excludeId));
+    let active = true;
+    const stored = getRecentViews();
+    if (!stored.length) return;
+    const ids = stored.map((item) => item.id);
+    fetch(`/api/listings/recently-viewed?ids=${encodeURIComponent(ids.join(','))}`, { cache: 'no-store' })
+      .then(async (res) => res.ok ? res.json() as Promise<{ ids: string[] }> : null)
+      .then((result) => {
+        if (!active || !result) return;
+        const valid = filterRecentViews(stored, result.ids);
+        saveRecentViews(valid);
+        setItems(valid.filter((item) => item.id !== excludeId));
+      })
+      .catch(() => { if (active) setItems([]); });
+    return () => { active = false; };
   }, [excludeId]);
 
   if (items.length === 0) return null;

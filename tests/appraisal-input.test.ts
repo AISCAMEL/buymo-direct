@@ -24,21 +24,28 @@ test('車両：メーカー必須・年式は1950〜来年・走行距離は0〜
   assert.equal(checkVehicle({ maker: 'その他', year: NOW.getFullYear() - 11, mileageKm: 120000 }, NOW).ok, true);
 });
 
-test('電話番号：全角・ハイフン・+81 を受け付け、数字が少ない／文字が混じるものは断る', () => {
-  assert.equal(checkPhone('090-1234-5678'), '090-1234-5678');
-  assert.equal(checkPhone('０９０ー１２３４ー５６７８'), '090-1234-5678');
+test('電話番号：国内形式を受け付け、架空パターンや桁・文字の不正を断る', () => {
+  assert.equal(checkPhone('090-3210-8765'), '090-3210-8765');
+  assert.equal(checkPhone('０９０ー３２１０ー８７６５'), '090-3210-8765');
   assert.equal(checkPhone('+81 50 1721 5674'), '+81 50 1721 5674');
   assert.equal(checkPhone('12345'), null);
   assert.equal(checkPhone('090-1234-abcd'), null);
   assert.equal(checkPhone('0'.repeat(31)), null);
+  for (const phone of ['0000000000', '1111111111', '090-0000-0000', '080-1111-2222', '111-1111-1111', '0123456789', '090-1234-567', '090-1234-5678']) {
+    assert.equal(checkPhone(phone), null, phone);
+  }
+  assert.equal(checkPhone('090-3210-8765'), '090-3210-8765');
   assert.equal(checkPhone(undefined), null);
 });
 
 test('メール：空は任意（null）、形式違いは false', () => {
   assert.equal(checkEmail(''), null);
-  assert.equal(checkEmail(' a@example.com '), 'a@example.com');
+  assert.equal(checkEmail(' A@buymo.me '), 'a@buymo.me');
   assert.equal(checkEmail('a@b'), false);
-  assert.equal(checkEmail(`${'a'.repeat(250)}@example.com`), false);
+  assert.equal(checkEmail(`${'a'.repeat(250)}@buymo.me`), false);
+  for (const email of ['a@example.com', 'a@example.net', 'a@example.test', 'a@fake.example.com', 'a@mailinator.com', 'a@10minutemail.com', 'broken..dot@buymo.me', 'a..b@buymo.me']) {
+    assert.equal(checkEmail(email), false, email);
+  }
 });
 
 test('写真：自社の保存先の URL だけ・20枚まで・説明は40字まで', () => {

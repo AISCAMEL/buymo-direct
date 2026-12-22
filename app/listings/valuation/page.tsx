@@ -16,6 +16,7 @@ import { PriceLadder } from '@/components/PriceLadder';
 import { priceLadder } from '@/lib/price-ladder';
 import { AppraisalFlowSteps } from '@/components/AppraisalFlowSteps';
 import { ValuationChatHelp, ValuationChatBar, SmallPhoneLink } from '@/components/ValuationChatHelp';
+import { valuationBreakdown } from '@/lib/valuation-breakdown';
 
 type PhotoDiagnosis = { condition: 'excellent' | 'good' | 'fair'; accidentHint: 'none' | 'possible' | 'unknown'; summary: string; points: string[] };
 
@@ -37,6 +38,7 @@ type ValuationFactor = { label: string; impact: number; note?: string };
 type ValuationResult = {
   lower: number; upper: number; est: number;
   retailLower: number; retailUpper: number; retailEst: number;
+  retailBase: number;
   source: 'ai' | 'formula'; reasoning?: string; marketComment?: string;
   confidence: 'high' | 'medium' | 'low'; sampleCount: number;
   recommend: 'direct' | 'buyback' | 'either'; factors: ValuationFactor[];
@@ -439,7 +441,7 @@ export default function ValuationPage() {
             <div className="rounded-xl border border-slate-200 p-4">
               <p className="mb-2 text-sm font-black text-slate-700">価格に影響した要因</p>
               <ul className="divide-y divide-slate-100 text-sm">
-                {result.factors.map((f) => (
+                {valuationBreakdown(result.retailEst, result.retailBase, result.factors).map((f) => (
                   <li key={f.label} className="flex items-center justify-between gap-2 py-1.5">
                     <div>
                       <p className="font-bold text-slate-700">{f.label}</p>
@@ -451,7 +453,7 @@ export default function ValuationPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-[11px] text-slate-400">※ 新車相当価格からの増減（ダイレクト販売相場ベースの概算）。</p>
+              <p className="mt-2 text-[11px] text-slate-400">※ 要因の合計は参考価格と一致します。表示上の丸め調整を含みます。</p>
             </div>
           )}
 

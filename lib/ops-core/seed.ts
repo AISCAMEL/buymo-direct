@@ -26,8 +26,8 @@ export async function seedPartners(c: Ctx) {
 
 /** isTest：本番DBで社内テストをするときは true（課金・実送信から外す）。テストモードの保存先は本番と別なので false で実際の動きを見る */
 export async function seedApplications(c: Ctx, isTest = false) {
-  const a = await S.submitApplication(c, { kind: 'kaitori', name: `山田 花子${TEST_MARK}`, phone: '090-0000-0001', email: 'test1@example.com', prefecture: '福島県', vehicle: { maker: 'トヨタ', model: 'アクア', year: 2018, mileage_km: 62000 }, is_test: isTest, source: 'test' });
-  const b = await S.submitApplication(c, { kind: 'omakase', name: `佐藤 一郎${TEST_MARK}`, email: 'test2@example.com', line_linked: true, prefecture: '宮城県', vehicle: { maker: 'ホンダ', model: 'フィット', year: 2016, mileage_km: 88000 }, detail: { timing: '3か月以内', wish: '店頭で見てもらいたい' }, is_test: isTest, source: 'test' });
+  const a = await S.submitApplication(c, { kind: 'kaitori', name: `山田 花子${TEST_MARK}`, phone: '090-3210-8765', email: 'test1@buymo.me', prefecture: '福島県', vehicle: { maker: 'トヨタ', model: 'アクア', year: 2018, mileage_km: 62000 }, is_test: isTest, source: 'test' });
+  const b = await S.submitApplication(c, { kind: 'omakase', name: `佐藤 一郎${TEST_MARK}`, email: 'test2@buymo.me', line_linked: true, prefecture: '宮城県', vehicle: { maker: 'ホンダ', model: 'フィット', year: 2016, mileage_km: 88000 }, detail: { timing: '3か月以内', wish: '店頭で見てもらいたい' }, is_test: isTest, source: 'test' });
   return { kaitori: a.ok ? a.app : null, omakase: b.ok ? b.app : null };
 }
 

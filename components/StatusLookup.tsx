@@ -3,38 +3,99 @@ import { useEffect, useRef, useState } from 'react';
 import type { StatusCase } from '@/lib/case-status';
 import { STATUS_LOOKUP_KEY } from '@/lib/receipt';
 import { StatusCard } from '@/components/StatusTimeline';
-import { lookupNotice, scrollBehavior, type LookupNotice } from '@/lib/status-lookup-notice';
+import { scrollBehavior } from '@/lib/status-lookup-notice';
 
 const KEY = STATUS_LOOKUP_KEY;
 
-/** メール＋電話番号の下4桁（旧会員ページと同じ照合）、または受付番号＋電話番号（全桁）で申込状況を見る */
+type Notice = { kind: 'ok' | 'none' | 'error'; text: string };
+
+/** メールで6桁コードを確認した後に申込状況を表示する。 */
 export function StatusLookup({ initialEmail = '', initialNo = '' }: { initialEmail?: string; initialNo?: string }) {
-  const [by, setBy] = useState<'email' | 'no'>(initialNo ? 'no' : 'email');
-  const [no, setNo] = useState(initialNo);
   const [email, setEmail] = useState(initialEmail);
-  const [tel, setTel] = useState('');
+  const [code, setCode] = useState('');
+  const [challenge, setChallenge] = useState('');
+  const [proof, setProof] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<LookupNotice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [cases, setCases] = useState<StatusCase[] | null>(null);
   // 押したあとの照会が終わるたびに増える（同じ結果でも、もう一度スクロールする）
   const [scrollTick, setScrollTick] = useState(0);
   const resultRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
 
-  const run = async (e: string, t: string, remember: boolean, byNo = false) => {
-    setBusy(true); setNotice(null);
-    let res: { ok: boolean; cases?: StatusCase[]; error?: string } | null = null;
+  const post = async (body: Record<string, string>) => {
+    const response = await fetch('/api/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return await response.json() as { ok: boolean; message?: string; challenge?: string; proof?: string; cases?: StatusCase[]; error?: string };
+  };
+
+  const lookup = async (token: string, remember: boolean) => {
+    setBusy(true);
     try {
-      const r = await fetch('/api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(byNo ? { no: e, tel: t } : { email: e, tel: t }) });
-      res = await r.json();
-    } catch { res = null; }
-    try {
-      setNotice(lookupNotice(res));
-      setCases(res?.ok ? (res.cases ?? []) : null);
-      if (res?.ok && remember && !byNo) { try { sessionStorage.setItem(KEY, JSON.stringify({ e, t })); } catch { /* 保存できなくても表示は続ける */ } }
-      // フォームから押したときだけ、結果（見つからない・エラーのときはその一言）へ移る
+      const response = await post({ action: 'lookup', proof: token });
+      if (!response.ok) {
+        setProof('');
+        setCases(null);
+        try { sessionStorage.removeItem(KEY); } catch { /* 保存できなくても表示は続ける */ }
+        setNotice({ kind: 'error', text: response.error ?? '申込状況を確認できませんでした。' });
+      } else {
+        const found = response.cases ?? [];
+        setCases(found);
+        setNotice(found.length
+          ? { kind: 'ok', text: `確認できました（${found.length}件）。下の「照会結果」に表示しています。` }
+          : { kind: 'none', text: 'お申し込みは見つかりませんでした。' });
+      }
+    } catch {
+      setNotice({ kind: 'error', text: '通信に失敗しました。時間をおいてもう一度お試しください。' });
+    } finally {
+      setBusy(false);
       if (remember) setScrollTick((n) => n + 1);
-    } finally { setBusy(false); }
+    }
+  };
+
+  const requestCode = async (remember: boolean) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await post({ action: 'request-code', email });
+      if (!response.ok) {
+        setNotice({ kind: 'error', text: response.error ?? '確認コードを送信できませんでした。' });
+      } else {
+        setChallenge(response.challenge ?? '');
+        setProof('');
+        setCases(null);
+        setNotice({ kind: 'ok', text: response.message ?? '該当するお申し込みがある場合、確認コードをメールでお送りします。' });
+      }
+    } catch {
+      setNotice({ kind: 'error', text: '通信に失敗しました。時間をおいてもう一度お試しください。' });
+    } finally {
+      setBusy(false);
+      if (remember) setScrollTick((n) => n + 1);
+    }
+  };
+
+  const verifyCode = async (remember: boolean) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await post({ action: 'verify-code', challenge, code });
+      if (!response.ok || !response.proof) {
+        setNotice({ kind: 'error', text: response.error ?? '確認コードを確認できませんでした。' });
+      } else {
+        setProof(response.proof);
+        setCode('');
+        try { sessionStorage.setItem(KEY, response.proof); } catch { /* 保存できなくても表示は続ける */ }
+        await lookup(response.proof, false);
+      }
+    } catch {
+      setNotice({ kind: 'error', text: '通信に失敗しました。時間をおいてもう一度お試しください。' });
+    } finally {
+      setBusy(false);
+      if (remember) setScrollTick((n) => n + 1);
+    }
   };
 
   useEffect(() => {
@@ -43,42 +104,49 @@ export function StatusLookup({ initialEmail = '', initialNo = '' }: { initialEma
     target?.scrollIntoView({ behavior: scrollBehavior(), block: cases?.length ? 'start' : 'center' });
   }, [scrollTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 同じタブで一度確認していれば、開き直しても再表示する
   useEffect(() => {
-    try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s?.e && s?.t) { setBy('email'); setEmail(s.e); void run(s.e, s.t, false); } } catch { /* なし */ }
+    try {
+      const saved = sessionStorage.getItem(KEY);
+      if (saved) {
+        setProof(saved);
+        void lookup(saved, false);
+      }
+    } catch { /* なし */ }
   }, []);
 
   return (
     <div className="space-y-4">
-      <form className="card space-y-3 p-5" onSubmit={(ev) => { ev.preventDefault(); void run(by === 'no' ? no : email, tel, true, by === 'no'); }}>
+      <form className="card space-y-3 p-5" onSubmit={(ev) => {
+        ev.preventDefault();
+        if (proof) void lookup(proof, true);
+        else if (challenge) void verifyCode(true);
+        else void requestCode(true);
+      }}>
         <h2 className="font-bold text-navy-800">お申し込みの確認</h2>
-        <p className="text-sm text-slate-600">{by === 'email' ? 'お申し込み時のメールアドレスと、電話番号の下4桁を入れてください。' : '受付番号と、お申し込み時の電話番号（全桁）を入れてください。'}</p>
+        <p className="text-sm text-slate-600">申込時に登録したメールアドレスへ確認コードを送ります。コードを確認後、お申し込み状況を表示します。</p>
         {initialNo && <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm font-bold text-navy-800">受付番号：{initialNo}</p>}
-        <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
-          {by === 'email' ? (
-            <>
-              <label className="text-sm font-bold">メールアドレス
-                <input className="input mt-1 w-full" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              <label className="text-sm font-bold">電話番号の下4桁
-                <input className="input mt-1 w-full" inputMode="numeric" pattern="[0-9０-９]{4}" maxLength={4} required value={tel} onChange={(e) => setTel(e.target.value)} />
-              </label>
-            </>
-          ) : (
-            <>
-              <label className="text-sm font-bold">受付番号
-                <input className="input mt-1 w-full" placeholder="例：WB-00012" autoCapitalize="characters" required value={no} onChange={(e) => setNo(e.target.value)} />
-              </label>
-              <label className="text-sm font-bold">電話番号（全桁）
-                <input className="input mt-1 w-full" type="tel" inputMode="tel" autoComplete="tel" required value={tel} onChange={(e) => setTel(e.target.value)} />
-              </label>
-            </>
-          )}
+        {!proof && (
+          <label className="block text-sm font-bold">メールアドレス
+            <input className="input mt-1 w-full" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+        )}
+        {challenge && !proof && (
+          <label className="block text-sm font-bold">メールで受け取った6桁の確認コード
+            <input className="input mt-1 w-full" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9０-９]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} />
+          </label>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {!proof && <button type="submit" className="btn-primary" disabled={busy}>{busy ? '確認しています…' : challenge ? 'コードを確認する' : '確認コードを送信'}</button>}
+          {proof && <button type="submit" className="btn-primary" disabled={busy}>{busy ? '確認しています…' : '申込状況を更新'}</button>}
+          {challenge && !proof && <button type="button" className="text-sm font-bold text-accent-600 underline" disabled={busy} onClick={() => void requestCode(true)}>確認コードを再送</button>}
+          {proof && <button type="button" className="text-sm font-bold text-accent-600 underline" onClick={() => {
+            setProof('');
+            setChallenge('');
+            setCases(null);
+            setNotice(null);
+            try { sessionStorage.removeItem(KEY); } catch { /* 保存できなくても表示は続ける */ }
+          }}>別のメールアドレスで確認</button>}
         </div>
-        <button type="button" className="block text-sm font-bold text-accent-600 underline" onClick={() => { setBy(by === 'email' ? 'no' : 'email'); setTel(''); setNotice(null); }}>
-          {by === 'email' ? 'メールアドレスを入力せずに申し込んだ方（受付番号で確認）' : 'メールアドレスで確認する'}
-        </button>
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? '確認しています…' : '申込状況を見る'}</button>
         <div ref={noticeRef} role="status" aria-live="polite" className="scroll-mt-24" data-part="lookup-notice">
           {notice && (
             <p data-kind={notice.kind} className={`rounded-lg px-3 py-2 text-sm font-bold ${notice.kind === 'ok' ? 'bg-emerald-50 text-emerald-800' : notice.kind === 'none' ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-700'}`}>{notice.text}</p>

@@ -10,10 +10,17 @@ export type Receipt = {
   member: boolean;
 };
 
+/** 旧データの受付番号も保持しつつ、画面・メールで同じ表記に正規化する。 */
+export function formatReceiptNumber(value: unknown): string | null {
+  const raw = String(value ?? '').trim().toUpperCase();
+  if (!raw) return null;
+  return raw.replace(/\s+/g, '');
+}
+
 export function toReceipt(v: unknown): Receipt {
   const d = (v ?? {}) as { caseId?: unknown; mail?: unknown; member?: unknown };
   return {
-    caseId: typeof d.caseId === 'string' && d.caseId ? d.caseId : null,
+    caseId: formatReceiptNumber(d.caseId),
     mail: d.mail === 'sent' || d.mail === 'delayed' ? d.mail : 'none',
     member: d.member === true,
   };
@@ -29,8 +36,7 @@ export function mailNote(mail: ReceiptMail): string {
 /** 申込状況のページで使う照会の控え（同じタブの中だけ。URL には個人情報を入れない） */
 export const STATUS_LOOKUP_KEY = 'buymo_status_lookup';
 
-export function statusLookupSeed(email: string, phone: string): { e: string; t: string } | null {
-  const e = email.trim();
-  const t = phone.normalize('NFKC').replace(/[^0-9]/g, '').slice(-4);
-  return e && t.length === 4 ? { e, t } : null;
+export function statusLookupSeed(email: string, proof: string): { e: string; proof: string } | null {
+  const e = email.trim().toLowerCase();
+  return e && proof ? { e, proof } : null;
 }

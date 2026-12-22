@@ -12,6 +12,7 @@ import { CompareBar } from '@/components/CompareBar';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { HeaderScroll } from '@/components/HeaderScroll';
 import { createClient } from '@/lib/supabase/server';
+import { getViewerAccess } from '@/lib/viewer';
 import type { Announcement } from '@/lib/types';
 import { validateEnv } from '@/lib/env';
 import { OPERATOR } from '@/lib/operator';
@@ -21,6 +22,7 @@ import { SITE_BASE } from '@/lib/seo';
 // Validate required environment variables at server startup.
 // Throws immediately on missing vars so misconfigured deployments fail fast.
 validateEnv();
+export const dynamic = 'force-dynamic';
 
 // 本文の Noto Sans JP と、見出しのアクセントに使う明朝（Noto Serif JP）。
 // next/font での Google Fonts 取得がビルド時に失敗する（Vercel のビルドで Google Fonts 応答の解析エラー：
@@ -73,9 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const ann = banner as Pick<Announcement, 'id' | 'title' | 'level'> | null;
   const SITE = SITE_BASE;
 
-  const {
-    data: { user: navUser },
-  } = await supabase.auth.getUser();
+  const viewer = await getViewerAccess();
 
   return (
     <html lang="ja">
@@ -154,8 +154,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
         {ann && <AnnouncementBanner id={ann.id} title={ann.title} level={ann.level} />}
-        <Header />
-        {navUser && <NotificationRefresher userId={navUser.id} />}
+        <Header viewer={viewer} />
+        {viewer.userId && <NotificationRefresher userId={viewer.userId} />}
         <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 py-6">{children}</main>
         <ScrollReveal />
         <HeaderScroll />

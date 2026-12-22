@@ -2,25 +2,33 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { alertOps } from '@/lib/ops-alert';
+import { checkPhone } from '@/lib/appraisal-input';
+import { contactValidationErrors } from '@/lib/contact-validation.server';
+import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 陸送のお申し込み（未ログインでも可）。ZERO手配前提でベストエフォート保存。
 const SAVE_ERROR = 'お申し込みを保存できませんでした。時間をおいてもう一度お試しください。';
+const byIp = createAttemptLimiter({ max: 20, windowMs: 15 * 60_000 });
 
 export async function POST(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return NextResponse.json({ error: '送信の回数が多いため、しばらくおいてからお試しください。' }, { status: 429 });
+  byIp.fail(ip);
   const body = (await req.json().catch(() => ({}))) as {
     fromPref?: string; toPref?: string; carSize?: string; carCondition?: string;
     estLow?: number; estHigh?: number;
     name?: string; phone?: string; email?: string; preferredDate?: string; notes?: string;
+    website?: string;
   };
+  if (String(body.website ?? '').trim()) return NextResponse.json({ ok: true });
 
   const name = String(body.name ?? '').trim();
-  const phone = String(body.phone ?? '').trim();
+  const phone = checkPhone(body.phone);
   const email = String(body.email ?? '').trim();
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone || phone.length > 30) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
-  }
+  if (!phone) return NextResponse.json({ error: '電話番号の桁数や数字をご確認ください。日本国内で使用中の番号を入力してください。' }, { status: 400 });
+  const contactErrors = await contactValidationErrors({ phone, email, requireOne: true });
+  if (contactErrors.length) return NextResponse.json({ error: contactErrors[0] }, { status: 400 });
 
   let userId: string | null = null;
   try {

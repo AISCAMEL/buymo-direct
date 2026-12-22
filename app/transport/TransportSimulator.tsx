@@ -17,6 +17,7 @@ export function TransportSimulator() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +45,7 @@ export function TransportSimulator() {
         body: JSON.stringify({
           fromPref, toPref, carSize: size, carCondition: condition,
           estLow: est?.low, estHigh: est?.high,
-          name, phone, email: email.trim() || undefined, preferredDate: date, notes,
+          name, phone, email: email.trim() || undefined, preferredDate: date, notes, website,
         }),
       });
       const data = await res.json();
@@ -147,6 +148,9 @@ export function TransportSimulator() {
       {est && showForm && (
         <form onSubmit={submit} className="mt-5 space-y-4 border-t border-slate-100 pt-5">
           <h3 className="font-bold text-slate-700">陸送のお申し込み（ZERO手配）</h3>
+          <div className="hidden" aria-hidden="true">
+            <label>ウェブサイト<input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">お名前 *</label>

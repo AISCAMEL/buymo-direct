@@ -2,47 +2,31 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { PlusCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { getDealerForUser } from '@/lib/dealer';
+import type { ViewerAccess } from '@/lib/viewer';
 import { unreadConversationIds } from '@/lib/unread';
 import { pendingReviewCount } from '@/lib/pendingReviews';
 import { PushNotificationManager } from '@/components/PushNotificationManager';
 import { NotificationBell } from '@/components/NotificationBell';
 import { UserMenu } from '@/components/UserMenu';
 
-export async function Header() {
+export async function Header({ viewer }: { viewer: ViewerAccess }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const userId = viewer.userId;
 
-  const unreadCount = user ? (await unreadConversationIds(supabase, user.id)).size : 0;
-  const pendingReviews = user ? await pendingReviewCount(supabase, user.id) : 0;
+  const unreadCount = userId ? (await unreadConversationIds(supabase, userId)).size : 0;
+  const pendingReviews = userId ? await pendingReviewCount(supabase, userId) : 0;
 
-  const { count: pendingEscrows } = user
+  const { count: pendingEscrows } = userId
     ? await supabase
         .from('escrow_transactions')
         .select('*', { count: 'exact', head: true })
-        .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+        .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
         .not('status', 'in', '(completed,cancelled,disputed)')
     : { count: 0 };
 
-  let isAdmin = false;
-  let isDealer = false;
-  let businessTrack = false;
-  let buybackOpen = false;
-  if (user) {
-    const { data: prof } = await supabase.from('profiles').select('role, member_tier, account_type, business_kind').eq('id', user.id).maybeSingle();
-    const p = prof as { role?: string; member_tier?: string; account_type?: string; business_kind?: string | null } | null;
-    isAdmin = p?.role === 'admin';
-    isDealer = (await getDealerForUser(user.id)) !== null;
-    // 業者トラック（プロ・加盟店・有料会員・本部）だけに買取系を見せる。個人は対象外。
-    businessTrack = p?.account_type === 'business' || isDealer || isAdmin || p?.member_tier === 'paid';
-    // 買取加盟（全開放）：買取募集からの加盟・加盟店・有料会員・本部。
-    buybackOpen = p?.business_kind === 'buyback' || isDealer || isAdmin || p?.member_tier === 'paid';
-  }
-  const skillTrack = businessTrack && !buybackOpen;
+  const { isAdmin, isDealer, businessTrack, buybackOpen, skillTrack } = viewer;
   // ログイン済みの一般会員には加盟店募集を出さない（フッターと同じ考え方）。
-  const hideBiz = !!user && !businessTrack;
+  const hideBiz = viewer.loggedIn && !businessTrack;
 
   return (
     <header className="site-header sticky top-0 z-40 border-b-[3px] border-mustard-500 bg-white/95 backdrop-blur">
@@ -69,9 +53,9 @@ export async function Header() {
               掲載店募集
             </Link>
           )}
-          {user ? (
+          {userId ? (
             <>
-              <NotificationBell userId={user?.id} />
+              <NotificationBell userId={userId} />
               <Link href="/sell" className="btn-accent whitespace-nowrap">
                 <PlusCircle className="h-4 w-4" /> 出品する
               </Link>
