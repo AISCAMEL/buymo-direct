@@ -29,8 +29,6 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
     heading: '掲載店・加盟店',
     links: [
       { label: '掲載店募集（販売店の掲載）', href: '/for-shops', biz: true, hideForAdmin: true },
-      { label: 'FC加盟店募集', href: '/fc', biz: true },
-      { label: 'FC無料オンライン説明会', href: '/seminar', biz: true },
     ],
   },
   {

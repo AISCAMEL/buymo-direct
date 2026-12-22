@@ -14,7 +14,7 @@ function reset(messages = []) {
   state = {
     messages,
     insertCalls: 0,
-    control: { insertDelay: 0, insertFails: false, uploadFails: false },
+    control: { insertDelay: 0, insertFails: false, uploadFails: false, uploadTampered: false },
     conv: {
       id: CONV, listing_id: LISTING, buyer_id: BUYER, seller_id: SELLER, case_id: null,
       last_message_at: '2020-01-01T00:00:00Z', created_at: '2020-01-01T00:00:00Z',
@@ -25,11 +25,20 @@ function reset(messages = []) {
 }
 reset();
 
-const readBody = (req) => new Promise((resolve) => {
+const files = new Map(); // 保存したファイルの中身（パス → バイト列）
+const readRaw = (req) => new Promise((resolve) => {
   const chunks = [];
   req.on('data', (c) => chunks.push(c));
-  req.on('end', () => { const s = Buffer.concat(chunks).toString(); try { resolve(JSON.parse(s)); } catch { resolve(null); } });
+  req.on('end', () => resolve(Buffer.concat(chunks)));
 });
+const readBody = async (req) => { try { return JSON.parse((await readRaw(req)).toString()); } catch { return null; } };
+/** multipart/form-data から、いちばん後ろの部分（ファイル）の中身を取り出す */
+function fileOf(raw) {
+  const boundary = raw.subarray(0, raw.indexOf('\r\n'));
+  const end = raw.lastIndexOf(boundary);
+  const start = raw.lastIndexOf('\r\n\r\n', end) + 4;
+  return raw.subarray(start, end - 2);
+}
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://mock');
@@ -41,6 +50,14 @@ http.createServer(async (req, res) => {
     res.end(req.method === 'HEAD' || status === 204 ? undefined : JSON.stringify(body));
   };
   if (req.method === 'OPTIONS') return send(200, {});
+  const storage = new URL(req.url, 'http://mock').pathname.match(/^\/storage\/v1\/object\/(public\/)?(.+)$/);
+  if (storage && req.method === 'POST') {
+    const raw = await readRaw(req);
+    if (state.control.uploadFails) return send(400, { message: 'mime type not supported' });
+    files.set(storage[2], state.control.uploadTampered ? Buffer.from('MZ-not-a-picture') : fileOf(raw));
+    return send(200, { Key: storage[2] });
+  }
+  if (storage && files.has(storage[2])) { res.writeHead(200, { 'content-type': 'application/octet-stream' }); return res.end(files.get(storage[2])); }
   const body = ['POST', 'PATCH', 'PUT'].includes(req.method) ? await readBody(req) : null;
   // トークンは「利用者ID」そのもの（テストのログイン状態）
   const uid = (req.headers.authorization ?? '').replace('Bearer ', '').split('.')[1] ?? null;
@@ -55,7 +72,6 @@ http.createServer(async (req, res) => {
   if (path === '/auth/v1/user') {
     return uid ? send(200, { id: uid, aud: 'authenticated', email: 'test@example.com', user_metadata: {}, app_metadata: {} }) : send(401, { message: 'no session' });
   }
-  if (path.startsWith('/storage/v1/object/')) return state.control.uploadFails ? send(400, { message: 'mime type not supported' }) : send(200, { Key: path });
 
   if (path === '/rest/v1/conversations') {
     if (req.method === 'PATCH') { Object.assign(state.conv, body); return send(204); }

@@ -22,6 +22,10 @@ async function login(page: Page, uid = BUYER) {
   await page.context().addCookies([{ name: 'sb-127-auth-token', value: `base64-${enc(session)}`, domain: 'localhost', path: '/' }]);
 }
 
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(12)]);
+const pick = (page: Page, name: string, mimeType: string, buffer: Buffer) => page.locator('input[type=file]').setInputFiles({ name, mimeType, buffer });
+
 const many = (n: number) => Array.from({ length: n }, (_, i) => ({
   id: `dddddddd-0000-4000-8000-${String(i).padStart(12, '0')}`, conversation_id: CONV, sender_id: i % 2 ? BUYER : SELLER,
   body: `過去のメッセージ${i + 1}`, attachment_url: null, created_at: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(),
@@ -171,12 +175,46 @@ test('保存後に通信が切れても入力は残り、再送しても二重�
 test('画像のアップロードに失敗したら送らずに理由を表示し、文面と添付は残る', async ({ page }) => {
   await post('/__control', { uploadFails: true });
   await page.goto(THREAD);
-  await page.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+  await page.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
   await input(page).fill('画像つき');
   await sendBtn(page).click();
   await expect(page.getByRole('alert').filter({ hasText: '画像をアップロードできませんでした' })).toBeVisible();
   await expect(input(page)).toHaveValue('画像つき');
   await expect(page.getByAltText('添付プレビュー')).toBeVisible();
+  expect((await state()).insertCalls).toBe(0);
+});
+
+test('写真と動画：プレビューを確かめてから送ると、会話に表示される', async ({ page }) => {
+  await page.goto(THREAD);
+  await pick(page, 'a.png', 'image/png', PNG);
+  await expect(page.getByAltText('添付プレビュー')).toBeVisible();
+  await sendBtn(page).click();
+  await expect(page.getByAltText('添付画像')).toHaveCount(1);
+  await pick(page, 'IMG_1.MOV', 'video/quicktime', MP4);
+  await expect(page.locator('video[aria-label="添付プレビュー"]')).toBeVisible();
+  await sendBtn(page).click();
+  await expect(page.locator('video[aria-label="添付動画"]')).toHaveCount(1);
+  const s = await state();
+  expect(s.messages[0].attachment_url).toContain(`/chat-images/${CONV}/`);
+  expect(s.messages[1].attachment_url).toContain(`/listing-images/${BUYER}/chat/${CONV}/`);
+});
+
+test('実行ファイルと、名前だけ写真に変えたファイルは選んだ時点で断る', async ({ page }) => {
+  await page.goto(THREAD);
+  await pick(page, 'a.exe', 'application/x-msdownload', Buffer.from('MZ-exe-exe-exe'));
+  await expect(page.getByRole('alert').filter({ hasText: '送れるのは写真' })).toBeVisible();
+  await pick(page, 'a.png', 'image/png', Buffer.from('MZ-exe-exe-exe'));
+  await expect(page.getByRole('alert').filter({ hasText: 'ファイルの中身が写真・動画ではない' })).toBeVisible();
+  await expect(page.getByAltText('添付プレビュー')).toHaveCount(0);
+  await expect(sendBtn(page)).toBeDisabled();
+});
+
+test('保存された中身が写真でなければ、サーバー側でも断る', async ({ page }) => {
+  await post('/__control', { uploadTampered: true });
+  await page.goto(THREAD);
+  await pick(page, 'a.png', 'image/png', PNG);
+  await sendBtn(page).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'ファイルの中身が写真・動画ではない' })).toBeVisible();
   expect((await state()).insertCalls).toBe(0);
 });
 

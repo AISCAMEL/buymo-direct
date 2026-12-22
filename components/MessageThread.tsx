@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
-import { Send, ChevronDown, ImagePlus, X, Sparkles, Loader2 } from 'lucide-react';
+import { Send, ChevronDown, ImagePlus, FileText, X, Sparkles, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sendMessage } from '@/app/messages/[id]/actions';
 import { suggestReplies } from '@/app/messages/[id]/ai-reply';
 import { formatDateTime } from '@/lib/format';
 import { mergeMessages, newMessageId, withTimeout } from '@/lib/message-thread';
+import { CHAT_ATTACH_ACCEPT, CHAT_ATTACH_HINT, SNIFF_ERROR, chatAttachmentView, chatStorageTarget, checkChatFile, sniffChatFile, type ChatAttachmentKind } from '@/lib/chat-attachment';
 import type { Message } from '@/lib/types';
 
 const QUICK_REPLIES: Record<'buyer' | 'seller', string[]> = {
@@ -26,9 +27,8 @@ const QUICK_REPLIES: Record<'buyer' | 'seller', string[]> = {
 };
 
 const SEND_TIMEOUT_MS = 30_000;
-const UPLOAD_TIMEOUT_MS = 60_000;
-// chat-images バケットの上限（supabase/migrations/20240003_chat_images.sql）
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const UPLOAD_TIMEOUT_MS: Record<ChatAttachmentKind, number> = { image: 60_000, video: 300_000 };
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 export function MessageThread({
   conversationId,
@@ -52,7 +52,7 @@ export function MessageThread({
   const [sending, setSending] = useState(false);
   // state の反映を待たずに連打を止める
   const sendingRef = useRef(false);
-  // 送信中・失敗した1通の番号とアップロード済みの画像。同じ内容の再送では使い回す（二重に届かないように）
+  // 送信中・失敗した1通の番号とアップロード済みの写真・動画。同じ内容の再送では使い回す（二重に届かないように）
   const draftRef = useRef<{ id: string; body: string; file: File | null; url: string | null } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,9 +63,10 @@ export function MessageThread({
   const [otherTyping, setOtherTyping] = useState(false);
   const [showNewMsg, setShowNewMsg] = useState(false);
 
-  // 画像添付
+  // 写真・動画の添付
   const [attachFile, setAttachFile] = useState<File | null>(null);
   const [attachPreview, setAttachPreview] = useState<string | null>(null);
+  const [attachKind, setAttachKind] = useState<ChatAttachmentKind>('image');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -197,19 +198,26 @@ export function MessageThread({
     typingTimeout.current = setTimeout(() => trackTyping(false), 2000);
   }
 
-  function onImagePick(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFilePick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      e.target.value = '';
-      setSendError('画像は5MBまで送れます。小さい画像を選んでください。');
+    const check = checkChatFile(file);
+    if (!check.ok) {
+      setSendError(check.error);
+      return;
+    }
+    // 名前や種類だけを変えた別のファイル（実行ファイルなど）を通さない
+    const head = await file.slice(0, 64).arrayBuffer().catch(() => null);
+    if (!head || sniffChatFile(new Uint8Array(head)) !== check.kind) {
+      setSendError(SNIFF_ERROR);
       return;
     }
     setSendError(null);
     if (attachPreview) URL.revokeObjectURL(attachPreview);
     setAttachFile(file);
     setAttachPreview(URL.createObjectURL(file));
-    e.target.value = '';
+    setAttachKind(check.kind);
   }
 
   function removeAttach() {
@@ -241,18 +249,22 @@ export function MessageThread({
     try {
       if (file && !draft.url) {
         const supabase = createClient();
-        const ext = file.type.split('/')[1] ?? 'jpg';
-        const path = `${conversationId}/${newMessageId()}.${ext}`;
-        const { error: upErr } = await withTimeout(
-          supabase.storage.from('chat-images').upload(path, file, { contentType: file.type }),
-          UPLOAD_TIMEOUT_MS
-        );
-        if (upErr) {
-          console.error('[messages] 画像のアップロードに失敗:', upErr.message);
-          setSendError('画像をアップロードできませんでした。通信状況と画像の形式（JPEG・PNGなど、5MBまで）を確認して、もう一度お試しください。');
+        const check = checkChatFile(file);
+        if (!check.ok) {
+          setSendError(check.error);
           return;
         }
-        draft.url = supabase.storage.from('chat-images').getPublicUrl(path).data.publicUrl;
+        const { bucket, path } = chatStorageTarget(check.kind, check.ext, { conversationId, userId: currentUserId, fileId: newMessageId() });
+        const { error: upErr } = await withTimeout(
+          supabase.storage.from(bucket).upload(path, file, { contentType: check.contentType }),
+          UPLOAD_TIMEOUT_MS[check.kind]
+        );
+        if (upErr) {
+          console.error('[messages] 添付のアップロードに失敗:', upErr.message);
+          setSendError(`${check.kind === 'video' ? '動画' : '画像'}をアップロードできませんでした。通信状況と形式・大きさ（${CHAT_ATTACH_HINT}）を確認して、もう一度お試しください。`);
+          return;
+        }
+        draft.url = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       }
 
       const res = await withTimeout(sendMessage(conversationId, body, draft.url, draft.id), SEND_TIMEOUT_MS);
@@ -314,6 +326,7 @@ export function MessageThread({
 
         {messages.map((m) => {
           const mine = m.sender_id === currentUserId;
+          const view = chatAttachmentView(m.attachment_url, SUPABASE_URL);
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div
@@ -321,11 +334,20 @@ export function MessageThread({
                   mine ? 'bg-navy-500 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-200'
                 }`}
               >
-                {m.attachment_url && (
-                  <a href={m.attachment_url} target="_blank" rel="noopener noreferrer" className="block mb-1.5">
+                {view === 'video' && (
+                  <div className="mb-1.5">
+                    <video src={m.attachment_url!} controls playsInline preload="metadata" aria-label="添付動画" className="max-h-60 w-full rounded-xl bg-black" />
+                    <a href={m.attachment_url!} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[11px] underline">再生できないときは動画を開く</a>
+                  </div>
+                )}
+                {view === 'file' && (
+                  <a href={m.attachment_url!} target="_blank" rel="noopener noreferrer" className="mb-1.5 flex items-center gap-1 underline"><FileText className="h-4 w-4" />添付ファイルを開く</a>
+                )}
+                {view === 'image' && (
+                  <a href={m.attachment_url!} target="_blank" rel="noopener noreferrer" className="block mb-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={m.attachment_url}
+                      src={m.attachment_url!}
                       alt="添付画像"
                       className="max-h-60 w-auto max-w-full rounded-xl object-contain hover:opacity-90"
                     />
@@ -385,20 +407,27 @@ export function MessageThread({
         </div>
       )}
 
-      {/* 画像プレビュー */}
+      {/* 写真・動画のプレビュー */}
       {attachPreview && (
         <div className="relative flex items-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={attachPreview} alt="添付プレビュー" className="h-16 w-24 rounded-lg object-cover" />
+          {attachKind === 'video' ? (
+            <video src={attachPreview} muted playsInline controls preload="metadata" aria-label="添付プレビュー" className="h-28 w-48 rounded-lg bg-black" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={attachPreview} alt="添付プレビュー" className="h-16 w-24 rounded-lg object-cover" />
+          )}
           <button
             type="button"
             onClick={removeAttach}
             disabled={sending}
             aria-label="添付を取り消す"
-            className="absolute left-20 top-1 rounded-full bg-black/60 p-0.5 text-white"
+            className="shrink-0 rounded-full bg-black/60 p-1 text-white"
           >
             <X className="h-3.5 w-3.5" />
           </button>
+          <p className="min-w-0 text-xs text-slate-500">
+            {sending && attachKind === 'video' ? '動画を送っています。大きい動画は数分かかることがあります。画面を閉じないでください。' : 'この内容で送ります。住所やナンバーなど、見せたくないものが写っていないか確認してください。'}
+          </p>
         </div>
       )}
 
@@ -463,23 +492,24 @@ export function MessageThread({
         onSubmit={handleSend}
         className="flex items-end gap-2 border-t border-slate-200 bg-white p-3"
       >
-        {/* 画像添付ボタン */}
+        {/* 写真・動画の添付ボタン */}
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={sending}
-          aria-label="画像を添付"
-          className="shrink-0 rounded-xl border border-slate-200 p-2.5 text-slate-400 hover:bg-slate-50 hover:text-navy-500 disabled:opacity-40"
-          title="画像を添付"
+          aria-label="写真・動画を添付"
+          className="flex shrink-0 flex-col items-center rounded-xl border border-slate-200 px-2 py-1.5 text-navy-600 hover:bg-slate-50 disabled:opacity-40"
+          title={CHAT_ATTACH_HINT}
         >
           <ImagePlus className="h-4 w-4" />
+          <span className="text-[10px] font-bold leading-tight">写真・動画</span>
         </button>
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={CHAT_ATTACH_ACCEPT}
           className="hidden"
-          onChange={onImagePick}
+          onChange={onFilePick}
         />
 
         <textarea
@@ -505,7 +535,7 @@ export function MessageThread({
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>
       </form>
-      <p className="hidden bg-white px-4 pb-2 text-[11px] text-slate-400 sm:block">Ctrl+Enter でも送信できます</p>
+      <p className="bg-white px-4 pb-2 text-[11px] text-slate-500">{CHAT_ATTACH_HINT}<span className="hidden sm:inline">　Ctrl+Enter でも送信できます</span></p>
       </div>
     </div>
   );
