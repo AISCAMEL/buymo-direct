@@ -1,0 +1,27 @@
+-- 20240815_rls_guards.sql の戻し。会員が直接書ける許可を元に戻す（管理者への自己昇格などの穴も元に戻るので、不具合のときだけ使う）。データは変えない。
+drop trigger if exists profiles_member_guard on public.profiles;
+drop trigger if exists dealers_member_guard on public.dealers;
+drop trigger if exists offers_member_guard on public.offers;
+drop function if exists public.profiles_member_guard();
+drop function if exists public.dealers_member_guard();
+drop function if exists public.offers_member_guard();
+drop function if exists public.rls_guard_is_member();
+drop policy if exists "escrow_insert_party" on public.escrow_transactions;
+create policy "escrow_insert_party" on public.escrow_transactions for insert with check (buyer_id = auth.uid() or seller_id = auth.uid());
+drop policy if exists "escrow_update_party" on public.escrow_transactions;
+create policy "escrow_update_party" on public.escrow_transactions for update using (buyer_id = auth.uid() or seller_id = auth.uid());
+drop policy if exists "Own KYC documents read" on public.kyc_documents;
+drop policy if exists "Own KYC documents" on public.kyc_documents;
+create policy "Own KYC documents" on public.kyc_documents using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own points read" on public.user_points;
+drop policy if exists "own points" on public.user_points;
+create policy "own points" on public.user_points for all using (user_id = auth.uid());
+drop policy if exists "own point tx read" on public.point_transactions;
+drop policy if exists "own point tx" on public.point_transactions;
+create policy "own point tx" on public.point_transactions for all using (user_id = auth.uid());
+drop policy if exists "own warranty read" on public.warranty_subscriptions;
+drop policy if exists "own warranty apply" on public.warranty_subscriptions;
+drop policy if exists "own warranty" on public.warranty_subscriptions;
+create policy "own warranty" on public.warranty_subscriptions for all using (user_id = auth.uid());
+drop view if exists public.rls_guard_version;
+notify pgrst, 'reload schema';

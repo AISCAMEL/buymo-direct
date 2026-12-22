@@ -8,6 +8,7 @@ import { recordDealerSaleCommission } from '@/lib/sale-commission';
 import { sendEmail, emailLayout, sendKycApprovedEmail } from '@/lib/email';
 import { after } from 'next/server';
 import { cancelEscrowTx, notifyPaymentHeld } from '@/lib/escrow-service';
+import { cancelEscrowContract } from '@/lib/contracts/service';
 import { escrowBuyerTotal } from '@/lib/escrow-total';
 import { escapeHtml } from '@/lib/ops-alert';
 import { createNotification } from '@/lib/notifications';
@@ -104,6 +105,7 @@ export async function adminCancelEscrow(escrowId: string) {
   });
   if (!r.error) {
     await logAdminAction(ctx, 'escrow.status.cancelled', 'escrow', escrowId);
+    await cancelEscrowContract(escrowId, `本部:${ctx.userId}`).catch((e) => console.error('[contracts] 契約書の取消に失敗:', e instanceof Error ? e.message : e));
   }
   revalidatePath(`/escrow/${escrowId}`);
   escrowBack(r.error);

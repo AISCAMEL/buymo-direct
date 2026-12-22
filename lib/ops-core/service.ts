@@ -329,7 +329,7 @@ export type ContractProvider = {
   send(k: Contract): Promise<{ provider_ref: string | null }>;
 };
 export const PROVIDERS: Record<string, ContractProvider> = {
-  manual: { key: 'manual', label: '書面のアップロードで記録（電子契約サービス未選定）', async send() { return { provider_ref: null }; } },
+  manual: { key: 'manual', label: '書面のアップロードで記録（電子契約は「電子契約」の画面）', async send() { return { provider_ref: null }; } },
 };
 export const providerFor = (key: string) => PROVIDERS[key] ?? PROVIDERS.manual;
 

@@ -6,6 +6,7 @@ import { escrowSubtotal } from '@/lib/escrow-total';
 import { expectedCharge } from '@/lib/escrow-payment';
 import { isPendingPayment, recalcEscrow } from '@/lib/escrow-service';
 import { dealKycBlock } from '@/lib/kyc-gate';
+import { escrowContractGate } from '@/lib/contracts/service';
 import { isCardAllowed, CARD_MAX_YEN } from '@/lib/constants';
 
 export async function POST(req: Request) {
@@ -78,6 +79,9 @@ export async function POST(req: Request) {
     if (re.error) return NextResponse.json({ error: re.error }, { status: 409 });
     ({ data: txRow, error: txErr } = await svc.from('escrow_transactions').select('*').eq('id', escrow_id).maybeSingle());
     if (txErr || !txRow) return NextResponse.json({ error: '取引情報の取得に失敗しました' }, { status: 500 });
+    // 売買契約書（電子契約）が完了しているか
+    const contract = await escrowContractGate(escrow_id, svc);
+    if (contract.active && !contract.ok) return NextResponse.json({ error: contract.message }, { status: 403 });
     tx = txRow;
   }
 

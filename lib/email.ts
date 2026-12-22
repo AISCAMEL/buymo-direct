@@ -37,6 +37,11 @@ export async function sendEmail(params: {
 
 const EMAIL_RETRY_MS = [700, 1800];
 
+/** 件名は HTML ではないので、本文用に無害化した文字（&amp; など）を元の文字に戻す。 */
+export function plainSubject(s: string): string {
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/[\r\n]+/g, ' ');
+}
+
 async function sendOnce(params: { subject: string; html: string }, to: string[], key: string): Promise<{ ok: boolean; error?: string; retry?: boolean }> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -50,7 +55,7 @@ async function sendOnce(params: { subject: string; html: string }, to: string[],
       body: JSON.stringify({
         from: process.env.EMAIL_FROM,
         to,
-        subject: params.subject,
+        subject: plainSubject(params.subject),
         html: params.html,
       }),
     });

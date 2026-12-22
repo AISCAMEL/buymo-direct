@@ -303,7 +303,7 @@ function ContractsTab({ snap, busy, run, mode, partnerName, appOf }: P & { mode:
   return (
     <section className="space-y-3">
       <h2 className="text-base font-bold">契約</h2>
-      <p className="text-sm text-slate-600">電子契約サービスは未選定のため、今は署名済みの書面（PDFなど）をアップロードして記録します。サービスが決まったら設定で切り替えられます。契約書の版：<b>{snap.settings.contract_template_version}</b>{/未確定|draft/.test(snap.settings.contract_template_version) ? <> <Undecided /></> : null}</p>
+      <p className="text-sm text-slate-600">電子契約は<a className="underline" href="/admin/contracts">「電子契約」の画面</a>で作って送ります。ここは、紙などで交わした契約書（PDFなど）をアップロードして記録するところです。契約書の版：<b>{snap.settings.contract_template_version}</b>{/未確定|draft/.test(snap.settings.contract_template_version) ? <> <Undecided /></> : null}</p>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (party) void run('createContract', { type, party_type: forApp ? 'application' : 'partner', party_id: party }, '契約の下書きを作りました'); }}>
         <select className="min-w-0 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" value={type} onChange={(e) => { setType(e.target.value as ContractType); setParty(''); }} aria-label="契約の種類">
           {(Object.keys(CONTRACT_TYPE_LABEL) as ContractType[]).map((k) => <option key={k} value={k}>{CONTRACT_TYPE_LABEL[k]}</option>)}
@@ -417,8 +417,8 @@ function SettingsTab({ snap, busy, run }: P) {
         {field('tax_rate_pct', '消費税率（%）', undefined, 'number')}
         {field('contract_template_version', '契約書の版', '法務の確認が済んだら版の名前を変える')}
         <label className="grid gap-1 text-sm"><span className="font-semibold">電子契約サービス</span>
-          <select className={input} value={f.contract_provider} onChange={(e) => setF({ ...f, contract_provider: e.target.value })}><option value="manual">未選定（署名済み書面をアップロード）</option></select>
-          <span className="text-xs text-slate-500">サービスが決まったら、つなぎ込みを足して選べるようにします</span>
+          <select className={input} value={f.contract_provider} onChange={(e) => setF({ ...f, contract_provider: e.target.value })}><option value="manual">BUYMOの電子契約／紙の契約書を記録</option></select>
+          <span className="text-xs text-slate-500">外部のサービスは使わず、「電子契約」の画面で送ります</span>
         </label>
         {field('acc_receivable', '勘定科目：売掛金', '税理士の確認前の案')}
         {field('acc_revenue', '勘定科目：売上')}

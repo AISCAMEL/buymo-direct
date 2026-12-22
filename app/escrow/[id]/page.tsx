@@ -19,6 +19,8 @@ import { ExportButton } from '@/components/ExportButton';
 import { ESCROW_NEXT_ACTION as NEXT_ACTION } from '@/lib/escrow';
 import { escrowBuyerTotal, escrowSubtotal, splitInTwo } from '@/lib/escrow-total';
 import { dealKycBlock } from '@/lib/kyc-gate';
+import { escrowContractGate } from '@/lib/contracts/service';
+import { StartEscrowContract } from '@/components/contracts/StartEscrowContract';
 import { createServiceClient } from '@/lib/supabase/service';
 import { judgeTitleTransfer } from '@/lib/title-region';
 import { defaultTitleService, isKeiBody, titleOptionOf, titleServiceChoices, titleServiceFee, titleServiceLabel } from '@/lib/title-service';
@@ -106,7 +108,10 @@ export default async function EscrowPage({ params }: { params: Params }) {
   const kycBlock = status === 'initiated' && !paid1
     ? await dealKycBlock(createServiceClient(), { buyerId: tx.buyer_id, sellerId: tx.seller_id, listingId: tx.listing_id, viewerId: user.id })
     : null;
-  const canPay = status === 'initiated' && isBuyer && hasConsent && !kycBlock;
+  // 売買契約書（電子契約）。まだ使っていないとき・加盟店の車は active:false で、これまでの流れのまま
+  const contract = await escrowContractGate(id);
+  const contractOk = !contract.active || contract.ok || paid1;
+  const canPay = status === 'initiated' && isBuyer && hasConsent && !kycBlock && contractOk;
   const editable = status === 'initiated' && isBuyer && !transferReported && !installmentLocked;
 
   const next = NEXT_ACTION[status];
@@ -295,6 +300,16 @@ export default async function EscrowPage({ params }: { params: Params }) {
       {/* 購入前の重要事項同意（必須）。同意するまで支払いには進めない。 */}
       {status === 'initiated' && isBuyer && !hasConsent && (
         <EscrowConsentGate escrowId={id} escrowFee={tx.escrow_fee} sellerFee={sellerFeeAmt} />
+      )}
+
+      {/* 売買契約書（電子契約） */}
+      {contract.active && (contract.contract || status === 'initiated') && (
+        <div className="card p-6" data-part="escrow-contract">
+          <h2 className="mb-1 font-bold">売買契約書</h2>
+          {status === 'initiated' && contract.message && <p className="mb-3 text-sm text-slate-600">{contract.message}</p>}
+          {contract.contract && !(contract.stale && status === 'initiated') && <Link href={`/contracts/${contract.contract.id}`} className="btn-outline">契約書を開く</Link>}
+          {status === 'initiated' && !transferReported && (!contract.contract || contract.stale) && <StartEscrowContract escrowId={id} label={contract.contract ? '契約書を作り直す' : '契約書を作る'} />}
+        </div>
       )}
 
       {/* 入金（取引開始前・買主のみ・同意後）：支払い方法選択＋Square決済 */}
