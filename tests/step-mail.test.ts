@@ -253,17 +253,23 @@ test('担当者の停止は送信待ちにも効き、管理画面の「再送�
   assert.equal(x.s.mails.length, 0);
 });
 
-test('これまでの声かけメールと二重に送らない（始めた後の車買取はステップメールが担当）', async () => {
+test('これまでの声かけメールと二重に送らない・始める前に提示した案件へまとめて送らない', async () => {
   const x = setup();
   await x.add({ status: 'quoted' }, 2 * DAY);
-  const old = await x.add({ status: 'quoted' }, 14 * DAY);
+  await x.add({ status: 'quoted' }, 14 * DAY);
+  await x.add({ status: 'quoted', kind: 'haisha' }, 14 * DAY);
   const haisha = await x.add({ status: 'quoted', kind: 'haisha' }, 2 * DAY);
   await runFollowups(x.deps);
-  assert.deepEqual([...new Set(x.store.jobs.filter((j) => j.kind === 'followup_email').map((j) => j.lead_id))].sort(), [old.id, haisha.id].sort());
+  assert.deepEqual(x.store.jobs.filter((j) => j.kind === 'followup_email').map((j) => j.lead_id), [haisha.id]);
   const y = setup(); y.s.on = false;
   await y.add({ status: 'quoted' }, 2 * DAY);
+  await y.add({ status: 'quoted' }, 14 * DAY);
   await runFollowups(y.deps);
-  assert.equal(y.s.mails.length, 1, '止めているときは従来の声かけに戻る');
+  assert.equal(y.s.mails.length, 1, '止めているときは従来の声かけに戻る（過去の案件には送らない）');
+  const z = setup(); z.env.config = async () => { throw new Error('db'); };
+  await z.add({ status: 'quoted' }, 2 * DAY);
+  await runFollowups(z.deps);
+  assert.equal(z.s.mails.length, 0, '設定を確かめられないときは送らない');
 });
 
 test('設定：本番以外・環境変数・管理画面で止まり、再開したら以後の案件だけ', () => {

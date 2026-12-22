@@ -461,8 +461,11 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
   const { startUtc, date } = jstParts(now);
   const items: DigestItem[] = [];
   let followups = 0;
-  // 車買取で、ステップメールを始めたあとに提示した案件は、声かけをステップメール（提示から2日・5日）に任せる（二重に送らない）
-  const stepSince = await deps.step?.config().then((c) => (c.on ? c.since : null)).catch(() => null) ?? null;
+  // 車買取の声かけはステップメール（提示から2日・5日）に任せる（二重に送らない）。
+  // また、ステップメールを始める前に提示した案件には声かけもしない（止まっていた定期処理が動き出したときに、過去の案件へまとめて送らないため）。
+  // 設定を確かめられないときは、お客様へは送らない（社内リマインドは続ける）
+  const step = deps.step ? await deps.step.config().catch(() => null) : undefined;
+  const mayFollow = (l: Lead) => step === undefined || (!!step && !(step.on && l.kind === 'kaitori') && Date.parse(l.status_at) >= Date.parse(step.since));
   for (const l of await deps.store.listLeads(OPEN_STATUSES, 500)) {
     if (blockedMark(l)) continue; // ブロック済みの相手には声かけしない・社内リマインドにも出さない
     const since = (now.getTime() - new Date(l.status_at).getTime()) / DAY;
@@ -473,7 +476,7 @@ export async function runFollowups(deps: Deps): Promise<{ ready: boolean; digest
       // 担当者が「後追いを止める」を押した案件には、お客様への声かけメールを送らない（社内リマインドは続ける）
       let rec = { ...(l.followups ?? {}) };
       for (const [step, d] of [['q2', 2], ['q5', 5]] as const) {
-        if (since >= d && l.email_norm && !followupsStopped(l) && !(stepSince && l.kind === 'kaitori' && Date.parse(l.status_at) >= Date.parse(stepSince))) {
+        if (since >= d && l.email_norm && !followupsStopped(l) && mayFollow(l)) {
           const j = await deps.store.enqueue({ lead_id: l.id, kind: 'followup_email', dedupe_key: `followup:${step}:${l.id}:${l.status_at}`, payload: { step, to: l.email_norm } }, now);
           // 2日目・5日目が同じ日に重なっても、両方の記録が残るように積み上げる
           if (j) { followups++; rec = { ...rec, [step]: now.toISOString() }; await deps.store.updateLead(l.id, { followups: rec }, now); }
