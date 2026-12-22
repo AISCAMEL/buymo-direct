@@ -5,6 +5,9 @@ import { ReportButton } from '@/components/ReportButton';
 import { BlockButton } from '@/components/BlockButton';
 import { createClient } from '@/lib/supabase/server';
 import { MessageThread } from '@/components/MessageThread';
+import { createServiceClient } from '@/lib/supabase/service';
+import { loadLocationSummary } from '@/lib/viewing-location-server';
+import { ViewingLocationPanel } from '@/components/ViewingLocationPanel';
 import { SchedulePanel } from '@/components/SchedulePanel';
 import type { Appointment } from '@/lib/appointments';
 import { createEscrow } from '@/app/escrow/actions';
@@ -78,6 +81,11 @@ export default async function ThreadPage({ params, searchParams }: { params: Par
   } catch {
     appointment = null;
   }
+
+  // 確定した予定の正確な場所（買い手には住所を渡さず、承認されているかだけを渡す）
+  const location = appointment?.status === 'confirmed'
+    ? await loadLocationSummary(createServiceClient(), user.id, appointment.id)
+    : null;
 
   // ブロック状態（自分→相手 / どちらか向き）。テーブル未導入でも壊れないよう握りつぶし。
   const other = isBuyer ? conv.seller_id : conv.buyer_id;
@@ -154,6 +162,9 @@ export default async function ThreadPage({ params, searchParams }: { params: Par
       {!kase && (
         <div className="mb-3">
           <SchedulePanel conversationId={id} appointment={appointment} currentUserId={user.id} />
+          {appointment && location?.enabled && (
+            <ViewingLocationPanel appointmentId={appointment.id} isSeller={!isBuyer} summary={location.summary} />
+          )}
         </div>
       )}
 

@@ -154,7 +154,7 @@ export function ChatAndVisitGuide() {
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-600">
             <li>車両ページに出るのは都道府県までです。承認の前にチャットで伝えるのは、市区町村までにしてください。</li>
             <li>チャットの「日程調整」で候補日時を出し、相手が選ぶと確定します。確定した予定は、どちらからでも取り消せます。</li>
-            <li>正確な場所は、日程が確定してから売り手がチャットで伝えます。</li>
+            <li>正確な場所と地図は、日程の確定後に売り手が承認したときだけ、買い手のチャット画面に表示されます。売り手はいつでも取り消せます。期限が過ぎると見られなくなり、買い手が見た日時は売り手に表示されます。</li>
           </ul>
           <p className="mt-3 text-sm font-bold text-navy-800">安全のために</p>
           <ul className="mt-1 list-disc space-y-1.5 pl-5 text-sm text-slate-600">

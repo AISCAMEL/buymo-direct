@@ -13,6 +13,7 @@ let state;
 function reset(messages = []) {
   state = {
     messages,
+    tables: { appointments: [], viewing_locations: [], viewing_location_views: [] },
     insertCalls: 0,
     control: { insertDelay: 0, insertFails: false, uploadFails: false, uploadTampered: false },
     conv: {
@@ -65,7 +66,7 @@ http.createServer(async (req, res) => {
   const eq = (k) => url.searchParams.get(k)?.replace(/^eq\./, '');
   const path = url.pathname;
 
-  if (path === '/__reset') { reset(body?.messages); return send(200, {}); }
+  if (path === '/__reset') { reset(body?.messages); if (body?.appointments) state.tables.appointments = body.appointments; return send(200, {}); }
   if (path === '/__control') { Object.assign(state.control, body); return send(200, {}); }
   if (path === '/__state') return send(200, state);
 
@@ -95,6 +96,20 @@ http.createServer(async (req, res) => {
     }
     const rows = state.messages.filter((m) => !eq('id') || m.id === eq('id'));
     return send(200, rows);
+  }
+  // 日程と、現車確認の場所（場所の2つの表は service role だけが読み書きできる）
+  const table = state.tables[path.replace('/rest/v1/', '')];
+  if (table) {
+    if (path.includes('viewing_') && req.headers.apikey !== 'mock-service-key') return send(403, { code: '42501', message: 'permission denied' });
+    if (req.method === 'POST') {
+      const row = { id: `eeeeeeee-0000-4000-8000-${String(table.length).padStart(12, '0')}`, revoked_at: null, viewed_at: new Date().toISOString(), created_at: new Date().toISOString(), ...body };
+      table.push(row);
+      return send(201, [row]);
+    }
+    const rows = table.filter((r) => [...url.searchParams].every(([k, v]) => !(k in r) || (v.startsWith('eq.') ? String(r[k]) === v.slice(3) : v === 'is.null' ? r[k] == null : true)));
+    if (req.method === 'PATCH') { rows.forEach((r) => Object.assign(r, body)); return send(200, rows); }
+    const last = rows.at(-1);
+    return single ? send(last ? 200 : 406, last ?? { code: 'PGRST116', message: '0 rows' }) : send(200, rows);
   }
   if (path === '/rest/v1/rpc/mark_conversation_read') {
     if (uid === BUYER) state.conv.buyer_last_read_at = new Date().toISOString();
