@@ -10,6 +10,7 @@
  * 動作確認：?dry=1 を付けると送らずに対象だけ返す（同じ認証が必要）。
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isBusinessDay, jstParts, postSlack, reminderBlocks, slackWebhookUrl, type PendingRow } from '@/lib/kaitori-lead';
 import { emailLayout, opsEmail, sendEmail } from '@/lib/email';
@@ -27,6 +28,8 @@ export async function GET(req: NextRequest) {
   const provided = req.headers.get('x-alert-secret') ?? req.nextUrl.searchParams.get('secret');
   const ok = (cronSecret && auth === `Bearer ${cronSecret}`) || (alertSecret && provided === alertSecret);
   if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const stopped = cronStopped('kaitori-remind');
+  if (stopped) return stopped;
 
   const dry = req.nextUrl.searchParams.get('dry') === '1';
   const force = req.nextUrl.searchParams.get('force') === '1';
@@ -35,7 +38,7 @@ export async function GET(req: NextRequest) {
   if (!dry) {
     const deps = await liveDeps();
     let since: Date;
-    try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+    try { since = await cronStart('kaitori-remind'); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
     if (await deps.store.ready()) return NextResponse.json({ ok: true, mode: 'inquiries', ...(await runFollowups(deps, since)) });
     // まだ無いあいだは、送信失敗の再送（audit_logs）をしてから従来のリマインド
     await retryAuditFailures(deps, since).catch((e) => console.error('[kaitori-remind] 再送に失敗:', e));

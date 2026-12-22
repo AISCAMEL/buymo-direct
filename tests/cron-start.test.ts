@@ -49,5 +49,5 @@ test('声かけ：開始前に提示した案件には送らず、開始後に�
 
 test('過去分がたまる定期処理は、すべて開始日時の歯止めを通る', () => {
   for (const p of ['alert-check', 'lead-campaign', 'parts-auction-close', 'cron/listing-check', 'cron/inquiries', 'cron/kaitori-remind', 'cron/seller-journey', 'cron/marketing', 'cron/step-mail'])
-    assert.match(readFileSync(`app/api/${p}/route.ts`, 'utf8'), /await cronStart\(\)/, p);
+    assert.match(readFileSync(`app/api/${p}/route.ts`, 'utf8'), new RegExp(`await cronStart\\('${p.replace('cron/', '')}'\\)`), p);
 });

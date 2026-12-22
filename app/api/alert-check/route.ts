@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { cronStart } from '@/lib/cron-start';
 import { applyListingFilters } from '@/lib/listingQuery';
@@ -37,6 +38,8 @@ export async function GET(req: NextRequest) {
   if (!isVercelCron && !isManualCall) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const stopped = cronStopped('alert-check');
+  if (stopped) return stopped;
 
   // ─── サービスロールクライアント（RLS バイパス）─────────────────────────
   let supabase: ReturnType<typeof createServiceClient>;
@@ -58,7 +61,7 @@ export async function GET(req: NextRequest) {
 
   // 定期処理を動かし始める前の出品は「新着」に数えない（初回に過去分をまとめて知らせないため）
   let since: Date;
-  try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+  try { since = await cronStart('alert-check'); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
 
   const now = new Date().toISOString();
   const results: Array<{
