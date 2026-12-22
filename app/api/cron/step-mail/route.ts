@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const deps = await liveDeps();
   try {
     const dry = req.nextUrl.searchParams.get('dry') === '1';
-    if (!dry) await cronStart(); // 初めて動いた日時を記録（それより前からの案件には送らない）
+    if (!dry) await cronStart('step-mail'); // 初めて動いた日時を記録（それより前からの案件には送らない）
     return NextResponse.json(await runStepMail(deps, deps.step!, { dry }));
   } catch (e) {
     console.error('[step-mail] 定期処理に失敗:', e instanceof Error ? e.message : e);

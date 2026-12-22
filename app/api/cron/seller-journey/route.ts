@@ -6,6 +6,7 @@
  * 認証：Authorization: Bearer <CRON_SECRET>、または ?secret=<ALERT_CRON_SECRET>
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { liveCtx } from '@/lib/seller-journey/live';
 import { cronStart } from '@/lib/cron-start';
 import { tick } from '@/lib/seller-journey/service';
@@ -24,9 +25,11 @@ function cronAuthorized(req: NextRequest): boolean {
 
 export async function GET(req: NextRequest) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const stopped = cronStopped('seller-journey');
+  if (stopped) return stopped;
   const c = await liveCtx();
   if (!(await c.repo.ready())) return NextResponse.json({ ok: true, ready: false });
   let since: Date;
-  try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+  try { since = await cronStart('seller-journey'); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
   return NextResponse.json({ ok: true, ready: true, ...(await tick(c, undefined, since)) });
 }

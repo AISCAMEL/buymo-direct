@@ -322,3 +322,15 @@ test('自己点検がすべて通る', async () => {
   const r = await runStepSelfTest();
   assert.deepEqual(r.checks.filter((c) => !c.ok), []);
 });
+
+test('自動送信を始めた日：それより前に段階へ入った案件がたくさんあっても1通も送らず、始めたあとの案件だけに送る', async () => {
+  const x = setup();
+  const start = x.s.now; // 定期処理が初めて動いた日時
+  x.env.config = async () => stepConfig(null, { VERCEL_ENV: 'production' }, start);
+  for (let i = 0; i < 30; i++) await x.add(i % 2 ? { status: 'quoted' } : {}, (i % 10) * DAY + 1000);
+  for (let d = 0; d < 7; d++) { assert.equal((await x.run()).sent, 0); x.go(DAY); }
+  assert.equal(x.store.jobs.length, 0, '送信待ちにも入れない');
+  const fresh = await x.add({}, DAY);
+  await x.run();
+  assert.deepEqual(x.s.mails.map((m) => m.to), [fresh.email_norm]);
+});

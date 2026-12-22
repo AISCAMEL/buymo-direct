@@ -10,6 +10,7 @@
 //     か、cron の認証。カーメル側は受付IDから決まる id で登録するので何度実行しても二重にならない。
 //   毎日の cron（/api/cron/daily）から scope=live&dry=0 で呼び、連携開始後に取り込めていない分を再送する。
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isAdminUser } from '@/lib/admin';
 import { CARMEL_LIVE_FROM, listForCarmel, pushChunks, syncConfirmCode, type Scope } from '@/lib/carmel-buyback';
@@ -24,6 +25,9 @@ export async function GET(req: NextRequest) {
   const cron = process.env.CRON_SECRET, alert = process.env.ALERT_CRON_SECRET;
   const isCron = !!((cron && req.headers.get('authorization') === `Bearer ${cron}`) || (alert && (req.headers.get('x-alert-secret') ?? sp.get('secret')) === alert));
   if (!isCron && !(await isAdminUser())) return NextResponse.json({ error: '管理者のログインが必要です' }, { status: 401 });
+  // 秘密鍵での呼び出し（定期処理）だけを止める。管理者が画面から動かすのは今まで通り
+  const stopped = isCron ? cronStopped('carmel-sync') : null;
+  if (stopped) return stopped;
 
   const scope: Scope = sp.get('scope') === 'live' ? 'live' : sp.get('scope') === 'backfill' ? 'backfill' : 'all';
   const dry = sp.get('dry') !== '0';

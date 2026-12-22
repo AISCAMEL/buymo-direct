@@ -1,6 +1,7 @@
 // 日次のAI監視自動点検。runAiMonitor を実行し、最新結果を app_settings に記録する。
 // 認証：Bearer CRON_SECRET / x-alert-secret / ?secret=ALERT_CRON_SECRET、または管理者。
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { runAiMonitor } from '@/lib/monitor';
 import { setAppSetting } from '@/lib/settings';
 import { alertOps } from '@/lib/ops-alert';
@@ -22,6 +23,9 @@ export async function GET(req: NextRequest) {
   if (!authed(req) && !(await isAdminUser())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // 秘密鍵での呼び出し（定期処理）だけを止める。管理者が画面から動かすのは今まで通り
+  const stopped = authed(req) ? cronStopped('monitor') : null;
+  if (stopped) return stopped;
 
   const report = await runAiMonitor();
   // 記録用に軽量化して保存（要対応・注意のみ）。

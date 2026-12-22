@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { refreshVehicleModels } from '@/lib/models';
 
 // 車名マスタの自動更新（Vercel Cron または管理者が実行）。
@@ -18,6 +19,8 @@ export async function GET(req: Request) {
   if (!isVercelCron && !isManual) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const stopped = cronStopped('models-refresh');
+  if (stopped) return stopped;
 
   const result = await refreshVehicleModels();
   return NextResponse.json({ ok: true, ...result, refreshedAt: new Date().toISOString() });

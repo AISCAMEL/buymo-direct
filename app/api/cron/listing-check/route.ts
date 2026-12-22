@@ -4,6 +4,7 @@
 //   連絡先での誘導・極端に安い価格 … 非公開にして本部確認（出品者に通知）
 // 認証：Bearer CRON_SECRET / x-alert-secret / ?secret=ALERT_CRON_SECRET、または管理者。
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { beforeStart, cronStart } from '@/lib/cron-start';
 import { maskContacts } from '@/lib/moderation';
@@ -28,10 +29,13 @@ export async function GET(req: NextRequest) {
   if (!authed(req) && !(await isAdminUser())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // 秘密鍵での呼び出し（定期処理）だけを止める。管理者が画面から動かすのは今まで通り
+  const stopped = authed(req) ? cronStopped('listing-check') : null;
+  if (stopped) return stopped;
   // 定期実行では、動かし始める前からある出品は変えない・知らせない（件数だけ返す。本部は /admin/listing-checks で確認できる）
   let since: Date | null = null;
   if (authed(req)) {
-    try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+    try { since = await cronStart('listing-check'); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
   }
   const svc = createServiceClient();
   const checked = await checkAllListings(svc, ['active']);

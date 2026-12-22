@@ -7,6 +7,7 @@
  * 認証：Authorization: Bearer <CRON_SECRET>、または ?secret=<ALERT_CRON_SECRET>
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { liveDeps, processDue, runFollowups } from '@/lib/leads/pipeline';
 import { cronStart } from '@/lib/cron-start';
 import { retryAuditFailures } from '@/lib/leads/audit';
@@ -25,10 +26,12 @@ function cronAuthorized(req: NextRequest): boolean {
 
 export async function GET(req: NextRequest) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const stopped = cronStopped('inquiries');
+  if (stopped) return stopped;
   const deps = await liveDeps();
   // 定期処理を動かし始める前に失敗していた送信は、自動では再送しない（管理画面の「再送」から個別に送る）
   let since: Date;
-  try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+  try { since = await cronStart('inquiries'); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
   if (await deps.store.ready()) {
     const r = req.nextUrl.searchParams.get('followups') === '1' ? await runFollowups(deps, since) : { ready: true, due: await processDue(deps, 100, since) };
     // 申込に紐づかない送信（査定提示〜出品のお知らせ）の失敗は audit_logs に残るので、こちらも再送する

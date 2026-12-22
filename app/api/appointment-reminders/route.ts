@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createNotification } from '@/lib/notifications';
 import { formatDateTime } from '@/lib/format';
@@ -26,6 +27,8 @@ export async function GET(req: NextRequest) {
   const provided = req.headers.get('x-alert-secret') ?? req.nextUrl.searchParams.get('secret');
   const ok = (cronSecret && authHeader === `Bearer ${cronSecret}`) || (alertSecret && provided === alertSecret);
   if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const stopped = cronStopped('appointment-reminders');
+  if (stopped) return stopped;
 
   let svc: ReturnType<typeof createServiceClient>;
   try {

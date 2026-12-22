@@ -4,6 +4,7 @@
  * 認証：Authorization: Bearer <CRON_SECRET> または ?secret=<ALERT_CRON_SECRET>
  */
 import { NextRequest, NextResponse, after } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { cronStart } from '@/lib/cron-start';
 import { runMarketing } from '@/lib/marketing/run';
 
@@ -19,9 +20,11 @@ export async function GET(req: NextRequest) {
   if (!((cronSecret && auth === `Bearer ${cronSecret}`) || (alertSecret && provided === alertSecret))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  const stopped = cronStopped('marketing');
+  if (stopped) return stopped;
   const forceWeekly = req.nextUrl.searchParams.get('weekly') === '1';
   let since: Date;
-  try { since = await cronStart(); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+  try { since = await cronStart('marketing'); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
   // 文面づくりは時間がかかるため、応答を先に返して裏で最後まで行う（毎日のまとめ処理を待たせない）。?wait=1 なら終わるまで待つ
   if (req.nextUrl.searchParams.get('wait') === '1') return NextResponse.json(await runMarketing(new Date(), { forceWeekly, since }));
   after(async () => {

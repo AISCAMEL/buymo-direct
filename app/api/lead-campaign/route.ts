@@ -11,6 +11,7 @@
  * 認証（いずれか）: Authorization: Bearer <CRON_SECRET> / x-alert-secret / ?secret=<ALERT_CRON_SECRET>
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { cronStopped } from '@/lib/cron-gate';
 import { createServiceClient } from '@/lib/supabase/service';
 import { cronStart } from '@/lib/cron-start';
 import { createNotification } from '@/lib/notifications';
@@ -50,6 +51,8 @@ export async function GET(req: NextRequest) {
   const provided = req.headers.get('x-alert-secret') ?? req.nextUrl.searchParams.get('secret');
   const ok = (cronSecret && authHeader === `Bearer ${cronSecret}`) || (alertSecret && provided === alertSecret);
   if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const off = cronStopped('lead-campaign');
+  if (off) return off;
 
   let svc: ReturnType<typeof createServiceClient>;
   try {
@@ -82,7 +85,7 @@ export async function GET(req: NextRequest) {
 
   // 定期処理を動かし始める前に送る日が来ていた回は送らない（過去の申込へまとめて送らないため）
   let since: Date;
-  try { since = await cronStart(); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+  try { since = await cronStart('lead-campaign'); } catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
 
   const now = Date.now();
   let sent = 0;
