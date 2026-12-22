@@ -16,6 +16,7 @@ import {
   autoreplyEmail, autoreplyLine, customerSnapshot, digestText, followupEmail, internalSnapshot, opsEmail, slackNew,
   type CustomerSnapshot, type DigestItem, type InternalSnapshot,
 } from '@/lib/leads/messages';
+import { mailErrorJa } from '@/lib/email-error';
 import { isBusinessDay, jstParts } from '@/lib/kaitori-lead';
 import { blockChoices, blockedMark, findBlock, type BlockKind, type BlockStore, type BlockedMark, type InquiryBlock } from '@/lib/leads/blocks';
 
@@ -224,7 +225,7 @@ function autoreplyNote(jobs: Job[], hasEmail: boolean, replyKey?: string): strin
   if (!a) return hasEmail ? '自動返信なし' : 'メール未入力のため自動返信なし（電話・LINEで連絡）';
   if (a.status === 'sent') return '申込者へ自動返信メール送信済み';
   if (a.status === 'skipped') return `自動返信メールは送っていません（${a.last_error ?? '未設定'}）`;
-  return `自動返信メール未送信（${a.status}：再送待ち）`;
+  return `自動返信メール未送信（${a.last_error ? `${mailErrorJa(a.last_error)}・` : ''}${a.status === 'dead' ? '手動でご連絡ください' : '再送待ち'}）`;
 }
 
 async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult> {

@@ -10,6 +10,7 @@ import { computeFranchiseFee, type FranchisePaymentMethod } from '@/lib/franchis
 import { sendReceiptEmail } from '@/lib/email';
 import { alertOps } from '@/lib/ops-alert';
 import { findBlock } from '@/lib/leads/blocks';
+import { normEmail } from '@/lib/leads/types';
 import { readAttribution, attributionColumns } from '@/lib/attribution';
 
 /** 買取加盟の申込。加盟金を支払い方法に応じて算出して記録。 */
@@ -21,6 +22,10 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
   const method: FranchisePaymentMethod = String(formData.get('payment_method')) === 'card' ? 'card' : 'invoice';
   const contactName = String(formData.get('contact_name') || '').trim();
   if (!contactName) return { ok: false, error: 'ご担当者名をご入力ください。' };
+  // 受付メールは会員のメールに送る（LINE の仮のメールは送らないので確かめない）
+  const { contactValidationErrors } = await import('@/lib/contact-validation.server');
+  const [contactError] = await contactValidationErrors({ phone: formData.get('phone'), email: normEmail(user.email) });
+  if (contactError) return { ok: false, error: contactError };
 
   // 申込中が既にあれば二重作成しない
   const { data: existing } = await supabase

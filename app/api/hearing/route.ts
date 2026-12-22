@@ -5,6 +5,7 @@ import { alertOps } from '@/lib/ops-alert';
 import { createNotification } from '@/lib/notifications';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getDealerForUser } from '@/lib/dealer';
+import { checkPhone, PHONE_ERROR } from '@/lib/appraisal-input';
 import { saveHearing, listHearing, type HearingData } from '@/lib/hearing';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   if (!customerName && !tel) {
     return NextResponse.json({ error: 'お名前または連絡先を入力してください' }, { status: 400 });
   }
+  if (tel && !checkPhone(tel)) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
   const num = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 
   const res = await saveHearing({

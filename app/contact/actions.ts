@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED } from '@/lib/leads/types';
-import { checkEmail } from '@/lib/appraisal-input';
+import { checkEmail, EMAIL_ERROR } from '@/lib/appraisal-input';
 import { emailDomainError } from '@/lib/contact-validation.server';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 
@@ -40,7 +40,7 @@ export async function submitContact(input: {
   // 入力検証
   if (!name || name.length > 100) return { ok: false, error: 'お名前をご確認ください。' };
   if (!checkEmail(email) || email.length > 200)
-    return { ok: false, error: 'メールアドレスをご確認ください。' };
+    return { ok: false, error: EMAIL_ERROR };
   const emailError = await emailDomainError(email);
   if (emailError) return { ok: false, error: emailError };
   if (!message || message.length > 5000)

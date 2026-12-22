@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDealerForUser } from '@/lib/dealer';
 import { applyDealer } from '@/app/dealer/actions';
+import { PHONE_ERROR } from '@/lib/appraisal-input';
 import { PREFECTURES } from '@/lib/constants';
 import { PendingSubmitButton } from '@/components/admin/PendingSubmitButton';
 
@@ -21,7 +22,7 @@ export default async function DealerRegisterPage({ searchParams }: { searchParam
 
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
-          {error === 'input' ? '店舗名と都道府県を入れてください。' : '申し込みを保存できませんでした。時間をおいて、もう一度お試しください。'}
+          {error === 'input' ? '店舗名と都道府県を入れてください。' : error === 'phone' ? PHONE_ERROR : '申し込みを保存できませんでした。時間をおいて、もう一度お試しください。'}
         </p>
       )}
 

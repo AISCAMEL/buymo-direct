@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { checkPhone, PHONE_ERROR } from '@/lib/appraisal-input';
 import { isSmsConfigured, sendSms } from '@/lib/sms';
 
 function hashOtp(otp: string): string {
@@ -20,6 +21,7 @@ export async function sendPhoneOtp(
   if (!/^(\+81|0)\d{9,10}$/.test(normalised)) {
     return { error: '電話番号の形式が正しくありません（例: 090-1234-5678）' };
   }
+  if (!checkPhone(phone)) return { error: PHONE_ERROR };
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const otp_hash = hashOtp(otp);

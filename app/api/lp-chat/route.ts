@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { maskPhone } from '@/lib/leads/types';
-import { checkEmail, checkPhone, clip } from '@/lib/appraisal-input';
+import { checkEmail, checkPhone, clip, EMAIL_ERROR, PHONE_ERROR } from '@/lib/appraisal-input';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 import { genreLabel } from '@/lib/kaitori-genres';
 import { emailDomainError } from '@/lib/contact-validation.server';
@@ -25,8 +25,8 @@ export async function POST(req: Request) {
   const phone = b.phone ? checkPhone(b.phone) : null;
   const emailOk = checkEmail(b.email);
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください。' }, { status: 400 });
-  if (b.phone && !phone) return NextResponse.json({ error: '電話番号をご確認ください。' }, { status: 400 });
-  if (emailOk === false) return NextResponse.json({ error: 'メールアドレスをご確認ください。' }, { status: 400 });
+  if (b.phone && !phone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
+  if (emailOk === false) return NextResponse.json({ error: EMAIL_ERROR }, { status: 400 });
   const email = emailOk || null;
   if (email) {
     const emailError = await emailDomainError(email);

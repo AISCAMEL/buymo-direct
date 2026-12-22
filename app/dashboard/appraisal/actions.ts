@@ -24,6 +24,9 @@ export async function requestAppraisal(formData: FormData): Promise<void> {
   const condition = String(formData.get('condition') ?? 'good');
   const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string; phone?: string };
   const contactEmail = normEmail(user.email); // LINE ログインの仮のメールは null になる
+  // 自動返信は会員の連絡先に送る。架空の連絡先のままでは受け付けない
+  const { contactValidationErrors } = await import('@/lib/contact-validation.server');
+  if ((await contactValidationErrors({ phone: meta.phone, email: contactEmail })).length) redirect('/dashboard/appraisal?r=contact');
   const row = {
     user_id: user.id,
     maker,

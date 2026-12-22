@@ -41,6 +41,11 @@ export function checkVehicle(body: { maker?: unknown; model?: unknown; year?: un
   return { ok: true, value: { maker, model: clip(body.model, 80), year, mileageKm: Math.round(mileageKm), condition } };
 }
 
+/** 連絡先の入力エラー（どの申込フォームでも同じ文面にする） */
+export const PHONE_ERROR = '電話番号の桁数や数字をご確認ください。日本国内で使用中の番号を入力してください。';
+export const EMAIL_ERROR = 'メールアドレスの形式をご確認ください。example.com などのテスト用アドレスは使用できません。';
+export const EMAIL_DOMAIN_ERROR = 'このメールアドレスのドメインではメールを受信できません。別のメールアドレスを入力してください。';
+
 /** 電話番号：全角は半角にし、数字が 9〜15 桁あるか（+81・ハイフン・括弧・空白は許す） */
 export function checkPhone(v: unknown): string | null {
   const s = String(v ?? '').trim()

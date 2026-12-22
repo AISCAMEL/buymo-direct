@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { SocialLoginButtons } from '@/components/SocialLoginButtons';
+import { checkEmail, EMAIL_ERROR } from '@/lib/appraisal-input';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { safeRedirectPath } from '@/lib/safe-redirect';
 
@@ -48,6 +49,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
     try {
       if (mode === 'signup') {
+        if (!checkEmail(email)) { setError(EMAIL_ERROR); return; }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,

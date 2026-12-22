@@ -8,6 +8,7 @@ import { journeyConfig } from '@/lib/seller-journey/config';
 import { STAGE_LABEL, deadlines, photoChecklist, daysLeft, TIMING_LABEL } from '@/lib/seller-journey/core';
 import { quoteDefaults } from '@/lib/hq-pricing';
 import { formatYen } from '@/lib/format';
+import { mailErrorJa } from '@/lib/email-error';
 import {
   presentOfferAction, importPhotosAction, addStaffPhotoAction, reviewPhotoAction, presentTermsAction,
   startListingAction, markSoldAction, stopAction, updateCareAction,
@@ -173,7 +174,7 @@ export default async function JourneyAdminPage({ params, searchParams }: { param
       {j && (
         <section className="card grid gap-4 p-4 text-xs sm:grid-cols-2">
           <div><h3 className="mb-1 font-bold">出来事</h3><ul className="space-y-0.5">{(events ?? []).map((e: any, i: number) => <li key={i}>{fmt(e.at)}　{e.actor === 'customer' ? 'お客様' : e.actor === 'staff' ? '担当者' : '自動'}：{e.type}</li>)}</ul></div>
-          <div><h3 className="mb-1 font-bold">お知らせの送信</h3><ul className="space-y-0.5">{(notices ?? []).map((n: any) => <li key={n.dedupe_key}>{fmt(n.created_at)}　{n.channel}：{n.status}{n.last_error ? `（${n.last_error}）` : ''}　<span className="text-slate-400">{n.dedupe_key.split(':').slice(2, 4).join(':')}</span></li>)}</ul>
+          <div><h3 className="mb-1 font-bold">お知らせの送信</h3><ul className="space-y-0.5">{(notices ?? []).map((n: any) => <li key={n.dedupe_key}>{fmt(n.created_at)}　{n.channel}：{n.status}{n.last_error ? `（${mailErrorJa(n.last_error)}）` : ''}　<span className="text-slate-400">{n.dedupe_key.split(':').slice(2, 4).join(':')}</span></li>)}</ul>
             <p className="mt-1 text-slate-500">失敗した送信は <Link href="/admin/inquiries" className="underline">申込の一元管理</Link> の「送信失敗」から再送できます。</p></div>
         </section>
       )}

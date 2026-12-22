@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { alertOps } from '@/lib/ops-alert';
-import { checkPhone } from '@/lib/appraisal-input';
+import { checkPhone, PHONE_ERROR } from '@/lib/appraisal-input';
 import { contactValidationErrors } from '@/lib/contact-validation.server';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const phone = checkPhone(body.phone);
   const email = String(body.email ?? '').trim();
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone) return NextResponse.json({ error: '電話番号の桁数や数字をご確認ください。日本国内で使用中の番号を入力してください。' }, { status: 400 });
+  if (!phone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
   const contactErrors = await contactValidationErrors({ phone, email, requireOne: true });
   if (contactErrors.length) return NextResponse.json({ error: contactErrors[0] }, { status: 400 });
 

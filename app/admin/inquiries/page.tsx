@@ -7,7 +7,7 @@ import { liveTransport } from '@/lib/leads/transport';
 import { resendAuditFailure, resendInquiryJob } from './actions';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
 import { LeadCard } from './LeadCard';
-import { JOB, JOB_CLS, JOB_LABEL, fmt } from './labels';
+import { JOB, JOB_CLS, JOB_LABEL, fmt, jobNote } from './labels';
 import { manualSetup } from '@/lib/leads/setup';
 import { CopyTextButton } from '@/components/CopyTextButton';
 import { SupabaseBlockStore } from '@/lib/leads/blocks';
@@ -127,7 +127,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                   <span className="text-slate-500">{fmt(f.created_at)}</span>
                   <span className="font-bold">{JOB[f.kind] ?? f.kind}</span>
                   <span>{f.caseId ?? '—'} {f.name ?? ''}</span>
-                  <span className="text-xs text-red-700">{f.error}</span>
+                  <span className="text-xs text-red-700">{jobNote({ kind: f.kind, last_error: f.error })}</span>
                   <span className="text-xs text-slate-500">{f.attempts}回</span>
                   <form action={resendAuditFailure}><input type="hidden" name="id" value={f.id} /><button className="rounded border px-2 py-1 text-xs hover:bg-slate-50">再送</button></form>
                 </li>
@@ -148,7 +148,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                   <span className={`rounded px-2 py-0.5 text-xs ${JOB_CLS[j.status]}`}>{JOB_LABEL[j.status]}</span>
                   <span className="font-bold">{JOB[j.kind] ?? j.kind}</span>
                   <span>{l ? `${l.case_id ?? ''} ${l.name ?? ''}` : ''}</span>
-                  <span className="text-xs text-red-700">{j.last_error}</span>
+                  <span className="text-xs text-red-700">{jobNote(j)}</span>
                   <span className="text-xs text-slate-500">{j.attempts}回・次回 {fmt(j.next_attempt_at)}</span>
                   <form action={resendInquiryJob}><input type="hidden" name="id" value={j.id} /><button className="rounded border px-2 py-1 text-xs hover:bg-slate-50">今すぐ再送</button></form>
                 </li>

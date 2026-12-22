@@ -7,7 +7,7 @@ import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
 import { genreLabel } from '@/lib/kaitori-genres';
 import { findResent } from '@/lib/appraisal-dedupe';
-import { CONDITION_LABEL, checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
+import { CONDITION_LABEL, checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid, EMAIL_ERROR, PHONE_ERROR } from '@/lib/appraisal-input';
 import { lpMileageLabel, notifyCarmel } from '@/lib/carmel-buyback';
 import { emailDomainError } from '@/lib/contact-validation.server';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
@@ -81,8 +81,8 @@ export async function POST(req: Request) {
   const emailOk = checkEmail(body.email);
 
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
-  if (emailOk === false) return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
+  if (!phone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
+  if (emailOk === false) return NextResponse.json({ error: EMAIL_ERROR }, { status: 400 });
   const email = emailOk ?? '';
   if (email) {
     const emailError = await emailDomainError(email);

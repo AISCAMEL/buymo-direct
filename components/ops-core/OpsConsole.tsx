@@ -2,6 +2,7 @@
 // 申込・事業者区分・課金台帳・契約・口コミ・会計・通知・設定をひとつにまとめた運営画面。
 // mode="sandbox"：社内テスト（ブラウザ内だけ。本番DBに書かない・通知を送らない）
 // mode="live"：本番（管理者だけ。/api/ops 経由）
+import { mailErrorJa } from '@/lib/email-error';
 import { YenInput } from '@/components/YenInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Snapshot } from '@/lib/ops-core/rpc';
@@ -178,7 +179,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
                 <td className={`${td} whitespace-nowrap`}>{fmt(n.created_at)}</td>
                 <td className={td}><span className="whitespace-nowrap">{CHANNEL_LABEL[n.channel]}</span><div className="break-all text-xs text-slate-500">{n.to_address ?? '—'}</div></td>
                 <td className={td}><div className="font-medium">{n.subject}</div><details><summary className="cursor-pointer text-xs text-slate-500">本文</summary><pre className="whitespace-pre-wrap text-xs">{n.body}</pre></details></td>
-                <td className={td}><Pill tone={n.status === 'sent' ? 'green' : n.status === 'failed' ? 'red' : n.status === 'test' ? 'blue' : 'slate'}>{NOTIFY_STATUS_LABEL[n.status]}</Pill>{n.last_error ? <div className="mt-1 text-xs text-slate-500">{n.last_error}</div> : null}</td>
+                <td className={td}><Pill tone={n.status === 'sent' ? 'green' : n.status === 'failed' ? 'red' : n.status === 'test' ? 'blue' : 'slate'}>{NOTIFY_STATUS_LABEL[n.status]}</Pill>{n.last_error ? <div className="mt-1 text-xs text-slate-500">{mailErrorJa(n.last_error)}</div> : null}</td>
               </tr>
             ))}
           </Table>
