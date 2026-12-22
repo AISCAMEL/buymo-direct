@@ -227,6 +227,42 @@ test('出品ページの「見に行く」から開いたときも、文面は�
   expect((await state()).insertCalls).toBe(0);
 });
 
+test('現車確認の場所：承認の前は買い手に見えず、承認後に見ると記録が残り、取り消すと見えなくなる', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await post('/__reset', { appointments: [{
+    id: 'ffffffff-0000-4000-8000-000000000001', conversation_id: CONV, listing_id: LISTING, buyer_id: BUYER, seller_id: SELLER, kind: 'visit', status: 'confirmed',
+    proposed_slots: [], confirmed_slot: new Date(Date.now() + 86_400_000).toISOString(), note: null, proposed_by: BUYER, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+  }] });
+  const panel = page.getByTestId('viewing-location');
+  await page.goto(THREAD);
+  await expect(panel).toContainText('売り手が承認すると');
+  await expect(panel.getByRole('button', { name: '場所を見る' })).toHaveCount(0);
+
+  await login(page, SELLER);
+  await page.goto(THREAD);
+  await panel.getByLabel('住所・待ち合わせ場所').fill('テスト市テスト町1-2-3');
+  await panel.getByRole('button', { name: '承認して場所を見せる' }).click();
+  await expect(panel).toContainText('まだ見ていません');
+
+  await login(page, BUYER);
+  await page.goto(THREAD);
+  expect(await page.content(), '見る前のページには住所を含めない').not.toContain('テスト町1-2-3');
+  await panel.getByRole('button', { name: '場所を見る' }).click();
+  await expect(panel).toContainText('テスト町1-2-3');
+  expect((await state()).tables.viewing_location_views).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await login(page, SELLER);
+  await page.goto(THREAD);
+  await expect(panel).not.toContainText('まだ見ていません');
+  await panel.getByRole('button', { name: '場所の表示を取り消す' }).click();
+  await expect(panel).toContainText('前回の表示は取り消しました');
+  await login(page, BUYER);
+  await page.goto(THREAD);
+  await expect(panel).toContainText('売り手が場所の表示を取り消しました');
+  expect((await state()).tables.viewing_locations[0].address).toBeNull();
+});
+
 test('参加者以外はスレッドを開けない', async ({ page }) => {
   await login(page, 'aaaaaaaa-0000-4000-8000-000000000009');
   await page.goto(THREAD);

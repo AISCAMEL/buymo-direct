@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
+import { revokeForAppointment } from '@/lib/viewing-location-server';
 import { createNotification } from '@/lib/notifications';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -195,6 +196,9 @@ export async function cancelAppointment(formData: FormData): Promise<void> {
     .in('status', ['proposed', 'confirmed'])
     .select('id');
   if (error || !updated?.length) return;
+
+  // 予定をやめたら、承認済みの場所も見られなくする（住所も消す）
+  await revokeForAppointment(createServiceClient(), appointmentId).catch(() => false);
 
   const kindLabel = APPT_KIND_LABEL[(appt.kind as AppointmentKind) ?? 'visit'];
   await postScheduleMessage(supabase, appt.conversation_id, user.id, `❌ ${kindLabel}の予定をキャンセルしました。`);
