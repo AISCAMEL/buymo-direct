@@ -9,12 +9,18 @@ import { genreLabel } from '@/lib/kaitori-genres';
 import { findResent } from '@/lib/appraisal-dedupe';
 import { CONDITION_LABEL, checkDiagnosis, checkEmail, checkPhone, checkPhotos, checkVehicle, clip, isUuid } from '@/lib/appraisal-input';
 import { lpMileageLabel, notifyCarmel } from '@/lib/carmel-buyback';
+import { emailDomainError } from '@/lib/contact-validation.server';
+import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 受付後の送信（案件ボード・通知・カーメル連携）を after まで含めて終えられるように
 export const maxDuration = 60;
+const byIp = createAttemptLimiter({ max: 20, windowMs: 15 * 60_000 });
 
 // 正式査定の申込（未ログインでも可）。AI査定の車両情報・概算額を引き継いで受け付ける。
 export async function POST(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return NextResponse.json({ error: '送信の回数が多いため、しばらくおいてからお試しください。' }, { status: 429 });
+  byIp.fail(ip);
   const body = (await req.json().catch(() => ({}))) as {
     maker?: string;
     model?: string;
@@ -78,6 +84,10 @@ export async function POST(req: Request) {
   if (!phone) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
   if (emailOk === false) return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
   const email = emailOk ?? '';
+  if (email) {
+    const emailError = await emailDomainError(email);
+    if (emailError) return NextResponse.json({ error: emailError }, { status: 400 });
+  }
 
   // ログイン中ならユーザー紐付け
   let userId: string | null = null;

@@ -17,6 +17,20 @@ export function regionOf(pref: string | null | undefined): string | null {
   return REGIONS.find((r) => r.prefs.includes(pref))?.name ?? null;
 }
 
+export function dealerEmptyMessage(prefecture?: string, region?: string): string {
+  if (prefecture) return `${prefecture}の掲載店・加盟店は、まだありません。`;
+  if (region) return `${region}の掲載店・加盟店は、まだありません。`;
+  return '現在、掲載店・加盟店はありません。';
+}
+
+export function filterDealersByArea<T extends { prefecture: string | null }>(rows: T[], prefecture?: string, region?: string): T[] {
+  return rows.filter((dealer) => {
+    if (prefecture) return dealer.prefecture === prefecture;
+    if (region) return regionOf(dealer.prefecture) === region;
+    return true;
+  });
+}
+
 /** 加盟店を地方 → 都道府県の順に並べてグループ化（都道府県が未設定の店は「その他」） */
 export function groupByRegion<T extends { prefecture: string | null }>(rows: T[]): { region: string; items: T[] }[] {
   const order = REGIONS.flatMap((r) => r.prefs);

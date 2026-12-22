@@ -1,9 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED } from '@/lib/leads/types';
+import { checkEmail } from '@/lib/appraisal-input';
+import { emailDomainError } from '@/lib/contact-validation.server';
+import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 const CATEGORY_LABELS: Record<string, string> = {
   general: '一般的なお問い合わせ',
@@ -17,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export type ContactResult = { ok: boolean; error?: string; caseId?: string | null; mail?: MailState; member?: boolean };
+const byIp = createAttemptLimiter({ max: 15, windowMs: 15 * 60_000 });
 
 export async function submitContact(input: {
   name: string;
@@ -24,6 +29,9 @@ export async function submitContact(input: {
   category: string;
   message: string;
 }): Promise<ContactResult> {
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return { ok: false, error: '送信の回数が多いため、しばらくおいてからお試しください。' };
+  byIp.fail(ip);
   const name = (input.name ?? '').trim();
   const email = (input.email ?? '').trim();
   const category = CATEGORY_LABELS[input.category] ? input.category : 'general';
@@ -31,8 +39,10 @@ export async function submitContact(input: {
 
   // 入力検証
   if (!name || name.length > 100) return { ok: false, error: 'お名前をご確認ください。' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200)
+  if (!checkEmail(email) || email.length > 200)
     return { ok: false, error: 'メールアドレスをご確認ください。' };
+  const emailError = await emailDomainError(email);
+  if (emailError) return { ok: false, error: emailError };
   if (!message || message.length > 5000)
     return { ok: false, error: 'お問い合わせ内容をご確認ください。' };
 

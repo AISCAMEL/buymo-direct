@@ -1,10 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
 import { BLOCK_KIND_LABEL, findBlock } from '@/lib/leads/blocks';
 import { createNotification } from '@/lib/notifications';
+import { contactValidationErrors } from '@/lib/contact-validation.server';
+import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 申込の動線は2つに分かれている（混ぜない）。
 // - 掲載店（Direct側）: source=for-shops / wish=dealer_listing
@@ -14,6 +17,7 @@ const DEALER_SOURCES = new Set(['for-shops', 'fc', 'fc-seminar', 'fc-lp', 'recru
 const FRANCHISE_SOURCES = new Set(['fc', 'fc-seminar', 'fc-lp']);
 /** /lp/fc の資料請求・個別相談。会社名・エリアは任意、電話は必須。案内文は「資料をお送りする」前提。 */
 const FC_LP_SOURCE = 'fc-lp';
+const byIp = createAttemptLimiter({ max: 15, windowMs: 15 * 60_000 });
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -125,6 +129,9 @@ async function notifyLead(params: {
 
 /** 加盟店・プロ希望フォームの送信（未ログインでも可・service roleで保存）。 */
 export async function submitLead(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return { ok: false, error: '送信の回数が多いため、しばらくおいてからお試しください。' };
+  byIp.fail(ip);
   const name = String(formData.get('name') || '').trim();
   const email = String(formData.get('email') || '').trim();
   const phone = String(formData.get('phone') || '').trim() || null;
@@ -155,6 +162,8 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
 
   // ハニーポット（ボット対策）：人間には見えない項目が埋まっていたら無視（成功扱い）
   if (String(formData.get('website') || '').trim() || String(formData.get('website2') || '').trim()) return { ok: true };
+  const contactErrors = await contactValidationErrors({ phone, email, requireOne: true });
+  if (contactErrors.length) return { ok: false, error: contactErrors[0] };
 
   let userId: string | null = null;
   try {

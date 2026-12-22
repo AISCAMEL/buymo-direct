@@ -1,4 +1,5 @@
 import { STAGES, STAGE_TEXT, type StatusCase } from '@/lib/case-status';
+import { formatReceiptNumber } from '@/lib/receipt';
 
 const yen = (n: number) => `${Math.round(n).toLocaleString('ja-JP')}円`;
 
@@ -9,7 +10,7 @@ export function StatusCard({ c }: { c: StatusCase }) {
     <div className="card space-y-3 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-lg font-black text-navy-800">{c.title}</p>
-        <p className="text-xs text-slate-500">{c.kind === 'board' ? `受付番号 ${c.id}` : c.no ? `受付番号 ${c.no}` : `受付 ${c.id}`}　{c.date}</p>
+        <p className="text-xs text-slate-500">{formatReceiptNumber(c.kind === 'board' ? c.id : c.no) ? `受付番号 ${formatReceiptNumber(c.kind === 'board' ? c.id : c.no)}` : ''}　{c.date}</p>
       </div>
       {c.step < 0 ? (
         <p className="rounded-lg bg-slate-100 p-3 text-sm font-bold text-slate-600">{STAGE_TEXT['見送り']}</p>

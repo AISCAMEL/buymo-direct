@@ -6,6 +6,7 @@ import {
   type Application, type ApplicationKind, type ApplicationStatus, type Contract, type ContractStatus, type ContractType,
   type LedgerEntry, type Notification, type NotifyChannel, type Partner, type PartnerClass, type Review, type ReviewStatus, type Screening, type Settings, type Vehicle,
 } from './types';
+import { checkEmail, checkPhone } from '@/lib/appraisal-input';
 
 export type Transport = { send(n: Notification): Promise<{ ok: boolean; error?: string }> };
 export type Ctx = { store: CoreStore; now: () => Date; actor: string; mode: 'test' | 'live'; transport?: Transport;
@@ -84,8 +85,8 @@ export function validateApply(i: ApplyInput): string[] {
   const e: string[] = [];
   if (!i.name?.trim()) e.push('お名前を入力してください');
   if (!normPhone(i.phone ?? null) && !normEmail(i.email ?? null)) e.push('電話番号かメールアドレスのどちらかを入力してください');
-  if (i.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(i.email.trim())) e.push('メールアドレスの形を確認してください');
-  if (i.phone && (normPhone(i.phone) ?? '').length < 10) e.push('電話番号の桁数を確認してください');
+  if (i.email && !checkEmail(i.email)) e.push('メールアドレスの形式をご確認ください。example.com などのテスト用アドレスは使用できません。');
+  if (i.phone && !checkPhone(i.phone)) e.push('電話番号の桁数や数字をご確認ください。');
   if (!i.vehicle?.maker?.trim() || !i.vehicle?.model?.trim()) e.push('メーカーと車種を入力してください');
   if (i.vehicle?.year != null && (i.vehicle.year < 1950 || i.vehicle.year > 2100)) e.push('年式を確認してください');
   if (i.kind === 'omakase' && !i.detail?.timing) e.push('売りたい時期を選んでください');

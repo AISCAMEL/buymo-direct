@@ -3,7 +3,7 @@ import { AREAS } from '@/lib/catalog';
 import Image from 'next/image';
 import { MapPin, Phone, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { REGIONS, groupByRegion, regionOf } from '@/lib/dealer-directory';
+import { REGIONS, dealerEmptyMessage, filterDealersByArea, groupByRegion, regionOf } from '@/lib/dealer-directory';
 import { OPERATOR } from '@/lib/operator';
 import { PhoneButton } from '@/components/PhoneButton';
 
@@ -37,7 +37,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
   })) as DealerCard[];
 
   const prefsWithDealers = new Set(all.map((d) => d.prefecture).filter(Boolean) as string[]);
-  const filtered = all.filter((d) => (prefecture ? d.prefecture === prefecture : region ? regionOf(d.prefecture) === region : true));
+  const filtered = filterDealersByArea(all, prefecture, region);
   const groups = groupByRegion(filtered);
 
   return (
@@ -107,7 +107,7 @@ export default async function DealersPage({ searchParams }: { searchParams: Prom
 
       {filtered.length === 0 ? (
         <div className="card cta-strong p-8 text-center">
-          <p className="font-bold">{prefecture ?? region ?? 'この地域'}の掲載店・加盟店は、まだありません。</p>
+          <p className="font-bold">{dealerEmptyMessage(prefecture, region)}</p>
           <p className="mt-1 text-sm text-slate-500">本部が直接ご相談をお受けします。無料の査定からどうぞ。</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/listings/valuation" className="btn-accent">無料で査定する</Link>

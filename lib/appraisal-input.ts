@@ -44,18 +44,40 @@ export function checkVehicle(body: { maker?: unknown; model?: unknown; year?: un
 /** 電話番号：全角は半角にし、数字が 9〜15 桁あるか（+81・ハイフン・括弧・空白は許す） */
 export function checkPhone(v: unknown): string | null {
   const s = String(v ?? '').trim()
-    .replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
+    .normalize('NFKC')
     .replace(/[ー－―]/g, '-');
   if (!s || s.length > 30) return null;
-  if (!/^[0-9+\-() ]+$/.test(s)) return null;
-  const digits = s.replace(/[^0-9]/g, '').length;
-  return digits >= 9 && digits <= 15 ? s : null;
+  if (!/^(?:\+81|0)[0-9\-() ]+$/.test(s)) return null;
+  let digits = s.replace(/[^0-9]/g, '');
+  if (s.startsWith('+81')) digits = `0${digits.slice(2)}`;
+  if (!/^0\d{9,10}$/.test(digits)) return null;
+  if (/(\d)\1{3,}/.test(digits) || /0123456|1234567|2345678|3456789|9876543|8765432|7654321|6543210/.test(digits)) return null;
+  return s;
 }
 
+const RESERVED_EMAIL_DOMAINS = new Set([
+  'example.com', 'example.net', 'example.org', 'example.edu', 'test.com', 'invalid', 'localhost',
+]);
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  '10minutemail.com', 'guerrillamail.com', 'mailinator.com', 'maildrop.cc',
+  'tempmail.com', 'tempmailo.com', 'yopmail.com', 'getnada.com',
+  'trashmail.com', 'dispostable.com', 'sharklasers.com', 'fakeinbox.com',
+]);
+
 export function checkEmail(v: unknown): string | null | false {
-  const s = String(v ?? '').trim();
+  const s = String(v ?? '').trim().toLowerCase();
   if (!s) return null;
-  return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : false;
+  if (s.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(s)) return false;
+  const local = s.slice(0, s.lastIndexOf('@'));
+  const domain = s.slice(s.lastIndexOf('@') + 1);
+  if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..') || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+  const labels = domain.split('.');
+  if (labels.length < 2 || labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return false;
+  if (!/^[a-z]{2,63}$/.test(labels[labels.length - 1])) return false;
+  if (RESERVED_EMAIL_DOMAINS.has(domain) || /^example\.[a-z0-9-]+$/.test(domain) || domain.endsWith('.example') || /\.(?:test|invalid|localhost)$/.test(domain) ||
+      [...RESERVED_EMAIL_DOMAINS].some((reserved) => domain.endsWith(`.${reserved}`))) return false;
+  if ([...DISPOSABLE_EMAIL_DOMAINS].some((d) => domain === d || domain.endsWith(`.${d}`))) return false;
+  return s;
 }
 
 /** 査定の写真として受け付ける URL：自社の保存先（/api/appraisal/upload が返す場所）だけ */

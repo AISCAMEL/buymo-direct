@@ -7,18 +7,30 @@ import { cachedHaishaMarket, getValuationAiSettings, haishaOfferFromMarket } fro
 import { intakeAccepted, intakeLead, liveDeps, type MailState } from '@/lib/leads/pipeline';
 import { INTAKE_FAILED, maskPhone } from '@/lib/leads/types';
 import { createNotification } from '@/lib/notifications';
+import { checkEmail, checkPhone } from '@/lib/appraisal-input';
+import { emailDomainError } from '@/lib/contact-validation.server';
+import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 廃車買取のお申し込み（未ログインでも可）。金額はサーバー側で再計算して保存する。
+const byIp = createAttemptLimiter({ max: 20, windowMs: 15 * 60_000 });
 export async function POST(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  if (byIp.blocked(ip)) return NextResponse.json({ error: '送信の回数が多いため、しばらくおいてからお試しください。' }, { status: 429 });
+  byIp.fail(ip);
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
   const name = String(body.name ?? '').trim();
-  const phone = String(body.phone ?? '').trim();
-  const email = String(body.email ?? '').trim();
+  const phone = checkPhone(body.phone);
+  const emailResult = checkEmail(body.email);
+  const email = emailResult || '';
   if (!name || name.length > 100) return NextResponse.json({ error: 'お名前をご確認ください' }, { status: 400 });
-  if (!phone || phone.length > 30) return NextResponse.json({ error: '電話番号をご確認ください' }, { status: 400 });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!phone) return NextResponse.json({ error: '電話番号の桁数や数字をご確認ください。日本国内で使用中の番号を入力してください。' }, { status: 400 });
+  if (emailResult === false) {
     return NextResponse.json({ error: 'メールアドレスをご確認ください' }, { status: 400 });
+  }
+  if (email) {
+    const emailError = await emailDomainError(email);
+    if (emailError) return NextResponse.json({ error: emailError }, { status: 400 });
   }
 
   const dispIdx = Number(body.dispIdx);

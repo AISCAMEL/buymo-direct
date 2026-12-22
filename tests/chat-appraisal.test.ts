@@ -10,7 +10,7 @@ const NOW = new Date('2026-12-16T00:00:00+09:00');
 const full: ChatAnswers = {
   ...EMPTY_ANSWERS, maker: 'トヨタ', model: 'プリウス', year: 2018, mileageKm: 55000,
   photos: [{ url: 'https://x.supabase.co/storage/v1/object/public/listing-images/appraisals/a/1.jpg', caption: null }],
-  name: 'テスト 太郎', phone: '09000000000', email: '',
+  name: 'テスト 太郎', phone: '090-3210-8765', email: '',
 };
 
 test('チャット：質問の順番は 車種→年式→走行距離→写真→連絡先→確認', () => {
@@ -39,7 +39,7 @@ test('チャット：各質問の検証（必須・分からない・任意）',
   assert.ok(checkStep('contact', { ...full, name: '' }, NOW));
   assert.ok(checkStep('contact', { ...full, phone: '12' }, NOW));
   assert.ok(checkStep('contact', { ...full, email: 'abc' }, NOW));
-  assert.equal(checkStep('contact', { ...full, phone: '０９０-００００-００００' }, NOW), null, '全角・ハイフンも既存仕様どおり可');
+  assert.equal(checkStep('contact', { ...full, phone: '０９０-３２１０-８７６５' }, NOW), null, '全角・ハイフンも既存仕様どおり可');
   assert.equal(firstIncomplete(EMPTY_ANSWERS, NOW), 'car');
   assert.equal(firstIncomplete({ ...full, mileageKm: null }, NOW), 'mileage');
   assert.equal(firstIncomplete(full, NOW), 'confirm');

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { PHONE_DISPLAY, PHONE_TEL } from '@/lib/contact';
-import { STATUS_LOOKUP_KEY, mailNote, statusLookupSeed, type Receipt } from '@/lib/receipt';
+import { formatReceiptNumber, mailNote, type Receipt } from '@/lib/receipt';
 
 /** 完了画面の共通部分：受付番号・確認メールの案内・進み具合の確認先 */
 export function ReceiptNotice({ receipt, email = '', phone = '', memberHref, status = true }: {
@@ -14,13 +14,13 @@ export function ReceiptNotice({ receipt, email = '', phone = '', memberHref, sta
   status?: boolean;
 }) {
   const { caseId, mail, member } = receipt;
-  const seed = statusLookupSeed(email, phone);
+  const caseNumber = formatReceiptNumber(caseId);
   return (
     <div className="mx-auto mt-4 max-w-md space-y-3 text-left" data-part="receipt">
       {caseId && (
         <p className="rounded-xl bg-navy-50 px-4 py-3 text-center text-navy-800">
           <span className="block text-xs font-bold">受付番号</span>
-          <span className="text-2xl font-black tracking-wide" data-part="receipt-no">{caseId}</span>
+          <span className="text-2xl font-black tracking-wide" data-part="receipt-no">{caseNumber}</span>
         </p>
       )}
       <p className="text-sm leading-relaxed text-slate-600" data-mail={mail}>
@@ -31,16 +31,15 @@ export function ReceiptNotice({ receipt, email = '', phone = '', memberHref, sta
       </p>
       {member && memberHref ? (
         <Link href={memberHref} className="btn-primary w-full justify-center">進み具合を見る（マイページ）</Link>
-      ) : status && phone && (caseId || seed) ? (
+      ) : status && (caseId || email) ? (
         <div>
           <Link
-            href={caseId ? `/status?no=${encodeURIComponent(caseId)}` : '/status'}
+            href={caseId ? `/status?no=${encodeURIComponent(caseNumber ?? caseId)}` : '/status'}
             className="btn-primary w-full justify-center"
-            onClick={() => { if (seed) { try { sessionStorage.setItem(STATUS_LOOKUP_KEY, JSON.stringify(seed)); } catch { /* 保存できなくても、入力すれば確認できる */ } } }}
           >
             申込状況を見る
           </Link>
-          <p className="mt-1 text-center text-xs text-slate-500">会員登録・ログインは不要です。</p>
+          <p className="mt-1 text-center text-xs text-slate-500">申込時のメールアドレス宛に確認コードをお送りします。</p>
         </div>
       ) : null}
     </div>

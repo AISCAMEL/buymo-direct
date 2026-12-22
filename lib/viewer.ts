@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getDealerForUser } from '@/lib/dealer';
 import { canSeePremium } from '@/lib/membership';
 
+export type ViewerAccess = Awaited<ReturnType<typeof getViewerAccess>>;
+
 /** 現在の閲覧者の会員状態とプレミアム解放可否をまとめて返す。 */
 export async function getViewerAccess() {
   const supabase = await createClient();

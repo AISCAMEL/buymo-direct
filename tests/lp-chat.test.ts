@@ -44,8 +44,8 @@ test('完了画面：メールの状態で案内を分け、照会の控えは�
   assert.match(mailNote('sent'), /お送りしました.*迷惑メール/); assert.doesNotMatch(mailNote('delayed'), /お送りしました/); assert.match(mailNote('none'), /お送りしていません/);
   assert.deepEqual(toReceipt({ caseId: 'WB-00012', mail: 'sent' }), { caseId: 'WB-00012', mail: 'sent', member: false });
   assert.deepEqual(toReceipt(null), { caseId: null, mail: 'none', member: false });
-  assert.deepEqual(statusLookupSeed('a@example.test', '０９０-1234-5678'), { e: 'a@example.test', t: '5678' });
-  assert.equal(statusLookupSeed('', '09012345678'), null);
+  assert.deepEqual(statusLookupSeed('a@buymo.me', 'signed-proof'), { e: 'a@buymo.me', proof: 'signed-proof' });
+  assert.equal(statusLookupSeed('', 'signed-proof'), null);
 });
 
 const lead = (over: Partial<LeadRow> = {}): LeadRow => ({ case_id: 'WB-00001', kind: 'kaitori', status: 'won', summary: '社内の要約', phone_norm: '09012345678', created_at: '2026-12-21T00:00:00Z', refs: [{ table: 'appraisal_requests', id: 'a1', source: '社内の流入元', at: '' }], ...over });

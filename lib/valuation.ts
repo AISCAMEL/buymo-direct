@@ -53,6 +53,7 @@ export type ValuationResult = {
   retailLower: number;
   retailUpper: number;
   retailEst: number;
+  retailBase: number;
   source: 'ai' | 'formula';
   reasoning?: string;
   marketComment?: string;
@@ -73,7 +74,7 @@ const MAKER_BASE_PRICE: Record<string, number> = {
 const roundMan = (n: number) => Math.round(n / 10000) * 10000;
 
 /** 計算式による相場推定＋価格要因の内訳（ダイレクト販売相場ベース）。 */
-export function estimateByFormula(input: ValuationInput): { retailEst: number; factors: ValuationFactor[] } {
+export function estimateByFormula(input: ValuationInput): { retailEst: number; retailBase: number; factors: ValuationFactor[] } {
   const { maker, year, mileageKm, condition } = input;
   const base = MAKER_BASE_PRICE[maker] ?? 2_000_000;
   const age = Math.max(0, new Date().getFullYear() - year);
@@ -116,7 +117,7 @@ export function estimateByFormula(input: ValuationInput): { retailEst: number; f
     { label: '装備オプション', impact: roundMan(optionsBonus), note: opts.length ? opts.join('・') : 'なし' },
   ].filter((f) => f.impact !== 0 || f.label.startsWith('年式') || f.label === '走行距離');
 
-  return { retailEst, factors };
+  return { retailEst, retailBase: roundMan(base), factors };
 }
 
 /** 価格配列から相場分布ヒストグラム（5区間）を作る。 */
@@ -200,7 +201,7 @@ function recommendOf(input: ValuationInput): 'direct' | 'buyback' | 'either' {
 }
 
 function buildResult(
-  retailEst: number, factors: ValuationFactor[],
+  retailEst: number, retailBase: number, factors: ValuationFactor[],
   comps: { count: number; median: number; histogram: HistogramBucket[] }, trend: TrendPoint[],
   source: 'ai' | 'formula', input: ValuationInput, settings: ValuationAiSettings, reasoning?: string, marketComment?: string,
   recommend?: 'direct' | 'buyback' | 'either',
@@ -216,6 +217,7 @@ function buildResult(
     retailLower: Math.max(80_000, retailLower),
     retailUpper: Math.max(120_000, retailUpper),
     retailEst: Math.round(retailEst),
+    retailBase,
     source,
     reasoning,
     marketComment,
@@ -262,7 +264,7 @@ export type ValuateOutcome = { result: ValuationResult; correction: Correction; 
  * 補正が間に合わない・失敗したときは価格表の金額で返す（background を after() で最後まで走らせると次回から反映）。
  */
 export async function valuateHybrid(input: ValuationInput, opts: ValuateOptions = {}): Promise<ValuateOutcome> {
-  const { retailEst: formulaRetail, factors } = estimateByFormula(input);
+  const { retailEst: formulaRetail, retailBase, factors } = estimateByFormula(input);
   const [comps, trend, settings] = await Promise.all([
     gatherComparables(input), getValuationTrend(input),
     opts.settings ? Promise.resolve(opts.settings) : getValuationAiSettings().catch(() => DEFAULT_VALUATION_AI_SETTINGS),
@@ -277,7 +279,7 @@ export async function valuateHybrid(input: ValuationInput, opts: ValuateOptions 
     ? `同条件の出品${comps.count}件の実勢を反映した相場です。`
     : '出品データが少ないため、計算式ベースの参考値です。';
   const tableOutcome = (correction: Correction, background?: Promise<unknown>): ValuateOutcome => ({
-    result: buildResult(tableRetail, factors, comps, trend, 'formula', input, settings, undefined, tableComment),
+    result: buildResult(tableRetail, retailBase, factors, comps, trend, 'formula', input, settings, undefined, tableComment),
     correction, background,
   });
 
@@ -307,7 +309,7 @@ export async function valuateHybrid(input: ValuationInput, opts: ValuateOptions 
   const adj = roundMan(retail - tableRetail);
   const outFactors = adj !== 0 ? [...factors, { label: '最近の中古車相場を反映', impact: adj, note: '販売価格の情報から補正' }] : factors;
   return {
-    result: buildResult(retail, outFactors, comps, trend, 'ai', input, settings, m.note || undefined, '最近の中古車相場の情報を反映した目安です。'),
+    result: buildResult(retail, retailBase, outFactors, comps, trend, 'ai', input, settings, m.note || undefined, '最近の中古車相場の情報を反映した目安です。'),
     correction: {
       applied: true, status: look.cached ? 'cached' : 'hit', reason: check.reason, tableRetail,
       marketMid: m.retailMid, confidence: m.confidence, sources: m.sources, note: m.note,

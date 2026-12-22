@@ -5,6 +5,7 @@ import { maskPhone } from '@/lib/leads/types';
 import { checkEmail, checkPhone, clip } from '@/lib/appraisal-input';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 import { genreLabel } from '@/lib/kaitori-genres';
+import { emailDomainError } from '@/lib/contact-validation.server';
 
 // 買取LP・廃車LPのチャットで答えられなかったご質問の受付（お名前＋電話またはメール）。
 // 保存先はお問い合わせと同じ表（contact_messages）。自動返信・社内通知はほかの申込と同じ一元管理を通す。
@@ -24,6 +25,10 @@ export async function POST(req: Request) {
   if (b.phone && !phone) return NextResponse.json({ error: '電話番号をご確認ください。' }, { status: 400 });
   if (emailOk === false) return NextResponse.json({ error: 'メールアドレスをご確認ください。' }, { status: 400 });
   const email = emailOk || null;
+  if (email) {
+    const emailError = await emailDomainError(email);
+    if (emailError) return NextResponse.json({ error: emailError }, { status: 400 });
+  }
   if (!phone && !email) return NextResponse.json({ error: '電話番号またはメールアドレスを入力してください。' }, { status: 400 });
   if (!message) return NextResponse.json({ error: 'ご相談の内容を入力してください。' }, { status: 400 });
 

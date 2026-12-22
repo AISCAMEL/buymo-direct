@@ -23,12 +23,26 @@ export function getRecentViews(): RecentView[] {
   }
 }
 
+export function filterRecentViews(items: RecentView[], activeIds: readonly string[]): RecentView[] {
+  const active = new Set(activeIds);
+  return items.filter((item) => active.has(item.id));
+}
+
+export function saveRecentViews(items: RecentView[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(items.slice(0, MAX)));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function addRecentView(item: RecentView): void {
   if (typeof window === 'undefined' || !item?.id) return;
   try {
     const cur = getRecentViews().filter((v) => v.id !== item.id);
     cur.unshift(item);
-    localStorage.setItem(KEY, JSON.stringify(cur.slice(0, MAX)));
+    saveRecentViews(cur);
   } catch {
     /* ignore */
   }
