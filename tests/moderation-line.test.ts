@@ -30,3 +30,8 @@ test('部品の純正品番は残し、電話番号は伏せる', () => {
   assert.ok(!maskPartText('連絡は 090-1234-5678 まで').includes('1234'));
   assert.ok(!maskPartText('電話 0246-12-3456').includes('3456'));
 });
+
+test('メールの件名：本文用に無害化した文字を元に戻す', async () => {
+  const { plainSubject } = await import('../lib/email');
+  assert.equal(plainSubject('【BUYMO】A&amp;B &lt;新車&gt; &#39;18'), "【BUYMO】A&B <新車> '18");
+});
