@@ -28,6 +28,7 @@ const GROUPS: Group[] = [
   ] },
   { key: 'deal', label: 'やりとり・お金', icon: MessagesSquare, items: [
     { href: '/messages', label: 'メッセージ' },
+    { href: '/dashboard/deals', label: '契約・引渡し・支払い' },
     { href: '/dashboard/contracts', label: '契約書' },
     { href: '/dashboard/quotes', label: '見積' },
     { href: '/dashboard/invoices', label: '請求書' },

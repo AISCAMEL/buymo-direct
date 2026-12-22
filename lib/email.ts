@@ -18,6 +18,10 @@ export async function sendEmail(params: {
   to: string | string[];
   subject: string;
   html: string;
+  /** 同じ送信を表す固定の印。やり直しても同じ印なら、24時間以内は二重に届かない */
+  idempotencyKey?: string;
+  /** 追加のヘッダー（List-Unsubscribe など） */
+  headers?: Record<string, string>;
 }): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   if (!isEmailConfigured()) return { ok: false, skipped: true };
   const to = Array.isArray(params.to) ? params.to : [params.to];
@@ -25,7 +29,7 @@ export async function sendEmail(params: {
 
   // 混雑（429）・一時的な障害（5xx・通信エラー）は、少し待って送り直す。
   // 同じ Idempotency-Key を付けるので、実は受け付けられていた場合でも二重には届かない。
-  const key = crypto.randomUUID();
+  const key = params.idempotencyKey ?? crypto.randomUUID();
   let r = await sendOnce(params, to, key);
   for (const wait of EMAIL_RETRY_MS) {
     if (r.ok || !r.retry) break;
@@ -42,7 +46,7 @@ export function plainSubject(s: string): string {
   return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/[\r\n]+/g, ' ');
 }
 
-async function sendOnce(params: { subject: string; html: string }, to: string[], key: string): Promise<{ ok: boolean; error?: string; retry?: boolean }> {
+async function sendOnce(params: { subject: string; html: string; headers?: Record<string, string> }, to: string[], key: string): Promise<{ ok: boolean; error?: string; retry?: boolean }> {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -57,6 +61,7 @@ async function sendOnce(params: { subject: string; html: string }, to: string[],
         to,
         subject: plainSubject(params.subject),
         html: params.html,
+        ...(params.headers ? { headers: params.headers } : {}),
       }),
     });
     if (!res.ok) {

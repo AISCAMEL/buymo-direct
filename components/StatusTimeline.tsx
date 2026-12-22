@@ -26,6 +26,7 @@ export function StatusCard({ c }: { c: StatusCase }) {
           <p className="text-sm text-slate-700"><b>いまの状況：{c.stage}</b><br />{c.text ?? STAGE_TEXT[c.stage] ?? ''}</p>
         </>
       )}
+      {c.dealUrl && <p><a href={c.dealUrl} className="btn-gold w-full sm:w-auto" data-part="deal-link">専用画面で、次にやることを見る</a></p>}
       {c.amount ? <p className="text-sm">査定額：<b className="text-lg text-navy-800">{yen(c.amount)}</b></p> : null}
       {c.range ? <p className="text-sm">ご提示した金額：<b className="text-navy-800">{yen(c.range.low)}〜{yen(c.range.high)}</b></p> : null}
     </div>

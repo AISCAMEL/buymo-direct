@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { lookupByNumber, lookupStatus } from '@/lib/case-status';
+import { normPhone } from '@/lib/leads/types';
+import type { StatusCase } from '@/lib/case-status';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
 
 // 申込状況の照合（/status のフォームから）。次のどちらかが一致した案件だけを返す。
@@ -11,6 +13,18 @@ export const dynamic = 'force-dynamic';
 const byTarget = createAttemptLimiter({ max: 8, windowMs: 15 * 60_000 });
 const byIp = createAttemptLimiter({ max: 30, windowMs: 15 * 60_000 });
 
+/** 契約・引渡し・支払いの専用画面のリンクを付ける（本人の案件と確かめられたものだけ。案件の内部番号は返さない） */
+async function withDealLinks(cases: StatusCase[], proof: { email?: string; phone?: string }): Promise<StatusCase[]> {
+  return Promise.all(cases.map(async ({ leadId, ...c }) => {
+    if (!leadId) return c;
+    try {
+      const { dealLinkAfterLookup } = await import('@/lib/deal/service');
+      const dealUrl = await dealLinkAfterLookup(leadId, proof);
+      return dealUrl ? { ...c, dealUrl } : c;
+    } catch { return c; } // リンクが作れなくても、申込状況は見せる
+  }));
+}
+
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { email?: string; tel?: string; no?: string };
   const headers = { 'Cache-Control': 'no-store' };
@@ -21,7 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: '確認の回数が多いため、しばらく止めています。15分ほどおいてからお試しいただくか、お電話（050-1721-5674）でお問い合わせください。' }, { status: 429, headers });
   }
   const r = useNo ? await lookupByNumber(String(b.no), String(b.tel ?? '')) : await lookupStatus(String(b.email ?? ''), String(b.tel ?? ''));
-  if (r.ok) { byTarget.reset(target); return NextResponse.json(r, { headers }); }
+  if (r.ok) { byTarget.reset(target); return NextResponse.json({ ok: true, cases: await withDealLinks(r.cases, useNo ? { phone: normPhone(String(b.tel ?? '').normalize('NFKC')) ?? undefined } : { email: String(b.email ?? '') }) }, { headers }); }
   if (r.reason === 'input') {
     return NextResponse.json({ ok: false, error: useNo ? '受付番号と、お申し込み時の電話番号（全桁）を入れてください。' : 'メールアドレスと、電話番号の下4桁を入れてください。' }, { status: 400, headers });
   }

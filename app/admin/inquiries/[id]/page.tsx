@@ -54,6 +54,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         )}
         {lead.summary && <p className="text-slate-700">{lead.summary}</p>}
         {lead.kind === 'kaitori' && !mark && <Link href={`/admin/contracts/new?type=kaitori&from=inquiries:${lead.id}`} data-part="make-contract" className="btn-outline">買取の電子契約書を作る</Link>}
+        {lead.kind === 'kaitori' && !mark && <Link href={`/admin/deals/${lead.id}`} data-part="open-deal" className="btn-outline ml-2">契約・引渡し・支払いの画面</Link>}
         <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
           <dt className="text-slate-500">電話</dt>
           <dd>{tel ? <a className="text-teal-700 underline" href={`tel:${tel}`}>{tel}</a> : '—'}</dd>

@@ -32,6 +32,7 @@ export default async function AdminContractPage({ params }: { params: Promise<{ 
       {c.status === 'draft' && c.type !== 'c2c_escrow' && <details open={problems.length > 0}><summary className="cursor-pointer font-bold">内容を直す</summary><ContractForm key={c.updated_at} id={c.id} type={c.type} defs={t.fields} initial={c.fields} email={parties[0]?.email ?? ''} isTest={c.is_test} canReal sourceRef={null} /></details>}
       <ContractRecord b={b} full />
       <div className="card whitespace-pre-wrap break-words p-5 text-sm leading-relaxed" data-part="contract-body">{c.body}</div>
+      {c.type === 'kaitori' && c.source_ref?.startsWith('inquiries:') && <Link href={`/admin/deals/${c.source_ref.slice('inquiries:'.length)}`} className="btn-outline mr-2">契約・引渡し・支払いの画面</Link>}
       <a href={`/contracts/${c.id}/document`} target="_blank" rel="noreferrer" className="btn-outline">印刷・PDFで保存する</a>
       <section className="card p-5 text-sm"><h2 className="mb-2 font-bold">記録（書き換えできません）</h2>
         <ol className="space-y-1">{b.events.map((e) => <li key={e.n}>{e.n}. {jst(e.at)}　{EVENT[e.type] ?? e.type}　<span className="text-slate-500">{e.actor}</span></li>)}</ol>

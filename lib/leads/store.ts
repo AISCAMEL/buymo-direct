@@ -15,6 +15,12 @@ export interface LeadStore {
   /** dedupe_key が既にあれば作らず null（同じ送信は1回だけ） */
   enqueue(j: { lead_id: string | null; kind: JobKind; dedupe_key: string; payload: Record<string, unknown> }, now: Date): Promise<Job | null>;
   updateJob(id: string, patch: Partial<Job>, now: Date): Promise<void>;
+  /** 読んだときから変わっていなければ更新する（ほかの人の変更を消さないため）。変わっていたら false */
+  updateLeadIf(id: string, updatedAt: string, patch: Partial<Lead>, now: Date): Promise<boolean>;
+  /** 送る権利を1つの処理だけが取る（同時に動いても二重に送らない）。取れなければ false */
+  claimJob(job: Job, until: Date, now: Date): Promise<boolean>;
+  /** 種類ごとの送信の記録（新しい順）。since はその日時より後に作った・送ったもの */
+  jobsByKind(kind: JobKind, since: Date | null, limit: number): Promise<Job[]>;
   jobsForLead(leadId: string): Promise<Job[]>;
   dueJobs(now: Date, limit: number): Promise<Job[]>;
   listJobs(statuses: string[], limit: number): Promise<Job[]>;
@@ -59,8 +65,24 @@ export class MemoryStore implements LeadStore {
     return row;
   }
   async updateJob(id: string, patch: Partial<Job>, now: Date) { const j = this.jobs.find((x) => x.id === id); if (j) Object.assign(j, patch, { updated_at: now.toISOString() }); }
+  async updateLeadIf(id: string, updatedAt: string, patch: Partial<Lead>, now: Date) {
+    const l = this.leads.find((x) => x.id === id);
+    if (!l || l.updated_at !== updatedAt) return false;
+    Object.assign(l, patch, { updated_at: new Date(Math.max(now.getTime(), Date.parse(updatedAt) + 1)).toISOString() });
+    return true;
+  }
+  async claimJob(job: Job, until: Date, now: Date) {
+    const j = this.jobs.find((x) => x.id === job.id);
+    if (!j || (j.status !== 'pending' && j.status !== 'failed') || j.next_attempt_at !== job.next_attempt_at || j.attempts !== job.attempts) return false;
+    Object.assign(j, { next_attempt_at: until.toISOString(), updated_at: now.toISOString() });
+    return true;
+  }
+  async jobsByKind(kind: JobKind, since: Date | null, limit: number) {
+    return this.jobs.filter((j) => j.kind === kind && (!since || new Date(j.sent_at ?? j.created_at) >= since || new Date(j.created_at) >= since)).slice(-limit).reverse();
+  }
   async jobsForLead(leadId: string) { return this.jobs.filter((j) => j.lead_id === leadId); }
-  async dueJobs(now: Date, limit: number) { return this.jobs.filter((j) => (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit); }
+  // DB と同じく、取り出した時点の写しを返す（同時に動く2つの処理が、互いの変更を見てしまわないように）
+  async dueJobs(now: Date, limit: number) { return this.jobs.filter((j) => (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit).map((j) => ({ ...j })); }
   async listJobs(statuses: string[], limit: number) { return this.jobs.filter((j) => statuses.includes(j.status)).slice(-limit).reverse(); }
   async getJob(id: string) { return this.jobs.find((j) => j.id === id) ?? null; }
   async listBlockedLeads(limit: number) { return this.leads.filter((l) => !!(l.followups as Record<string, unknown>)?.blocked).slice(-limit).reverse(); }
@@ -114,6 +136,24 @@ export class SupabaseStore implements LeadStore {
   async updateJob(id: string, patch: Partial<Job>, now: Date) {
     const { error } = await this.db().from('inquiry_outbox').update({ ...patch, updated_at: now.toISOString() }).eq('id', id);
     if (error) throw new Error(error.message);
+  }
+  async updateLeadIf(id: string, updatedAt: string, patch: Partial<Lead>, now: Date) {
+    const { data, error } = await this.db().from('inquiries').update({ ...patch, updated_at: now.toISOString() }).eq('id', id).eq('updated_at', updatedAt).select('id');
+    if (error) throw new Error(error.message);
+    return !!data?.length;
+  }
+  async claimJob(job: Job, until: Date, now: Date) {
+    const { data, error } = await this.db().from('inquiry_outbox').update({ next_attempt_at: until.toISOString(), updated_at: now.toISOString() })
+      .eq('id', job.id).in('status', ['pending', 'failed']).eq('next_attempt_at', job.next_attempt_at).eq('attempts', job.attempts).select('id');
+    if (error) throw new Error(error.message);
+    return !!data?.length;
+  }
+  async jobsByKind(kind: JobKind, since: Date | null, limit: number) {
+    let q = this.db().from('inquiry_outbox').select('*').eq('kind', kind).order('created_at', { ascending: false }).limit(limit);
+    if (since) q = q.or(`created_at.gte.${since.toISOString()},sent_at.gte.${since.toISOString()}`);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Job[];
   }
   async jobsForLead(leadId: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('lead_id', leadId).order('created_at'); return (data ?? []) as Job[]; }
   async dueJobs(now: Date, limit: number) {

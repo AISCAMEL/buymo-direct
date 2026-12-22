@@ -3,7 +3,7 @@
 export const KIND: Record<string, string> = { kaitori: '車買取', haisha: '廃車買取', contact: 'お問い合わせ' };
 export const JOB: Record<string, string> = {
   gas: '案件ボード登録', gas_note: '案件ボードへメモ', autoreply_email: '自動返信メール', autoreply_line: '自動返信LINE',
-  ops_email: '社内メール', slack: 'Slack通知', followup_email: '声かけメール', digest: '社内リマインド',
+  ops_email: '社内メール', slack: 'Slack通知', followup_email: '声かけメール', digest: '社内リマインド', step_mail: 'ステップメール',
 };
 export const JOB_CLS: Record<string, string> = {
   sent: 'bg-emerald-50 text-emerald-700', pending: 'bg-slate-100 text-slate-600', skipped: 'bg-slate-100 text-slate-500',

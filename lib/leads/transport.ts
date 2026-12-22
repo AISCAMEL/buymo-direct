@@ -6,10 +6,12 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { lineUserIdFromEmail } from '@/lib/line';
 
 /** 送信結果。skipped＝送り先が未設定などで送らなかった（失敗ではないが記録する） */
-export type SendResult = { ok: boolean; skipped?: boolean; error?: string; data?: Record<string, unknown> };
+export type SendResult = { ok: boolean; skipped?: boolean; error?: string; data?: Record<string, unknown>;
+  /** 今は送らない（夜間など）。この日時まで待って、回数に数えずにもう一度試す */
+  deferUntil?: string };
 
 export type Transport = {
-  email(to: string, subject: string, html: string): Promise<SendResult>;
+  email(to: string, subject: string, html: string, opts?: { idempotencyKey?: string; headers?: Record<string, string> }): Promise<SendResult>;
   /** 運営の通知先メール（未設定なら null） */
   opsEmail(): string | null;
   slackConfigured(): boolean;
@@ -27,8 +29,8 @@ function gasUrl(): string | null {
 }
 
 export const liveTransport: Transport = {
-  async email(to, subject, html) {
-    const r = await sendEmail({ to, subject, html });
+  async email(to, subject, html, opts) {
+    const r = await sendEmail({ to, subject, html, ...opts });
     return r.ok ? { ok: true } : { ok: false, skipped: r.skipped, error: r.skipped ? 'メール送信が未設定（RESEND_API_KEY・EMAIL_FROM）' : r.error };
   },
   opsEmail: () => opsEmailAddr(),

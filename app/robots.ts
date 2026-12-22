@@ -4,7 +4,7 @@ import { SITE_BASE } from '@/lib/seo';
 const BASE = SITE_BASE;
 
 // 非公開・内部用（人間・ボット共通でクロール不要）
-const DISALLOW = ['/dashboard/', '/admin/', '/escrow/', '/api/', '/messages/', '/contracts/', '/auth/'];
+const DISALLOW = ['/dashboard/', '/admin/', '/escrow/', '/api/', '/messages/', '/contracts/', '/deal/', '/mail-stop/', '/auth/'];
 
 // 生成AI・AI検索のクローラー。公開コンテンツをAIの回答に載せたいので明示的に許可。
 const AI_BOTS = [
