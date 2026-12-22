@@ -33,7 +33,8 @@ export function lineEmailFor(lineUserId: string): string {
 
 export function lineUserIdFromEmail(email?: string | null): string | null {
   const m = email ? LINE_EMAIL.exec(email) : null;
-  return m ? m[1] : null;
+  // 認証側でメールは小文字になる。LINEのユーザーIDは先頭が大文字の U（大文字・小文字が違うと送れない・照合できない）
+  return m ? 'U' + m[1].slice(1).toLowerCase() : null;
 }
 
 /** 戻り先をサイト内の安全なパスに限る（外部URL・//host は拒否）。 */

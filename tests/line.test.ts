@@ -6,6 +6,7 @@ const U = 'U' + '0123456789abcdef'.repeat(2);
 
 test('LINE会員のメールから LINE のユーザーIDを取り出す', () => {
   assert.equal(lineUserIdFromEmail(lineEmailFor(U)), U);
+  assert.equal(lineUserIdFromEmail(lineEmailFor(U).toLowerCase()), U); // 認証側では小文字で保存される
   assert.equal(lineUserIdFromEmail('someone@example.com'), null);
   assert.equal(lineUserIdFromEmail(null), null);
 });

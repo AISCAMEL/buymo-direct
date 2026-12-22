@@ -6,12 +6,13 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { SocialLoginButtons } from '@/components/SocialLoginButtons';
 import { authErrorMessage } from '@/lib/auth-errors';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 
 export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
   const params = useSearchParams();
   // ログイン後は会員のマイページへ（redirect 指定があればそれを優先）。
-  const redirectTo = params.get('redirect') ?? (mode === 'login' ? '/dashboard' : '/');
+  const redirectTo = safeRedirectPath(params.get('redirect'), mode === 'login' ? '/dashboard' : '/');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -91,6 +92,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <SocialLoginButtons redirectPath={redirectTo} mode={mode} />
         </div>
 
+        {mode === 'login' && (
+          <p className="mt-3 text-xs leading-relaxed text-slate-500">
+            LINEの画面で先に進めないときは、登録済みのメールアドレスとパスワードでもログインできます。
+          </p>
+        )}
+
         {/* ── 区切り ── */}
         <div className="my-5 flex items-center gap-3">
           <hr className="flex-1 border-slate-200" />
@@ -128,8 +135,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="auth-password" className="label">パスワード</label>
               {mode === 'login' && (
-                <Link href="/login/forgot" className="text-xs font-bold text-navy-500 underline hover:text-navy-700">
-                  パスワードをお忘れの方
+                <Link href={`/login/forgot?redirect=${encodeURIComponent(redirectTo)}`} className="text-xs font-bold text-navy-500 underline hover:text-navy-700">
+                  パスワードをお忘れ・未設定の方
                 </Link>
               )}
             </div>

@@ -14,6 +14,7 @@ const MSG = {
   network: '通信できませんでした。電波のよい場所で、もう一度お試しください。',
   weakPassword: 'パスワードが簡単すぎます。6文字以上で、英字と数字を組み合わせるなど推測されにくいものにしてください。',
   samePassword: '今までと同じパスワードは使えません。別のパスワードを入力してください。',
+  reauth: '安全のため、もう一度本人確認が必要です。「メールで設定する」から、届いたメールのリンクで設定してください。',
   linkExpired: '再設定用のリンクの有効期限が切れたか、すでに使われています。お手数ですが、もう一度再設定メールをお送りください。',
   banned: 'このアカウントではログインできません。お手数ですが、お問い合わせください。',
   signupFailed:
@@ -82,6 +83,7 @@ export function authErrorMessage(err: unknown, context: AuthErrorContext): strin
   }
 
   if (context === 'reset_update') {
+    if (code === 'reauthentication_needed' || /reauthentication/.test(m)) return MSG.reauth;
     if (code === 'same_password' || /should be different from the old password/.test(m)) return MSG.samePassword;
     if (code === 'weak_password' || /password should|weak password/.test(m)) return MSG.weakPassword;
     if (
