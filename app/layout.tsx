@@ -53,6 +53,9 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
   },
+  verification: {
+    google: '0QseheHMZq4E6TMV_jX4Qq58qJCVwRmGcIxkRb-H_qQ',
+  },
   manifest: '/manifest.json',
   themeColor: '#0F766E',
   appleWebApp: {
