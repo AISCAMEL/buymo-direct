@@ -1,3 +1,4 @@
+import { CarIcon } from '@/components/CarIcon';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
@@ -170,7 +171,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
           </div>
         ) : (
           <div className="card card-accent flex flex-col items-center gap-3 p-12 text-center">
-            <div className="text-5xl" aria-hidden="true">🚗</div>
+            <CarIcon alt="車のイラスト" className="w-[200px]" />
             <span className="badge-accent px-3 py-1 tracking-wide">入荷待ち</span>
             <h2 className="text-lg font-black text-navy-700">ただいま入荷準備中です</h2>
             <p className="max-w-md text-sm leading-relaxed text-slate-500">
