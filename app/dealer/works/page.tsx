@@ -1,3 +1,4 @@
+import { CarIcon } from '@/components/CarIcon';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Images, Pencil } from 'lucide-react';
@@ -48,7 +49,7 @@ export default async function DealerWorksPage() {
                   <li key={c.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-100">
-                        {c.before_url ? <img src={c.before_url} alt="" className="h-full w-1/2 object-cover" /> : <span className="flex h-full w-1/2 items-center justify-center bg-slate-100 text-sm">🚗</span>}
+                        {c.before_url ? <img src={c.before_url} alt="" className="h-full w-1/2 object-cover" /> : <span className="flex h-full w-1/2 items-center justify-center bg-slate-100"><CarIcon alt="" className="w-7 mix-blend-multiply" /></span>}
                         {c.after_url ? <img src={c.after_url} alt="" className="h-full w-1/2 object-cover" /> : <span className="flex h-full w-1/2 items-center justify-center bg-emerald-50 text-sm">✨</span>}
                       </div>
                       <div className="min-w-0">

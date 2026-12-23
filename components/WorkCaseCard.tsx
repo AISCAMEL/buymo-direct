@@ -1,3 +1,4 @@
+import { CarIcon } from '@/components/CarIcon';
 import { ArrowRight } from 'lucide-react';
 import { StarRating } from '@/components/StarRating';
 import { WORK_CASE_CATEGORY_CLS, type WorkCase } from '@/lib/work-cases';
@@ -15,7 +16,7 @@ export function WorkCaseCard({ c }: { c: WorkCase }) {
         )}
         <div className="relative flex aspect-[4/3] items-center justify-center bg-slate-100 text-3xl">
           <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-black text-white">施工前</span>
-          {c.before_url ? <img src={c.before_url} alt="施工前" className="h-full w-full object-cover" /> : '🚗'}
+          {c.before_url ? <img src={c.before_url} alt="施工前" className="h-full w-full object-cover" /> : <CarIcon alt="施工前の写真なし" className="w-3/5 mix-blend-multiply" />}
         </div>
         <div className="relative flex aspect-[4/3] items-center justify-center bg-emerald-50 text-3xl">
           <span className="absolute left-2 top-2 rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-black text-white">施工後</span>
