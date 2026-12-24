@@ -28,7 +28,9 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
         <p className="text-lg font-black text-emerald-700">お申し込みありがとうございます</p>
         <p className="mt-1 text-sm text-slate-500">
           {isDealer
-            ? '受付メールをお送りしました。担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとの資料でご案内します。'
+            ? isFranchise
+              ? '受付メールをお送りしました。担当より通常1〜3営業日でご連絡し、資料と、審査に必要な書類をご案内します。'
+              : '受付メールをお送りしました。担当より通常1〜3営業日でご連絡し、審査に必要な書類をご案内します。料金表などの金額は、審査が通ったあとの資料でご案内します。'
             : '担当より通常1〜3営業日でご連絡します。'}
         </p>
       </div>
@@ -47,12 +49,12 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
       {isDealer && (
         <>
           <div>
-            <label className="label">会社名・屋号 *</label>
-            <input name="company" required className="input" placeholder="例）株式会社〇〇自動車" />
+            <label className="label">{isFranchise ? '会社名・屋号（お持ちの方）' : '会社名・屋号 *'}</label>
+            <input name="company" required={!isFranchise} className="input" placeholder="例）株式会社〇〇自動車" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label">店舗名</label>
+              <label className="label">{isFranchise ? '店舗名（お持ちの方）' : '店舗名'}</label>
               <input name="store_name" className="input" placeholder="例）〇〇店" />
             </div>
             <div>
@@ -78,7 +80,7 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
       </div>
       <div>
         <label className="label">ご質問・ご要望</label>
-        <textarea name="message" rows={3} className="input" placeholder={isDealer ? '取り扱い車種・在庫台数・気になる点など' : '取り扱い車種・エリア・気になる点など'} />
+        <textarea name="message" rows={3} className="input" placeholder={isFranchise ? '車の仕事の経験、始めたい時期、気になる点など' : isDealer ? '取り扱い車種・在庫台数・気になる点など' : '取り扱い車種・エリア・気になる点など'} />
       </div>
       <label className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
         <input type="checkbox" name="privacy_consent" value="1" required className="mt-0.5" />
@@ -93,7 +95,7 @@ export function JoinLeadForm({ source = 'join' }: { source?: string }) {
         {saving ? '送信中…' : isFranchise ? '無料相談・審査を申し込む' : isDealer ? '無料登録・審査を申し込む' : '無料で申し込む'}
       </button>
       <p className="text-center text-xs text-slate-400">
-        {isFranchise ? '相談は無料です。金額は審査が通ったあとの資料でご案内します。' : isDealer ? '登録・掲載は無料です。金額は審査が通ったあとの資料でご案内します。' : '登録は無料です。'}
+        {isFranchise ? '相談は無料です。未経験の方も、中古車販売等の事業者の方もお申し込みいただけます。' : isDealer ? '登録・掲載は無料です。金額は審査が通ったあとの資料でご案内します。' : '登録は無料です。'}
       </p>
     </form>
   );

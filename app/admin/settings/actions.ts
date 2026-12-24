@@ -59,6 +59,8 @@ export async function savePricingConfig(formData: FormData): Promise<void> {
     // 加盟・会員・オークション
     membershipMonthlyFee: n(formData, 'membership_monthly', before.membershipMonthlyFee),
     joiningFee: n(formData, 'joining_fee', before.joiningFee),
+    franchiseTrainingFee: n(formData, 'franchise_training_fee', before.franchiseTrainingFee),
+    franchiseSupportFee: n(formData, 'franchise_support_fee', before.franchiseSupportFee),
     franchiseSystemFee: n(formData, 'franchise_system_fee', before.franchiseSystemFee),
     franchiseDeposit: n(formData, 'franchise_deposit', before.franchiseDeposit),
     squareSurchargeRate: n(formData, 'square_surcharge_pct', 3.6) / 100,

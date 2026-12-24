@@ -49,11 +49,13 @@ test('プロ向け従来ステップは維持、対象外は null、取得対象
   assert.ok(ALL_CAMPAIGN_WISHES.includes('dealer_franchise'));
 });
 
-test('掲載店/FCステップ文面に金額を出さない', () => {
-  for (const wish of ['dealer_listing', 'dealer_franchise']) {
-    const text = JSON.stringify(campaignPlanForWish(wish)!.steps);
-    assert.doesNotMatch(text, /[0-9０-９][0-9０-９,]*\s*(円|%|％)/);
-  }
+test('掲載店のステップ文面に金額を出さない。FCは公開の費用（税込110万円・月額税別55,000円）だけ', () => {
+  const AMOUNT = /[0-9０-９][0-9０-９,]*万?\s*(円|%|％)/g;
+  assert.deepEqual(JSON.stringify(campaignPlanForWish('dealer_listing')!.steps).match(AMOUNT), null);
+  const fc = JSON.stringify(campaignPlanForWish('dealer_franchise')!.steps);
+  assert.deepEqual([...new Set(fc.match(AMOUNT))], ['110万円', '55,000円']);
+  assert.match(fc, /110万円（税込）/);
+  assert.match(fc, /55,000円（税別）/);
 });
 
 // 動線分離（掲載店=/for-shops、FC=/fc）とステップメール発動の回帰テスト

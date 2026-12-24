@@ -26,7 +26,7 @@ const STUBS: Record<string, unknown> = {
   '@/lib/supabase/service': { createServiceClient: stopDb },
   '@supabase/supabase-js': { createClient: stopDb }, // 動的 import された service.ts の分
   '@/lib/dealer': { requireDealer: async () => ({ dealer: { role: 'owner', dealerId: 'd1' }, supabase: userDb }), getDealerForUser: async () => null, generateApiKey: () => '' },
-  '@/lib/settings': { getPricingConfig: async () => ({ joiningFee: 1, squareSurchargeRate: 0 }), getSetting: async () => null },
+  '@/lib/settings': { getPricingConfig: async () => (await import('../lib/pricing-config')).PRICING_DEFAULTS, getSetting: async () => null },
   '@/lib/sms': { isSmsConfigured: () => true, sendSms: async () => { touched.push('sms'); return { ok: true }; } },
 };
 type Loader = { _load: (r: string, ...a: unknown[]) => unknown };

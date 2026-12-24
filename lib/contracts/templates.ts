@@ -302,13 +302,19 @@ ${signBlock('掲載店', f)}`,
   hqNotes: ['掲載店の契約は「成約手数料なし」です。いまのシステムは、店舗ごとの手数料率（最初は3%）で販売手数料を自動で記録します。契約を送る前に、その店舗の手数料率を0%にしてください。'],
 };
 
+// 加盟時の費用（税込）の合計。以前の joining_fee（税別）とは意味が違うため、項目名を分けて取り違えを防ぐ
+const franchiseInitial = (f: Fields) => ['joining_fee_incl', 'training_fee_incl', 'support_fee_incl', 'deposit'].reduce((a, k) => a + (Number(f[k]) || 0), 0);
+const exclTax = (v: string) => yen(Math.round((Number(v) || 0) / 1.1));
+
 const FRANCHISE: Template = {
-  type: 'franchise', version: 'franchise-2026-12-22', name: 'BUYMO加盟店契約書',
+  type: 'franchise', version: 'franchise-2026-12-24', name: 'BUYMO加盟店契約書',
   roles: [{ role: 'franchisee', label: '加盟店' }], operatorIsParty: true,
   fields: [
     ...applicant,
-    { key: 'joining_fee', label: '加盟金（税別）', kind: 'yen', required: true },
-    { key: 'deposit', label: '保証金（税込）', kind: 'yen', required: true },
+    { key: 'joining_fee_incl', label: '加盟金（税込）', kind: 'yen', required: true },
+    { key: 'training_fee_incl', label: '研修費（税込）', kind: 'yen', required: true },
+    { key: 'support_fee_incl', label: '開業サポート費（税込）', kind: 'yen', required: true },
+    { key: 'deposit', label: '保証金（税込）', kind: 'yen', required: true, hint: '加盟金・研修費・開業サポート費・保証金の合計が、加盟時の合計（税込）です' },
     { key: 'monthly', label: '月額（税別）', kind: 'yen', required: true },
     { key: 'other_fees', label: '出品料・成約手数料など別途の費用', kind: 'long', required: true, hint: '料金表で説明した金額と条件を入れます' },
     { key: 'pay_terms', label: '費用の支払い時期・方法', kind: 'long', required: true },
@@ -318,7 +324,10 @@ const FRANCHISE: Template = {
     { key: 'special', label: '個別の取り決め', kind: 'long' },
   ],
   checks: (f) => [
-    `加盟金 ${yen(f.joining_fee)}（税別）、保証金 ${yen(f.deposit)}（税込）、月額 ${yen(f.monthly)}（税別）がかかります。`,
+    // 2026-12-24 より前に送った契約書は、本文と同じ旧い書き方（加盟金は税別・joining_fee）で確認してもらう
+    !has(f.joining_fee_incl) && has(f.joining_fee)
+      ? `加盟金 ${yen(f.joining_fee)}（税別）、保証金 ${yen(f.deposit)}（税込）、月額 ${yen(f.monthly)}（税別）がかかります。`
+      : `加盟時に合計 ${yen(franchiseInitial(f))}（税込。加盟金 ${yen(f.joining_fee_incl)}・研修費 ${yen(f.training_fee_incl)}・開業サポート費 ${yen(f.support_fee_incl)}・保証金 ${yen(f.deposit)}）、月額 ${yen(f.monthly)}（税別）がかかります。`,
     '出品料・成約手数料などは、別途かかります。',
     '加盟店は独立した事業者です。案件の件数・売上・利益は保証されません。',
     `契約の前に、費用と支援の内容の説明資料を受け取りました（${f.disclosure}）。`,
@@ -338,8 +347,11 @@ ${formation('加盟店')}
 加盟店は独立した事業者で、自分の名義と計算で事業を行い、古物営業法などの法令を守ります。加盟店がお客様と結ぶ契約の当事者は加盟店です。
 
 第4条（費用）
-・加盟金：${yen(f.joining_fee)}（税別。消費税10%を加えた額 ${yen(Math.round(Number(f.joining_fee) * 1.1))}）
+・加盟金：${yen(f.joining_fee_incl)}（税込。税別 ${exclTax(f.joining_fee_incl)}）
+・研修費：${yen(f.training_fee_incl)}（税込。税別 ${exclTax(f.training_fee_incl)}）
+・開業サポート費：${yen(f.support_fee_incl)}（税込）
 ・保証金：${yen(f.deposit)}（税込）
+・加盟時の合計：${yen(franchiseInitial(f))}（税込。上の4つの合計）
 ・月額：${yen(f.monthly)}（税別。消費税10%を加えた額 ${yen(Math.round(Number(f.monthly) * 1.1))}）
 ・別途かかる費用：
 ${f.other_fees}

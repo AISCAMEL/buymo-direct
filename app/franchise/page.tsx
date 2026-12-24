@@ -8,9 +8,9 @@ import { getPricingConfig } from '@/lib/settings';
 import { escrowFeeRuleOf } from '@/lib/pricing-config';
 import { escrowFeeRuleLabel } from '@/lib/escrow-fee';
 import { formatYen } from '@/lib/format';
-import { BusinessOnlyGate } from '@/components/BusinessOnlyGate';
+import { FranchiseCosts } from '@/components/FranchiseCosts';
 import { FranchiseApplyForm } from '@/components/FranchiseApplyForm';
-import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL } from '@/lib/franchise';
+import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL, computeFranchiseFee, readFranchiseBilling } from '@/lib/franchise';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '買取加盟のご案内' };
@@ -20,8 +20,7 @@ export default async function FranchisePage() {
   const { data: { user } } = await supabase.auth.getUser();
 
   const access = user ? await getViewerAccess() : null;
-  // 個人には提供しない（まず業者登録へ）
-  if (access && !access.businessTrack) return <BusinessOnlyGate feature="買取加盟" source="franchise" />;
+  // 未経験の方も対象なので、一般会員にもそのまま案内と申込フォームを出す（申し込むと業者の区分になる）
   // すでに加盟店
   if (access?.isDealer) {
     return (
@@ -38,13 +37,14 @@ export default async function FranchisePage() {
   const { data: appRow } = user
     ? await supabase
         .from('franchise_applications')
-        .select('status, payment_method, total, created_at')
+        .select('status, payment_method, joining_fee, surcharge, total, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
     : { data: null };
-  const app = appRow as { status?: string; payment_method?: string; total?: number } | null;
+  const app = appRow as { status?: string; payment_method?: string; joining_fee?: number; surcharge?: number; total?: number } | null;
+  const billing = app?.total ? readFranchiseBilling({ joining_fee: app.joining_fee ?? 0, surcharge: app.surcharge ?? 0, total: app.total }) : null;
   const pct = `${(cfg.squareSurchargeRate * 100).toFixed(1)}%`;
 
   const benefits = [
@@ -54,9 +54,9 @@ export default async function FranchisePage() {
   ];
 
   const steps = [
-    { t: 'お申し込み', d: '加盟申込フォームから、店舗情報とご担当者情報をご入力ください。すでに中古車販売を営む事業者様が対象です。' },
+    { t: 'お申し込み', d: '加盟申込フォームから、お名前とご連絡先をご入力ください。未経験の方も、中古車販売等の事業者の方も対象です。' },
     { t: '資料送付・審査・ご面談', d: '事業の資料をお送りし、お申し込み内容をもとに審査を行います。あわせて、BUYMOの仕組みや費用についてご説明する機会を設け、ご不明点を解消したうえでご判断いただきます。' },
-    { t: '金額のご案内・ご契約', d: '審査OKの方に、費用などの金額をご案内します。契約内容にご納得いただいた場合のみ、ご契約・加盟金のお支払いに進みます。' },
+    { t: 'ご契約・お支払い', d: '費用と契約内容をあらためてご確認いただき、ご納得いただいた場合のみ、ご契約・お支払いに進みます。' },
     { t: '店舗登録・研修', d: '加盟店ダッシュボードで店舗情報を登録します。加盟店アカデミー（動画と確認テスト）で、出品・やり取り・査定・買取・手数料の流れを学んでから運用を始める流れです。' },
     { t: '運用開始', d: '在庫の出品や買取査定の受付を開始します。運用後も本部サポート窓口をご利用いただけます。' },
   ];
@@ -70,13 +70,13 @@ export default async function FranchisePage() {
   ];
 
   const faqs = [
-    { q: 'どんな店舗が加盟できますか？', a: '中古車販売を営む事業者様が対象です。古物商許可など、営業に必要な許可をお持ちであることが前提です。詳しい加盟条件は審査時にご案内します。' },
-    { q: '費用はいくらかかりますか？', a: '具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。このページでは金額を表示していません。' },
+    { q: 'どんな人が加盟できますか？', a: '未経験の方も、中古車販売等の事業者の方も対象です。買取の仕事には古物商許可が必要です。お持ちでない方には、申請をサポートします。加盟には審査があります。' },
+    { q: '費用はいくらかかりますか？', a: '加盟時の合計と月額は、このページの「費用」のとおりです。このほかに、車を買い取る資金と、1台ごとの出品料・成約手数料がかかります。' },
     { q: '申し込んだら必ず契約しなければいけませんか？', a: 'いいえ。審査・ご面談で費用と条件をご確認いただき、ご納得いただいた場合のみご契約に進みます。' },
     { q: '研修はありますか？', a: 'はい。加盟店アカデミーの動画と確認テストで、集客・査定・販売の型を学べます。' },
     { q: '買取保証とは何ですか？', a: '本部が査定額を確定した案件で利用できる保証の仕組みです。上限は保証買取価格の範囲内です。対象条件の詳細はご面談時にご説明します。' },
     { q: '解約はできますか？', a: 'はい。1か月前の申告で解約できます。違約金はなく、最低契約期間もありません。詳細は契約書に定めますので、ご契約前に必ずご確認ください。' },
-    { q: '出品料・成約手数料はかかりますか？', a: '出品料・成約手数料は、加盟金・月額とは別途です。金額・率は審査OK後の資料と契約書でご案内します。' },
+    { q: '出品料・成約手数料はかかりますか？', a: '出品料・成約手数料は、加盟時の費用・月額とは別に、1台ごとにかかります。金額・率は資料と契約書でご案内します。' },
   ];
 
   return (
@@ -102,26 +102,18 @@ export default async function FranchisePage() {
           </p>
           <p className="text-sm text-slate-500">
             お支払い方法：{PAYMENT_METHOD_LABEL[app.payment_method as 'invoice' | 'card'] ?? app.payment_method}
-            {['invoiced', 'paid', 'approved'].includes(app.status) && app.total ? <>／請求額（税別）：{formatYen(app.total)}</> : null}
+            {['invoiced', 'paid', 'approved'].includes(app.status) && app.total && billing ? <>／請求額（{billing.taxLabel}）：{formatYen(app.total)}</> : null}
           </p>
           <p className="text-xs text-slate-400">本部より請求・お手続きのご案内をします。今しばらくお待ちください。</p>
         </div>
       ) : (
         <>
-          {/* 費用（金額は審査OK後の資料でのみ案内。/fc と同じ方針） */}
+          {/* 費用（/lp/fc・/fc と同じ内訳。金額は料金設定から） */}
           <div className="card card-accent p-6">
-            <p className="h-accent font-black text-slate-700">費用</p>
-            <p className="mt-2 text-sm text-slate-600">
-              費用などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。このページでは金額を表示していません。
-            </p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-500">
-              <li>買取加盟金（初回のみ）</li>
-              <li>保証金</li>
-              <li>月額（システム利用料を含む）</li>
-              <li>出品料・成約手数料（別途）</li>
-            </ul>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-400">
-              <li>金額・条件は、審査OK後の資料と契約書でご確認いただけます。ご納得いただいた場合のみご契約に進みます</li>
+            <p className="h-accent mb-2 font-black text-slate-700">費用</p>
+            <FranchiseCosts cfg={cfg} />
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-slate-500">
+              <li>費用と契約内容にご納得いただいた場合のみ、ご契約に進みます</li>
               <li>費用の改定がある場合は、事前に加盟店へ通知します</li>
             </ul>
             <Link href="/fc" className="mt-3 inline-block text-sm font-bold text-navy-700 underline">FC加盟店募集のご案内を見る</Link>
@@ -207,7 +199,7 @@ export default async function FranchisePage() {
           {user ? (
             <div className="card cta-strong p-6">
               <p className="h-accent mb-4 font-black text-slate-700">加盟を申し込む</p>
-              <FranchiseApplyForm surchargePercentLabel={pct} />
+              <FranchiseApplyForm surchargePercentLabel={pct} invoice={computeFranchiseFee(cfg, 'invoice')} card={computeFranchiseFee(cfg, 'card')} />
             </div>
           ) : (
             <div className="card cta-strong space-y-3 p-6 text-center">

@@ -59,7 +59,7 @@ async function notifyLead(params: {
     (isFcLp
       ? ''
       : isDealer
-      ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、資料をお送りします。あわせて、オンライン相談の日程と、審査に必要な書類をご案内します。料金表などの金額の詳細は、審査が通ったあとにご案内します。</p>`
+      ? `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡し、資料をお送りします。あわせて、オンライン相談の日程と、審査に必要な書類をご案内します。${label === 'FC加盟店' ? '加盟時の費用は合計110万円（税込）、月額は55,000円（税別）です。内訳は下の案内ページでご確認いただけます。' : '料金表などの金額の詳細は、審査が通ったあとにご案内します。'}</p>`
         : `<p style="margin:0 0 12px;line-height:1.7">担当より通常1〜3営業日でご連絡します。</p>`) +
     `<p style="margin:0 0 12px;line-height:1.7">お急ぎの場合は、電話（050-1721-5674・24時間受付）でもご相談いただけます。</p>` +
     `<p style="margin:20px 0"><a href="${site}${pagePath}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${isFcLp ? 'バイモFCの案内を見る' : `${label}の案内を見る`}</a></p>` +
@@ -152,6 +152,9 @@ export async function submitLead(formData: FormData): Promise<{ ok: boolean; err
   if (!name || !email) return { ok: false, error: 'お名前とメールアドレスをご入力ください。' };
   if (source === FC_LP_SOURCE) {
     if (!phone) return { ok: false, error: '電話番号をご入力ください。' };
+  } else if (FRANCHISE_SOURCES.has(source)) {
+    // 未経験の方も対象なので、会社名・屋号は任意（掲載店の申込は必須のまま）
+    if (!area) return { ok: false, error: 'エリアをご入力ください。' };
   } else if (DEALER_SOURCES.has(source) && (!company || !area)) {
     return { ok: false, error: '会社名・屋号とエリアをご入力ください。' };
   }
