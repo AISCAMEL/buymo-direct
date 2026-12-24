@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
 import { SupabaseStore } from '@/lib/leads/store';
-import { STATUS_LABEL } from '@/lib/leads/types';
+import { STATUS_LABEL, deletedMark } from '@/lib/leads/types';
 import { followupsStopped } from '@/lib/leads/pipeline';
 import { BLOCK_KIND_LABEL, blockedMark } from '@/lib/leads/blocks';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
@@ -29,6 +29,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
   const result = parseInquiryResult(sp.r);
   const tel = lead.phone_norm ?? '';
   const mark = blockedMark(lead);
+  const deleted = deletedMark(lead);
 
   return (
     <div className="space-y-4 text-sm">
@@ -42,11 +43,17 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-slate-500">{lead.case_id}</span>
           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{KIND[lead.kind] ?? lead.kind}</span>
+          {deleted && <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">削除済み</span>}
           {mark && <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">ブロック済み</span>}
           {followupsStopped(lead) && <span className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">後追い停止中</span>}
           <span className="ml-auto rounded bg-teal-50 px-2 py-0.5 text-xs text-teal-800" data-part="lead-status">{STATUS_LABEL[lead.status]}（{fmt(lead.status_at)}〜）</span>
         </div>
         <h1 className="text-xl font-bold">{lead.name ?? '—'} 様</h1>
+        {deleted && (
+          <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-800" data-part="deleted-note">
+            この申込は削除済みです（{fmt(deleted.at)}）。一覧には出ません。下の「申込を戻す」で元に戻せます。
+          </p>
+        )}
         {mark && (
           <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-800" data-part="blocked-note">
             {mark.via === 'arrival' ? 'ブロック中の相手から届いた申込です。自動返信・社内通知・案件ボード登録は送っていません' : 'この申込からブロックを登録しました'}（{BLOCK_KIND_LABEL[mark.kind]} {mark.kind === 'domain' ? `@${mark.value}` : mark.value}・{fmt(mark.at)}）。<Link className="underline" href="/admin/inquiries/blocks">ブロック一覧</Link>
@@ -70,7 +77,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
       <VehicleDetailCard lead={lead} jobs={jobs} />
 
       <section className="rounded-lg border bg-white p-4">
-        <h2 className="mb-2 font-bold">状態を変える</h2>
+        <h2 className="mb-2 font-bold">{deleted ? '削除の取り消し' : '状態を変える'}</h2>
         <LeadActions lead={lead} back="detail" />
       </section>
 

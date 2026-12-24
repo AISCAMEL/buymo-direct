@@ -1,7 +1,7 @@
 // 申込の一元管理の保存先。本番は Supabase（leads・lead_outbox）、テストはメモリ。
 import { createServiceClient } from '@/lib/supabase/service';
 import { leadMatches, type BlockKind } from '@/lib/leads/blocks';
-import { caseIdFor, DEDUPE_DAYS, OPEN_STATUSES, type Job, type JobKind, type Lead, type LeadStatus } from '@/lib/leads/types';
+import { caseIdFor, DEDUPE_DAYS, isDeletedLead, OPEN_STATUSES, type Job, type JobKind, type Lead, type LeadStatus } from '@/lib/leads/types';
 
 export interface LeadStore {
   ready(): Promise<boolean>;
@@ -11,7 +11,10 @@ export interface LeadStore {
   updateLead(id: string, patch: Partial<Lead>, now: Date): Promise<void>;
   getLead(id: string): Promise<Lead | null>;
   findLeadByRef(table: string, id: string): Promise<Lead | null>;
+  /** 削除済み（論理削除）は含めない */
   listLeads(statuses: LeadStatus[] | null, limit: number): Promise<Lead[]>;
+  /** 削除済み（論理削除）だけ（新しい順・戻すための一覧） */
+  listDeletedLeads(limit: number): Promise<Lead[]>;
   /** dedupe_key が既にあれば作らず null（同じ送信は1回だけ） */
   enqueue(j: { lead_id: string | null; kind: JobKind; dedupe_key: string; payload: Record<string, unknown> }, now: Date): Promise<Job | null>;
   updateJob(id: string, patch: Partial<Job>, now: Date): Promise<void>;
@@ -43,7 +46,7 @@ export class MemoryStore implements LeadStore {
   async ready() { return true; }
   async findOpen(phone: string | null, email: string | null, kind: string, now: Date, match: (l: Lead) => boolean = () => true) {
     const since = now.getTime() - DEDUPE_DAYS * 86_400_000;
-    return [...this.leads].reverse().find((l) => l.kind === kind && OPEN_STATUSES.includes(l.status) && new Date(l.created_at).getTime() >= since &&
+    return [...this.leads].reverse().find((l) => !isDeletedLead(l) && l.kind === kind && OPEN_STATUSES.includes(l.status) && new Date(l.created_at).getTime() >= since &&
       ((phone && l.phone_norm === phone) || (email && l.email_norm === email)) && match(l)) ?? null;
   }
   async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
@@ -58,7 +61,8 @@ export class MemoryStore implements LeadStore {
   }
   async getLead(id: string) { return this.leads.find((x) => x.id === id) ?? null; }
   async findLeadByRef(table: string, id: string) { return this.leads.find((l) => l.refs.some((r) => r.table === table && r.id === id)) ?? null; }
-  async listLeads(statuses: LeadStatus[] | null, limit: number) { return this.leads.filter((l) => !statuses || statuses.includes(l.status)).slice(-limit).reverse(); }
+  async listLeads(statuses: LeadStatus[] | null, limit: number) { return this.leads.filter((l) => !isDeletedLead(l) && (!statuses || statuses.includes(l.status))).slice(-limit).reverse(); }
+  async listDeletedLeads(limit: number) { return this.leads.filter(isDeletedLead).slice(-limit).reverse(); }
   async enqueue(j: Parameters<LeadStore['enqueue']>[0], now: Date) {
     if (this.jobs.some((x) => x.dedupe_key === j.dedupe_key)) return null;
     const row: Job = { id: `job-${this.jobs.length + 1}`, ...j, status: 'pending', attempts: 0, next_attempt_at: now.toISOString(), last_error: null, sent_at: null, created_at: now.toISOString(), updated_at: now.toISOString() };
@@ -86,7 +90,7 @@ export class MemoryStore implements LeadStore {
   async dueJobs(now: Date, limit: number, since?: Date) { return this.jobs.filter((j) => (!since || new Date(j.created_at) >= since) && (j.status === 'pending' || j.status === 'failed') && new Date(j.next_attempt_at) <= now).slice(0, limit).map((j) => ({ ...j })); }
   async listJobs(statuses: string[], limit: number) { return this.jobs.filter((j) => statuses.includes(j.status)).slice(-limit).reverse(); }
   async getJob(id: string) { return this.jobs.find((j) => j.id === id) ?? null; }
-  async listBlockedLeads(limit: number) { return this.leads.filter((l) => !!(l.followups as Record<string, unknown>)?.blocked).slice(-limit).reverse(); }
+  async listBlockedLeads(limit: number) { return this.leads.filter((l) => !isDeletedLead(l) && !!(l.followups as Record<string, unknown>)?.blocked).slice(-limit).reverse(); }
   async listLeadsMatching(kind: BlockKind, value: string, limit: number) { return this.leads.filter((l) => leadMatches(l, kind, value)).slice(-limit).reverse(); }
 }
 
@@ -104,8 +108,8 @@ export class SupabaseStore implements LeadStore {
     if (!phone && !email) return null;
     const since = new Date(now.getTime() - DEDUPE_DAYS * 86_400_000).toISOString();
     const ors = [phone ? `phone_norm.eq.${phone}` : null, email ? `email_norm.eq.${email}` : null].filter(Boolean).join(',');
-    const { data } = await this.db().from('inquiries').select('*').eq('kind', kind).in('status', OPEN_STATUSES).gte('created_at', since).or(ors).order('created_at', { ascending: false }).limit(20);
-    return ((data ?? []) as Lead[]).find(match) ?? null;
+    const { data } = await this.db().from('inquiries').select('*').eq('kind', kind).in('status', OPEN_STATUSES).gte('created_at', since).or(ors).is('followups->deleted', null).order('created_at', { ascending: false }).limit(20);
+    return ((data ?? []) as Lead[]).find((l) => !isDeletedLead(l) && match(l)) ?? null;
   }
   async createLead(l: Parameters<LeadStore['createLead']>[0], now: Date) {
     const { data, error } = await this.db().from('inquiries').insert({ ...l, status_at: now.toISOString() }).select('*').single();
@@ -125,9 +129,14 @@ export class SupabaseStore implements LeadStore {
     return ((data ?? [])[0] as Lead | undefined) ?? null;
   }
   async listLeads(statuses: LeadStatus[] | null, limit: number) {
-    let q = this.db().from('inquiries').select('*').order('created_at', { ascending: false }).limit(limit);
+    let q = this.db().from('inquiries').select('*').is('followups->deleted', null).order('created_at', { ascending: false }).limit(limit);
     if (statuses) q = q.in('status', statuses);
-    const { data } = await q; return (data ?? []) as Lead[];
+    const { data } = await q; return ((data ?? []) as Lead[]).filter((l) => !isDeletedLead(l));
+  }
+  async listDeletedLeads(limit: number) {
+    const { data, error } = await this.db().from('inquiries').select('*').not('followups->deleted', 'is', null).order('updated_at', { ascending: false }).limit(limit);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Lead[]).filter(isDeletedLead);
   }
   async enqueue(j: Parameters<LeadStore['enqueue']>[0], now: Date) {
     const { data, error } = await this.db().from('inquiry_outbox').insert({ ...j, next_attempt_at: now.toISOString() }).select('*').maybeSingle();
@@ -169,9 +178,9 @@ export class SupabaseStore implements LeadStore {
   }
   async getJob(id: string) { const { data } = await this.db().from('inquiry_outbox').select('*').eq('id', id).maybeSingle(); return (data as Job | null) ?? null; }
   async listBlockedLeads(limit: number) {
-    const { data, error } = await this.db().from('inquiries').select('*').not('followups->blocked', 'is', null).order('created_at', { ascending: false }).limit(limit);
+    const { data, error } = await this.db().from('inquiries').select('*').not('followups->blocked', 'is', null).is('followups->deleted', null).order('created_at', { ascending: false }).limit(limit);
     if (error) throw new Error(error.message);
-    return (data ?? []) as Lead[];
+    return ((data ?? []) as Lead[]).filter((l) => !isDeletedLead(l));
   }
   async listLeadsMatching(kind: BlockKind, value: string, limit: number) {
     let q = this.db().from('inquiries').select('*').order('created_at', { ascending: false }).limit(Math.min(500, limit * 5));

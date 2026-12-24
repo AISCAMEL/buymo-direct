@@ -15,7 +15,7 @@ import { DealerLeadsNotice } from '@/components/admin/DealerLeadsNotice';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ all?: string; r?: string; lead?: string }> }) {
+export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ all?: string; deleted?: string; r?: string; lead?: string }> }) {
   const { supabase } = await requireAdmin();
   const sp = await searchParams;
   const store = new SupabaseStore();
@@ -37,7 +37,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   let jobs = new Map<string, Job[]>();
   let problems: Job[] = [];
   if (ready) {
-    leads = await store.listLeads(sp.all ? null : OPEN_STATUSES, 200);
+    leads = sp.deleted ? await store.listDeletedLeads(200) : await store.listLeads(sp.all ? null : OPEN_STATUSES, 200);
     problems = await store.listJobs(['dead', 'failed'], 50);
     const all = await Promise.all(leads.map((l) => store.jobsForLead(l.id)));
     jobs = new Map(leads.map((l, i) => [l.id, all[i]]));
@@ -47,6 +47,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const blocksReady = ready && (await blocks.ready());
   const activeBlocks = blocksReady ? (await blocks.active().catch(() => [])).length : 0;
   const blockedLeads = blocksReady ? (await store.listBlockedLeads(100).catch(() => [])).length : 0;
+  const deletedCount = ready ? (sp.deleted ? leads.length : (await store.listDeletedLeads(200).catch(() => [])).length) : 0;
   const audit = ready ? [] : (await listAuditFailures(50).catch(() => [])).filter((f) => !f.resolved);
 
   return (
@@ -69,6 +70,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
         <p className="text-sm" data-part="blocks-link">
           <Link href="/admin/inquiries/blocks" className="font-bold text-teal-700 underline">ブロック一覧{blocksReady ? `（ブロック中 ${activeBlocks}件・ブロック済みの申込 ${blockedLeads}件）` : '（準備が必要です）'}</Link>
           <span className="ml-2 text-xs text-slate-500">業者の営業などは、各申込の「ブロックする」から登録できます。ブロック中の相手からの申込は対応中の一覧に出ません。</span>
+          <Link href="/admin/inquiries?deleted=1" className="ml-3 font-bold text-red-700 underline" data-part="deleted-link">削除済み（{deletedCount}件）</Link>
+          <span className="ml-2 text-xs text-slate-500">「削除する」で消した申込はここから戻せます。</span>
         </p>
       )}
 
@@ -161,8 +164,13 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       {ready && (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-bold">{sp.all ? 'すべての申込' : '対応中の申込'}（{leads.length}件）</h2>
-            <a href={sp.all ? '/admin/inquiries' : '/admin/inquiries?all=1'} className="text-xs text-teal-700 underline">{sp.all ? '対応中だけ' : '完了も含めて見る'}</a>
+            <h2 className="font-bold">{sp.deleted ? '削除済みの申込' : sp.all ? 'すべての申込' : '対応中の申込'}（{leads.length}件）</h2>
+            <span className="flex gap-3 text-xs">
+              {sp.deleted
+                ? <a href="/admin/inquiries" className="text-teal-700 underline">対応中だけ</a>
+                : <a href={sp.all ? '/admin/inquiries' : '/admin/inquiries?all=1'} className="text-teal-700 underline">{sp.all ? '対応中だけ' : '完了も含めて見る'}</a>}
+              {!sp.deleted && <a href="/admin/inquiries?deleted=1" className="text-red-700 underline">削除済みを見る</a>}
+            </span>
           </div>
           {leads.length === 0 && <p className="text-sm text-slate-500">表示する申込はありません。</p>}
           <ul className="space-y-3">
