@@ -65,7 +65,7 @@ const BANNED = [
   // 競合LPにあるが根拠がないため使わないもの
   'キャンペーン', '期間限定', '今だけ', '先着', '残りわずか', '残り枠', '限定',
   '加盟者の声', '加盟店の声', 'オーナーの声', 'お客様の声', 'お客さまの声', '体験談',
-  '収入例', '収益例', '収益モデル', '収益シミュレーション', '月商', '年商', '粗利', '平均単価',
+  '収入例', '収益例', '収益モデル', '収益シミュレーション', '月商', '年商', '平均単価',
   '選ばれる理由', '人気', '話題',
   // AIや相場の誤解を招く表現
   'すべて自動', '全自動', '完全自動', '自動で判断', 'AIが判断します', 'AIが決め', '相場どおり', '相場通り', '必ず売れ', '高く売れ',
@@ -114,7 +114,7 @@ test('FV：対象（未経験・副業・新しい挑戦）と、店舗・在庫
   for (const w of ['未経験', '副業', '店舗', '在庫']) assert.ok(h1.includes(w), `見出しに: ${w}`);
   assert.ok(fv.includes('スマホと車'));
   assert.ok(fv.includes('href="#apply" data-kind="doc"'), 'FV に CTA');
-  assert.ok(fv.includes('加盟金550,000円（税別）') && fv.includes('出品料・成約手数料は別途'), 'FV の費用表記');
+  assert.ok(fv.includes('加盟時の合計110万円（税込）') && fv.includes('300万〜500万円') && fv.includes('出品料・成約手数料は別途'), 'FV の費用表記');
 });
 
 test('お悩みと共感：5つの悩みと、一人で抱えない形', () => {
@@ -227,17 +227,35 @@ test('訂正：「本部の広告案件」などの旧表記がページ・図�
   assert.ok(work.includes('外部の広告案件からの問い合わせ・査定のご希望への対応'), '分担表：加盟者');
 });
 
-test('費用：確定表記のまま（指定外の円表記なし）', () => {
+test('費用：加盟時の合計は税込110万円、計算例は指定の2例だけ（指定外の円表記なし）', () => {
   const row = (item: string, amount: string, tax: string) =>
     HTML.includes(`<div class="it">${item}</div><div class="am">${amount}`) && HTML.includes(`<div class="tx">${tax}</div>`);
-  assert.ok(row('加盟金', '550,000円<small>税別</small>', '税別'));
+  assert.ok(row('加盟金', '550,000円<small>税込</small>', '税込'));
+  assert.ok(row('研修費', '220,000円<small>税込</small>', '税込'));
+  assert.ok(row('開業サポート費', '230,000円<small>税込</small>', '税込'));
+  assert.ok(row('加盟時の合計', '1,100,000円<small>税込</small>', '税込'));
+  assert.equal(550_000 + 220_000 + 230_000 + 100_000, 1_100_000);
+  assert.ok(HTML.includes('<div class="it">車を買い取る資金</div><div class="am">300万〜500万円</div>'));
+  assert.equal(/加盟金\s*(550,000|55万)円?（税別）|99万|990,000/.test(TEXT), false, '旧表記');
+  // 1台の計算例
+  const calcs = (sectionById('price').match(/<article class="calc[\s\S]*?<\/article>/g) ?? []).map((c) => toText(c).replace(/\s+/g, ''));
+  assert.deepEqual(calcs, [
+    '軽・コンパクト落札額820,000円買取額−700,000円会場手数料・陸送費−20,000円粗利100,000円成約・出品手数料（税込）成約5,500円＋出品11,000円−16,500円手元に残る額83,500円',
+    'ミニバン・SUV落札額1,720,000円買取額−1,500,000円会場手数料・陸送費−20,000円粗利200,000円成約・出品手数料（税込）成約11,000円＋出品11,000円−22,000円手元に残る額178,000円',
+  ]);
+  // 「粗利」は計算例（費用のセクション）の中だけ
+  assert.equal(HTML.replace(sectionById('price'), '').includes('粗利'), false, '計算例の外で「粗利」を使わない');
   assert.ok(row('保証金', '100,000円<small>税込</small>', '税込'));
   assert.ok(row('月額', '55,000円<small>税別</small>', '税別'));
   assert.ok(HTML.includes('<div class="it">出品料・成約手数料</div><div class="am">別途</div>'));
   assert.ok(TEXT.includes('システム料22,000円を含む'));
   assert.ok(TEXT.includes('詳細は資料請求・相談時にご案内'));
   const yen = TEXT.match(/[0-9０-９][0-9０-９,.]*\s*(円|万円|万)/g) ?? [];
-  const allowed = new Set(['550,000円', '100,000円', '55,000円', '22,000円']);
+  const allowed = new Set([
+    '550,000円', '500,000円', '220,000円', '200,000円', '230,000円', '100,000円', '1,100,000円', '55,000円', '22,000円',
+    '55万円', '22万円', '23万円', '10万円', '110万円', '300万', '500万円',
+    '820,000円', '700,000円', '20,000円', '5,500円', '11,000円', '16,500円', '83,500円', '1,720,000円', '1,500,000円', '178,000円',
+  ]);
   for (const y of yen) assert.ok(allowed.has(y.replace(/\s+/g, '')), `想定外の金額: ${y}`);
   assert.equal(/[0-9０-９][0-9０-９.]*\s*[％%]/.test(TEXT), false, '率を書かない');
   // 資料請求・相談で確認できること
