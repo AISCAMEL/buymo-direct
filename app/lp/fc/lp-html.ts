@@ -13,7 +13,8 @@
 //   → action    ：開業までのステップ → FAQ → CTAバナー → フォーム
 // 注意：
 // - 他サービスの説明、根拠のない数字・実績・口コミ・収益例・期限や残り枠、「無料」などは入れない（禁止語は tests/lp-fc.test.ts で確認）。
-// - 料金は確定条件のみ（加盟金・保証金・月額）。出品料・成約手数料は金額を書かない。月額の内訳はシステム料のみ。
+// - 料金は確定条件のみ。加盟時の費用は合計110万円（税込）＝加盟金55万円＋研修費22万円＋開業サポート費23万円＋保証金10万円。ほかに車を買い取る資金300万〜500万円。
+// - 1台の計算例（CALC）は指定の2例だけ。出品料・成約手数料の金額は計算例の中だけに書き、率は書かない。月額の内訳はシステム料のみ。
 // - 査定は「専用システムで相場を検索 → 本部と一緒に値決め」。相場どおりの売却や価格・収益は約束しない。
 // - 契約は「システムで入力・確認 → 電子契約 → AIの活用で手間を減らす」。電子契約サービスは未選定のため名前を出さない。AIは補助で、最終確認は人が行う。
 // - 集客・案件・収益は保証しない。配分の条件・対象エリア・費用の扱い、外部の広告案件の内容・条件は資料請求・相談で確認する旨を書く。
@@ -139,14 +140,24 @@ const SPLIT = [
 ];
 
 // ── 料金（確定表記のみ） ────────────────────────────────────────
-const PRICE_ROWS = [
-  { item: '加盟金', amount: '550,000円', tax: '税別', note: 'お支払い方法などの詳細は、資料請求・相談時にご案内します。' },
+const PRICE_ROWS: { item: string; amount: string; tax: string; note: string; cls?: string }[] = [
+  { item: '加盟金', amount: '550,000円', tax: '税込', note: '税別500,000円。お支払い方法などの詳細は、資料請求・相談時にご案内します。' },
+  { item: '研修費', amount: '220,000円', tax: '税込', note: '税別200,000円。福島本社での3日間の研修・1名分です。' },
+  { item: '開業サポート費', amount: '230,000円', tax: '税込', note: '開業の準備を本部がサポートするための費用です。詳細は資料請求・相談時にご案内します。' },
   { item: '保証金', amount: '100,000円', tax: '税込', note: '取り扱いの詳細は、資料・契約内容でご確認いただけます。' },
+  { item: '加盟時の合計', amount: '1,100,000円', tax: '税込', note: '加盟金・研修費・開業サポート費・保証金の合計です。', cls: 'total' },
+  { item: '車を買い取る資金', amount: '300万〜500万円', tax: '—', note: '加盟時の合計とは別に必要です。', cls: 'fund' },
   { item: '月額', amount: '55,000円', tax: '税別', note: 'システム料22,000円を含む' },
-  { item: '出品料・成約手数料', amount: '別途', tax: '—', note: '詳細は資料請求・相談時にご案内' },
+  { item: '出品料・成約手数料', amount: '別途', tax: '—', note: '1台ごとにかかります。金額の例は下の計算例をご覧ください。詳細は資料請求・相談時にご案内' },
+];
+
+// ── 1台の計算例（粗利＝落札額−買取額−会場手数料・陸送費／手元＝粗利−成約・出品手数料） ─────────
+const CALC = [
+  { t: '軽・コンパクト', buy: 700_000, sell: 820_000, cost: 20_000, deal: 5_500, list: 11_000 },
+  { t: 'ミニバン・SUV', buy: 1_500_000, sell: 1_720_000, cost: 20_000, deal: 11_000, list: 11_000 },
 ];
 const INCLUDED = ['チャット査定・写真撮影フロー・AI電話受付', '案件・契約・口コミ・会計の管理', '加盟専用LINE教育・本部研修', '本部専用の査定案件のお渡し（条件は資料で確認）', '迷ったときの本部への相談'];
-const SEPARATE = ['出品料・成約手数料（金額は資料請求・相談時にご案内）'];
+const SEPARATE = ['出品料・成約手数料（1台ごと。金額の例は計算例に記載）', '車を買い取る資金 300万〜500万円'];
 const CONFIRM = [
   '本部専用の査定案件の配分の条件・対象エリア・費用の扱い',
   '外部の広告案件の内容・条件・対象エリア・費用の扱い',
@@ -156,6 +167,7 @@ const CONFIRM = [
   '買取資金の立て替えの審査・利用条件',
   '出品料・成約手数料の金額と発生条件',
   '保証金の取り扱い・お支払い方法',
+  '研修・開業サポートの詳しい内容',
   '開業までに必要な準備・体制',
   '加盟プレゼント特典の詳しい内容や条件',
 ];
@@ -202,8 +214,9 @@ const FAQ = [
   { q: '副業として始められますか？', a: '本業と並行して検討される方もご相談いただけます。副業として始める場合の進め方は、対応できる時間帯やエリアをうかがったうえで、資料請求・相談の際にご案内します。お客さまへの連絡・査定・契約は加盟者が担うため、そのための時間の確保が必要です。' },
   { q: '店舗や在庫は必要ですか？', a: '店舗を構えて在庫を並べる形ではなく、買い取った車は本部が用意する売り先（オークション出品の代行など）へつなぐ形です。開業に必要な準備・体制は、資料と個別説明でご案内します。' },
   { q: '集客の入口は、どうなっていますか？', a: '入口は2つです。1つは本部専用の査定案件、もう1つは外部の広告案件で、広告を見た方からの問い合わせ・査定のご希望を、加盟者への相談・査定につなげます。どちらも接点づくりを目指すもので、集客や案件の獲得、件数・時期・収益をお約束するものではありません。配分の条件・対象エリア・費用の扱い、外部の広告案件の内容・条件は、資料請求・相談でご確認ください。' },
-  { q: '買取資金はどうするのですか？', a: '資金が必要な場合は、本部が買取資金を立て替える仕組みがあります。審査と利用条件があり、立て替えた場合の手数料の扱いを含めて、資料請求・相談の際にご案内します。' },
-  { q: '料金表以外にかかる費用はありますか？', a: '出品料・成約手数料が別途かかります。金額は資料請求・ご相談の際にご案内します。開業に必要な準備・体制についても、資料と個別説明でご案内します。' },
+  { q: '加盟するときに、いくら必要ですか？', a: '加盟金55万円・研修費22万円（福島本社で3日間・1名分）・開業サポート費23万円・保証金10万円で、合計110万円（税込）です。これとは別に、車を買い取る資金として300万〜500万円が必要です。月額と、1台ごとの出品料・成約手数料は別途かかります。' },
+  { q: '買取資金はどうするのですか？', a: '車を買い取る資金として、300万〜500万円が必要です。資金が足りない場合は、本部が買取資金を立て替える仕組みがあります。審査と利用条件があり、立て替えた場合の手数料の扱いを含めて、資料請求・相談の際にご案内します。' },
+  { q: '料金表以外にかかる費用はありますか？', a: '出品料・成約手数料が1台ごとに別途かかります。金額の例は、費用の欄の計算例をご覧ください。詳細は資料請求・ご相談の際にご案内します。開業に必要な準備・体制についても、資料と個別説明でご案内します。' },
   { q: '月額55,000円（税別）には何が含まれますか？', a: '月額にはシステム料22,000円が含まれます。月額の詳細は資料請求・ご相談の際にご案内します。' },
   { q: '保証金はどのような扱いになりますか？', a: '保証金は100,000円（税込）です。取り扱いの詳細は、資料と契約内容でご確認いただけます。' },
   { q: '審査はありますか？', a: 'はい。事業者情報や必要書類を確認する加盟審査があります。ご希望のエリアや受付状況によっては、ご希望に沿えない場合があります。' },
@@ -558,6 +571,21 @@ h1,h2,h3,h4{line-height:1.45;margin:0}
   .prow.head{display:grid;background:var(--blue);padding:11px 20px}
   .prow.head > div{font-size:13px;font-weight:900;color:#fff}
 }
+.prow.total{background:var(--bluebg);border-top:2px solid var(--blue3)}
+.prow.fund .am{font-size:20px}
+.calc-f{margin:0 0 14px;font-size:14.5px;line-height:1.9}
+.calc-f b{color:var(--blue)}
+.calcs{display:grid;gap:14px}
+@media(min-width:760px){.calcs{grid-template-columns:1fr 1fr}}
+.calc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.calc h4{margin:0 0 6px;font-size:17px;font-weight:900;color:var(--blue)}
+.calc dl{margin:0}
+.calc dl > div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.calc dt small{display:block;font-size:12px;color:var(--muted)}
+.calc dd{margin:0;font-weight:700;white-space:nowrap;font-feature-settings:"tnum"}
+.calc .sum{font-weight:900;color:var(--blue)}
+.calc .net{border-top:2px solid var(--blue3);font-weight:900;color:var(--blue)}
+.calc .net dd{font-size:22px;font-weight:900}
 .incl{display:grid;gap:12px;margin-top:16px}
 @media(min-width:860px){.incl{grid-template-columns:1fr 1fr}}
 .ibox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
@@ -739,9 +767,22 @@ const priceRows =
   '<div class="prow head" aria-hidden="true"><div>項目</div><div>金額</div><div>税区分</div><div>含まれるもの・備考</div></div>' +
   PRICE_ROWS.map((p) => {
     const sep = p.amount === '別途';
-    const badge = sep ? '' : `<small>${p.tax}</small>`;
-    return `<div class="prow${sep ? ' sep' : ''}"><div class="it">${p.item}</div><div class="am">${p.amount}${badge}</div><div class="tx">${p.tax}</div><div class="nt">${p.note}</div></div>`;
+    const badge = sep || p.tax === '—' ? '' : `<small>${p.tax}</small>`;
+    return `<div class="prow${sep ? ' sep' : ''}${p.cls ? ` ${p.cls}` : ''}"><div class="it">${p.item}</div><div class="am">${p.amount}${badge}</div><div class="tx">${p.tax}</div><div class="nt">${p.note}</div></div>`;
   }).join('');
+const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
+const calc = CALC.map((c) => {
+  const gross = c.sell - c.buy - c.cost;
+  const fee = c.deal + c.list;
+  return `<article class="calc rv"><h4>${c.t}</h4><dl>` +
+    `<div><dt>落札額</dt><dd>${yen(c.sell)}</dd></div>` +
+    `<div><dt>買取額</dt><dd>−${yen(c.buy)}</dd></div>` +
+    `<div><dt>会場手数料・陸送費</dt><dd>−${yen(c.cost)}</dd></div>` +
+    `<div class="sum"><dt>粗利</dt><dd>${yen(gross)}</dd></div>` +
+    `<div><dt>成約・出品手数料（税込）<small>成約${yen(c.deal)}＋出品${yen(c.list)}</small></dt><dd>−${yen(fee)}</dd></div>` +
+    `<div class="net"><dt>手元に残る額</dt><dd>${yen(gross - fee)}</dd></div>` +
+    `</dl></article>`;
+}).join('');
 const before = BEFORE.map((b) => `<li class="rv"><h3><span class="bi">${ic(b.icon)}</span><span>${b.t}</span></h3><p>${b.b}</p></li>`).join('');
 const steps = STEPS.map((s) => `<li class="rv"><div><h3>${s.t}</h3><p>${s.b}</p></div></li>`).join('');
 const flow = STEPS.map((s) => `<li><h3>${s.t}</h3><p>${s.b}</p></li>`).join('');
@@ -830,12 +871,12 @@ export const BUYMO_FC_LP_HTML = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#00225D">
 <title>バイモFC 加盟店募集｜未経験・副業からはじめる車買取フランチャイズ｜BUYMO</title>
-<meta name="description" content="バイモFCは、スマホと車で動ける車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定は本部と一緒に値決めし、契約はシステムと電子契約で進めます。加盟金550,000円（税別）・保証金100,000円（税込）・月額55,000円（税別）。資料請求・個別相談はこちら。">
+<meta name="description" content="バイモFCは、スマホと車で動ける車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定は本部と一緒に値決めし、契約はシステムと電子契約で進めます。加盟時の費用は加盟金・研修費・開業サポート費・保証金の合計で110万円（税込）、月額55,000円（税別）。資料請求・個別相談はこちら。">
 <link rel="canonical" href="https://buymo.me/lp/fc">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BUYMO">
 <meta property="og:title" content="バイモFC 加盟店募集｜未経験・副業からはじめる車買取フランチャイズ">
-<meta property="og:description" content="バイモFCは、スマホと車で動ける車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定は本部と一緒に値決めし、契約はシステムと電子契約で進めます。加盟金550,000円（税別）・保証金100,000円（税込）・月額55,000円（税別）。資料請求・個別相談はこちら。">
+<meta property="og:description" content="バイモFCは、スマホと車で動ける車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定は本部と一緒に値決めし、契約はシステムと電子契約で進めます。加盟時の費用は加盟金・研修費・開業サポート費・保証金の合計で110万円（税込）、月額55,000円（税別）。資料請求・個別相談はこちら。">
 <meta property="og:url" content="https://buymo.me/lp/fc">
 <meta property="og:image" content="https://buymo.me/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -872,7 +913,7 @@ export const BUYMO_FC_LP_HTML = `<!DOCTYPE html>
       <p class="fvsafe"><b>${ic('shield')}初めてでも安心</b><span class="ib">${ic('check')}査定は本部と一緒に値決め</span><span class="ib">${ic('check')}契約はシステムと電子契約で</span><a href="#anshin">詳しく見る</a></p>
       <p class="fvperk"><b>${ic('gift')}加盟プレゼント特典</b><span>紹介HP・名刺・販促ツール・ユニフォーム・査定グッズ</span><a href="#perks">特典を見る</a></p>
       ${cta()}
-      <p class="fvprice">費用：<b>加盟金550,000円（税別）</b>・<b>月額55,000円（税別）</b>ほか。出品料・成約手数料は別途です。<a href="#price">費用の詳細を見る</a></p>
+      <p class="fvprice">費用：<b>加盟時の合計110万円（税込）</b>＝加盟金55万円・研修費22万円・開業サポート費23万円・保証金10万円。<b>月額55,000円（税別）</b>。車を買い取る資金として300万〜500万円が別に必要です。出品料・成約手数料は別途です。<a href="#price">費用の詳細を見る</a></p>
     </div>
     <figure class="hero-photo">
       <img src="/images/buymo/buy-card.webp" alt="住宅の前に停まるシルバーのミニバン（イメージ）" width="1448" height="998" fetchpriority="high" decoding="async">
@@ -1071,6 +1112,10 @@ export const BUYMO_FC_LP_HTML = `<!DOCTYPE html>
       <p>費用は下の表のとおりです。表にない費用と、資料請求・相談で確認できることもあわせて示します。</p>
     </div>
     <div class="ptable" role="table" aria-label="費用">${priceRows}</div>
+    <h3 class="sub-h" id="calc">${ic('car')}1台の計算例</h3>
+    <p class="calc-f"><b>粗利</b>＝落札額 − 買取額 − 会場手数料・陸送費<br><b>手元に残る額</b>＝粗利 − 成約・出品手数料（税込）</p>
+    <div class="calcs">${calc}</div>
+    <p class="note">※しくみを説明するための例で、価格・収益をお約束するものではありません。実際の金額は車種・状態・相場などで変わり、赤字になることもあります。月額や税金などを引く前の金額です。</p>
     <div class="incl">
       <div class="ibox in rv"><h3><i style="background:var(--blue3)"></i>加盟後に利用できる仕組み・サポート</h3><ul>${li(INCLUDED, 'check')}</ul></div>
       <div class="ibox sep rv"><h3><i style="background:var(--yellow2)"></i>別途かかる費用</h3><ul>${li(SEPARATE, 'alert')}</ul></div>
