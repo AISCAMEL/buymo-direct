@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
 import { SupabaseStore } from '@/lib/leads/store';
-import { OPEN_STATUSES, type Job, type Lead } from '@/lib/leads/types';
+import { OPEN_STATUSES, isDeletedLead, type Job, type Lead } from '@/lib/leads/types';
 import { SupabaseBlockStore, blockChoices, blockedMark, matchBlock, type InquiryBlock } from '@/lib/leads/blocks';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
 import { BlockConfirmView } from '../../BlockConfirmView';
@@ -41,7 +41,7 @@ export default async function BlockConfirmPage({ params, searchParams }: { param
   const choices = await Promise.all(blockChoices(lead).map(async (c) => {
     const already = c.value ? active.find((b) => b.kind === c.kind && b.value === c.value) ?? null : null;
     let others: Lead[] = [];
-    if (c.value && !c.disabled) others = (await store.listLeadsMatching(c.kind, c.value, 50).catch(() => [])).filter((l) => l.id !== lead.id);
+    if (c.value && !c.disabled) others = (await store.listLeadsMatching(c.kind, c.value, 50).catch(() => [])).filter((l) => l.id !== lead.id && !isDeletedLead(l));
     return { ...c, already, others, openOthers: others.filter((l) => OPEN_STATUSES.includes(l.status)).length };
   }));
   const hit = matchBlock(active, { email: lead.email_norm, phone: lead.phone_norm });

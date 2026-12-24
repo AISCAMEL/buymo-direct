@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { adminContext, isAdminUser, logAdminChange } from '@/lib/admin';
-import { liveDeps, registerBlock, releaseBlock, resendJob, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
+import { deleteLead, liveDeps, registerBlock, releaseBlock, resendJob, restoreLead, setFollowupsStopped, setLeadStatus } from '@/lib/leads/pipeline';
 import { reflectToSources } from '@/lib/leads/reflect';
 import { retryAuditFailure } from '@/lib/leads/audit';
 import { STATUS_LABEL, type LeadStatus } from '@/lib/leads/types';
-import { blocksResultUrl, inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
+import { blocksResultUrl, deletedResultUrl, inquiryResultUrl, type InquiryOutcome } from '@/lib/leads/admin-result';
 import { BLOCK_KIND_LABEL, type BlockKind } from '@/lib/leads/blocks';
 
 const VALID: LeadStatus[] = ['new', 'contacted', 'in_review', 'quoted', 'won', 'lost', 'closed'];
@@ -99,6 +99,55 @@ export async function resendAuditFailure(formData: FormData): Promise<void> {
     }
   }
   show(o);
+}
+
+// ── 削除（論理削除）・復元 ───────────────────────────────────────────
+
+/** 確認画面から：申込を削除する（データは残り、削除済み一覧から戻せる） */
+export async function deleteInquiry(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  const ctx = await adminContext();
+  let o: Outcome;
+  if (!ctx) o = { msg: '管理者だけが操作できます', ok: false };
+  else if (!isId(id)) o = { msg: '操作の内容を確認できませんでした', ok: false };
+  else if (formData.get('confirm') !== '1') o = { msg: '「内容を確認しました」にチェックを入れてください', ok: false };
+  else {
+    try {
+      const deps = await liveDeps();
+      const lead = await deps.store.getLead(id);
+      const done = await deleteLead(id, ctx.userId, deps);
+      o = done
+        ? { msg: `申込を削除しました（${lead?.case_id ?? ''} ${lead?.name ?? ''} 様）。「削除済み」から戻せます`, ok: true }
+        : { msg: 'すでに削除されています（変更なし）', ok: false };
+      if (done) await logAdminChange(ctx, 'inquiry.delete', 'inquiry', id, null, { case_id: lead?.case_id ?? null }).catch(() => {});
+    } catch (e) {
+      o = { msg: `削除できませんでした（${errText(e)}）`, ok: false };
+    }
+  }
+  backTo(o.ok ? deletedResultUrl(o) : id && isId(id) ? `/admin/inquiries/${id}/delete?r=${encodeURIComponent(`ng:${o.msg}`)}` : deletedResultUrl(o));
+}
+
+/** 削除済み一覧・詳細から：申込を戻す */
+export async function restoreInquiry(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  const ctx = await adminContext();
+  let o: Outcome;
+  if (!ctx) o = { msg: '管理者だけが操作できます', ok: false };
+  else if (!isId(id)) o = { msg: '操作の内容を確認できませんでした', ok: false };
+  else {
+    try {
+      const deps = await liveDeps();
+      const lead = await deps.store.getLead(id);
+      const done = await restoreLead(id, deps);
+      o = done
+        ? { msg: `申込を戻しました（${lead?.case_id ?? ''} ${lead?.name ?? ''} 様）`, ok: true, anchor: id }
+        : { msg: '削除されていないため、戻す必要はありません（変更なし）', ok: false };
+      if (done) await logAdminChange(ctx, 'inquiry.restore', 'inquiry', id, null, { case_id: lead?.case_id ?? null }).catch(() => {});
+    } catch (e) {
+      o = { msg: `戻せませんでした（${errText(e)}）`, ok: false };
+    }
+  }
+  show(o, formData.get('back'));
 }
 
 // ── ブロック ─────────────────────────────────────────────────────────

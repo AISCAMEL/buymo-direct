@@ -21,6 +21,11 @@ export function parseInquiryResult(r?: string | null): { ok: boolean; msg: strin
   return { ok: r.startsWith('ok:'), msg: r.replace(/^(ok|ng):/, '').slice(0, 200) };
 }
 
+/** 削除済み一覧（/admin/inquiries?deleted=1）に結果を出して戻る */
+export function deletedResultUrl(o: InquiryOutcome): string {
+  return `/admin/inquiries?deleted=1&r=${encodeURIComponent(`${o.ok ? 'ok' : 'ng'}:${o.msg}`)}`;
+}
+
 /** ブロック一覧（/admin/inquiries/blocks）に結果を出して戻る */
 export function blocksResultUrl(o: InquiryOutcome): string {
   return `/admin/inquiries/blocks?r=${encodeURIComponent(`${o.ok ? 'ok' : 'ng'}:${o.msg}`)}`;

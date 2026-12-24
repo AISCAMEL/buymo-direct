@@ -54,12 +54,21 @@ export type Lead = {
   summary: string | null;
   refs: { table: string; id: string | null; source: string; at: string }[];
   entries: number;
-  /** 後追いの記録 { q2: 日時, stopped_at: 日時 }・ブロックの印 { blocked: BlockedMark } */
+  /** 後追いの記録 { q2: 日時, stopped_at: 日時 }・ブロックの印 { blocked: BlockedMark }・削除の印 { deleted: DeletedMark } */
   followups: Record<string, unknown>;
   status_at: string;
   created_at: string;
   updated_at: string;
 };
+
+/** 管理画面から削除した印（論理削除。データは残し、削除済み一覧から戻せる） */
+export type DeletedMark = { at: string; by: string | null };
+
+export function deletedMark(lead: Pick<Lead, 'followups'>): DeletedMark | null {
+  const d = (lead.followups as Record<string, unknown> | null)?.deleted as Partial<DeletedMark> | undefined;
+  return d && typeof d.at === 'string' ? { at: d.at, by: typeof d.by === 'string' ? d.by : null } : null;
+}
+export const isDeletedLead = (lead: Pick<Lead, 'followups'>): boolean => !!deletedMark(lead);
 
 export type Job = {
   id: string;

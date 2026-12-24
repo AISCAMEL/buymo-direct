@@ -9,7 +9,7 @@
 import { MemoryStore, type LeadStore } from '@/lib/leads/store';
 import { liveTransport, type SendResult, type Transport } from '@/lib/leads/transport';
 import {
-  MAX_ATTEMPTS, OPEN_STATUSES, RETRY_MINUTES, normEmail, normPhone,
+  MAX_ATTEMPTS, OPEN_STATUSES, RETRY_MINUTES, isDeletedLead, normEmail, normPhone,
   type Job, type JobKind, type Lead, type LeadInput, type LeadStatus,
 } from '@/lib/leads/types';
 import {
@@ -329,8 +329,10 @@ export async function processJob(job: Job, deps: Deps): Promise<Job['status']> {
   let r: SendResult;
   // ステップメールは定期処理が2つ重なっても1通だけにする（先に取ったほうだけが送る）
   if (job.kind === 'step_mail' && !(await deps.store.claimJob(job, new Date(now.getTime() + 10 * 60_000), now))) return 'pending';
+  // 削除済み（論理削除）の申込へ後追い・ステップメールは送らない
+  if (lead && isDeletedLead(lead) && (job.kind === 'followup_email' || job.kind === 'step_mail' || job.kind === 'digest')) r = { ok: false, skipped: true, error: '削除済みのため送らない' };
   // ブロック済みの相手には何も送らない（社内リマインドは申込に紐づかないので対象外）
-  if (lead && blockedMark(lead)) r = { ok: false, skipped: true, error: 'ブロック済みの相手のため送らない' };
+  else if (lead && blockedMark(lead)) r = { ok: false, skipped: true, error: 'ブロック済みの相手のため送らない' };
   else try { r = await send(job, lead, deps); } catch (e) { r = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   if (r.deferUntil) {
     await deps.store.updateJob(job.id, { status: 'pending', next_attempt_at: r.deferUntil, last_error: r.error ?? null }, now);
@@ -343,7 +345,7 @@ export async function processJob(job: Job, deps: Deps): Promise<Job['status']> {
   }
   if (r.skipped) {
     // メールの設定漏れなどで自動返信が出ないのは障害なので、ログで気づけるようにする
-    if (job.kind === 'autoreply_email' && !(lead && blockedMark(lead))) console.error('[inquiry] 自動返信メールを送れません:', r.error);
+    if (job.kind === 'autoreply_email' && !(lead && (blockedMark(lead) || isDeletedLead(lead)))) console.error('[inquiry] 自動返信メールを送れません:', r.error);
     await deps.store.updateJob(job.id, { status: 'skipped', attempts, last_error: r.error ?? null }, now);
     return 'skipped';
   }
@@ -380,7 +382,7 @@ const RANK: Record<LeadStatus, number> = { new: 0, contacted: 1, in_review: 2, q
 
 export async function setLeadStatus(leadId: string, status: LeadStatus, deps: Deps): Promise<boolean> {
   const lead = await deps.store.getLead(leadId);
-  if (!lead || lead.status === status) return false;
+  if (!lead || isDeletedLead(lead) || lead.status === status) return false;
   const now = deps.now();
   await deps.store.updateLead(leadId, { status, status_at: now.toISOString() }, now);
   await afterStatusChange(lead, status, deps);
@@ -424,7 +426,7 @@ export function followupsStopped(lead: Pick<Lead, 'followups'>): boolean {
  */
 export async function setFollowupsStopped(leadId: string, stop: boolean, deps: Deps): Promise<boolean> {
   const lead = await deps.store.getLead(leadId);
-  if (!lead || followupsStopped(lead) === stop) return false;
+  if (!lead || isDeletedLead(lead) || followupsStopped(lead) === stop) return false;
   const now = deps.now();
   const { stopped_at: _drop, ...rest } = lead.followups ?? {};
   await deps.store.updateLead(leadId, { followups: stop ? { ...rest, stopped_at: now.toISOString() } : rest }, now);
@@ -435,6 +437,29 @@ export async function setFollowupsStopped(leadId: string, stop: boolean, deps: D
       }
     }
   }
+  return true;
+}
+
+/** 申込を削除する（論理削除）。データ・状態・元の受付は消さず、一覧から外して後追いを止める。削除済み一覧から戻せる */
+export async function deleteLead(leadId: string, by: string | null, deps: Deps): Promise<boolean> {
+  const lead = await deps.store.getLead(leadId);
+  if (!lead || isDeletedLead(lead)) return false;
+  const now = deps.now();
+  await deps.store.updateLead(leadId, { followups: { ...(lead.followups ?? {}), deleted: { at: now.toISOString(), by } } }, now);
+  for (const j of await deps.store.jobsForLead(leadId)) {
+    if ((j.kind === 'followup_email' || j.kind === 'step_mail' || j.kind === 'digest') && (j.status === 'pending' || j.status === 'failed')) {
+      await deps.store.updateJob(j.id, { status: 'skipped', last_error: '削除したため送らない' }, now);
+    }
+  }
+  return true;
+}
+
+/** 削除した申込を戻す（状態は削除前のまま。止めた後追いは自動では再開しない） */
+export async function restoreLead(leadId: string, deps: Deps): Promise<boolean> {
+  const lead = await deps.store.getLead(leadId);
+  if (!lead || !isDeletedLead(lead)) return false;
+  const { deleted: _drop, ...rest } = lead.followups ?? {};
+  await deps.store.updateLead(leadId, { followups: rest }, deps.now());
   return true;
 }
 
