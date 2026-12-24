@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { PUBLISHED_GENRES } from './lib/kaitori-genres';
+import { KAITORI_ORIGIN, PUBLISHED_GENRES } from './lib/kaitori-genres';
 import { LEGACY_KAITORI_HOSTS, legacyKaitoriNextRedirects } from './lib/kaitori-legacy';
 
 const nextConfig: NextConfig = {
@@ -97,6 +97,14 @@ const nextConfig: NextConfig = {
     const notLegacy = LEGACY_KAITORI_HOSTS.map((value) => ({ type: 'host' as const, value }));
     return [...legacyKaitoriNextRedirects(), ...[
       { source: '/home', destination: '/', permanent: true },
+      // 買取LPの正規の場所は kaitori.buymo.me。buymo.me/lp/kaitori で開くと、ページ内のジャンル・コラムへのリンク（/kei・/column など）が
+      // 買取LPの中に届かないので、同じ中身の kaitori.buymo.me のページへ送る（広告の ?utm_… はそのまま引き継がれる）
+      ...['buymo.me', 'www.buymo.me'].flatMap((value) => [
+        { source: '/lp/kaitori', destination: `${KAITORI_ORIGIN}/` },
+        { source: '/lp/kaitori/index.html', destination: `${KAITORI_ORIGIN}/` },
+        { source: `/lp/kaitori/:page(${[...PUBLISHED_GENRES.map((g) => g.slug), 'column'].join('|')})`, destination: `${KAITORI_ORIGIN}/:page` },
+        { source: '/lp/kaitori/column/:slug', destination: `${KAITORI_ORIGIN}/column/:slug` },
+      ].map((r) => ({ ...r, has: [{ type: 'host' as const, value }], permanent: false }))),
       // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）
       { source: '/:dir(liff)', destination: '/:dir/index.html', permanent: false },
       // 車買取のLINEミニアプリは、サイトの中の /line（同じ会員・同じデータ）に一本化

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import nextConfig from '../next.config';
 import path from 'node:path';
 import { buildAll } from '../scripts/build-kaitori-lp';
 import { HAISHA_LP_PUBLISHED, KAITORI_GENRES, PUBLISHED_GENRES, genreLabel } from '../lib/kaitori-genres';
@@ -115,4 +116,19 @@ test('廃車LP（haisha.buymo.me）：サンプル表記・noindex・「AI」「
   assert.ok(html.includes('tel:+815017215674') && html.includes('https://lin.ee/XgqhlBu'));
   assert.ok(html.includes('<link rel="canonical" href="https://haisha.buymo.me/" />') && html.includes('og:image'));
   assert.ok(fs.existsSync(path.resolve(__dirname, '../public/lp/haisha/img/og.jpg')));
+});
+
+test('buymo.me/lp/kaitori は kaitori.buymo.me の同じページへ転送する（ページ内の /kei・/column などが404にならない）', async () => {
+  const rules = (await nextConfig.redirects!()).filter((r) => r.source.startsWith('/lp/kaitori'));
+  for (const host of ['buymo.me', 'www.buymo.me']) {
+    const mine = rules.filter((r) => (r.has ?? []).some((h) => h.type === 'host' && h.value === host));
+    assert.equal(mine.find((r) => r.source === '/lp/kaitori')?.destination, 'https://kaitori.buymo.me/');
+    const page = mine.find((r) => r.source.startsWith('/lp/kaitori/:page('));
+    assert.equal(page?.destination, 'https://kaitori.buymo.me/:page');
+    for (const g of PUBLISHED_GENRES) assert.ok(page!.source.includes(g.slug), `${g.slug} が転送の対象に無い`);
+    assert.ok(page!.source.includes('column'));
+  }
+  // kaitori.buymo.me 自身では転送しない（ループしない）。画像（/lp/kaitori/img）も対象にしない
+  assert.ok(rules.every((r) => (r.has ?? []).some((h) => h.type === 'host' && h.value !== 'kaitori.buymo.me')));
+  assert.ok(rules.every((r) => !r.source.includes('img')));
 });
