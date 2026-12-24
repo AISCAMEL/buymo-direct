@@ -2,17 +2,21 @@
 
 import { useState } from 'react';
 import { Loader2, Building2, CreditCard, Landmark } from 'lucide-react';
-import { type FranchisePaymentMethod } from '@/lib/franchise';
+import { type FranchiseFee, type FranchisePaymentMethod } from '@/lib/franchise';
 import { submitFranchise } from '@/app/franchise/actions';
 
-// 金額は表示しない（費用などの金額は審査OK後の資料でのみ案内。/fc と同じ方針）。
-// 加盟金の請求額はサーバー側（app/franchise/actions.ts）で料金設定から算出して記録する。
+// 選んだ支払い方法での加盟時の合計（税込）を見せる。記録する請求額はサーバー側（app/franchise/actions.ts）で料金設定から算出して記録する。
 export function FranchiseApplyForm({
   surchargePercentLabel,
+  invoice,
+  card,
 }: {
   surchargePercentLabel: string;
+  invoice: FranchiseFee;
+  card: FranchiseFee;
 }) {
   const [method, setMethod] = useState<FranchisePaymentMethod>('invoice');
+  const fee = method === 'card' ? card : invoice;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,10 +56,11 @@ export function FranchiseApplyForm({
 
       {/* 金額のご案内 */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-        <p>費用などの金額は、審査が通ったあとにお渡しする資料の中でご案内します。</p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-bold text-slate-800">加盟時の合計（税込）</span><b className="text-lg tabular-nums text-navy-800">{fee.total.toLocaleString('ja-JP')}円</b></p>
+        <p className="mt-1 text-xs text-slate-500">お支払いは、審査とご契約のあとです。この申し込みだけで請求されることはありません。</p>
         {method === 'invoice'
           ? <p className="mt-2 text-xs text-slate-400">銀行振込は手数料の上乗せはありません。</p>
-          : <p className="mt-2 text-xs text-slate-400">クレジット決済のみ {surchargePercentLabel} を上乗せして請求します。</p>}
+          : <p className="mt-2 text-xs text-slate-400">クレジット決済は、加盟金（税込）の{surchargePercentLabel}＝{fee.surcharge.toLocaleString('ja-JP')}円を手数料として上乗せした金額です。</p>}
       </div>
 
       {/* 事業者情報 */}

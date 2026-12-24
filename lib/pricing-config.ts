@@ -44,7 +44,9 @@ export interface PricingConfig {
   // 有料会員（加盟店の月額のうち会費部分）
   membershipMonthlyFee: number;                       // 有料会員 月額＝会費（税別, 例 33000）
   // 買取加盟（フランチャイズ）。加盟店の月額＝会費（membershipMonthlyFee）＋システム利用料（franchiseSystemFee）。
-  joiningFee: number;                                 // 買取加盟金（初回・税別, 例 550000）
+  joiningFee: number;                                 // 加盟金（初回・税別, 例 500000＝税込 550000）
+  franchiseTrainingFee: number;                       // 研修費（初回・税別, 例 200000＝税込 220000）
+  franchiseSupportFee: number;                        // 開業サポート費（初回・税込, 例 230000）
   franchiseSystemFee: number;                         // システム利用料 月額（税別, 例 22000）。加盟店の月額の内数
   franchiseDeposit: number;                           // 保証金（税込, 例 100000）
   // ※ 加盟店の出品料・成約手数料は別途（金額・率は未指定）。下のオークション出品料・成約手数料率は
@@ -96,7 +98,9 @@ export const PRICING_DEFAULTS: PricingConfig = {
   billingClosingDay: 0,
   billingDueDays: 14,
   membershipMonthlyFee: 33000,
-  joiningFee: 550000,
+  joiningFee: 500000,
+  franchiseTrainingFee: 200000,
+  franchiseSupportFee: 230000,
   franchiseSystemFee: 22000,
   franchiseDeposit: 100000,
   squareSurchargeRate: 0.036,
@@ -174,7 +178,9 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     billingClosingDay: num(partial.billingClosingDay, PRICING_DEFAULTS.billingClosingDay),
     billingDueDays: num(partial.billingDueDays, PRICING_DEFAULTS.billingDueDays),
     membershipMonthlyFee: num(partial.membershipMonthlyFee, PRICING_DEFAULTS.membershipMonthlyFee),
-    joiningFee: num(partial.joiningFee, PRICING_DEFAULTS.joiningFee),
+    joiningFee: legacyJoiningFee(partial) ? PRICING_DEFAULTS.joiningFee : num(partial.joiningFee, PRICING_DEFAULTS.joiningFee),
+    franchiseTrainingFee: num(partial.franchiseTrainingFee, PRICING_DEFAULTS.franchiseTrainingFee),
+    franchiseSupportFee: num(partial.franchiseSupportFee, PRICING_DEFAULTS.franchiseSupportFee),
     franchiseSystemFee: num(partial.franchiseSystemFee, PRICING_DEFAULTS.franchiseSystemFee),
     franchiseDeposit: num(partial.franchiseDeposit, PRICING_DEFAULTS.franchiseDeposit),
     squareSurchargeRate: rate(partial.squareSurchargeRate, PRICING_DEFAULTS.squareSurchargeRate),
@@ -183,6 +189,46 @@ export function mergePricingConfig(partial?: Partial<PricingConfig> | null): Pri
     advanceCommissionRate: rate(partial.advanceCommissionRate, PRICING_DEFAULTS.advanceCommissionRate),
     directSaleFeeTiers: tierList(partial.directSaleFeeTiers, PRICING_DEFAULTS.directSaleFeeTiers),
     hqReferralFeeTiers: tierList(partial.hqReferralFeeTiers, PRICING_DEFAULTS.hqReferralFeeTiers),
+  };
+}
+
+/** 2026-12-24 より前に保存した加盟金の額（税別 550,000円）。 */
+const LEGACY_JOINING_FEE = 550_000;
+
+/**
+ * 加盟金の旧い保存値か。2026-12-24 に加盟金を「税込 550,000円＝税別 500,000円」に改めた。
+ * 研修費・開業サポート費の項目が無い（＝改定前に保存した）データの 550,000 だけを旧い値とみなし、新しい既定で読む。
+ * 改定後に料金設定を保存すると新しい項目が一緒に入るので、それ以降の値はそのまま使う。
+ */
+function legacyJoiningFee(p: Partial<PricingConfig>): boolean {
+  return p.joiningFee === LEGACY_JOINING_FEE && p.franchiseTrainingFee === undefined && p.franchiseSupportFee === undefined;
+}
+
+export type FranchiseInitialCosts = {
+  /** すべて税込。exclTax がある項目は税別の額も示せる */
+  rows: { key: 'joining' | 'training' | 'support' | 'deposit'; label: string; amount: number; exclTax: number | null }[];
+  joining: number; training: number; support: number; deposit: number;
+  /** 加盟時の合計（税込） */
+  total: number;
+};
+
+/** 加盟時にかかる費用（税込）の内訳と合計。既定は 55万＋22万＋23万＋10万＝110万円。 */
+export function franchiseInitialCosts(cfg: PricingConfig = PRICING_DEFAULTS): FranchiseInitialCosts {
+  const yen = (n: number) => Math.max(0, Math.round(n));
+  const incl = (n: number) => yen(yen(n) * (1 + cfg.consumptionTaxRate));
+  const joining = incl(cfg.joiningFee);
+  const training = incl(cfg.franchiseTrainingFee);
+  const support = yen(cfg.franchiseSupportFee);
+  const deposit = yen(cfg.franchiseDeposit);
+  return {
+    rows: [
+      { key: 'joining', label: '加盟金', amount: joining, exclTax: yen(cfg.joiningFee) },
+      { key: 'training', label: '研修費', amount: training, exclTax: yen(cfg.franchiseTrainingFee) },
+      { key: 'support', label: '開業サポート費', amount: support, exclTax: null },
+      { key: 'deposit', label: '保証金', amount: deposit, exclTax: null },
+    ],
+    joining, training, support, deposit,
+    total: joining + training + support + deposit,
   };
 }
 

@@ -10,7 +10,7 @@ const PILLARS = [
   { href: '/listings', icon: ShoppingCart, title: '個人売買', sub: '車を探す・出品する' },
   { href: '/listings/valuation', icon: ClipboardCheck, title: '買取査定', sub: '約3分で無料査定' },
   { href: '/referral', icon: Gift, title: '紹介する', sub: '成約で5,000円分のギフト' },
-  { href: '/fc', icon: Store, title: 'FC加盟店募集', sub: '未経験から車の買取' },
+  { href: '/fc', icon: Store, title: 'FC加盟店募集', sub: '未経験の方も事業者の方も' },
 ];
 
 export default function NotFound() {

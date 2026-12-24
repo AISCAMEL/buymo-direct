@@ -132,7 +132,7 @@ export default function QuestionsPage() {
           <Link href="/listings" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>個人売買</b><br /><span className="text-xs text-white/85">オーナーから直接買う・売る</span></Link>
           <Link href="/listings/valuation" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>買取査定</b><br /><span className="text-xs text-white/85">プロが無料で査定</span></Link>
           <Link href="/sell" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>出品する</b><br /><span className="text-xs text-white/85">かんたん・おまかせ出品</span></Link>
-          <Link href="/fc" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>FC加盟店募集</b><br /><span className="text-xs text-white/85">未経験から車の買取を</span></Link>
+          <Link href="/fc" className="rounded-xl bg-white/15 p-3 hover:bg-white/25"><b>FC加盟店募集</b><br /><span className="text-xs text-white/85">未経験の方も事業者の方も</span></Link>
         </div>
       </section>
 

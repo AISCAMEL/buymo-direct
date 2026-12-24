@@ -1,5 +1,6 @@
 'use server';
 
+import { computeFranchiseFee } from '@/lib/franchise';
 import { revalidatePath } from 'next/cache';
 import { adminContext } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -169,12 +170,11 @@ export async function seedDemoData(): Promise<{ ok: boolean; message: string }> 
     try {
       if (skillId) {
         await svc.from('franchise_applications').delete().eq('user_id', skillId);
-        const base = cfg.joiningFee;
-        const sur = Math.round(base * cfg.squareSurchargeRate);
+        const fee = computeFranchiseFee(cfg, 'card');
         await svc.from('franchise_applications').insert({
           user_id: skillId, company_name: '田中モータース（デモ）', contact_name: '田中 一郎',
           phone: '090-0000-0000', prefecture: '宮城県', payment_method: 'card',
-          joining_fee: base, surcharge: sur, total: base + sur, status: 'pending', note: 'デモ申込',
+          joining_fee: fee.joiningFee, surcharge: fee.surcharge, total: fee.total, status: 'pending', note: 'デモ申込',
         });
         log.push('買取加盟の申込（カード・審査待ち）を作成');
       }

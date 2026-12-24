@@ -1,17 +1,18 @@
 import Image from 'next/image';
 import { Store, MessagesSquare, Users, PlayCircle } from 'lucide-react';
+import { FranchiseCosts } from '@/components/FranchiseCosts';
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'FC無料オンライン説明会 | BUYMO加盟店募集',
-  description: 'BUYMO FC加盟店の無料オンライン説明会。買取案件の配分・研修・優先表示と、加盟までの流れをご案内します。金額は審査OK後の資料でご案内します。',
+  description: 'BUYMO FC加盟店の無料オンライン説明会。買取案件の配分・研修・優先表示と、加盟までの流れ、費用（加盟時の合計110万円・税込）をご案内します。未経験の方も、中古車販売等の事業者の方も対象です。',
 };
 
 export default function SeminarPage() {
   const points = [
-    { icon: Store, t: '加盟までの流れ', d: '無料相談・審査申込→資料送付→審査→金額のご案内・電子契約→研修→加盟店として開始。' },
-    { icon: MessagesSquare, t: '問い合わせ単価の優遇', d: '在庫掲載の問い合わせ課金は、加盟店は掲載店より優遇されます。具体的な金額は審査OK後の資料でご案内します。' },
+    { icon: Store, t: '加盟までの流れ', d: '無料相談・審査申込→資料送付→審査→電子契約→研修→加盟店として開始。' },
+    { icon: MessagesSquare, t: '問い合わせ単価の優遇', d: '在庫掲載の問い合わせ課金は、加盟店は掲載店より優遇されます。' },
     { icon: Users, t: '加盟店の特典', d: '買取案件の配分、研修（加盟店アカデミー）、優先表示。在庫掲載だけの方は掲載店募集ページをご覧ください。' },
   ];
 
@@ -29,9 +30,9 @@ export default function SeminarPage() {
           BUYMO FC加盟店の<span className="text-gold-600">始め方を説明します。</span>
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          無料相談・審査申込→資料送付→審査→金額のご案内・電子契約→研修→加盟店として開始。
+          無料相談・審査申込→資料送付→審査→電子契約→研修→加盟店として開始。
           この流れと加盟店の特典を、無料オンライン説明会でお伝えします。
-          具体的な金額は、審査が通ったあとにお渡しする資料の中でご案内します。
+          未経験の方も、中古車販売等の事業者の方も対象です。
         </p>
       </section>
 
@@ -45,6 +46,11 @@ export default function SeminarPage() {
             </div>
           </div>
         ))}
+      </section>
+
+      <section className="card space-y-3 p-5 sm:p-6">
+        <h2 className="text-xl font-black">費用</h2>
+        <FranchiseCosts />
       </section>
 
       <section className="space-y-3">

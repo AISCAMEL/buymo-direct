@@ -2,7 +2,9 @@ import { requireAdmin } from '@/lib/admin';
 import { DealerLeadsNotice } from '@/components/admin/DealerLeadsNotice';
 import { BulkDeleteBar, BulkPick } from '@/components/BulkDelete';
 import { formatYen, formatDateTime } from '@/lib/format';
-import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL } from '@/lib/franchise';
+import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL, readFranchiseBilling } from '@/lib/franchise';
+import { franchiseInitialCosts } from '@/lib/pricing-config';
+import { getPricingConfig } from '@/lib/settings';
 import { summarizeAttribution, attrLabel, type AttrRow } from '@/lib/attribution';
 import { adminMarkFranchiseInvoiced, adminMarkFranchisePaid, adminApproveFranchise, adminRejectFranchise } from './actions';
 
@@ -25,6 +27,7 @@ export default async function AdminFranchisePage({ searchParams }: { searchParam
     .select('*, user:profiles!franchise_applications_user_id_fkey(display_name)')
     .order('created_at', { ascending: false });
   const rows = (data ?? []) as unknown as Row[];
+  const newTotal = franchiseInitialCosts(await getPricingConfig()).total;
   const attr = summarizeAttribution(rows as AttrRow[]);
 
   const Btn = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
@@ -79,7 +82,9 @@ export default async function AdminFranchisePage({ searchParams }: { searchParam
       ) : (
         <ul className="space-y-3">
           <BulkDeleteBar tableKey="franchise" total={rows.length} />
-          {rows.map((r) => (
+          {rows.map((r) => {
+            const bill = readFranchiseBilling(r);
+            return (
             <li key={r.id} className="card p-4">
               <BulkPick id={r.id} />
               <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +95,11 @@ export default async function AdminFranchisePage({ searchParams }: { searchParam
               </div>
               <div className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">
                 <p>支払い：{PAYMENT_METHOD_LABEL[r.payment_method as 'invoice' | 'card'] ?? r.payment_method}</p>
-                <p>請求総額（税別）：<b className="tabular-nums">{formatYen(r.total)}</b>（加盟金 {formatYen(r.joining_fee)}{r.surcharge ? ` ＋手数料 ${formatYen(r.surcharge)}` : ''}）</p>
+                <p>
+                  請求総額（{bill.taxLabel}）：<b className="tabular-nums">{formatYen(r.total)}</b>
+                  （加盟金 {formatYen(r.joining_fee)}{bill.others ? ` ＋研修費・開業サポート費・保証金 ${formatYen(bill.others)}` : ''}{r.surcharge ? ` ＋カード手数料 ${formatYen(r.surcharge)}` : ''}）
+                  {bill.legacy && <span className="block text-xs text-amber-700">料金改定前の申込です（加盟金だけ・税別の記録）。いまの加盟時の合計は税込 {formatYen(newTotal)} です。請求の前に金額をご確認ください。</span>}
+                </p>
                 {r.phone && <p>電話：{r.phone}</p>}
                 {r.prefecture && <p>地域：{r.prefecture}</p>}
                 {(r.utm_source || r.referrer) && (
@@ -122,7 +131,8 @@ export default async function AdminFranchisePage({ searchParams }: { searchParam
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

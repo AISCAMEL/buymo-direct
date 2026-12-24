@@ -1,6 +1,7 @@
 // 申込の内容から、契約書の下書きに入れる値を作る（本部の作成画面用）。
 import type { Db } from '@/lib/contracts/service';
 import type { ContractType, Fields } from '@/lib/contracts/templates';
+import { franchiseInitialCosts } from '@/lib/pricing-config';
 import { getPricingConfig } from '@/lib/settings';
 
 export type Prefill = { fields: Fields; email: string; userId: string | null; note: string | null; label: string | null };
@@ -11,7 +12,8 @@ export async function prefillFrom(db: Db, type: ContractType, ref: string | null
   if (type === 'kaitori') out.fields.deposit = '0';
   if (type === 'franchise') {
     const c = await getPricingConfig();
-    Object.assign(out.fields, { joining_fee: s(c.joiningFee), deposit: s(c.franchiseDeposit), monthly: s(c.membershipMonthlyFee + c.franchiseSystemFee) });
+    const i = franchiseInitialCosts(c);
+    Object.assign(out.fields, { joining_fee_incl: s(i.joining), training_fee_incl: s(i.training), support_fee_incl: s(i.support), deposit: s(i.deposit), monthly: s(c.membershipMonthlyFee + c.franchiseSystemFee) });
   }
   const m = /^(inquiries|dealer_leads):([0-9a-f-]{36})$/i.exec(ref ?? '');
   if (!m) return out;

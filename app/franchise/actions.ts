@@ -6,14 +6,14 @@ import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getPricingConfig } from '@/lib/settings';
-import { computeFranchiseFee, type FranchisePaymentMethod } from '@/lib/franchise';
+import { computeFranchiseFee, franchiseFeeLines, type FranchisePaymentMethod } from '@/lib/franchise';
 import { sendReceiptEmail } from '@/lib/email';
 import { alertOps } from '@/lib/ops-alert';
 import { findBlock } from '@/lib/leads/blocks';
 import { normEmail } from '@/lib/leads/types';
 import { readAttribution, attributionColumns } from '@/lib/attribution';
 
-/** 買取加盟の申込。加盟金を支払い方法に応じて算出して記録。 */
+/** 買取加盟の申込。加盟時の費用（税込の合計）を支払い方法に応じて算出して記録。 */
 export async function submitFranchise(formData: FormData): Promise<{ ok: boolean; error?: string } | void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -38,7 +38,7 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
   if (existing) redirect('/franchise?applied=1');
 
   const cfg = await getPricingConfig();
-  const fee = computeFranchiseFee(cfg.joiningFee, cfg.squareSurchargeRate, method);
+  const fee = computeFranchiseFee(cfg, method);
 
   // 流入元（動線）を申込に焼き付ける。未適用の環境でも壊れないよう try で保護。
   const attrCols = attributionColumns(await readAttribution());
@@ -84,10 +84,10 @@ export async function submitFranchise(formData: FormData): Promise<{ ok: boolean
   // 申込者への受付メール（ブロック中の相手には送らない）。失敗しても申込は成立（ログに残る）
   const block = await findBlock({ email: user.email ?? null, phone: baseRow.phone });
   if (!block) {
-    after(() => alertOps('買取加盟（加盟金）の申込が届きました', [`会社名：${baseRow.company_name ?? '未入力'}`, `ご担当者：${contactName}`, `お支払い方法：${method === 'card' ? 'カード' : '請求書'}`, `加盟金の合計：${fee.total.toLocaleString('ja-JP')}円`], '/admin/franchise'));
+    after(() => alertOps('買取加盟の申込が届きました', [`会社名：${baseRow.company_name ?? '未入力'}`, `ご担当者：${contactName}`, `お支払い方法：${method === 'card' ? 'カード' : '請求書'}`, ...franchiseFeeLines(fee)], '/admin/franchise'));
     await sendReceiptEmail('franchise', user.email, {
       subject: '【BUYMO】買取加盟のお申し込みを受け付けました', title: '買取加盟のお申し込みを受け付けました', name: contactName,
-      lines: [...(baseRow.company_name ? [`会社名：${baseRow.company_name}`] : []), `お支払い方法：${method === 'card' ? 'カード' : '請求書'}`, `加盟金の合計：${fee.total.toLocaleString('ja-JP')}円`],
+      lines: [...(baseRow.company_name ? [`会社名：${baseRow.company_name}`] : []), `お支払い方法：${method === 'card' ? 'カード' : '請求書'}`, ...franchiseFeeLines(fee)],
       after: ['担当者が内容を確認し、お支払いと今後の流れをご連絡します。'],
       link: { label: '申込状況を確認する', path: '/franchise' },
     });
