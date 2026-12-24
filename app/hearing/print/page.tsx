@@ -4,9 +4,9 @@ import { Printer } from 'lucide-react';
 import { SELL_TIMING, MOTIVES } from '@/lib/hearing';
 
 const Line = ({ w = '100%', label }: { w?: string; label?: string }) => (
-  <span className="inline-flex items-baseline gap-1">
+  <span className="inline-flex max-w-full items-baseline gap-1">
     {label && <span className="text-[11px] text-slate-500">{label}</span>}
-    <span style={{ width: w }} className="inline-block border-b border-slate-400" >&nbsp;</span>
+    <span style={{ width: w }} className="inline-block max-w-full border-b border-slate-400" >&nbsp;</span>
   </span>
 );
 const Box = ({ label }: { label: string }) => (
@@ -22,7 +22,7 @@ export default function HearingPrintPage() {
       </div>
 
       <div id="sheet" className="rounded-xl border border-slate-300 p-6 text-sm leading-7 print:border-0 print:p-0">
-        <header className="mb-4 flex items-end justify-between border-b-2 border-navy-700 pb-2">
+        <header className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-navy-700 pb-2">
           <div>
             <p className="text-xs font-black tracking-widest text-navy-600">BUYMO 査定ヒアリングシート</p>
             <h1 className="text-xl font-black text-navy-800">お客様 聞き取り用紙</h1>
