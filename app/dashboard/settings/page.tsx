@@ -65,7 +65,7 @@ export default async function NotificationSettingsPage({ searchParams }: { searc
         <div className="card p-5">
           <p className="flex items-center gap-2 font-black text-slate-700"><Mail className="h-5 w-5 text-navy-500" />メールマガジン</p>
           <div className="mt-1">
-            <Toggle name="accept_newsletter" label="メールマガジンの購読を希望する" desc="準備中です。いまはメールマガジンは届きません（始まったときの受け取り設定です）。" on={p.accept_newsletter ?? false} />
+            <Toggle name="accept_newsletter" label="メールマガジンの購読を希望する" desc="週1回ほど、新着車両・値下げ・コラム・キャンペーンなどをお届けします。" on={p.accept_newsletter ?? false} />
           </div>
         </div>
 
