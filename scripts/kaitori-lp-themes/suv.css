@@ -23,4 +23,4 @@ body.g-suv .garticle h3{border-left-color:var(--amber);border-left-width:6px}
 body.g-suv .faq details{border-radius:10px;border-width:2px}
 body.g-suv .faq summary::before{background:var(--teal);color:#fff;border-radius:8px}
 body.g-suv .final{background:linear-gradient(160deg,#121A10,#2F4A2B)}
-@media (min-width:960px){body.g-suv .gfv h1{font-size:58px}body.g-suv .h2{font-size:40px}body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B)}}
+@media (min-width:960px){body.g-suv .gfv h1{font-size:42px}body.g-suv .h2{font-size:40px}body.g-suv .fv.gfv{background:linear-gradient(180deg,#121A10,#1E2A1B)}}

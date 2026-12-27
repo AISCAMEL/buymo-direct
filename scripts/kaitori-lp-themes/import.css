@@ -30,4 +30,4 @@ body.g-import .faq details{border:0;border-bottom:1px solid #ddd3bf;border-radiu
 body.g-import .faq summary::before{content:"Q.";background:transparent;color:var(--teal);font-family:var(--serif);font-size:18px;width:auto;height:auto}
 body.g-import .final{background:#0A0C0F;border:1px solid rgba(201,168,106,.4);border-radius:6px}
 @media (min-width:720px){body.g-import .sec{padding:110px 0}body.g-import .gpts{column-gap:48px}}
-@media (min-width:960px){body.g-import .gfv h1{font-size:46px}}
+@media (min-width:960px){body.g-import .gfv h1{font-size:40px}}

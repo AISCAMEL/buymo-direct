@@ -72,7 +72,8 @@ export const TOP_META = {
   title: 'BUYMO 車買取｜あなたの車、いくらで売れる？1分かんたん査定',
   description:
     'BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ',
-  heroImage: '/lp/kaitori/img/hero.webp',
+  heroImage: '/lp/kaitori/img/hero-sp.webp',
+  heroImagePc: '/lp/kaitori/img/hero-pc.webp',
   ogImage: '/lp/kaitori/img/og-top.jpg',
 };
 
@@ -85,7 +86,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       '軽自動車の買取ならBUYMO（バイモ）。N-BOX・タント・スペーシア・ハスラーなど、軽の買取額の目安が7つ選ぶだけで約1分で分かります。走行距離が多い軽、古い軽、軽バン・軽トラもご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
     heroImage: '/lp/kaitori/img/genre/kei-hero.webp',
-    heroAlt: 'ご夫婦とBUYMOのスタッフが、白い軽自動車の前で話している様子',
+    heroAlt: 'お買い物帰りのお客様とBUYMOのスタッフが、軽自動車のスライドドアの前で話している様子',
     ogImage: '/lp/kaitori/img/genre/kei-og.jpg',
     kicker: '軽自動車の買取',
     h1Html: '軽自動車の買取は、<br /><em>1分で目安が分かる。</em>',
@@ -166,7 +167,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       'ミニバンの買取ならBUYMO（バイモ）。アルファード・ヴォクシー・ノア・セレナ・ステップワゴンなど、ミニバンの買取額の目安が7つ選ぶだけで約1分で分かります。家族の人数や使い方が変わったときの乗り換えにも。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/minivan-hero.webp',
-    heroAlt: 'ご家族とBUYMOのスタッフが、ミニバンのスライドドアの前で話している様子',
+    heroAlt: '湖畔のキャンプ場で、ご家族とBUYMOのスタッフが黒いミニバンの前で話している様子',
     ogImage: '/lp/kaitori/img/genre/minivan-og.jpg',
     kicker: 'ミニバンの買取',
     h1Html: 'ミニバンの買取は、<br /><em>1分で目安が分かる。</em>',
@@ -245,7 +246,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       'SUVの買取ならBUYMO（バイモ）。ハリアー・ランドクルーザー・RAV4・CX-5・フォレスターなど、SUVの買取額の目安が7つ選ぶだけで約1分で分かります。4WD・ディーゼル・カスタムしたSUV、輸入SUVもご相談ください。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/suv-hero.webp',
-    heroAlt: '白いSUVの前で、お客様とBUYMOのスタッフが話している様子',
+    heroAlt: '海の見える場所で、緑のSUVの前でお客様とBUYMOのスタッフが握手している様子',
     ogImage: '/lp/kaitori/img/genre/suv-og.jpg',
     kicker: 'SUVの買取',
     h1Html: 'SUVの買取は、<br /><em>1分で目安が分かる。</em>',
@@ -322,7 +323,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       '輸入車（外車）の買取ならBUYMO（バイモ）。メルセデス・ベンツ、BMW、アウディ、フォルクスワーゲン、MINI、ボルボなど、輸入車の買取額の目安が7つ選ぶだけで約1分で分かります。並行輸入車もご相談ください。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/import-hero.webp',
-    heroAlt: '紺色の輸入車のセダンの前で、お客様とBUYMOのスタッフが話している様子',
+    heroAlt: '夕暮れのマンション前で、銀色の輸入車のセダンを前にお客様とBUYMOのスタッフが話している様子',
     ogImage: '/lp/kaitori/img/genre/import-og.jpg',
     kicker: '輸入車の買取',
     h1Html: '輸入車の買取は、<br /><em>1分で目安が分かる。</em>',
@@ -400,7 +401,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       '事故車・不動車の買取ならBUYMO（バイモ）。修復歴のある車、事故で傷んだ車、動かなくなった車も、7つ選ぶだけのかんたん査定で買取額の目安が分かります。状態によっては担当者が確認して確定額をご案内。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/jiko-hero.webp',
-    heroAlt: '動かなくなった車を積載車に載せ、お客様とBUYMOのスタッフが話している様子',
+    heroAlt: 'バンパーがへこんだ赤い車を積載車に載せ、お客様とBUYMOのスタッフが話している様子',
     ogImage: '/lp/kaitori/img/genre/jiko-og.jpg',
     kicker: '事故車・不動車の買取',
     h1Html: '事故車・不動車の買取は、<br /><em>1分で目安が分かる。</em>',
@@ -475,7 +476,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       '車検切れの車の買取ならBUYMO（バイモ）。車検が切れて公道を走れない車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。車検を通さず、そのままの状態でご相談ください。積載車での引き取りに対応。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/shaken-gire-hero.webp',
-    heroAlt: '車庫に置いたままの車を、BUYMOのスタッフが確認している様子',
+    heroAlt: '車庫に置いたままの車のカバーを、お客様とBUYMOのスタッフが一緒に外している様子',
     ogImage: '/lp/kaitori/img/genre/shaken-gire-og.jpg',
     kicker: '車検切れの車の買取',
     h1Html: '車検切れの車の買取は、<br /><em>1分で目安が分かる。</em>',
@@ -550,7 +551,7 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     description:
       '走行距離が多い車（多走行車・過走行車）の買取ならBUYMO（バイモ）。10万km・20万kmを超えた車や、仕事で使ったハイエースなどの商用車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。査定無料・電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/tasoukou-hero.webp',
-    heroAlt: '仕事で使ってきた白いバンの前で、お客様とBUYMOのスタッフが話している様子',
+    heroAlt: '峠の休憩所で、長く乗った紺色のワゴンを前にお客様とBUYMOのスタッフが話している様子',
     ogImage: '/lp/kaitori/img/genre/tasoukou-og.jpg',
     kicker: '多走行車の買取',
     h1Html: '多走行車の買取は、<br /><em>1分で目安が分かる。</em>',

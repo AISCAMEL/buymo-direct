@@ -45,7 +45,7 @@ function links(html: string): string {
   });
 }
 
-function head(o: { title: string; description: string; url: string; ogImage: string; preload: string; jsonld: unknown[] }): string {
+function head(o: { title: string; description: string; url: string; ogImage: string; preload: string; preloadPc?: string; jsonld: unknown[] }): string {
   const robots = LP_INDEXABLE
     ? ''
     : '<!-- 検索に出さない（lib/kaitori-genres.ts の LP_INDEXABLE） -->\n<meta name="robots" content="noindex" />\n';
@@ -62,7 +62,9 @@ function head(o: { title: string; description: string; url: string; ogImage: str
 <meta property="og:url" content="${o.url}" />
 <meta property="og:image" content="${KAITORI_ORIGIN}${o.ogImage}" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" as="image" href="${o.preload}" />
+${o.preloadPc
+    ? `<link rel="preload" as="image" href="${o.preload}" media="(max-width:959px)" />\n<link rel="preload" as="image" href="${o.preloadPc}" media="(min-width:960px)" />`
+    : `<link rel="preload" as="image" href="${o.preload}" />`}
 ` + o.jsonld.map((j) => `<script type="application/ld+json">${json(j)}</script>`).join('\n')
   );
 }
@@ -255,7 +257,7 @@ ${showMarket ? `  <!-- 相場の目安 -->
 export function buildMaster(master: string): string {
   let h = master;
   h = replaceBlock(h, 'head', head({
-    title: TOP_META.title, description: TOP_META.description, url: `${KAITORI_ORIGIN}/`, ogImage: TOP_META.ogImage, preload: TOP_META.heroImage,
+    title: TOP_META.title, description: TOP_META.description, url: `${KAITORI_ORIGIN}/`, ogImage: TOP_META.ogImage, preload: TOP_META.heroImage, preloadPc: TOP_META.heroImagePc,
     jsonld: [WEBSITE_LD, serviceLd('BUYMO 車買取', TOP_META.description, `${KAITORI_ORIGIN}/`)],
   }), true);
   h = replaceBlock(h, 'catalog', CATALOG_SCRIPT, true);

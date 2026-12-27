@@ -70,14 +70,16 @@ button{font:inherit;color:inherit}
 
 /* ── ファーストビュー ── */
 .fv{position:relative}
-.fv-img{width:100%;max-width:760px;margin:0 auto;background:#0c58ad}
+.fv-img{width:100%;max-width:760px;margin:0 auto;background:var(--deep)}
 .fv-img{position:relative}
-.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover;object-position:62% center}
-.fv-cap{position:absolute;left:0;right:0;top:0;margin:0;padding:18px 20px 70px;background:linear-gradient(180deg,rgba(7,30,36,.78) 0%,rgba(7,30,36,.45) 55%,rgba(7,30,36,0) 100%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.fv-cap-h{font-size:30px;line-height:1.3;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
-.fv-cap-h em{font-style:normal;color:#FFD66B}
-.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:4px 10px}
-@media (min-width:960px){.fv-cap{padding:26px 28px 90px}.fv-cap-h{font-size:40px}}
+/* 見出しは写真の上の帯に置く（人の顔に文字を重ねない） */
+.fv-img{display:flex;flex-direction:column-reverse}
+.fv-img img{width:100%;aspect-ratio:8/5;object-fit:cover}
+.fv-cap{margin:0;padding:14px 20px 14px;background:linear-gradient(120deg,var(--deep-2),var(--deep));color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fv-cap-h{font-size:clamp(32px,10vw,46px);line-height:1.18;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.fv-cap-h em{font-style:normal;color:#FFD66B;font-size:1.28em}
+.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:5px 12px}
+@media (min-width:960px){.fv-cap{padding:26px 30px 24px;gap:12px}.fv-cap-h{font-size:52px}.fv-cap-b{font-size:19px;padding:6px 16px}.fv-img img{aspect-ratio:5/4}.fv .fv-grid{grid-template-columns:minmax(0,1fr) minmax(0,480px)}}
 .fv-card-wrap{position:relative;margin-top:-64px;z-index:2}
 @media (min-width:960px){
   .fv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 55%,#0c4a52)}
@@ -414,10 +416,11 @@ button{font:inherit;color:inherit}
 .gfv-photo{border-radius:18px;overflow:hidden;background:#eef2f2;box-shadow:var(--shadow-sm)}
 .gfv-photo img{width:100%;aspect-ratio:16/9;object-fit:cover}
 .gfv .fv-card-wrap{margin-top:-34px}
-@media (max-width:959px){.gfv-copy{padding-top:14px}.gfv h1{font-size:26px;margin-bottom:6px}.gfv-lead{font-size:13.5px;margin-bottom:10px}.gfv-chips li:nth-child(n+3){display:none}.gfv-chips{margin-bottom:12px}.gfv-photo img{aspect-ratio:2/1;object-position:center 62%}}
+@media (max-width:959px){.gfv-copy{padding-top:14px}.gfv h1{font-size:min(30px,7.1vw);margin-bottom:6px}.gfv-lead{font-size:13.5px;margin-bottom:10px}.gfv-chips li:nth-child(n+3){display:none}.gfv-chips{margin-bottom:12px}.gfv-photo img{aspect-ratio:2/1;object-position:center 15%}}
 @media (min-width:960px){
   .fv.gfv{background:linear-gradient(180deg,#e6f2ef,#f3f8f7 70%,#fff)}
   .gfv .fv-grid{align-items:center}
+  .gfv .fv-grid{grid-template-columns:minmax(0,1fr) minmax(0,480px)}
   .gfv-copy{padding:0;max-width:none}
   .gfv h1{font-size:40px}
   .gfv-lead{font-size:15.5px}
@@ -485,7 +488,7 @@ body.g .hd-tel small{color:var(--teal)}
 body.g .gfv-kicker{color:var(--teal-d)}
 body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
 body.g .gfv h1 em{white-space:nowrap}
-@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+@media (max-width:380px){body.g .gfv h1{font-size:7.1vw}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
 
 /* 車検切れ：眠っていた車を起こす、夜明けの穏やかな色合い */
 body.g-shaken-gire{--teal:#56709F;--teal-d:#425A85;--mint:#A2B6D8;--mint-50:#EEF2F9;--bg-soft:#F8F6F5;--bg-tint:#FBEFE7;--deep:#393E5C;--deep-2:#2A2E47;--dawn:#E39A6E}
@@ -494,7 +497,7 @@ body.g-shaken-gire .gfv h1{font-weight:700}
 body.g-shaken-gire .gfv h1 em{color:#C46A3E;background:linear-gradient(transparent 64%,#FBDCC8 64%)}
 body.g-shaken-gire .gfv-kicker{background:rgba(255,255,255,.7);border-color:#f0d3c2;color:#9a5a3a}
 body.g-shaken-gire .gfv-photo{border-radius:160px 160px 24px 24px;box-shadow:0 20px 40px -26px rgba(57,62,92,.6)}
-body.g-shaken-gire .gfv-photo img{object-position:center 60%}
+body.g-shaken-gire .gfv-photo img{object-position:center 10%}
 body.g-shaken-gire .gfv-chips li{background:rgba(255,255,255,.75);border-color:#ece3e6}
 body.g-shaken-gire .gpt{border:0;border-radius:22px;background:#fff;box-shadow:0 10px 28px -20px rgba(57,62,92,.5)}
 body.g-shaken-gire .gpt i{border-radius:50%;background:#FBEFE7;color:#C46A3E}
@@ -562,7 +565,7 @@ body.g-shaken-gire .final{background:linear-gradient(160deg,#2A2E47,#56709F 65%,
           <p class="gfv-lead">車検を通さなくても大丈夫。車検が切れた車も、そのままの状態で買取額の目安が分かります。お名前・電話番号は不要です。</p>
           <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>車検を通さずそのまま</li><li><svg width="14" height="14"><use href="#i-check"/></svg>積載車で引き取り</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
         </div>
-        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/shaken-gire-hero.webp" width="1280" height="720" alt="車庫に置いたままの車を、BUYMOのスタッフが確認している様子" fetchpriority="high" /></div>
+        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/shaken-gire-hero.webp" width="1280" height="720" alt="車庫に置いたままの車のカバーを、お客様とBUYMOのスタッフが一緒に外している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
@@ -727,10 +730,10 @@ body.g-shaken-gire .final{background:linear-gradient(160deg,#2A2E47,#56709F 65%,
       <h2 class="h2">お申し込みから売却まで<br /><em>かんたん4ステップ</em></h2>
       <p class="lead">最初にお伺いするのは、車の情報と連絡先だけ。あとは順番にご案内します。</p>
       <ol class="flow">
-        <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="418" height="208" alt="スマホで査定を申し込む様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 2</span><h3>担当者が確認して確定額をご案内</h3><p>写真・装備・状態を担当者が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="418" height="172" alt="スタッフが車を確認する様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="418" height="172" alt="契約の手続きをする様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="640" height="360" alt="ご自宅の前で、車の鍵と書類を受け渡す様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="520" height="420" alt="お客様がスマホで車の写真を撮っている様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 2</span><h3>担当者が確認して確定額をご案内</h3><p>写真・装備・状態を担当者が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="520" height="420" alt="ご自宅の前で、BUYMOのスタッフが車を確認する様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="520" height="420" alt="お客様が書類にサインしている様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="520" height="420" alt="ご自宅の前で、お客様が車の鍵をBUYMOのスタッフに渡す様子" loading="lazy" /></li>
       </ol>
       <div class="flow-line"><svg width="22" height="22" style="color:#06C755;flex:none"><use href="#i-line"/></svg><span>LINEにご登録いただくと、確定額の確認や必要書類、引き取り日程の調整などを、メッセージで順番にお届けします。</span></div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で目安をチェック</a></div>
