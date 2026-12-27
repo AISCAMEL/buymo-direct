@@ -70,14 +70,16 @@ button{font:inherit;color:inherit}
 
 /* ── ファーストビュー ── */
 .fv{position:relative}
-.fv-img{width:100%;max-width:760px;margin:0 auto;background:#0c58ad}
+.fv-img{width:100%;max-width:760px;margin:0 auto;background:var(--deep)}
 .fv-img{position:relative}
-.fv-img img{width:100%;aspect-ratio:1320/1130;object-fit:cover;object-position:62% center}
-.fv-cap{position:absolute;left:0;right:0;top:0;margin:0;padding:18px 20px 70px;background:linear-gradient(180deg,rgba(7,30,36,.78) 0%,rgba(7,30,36,.45) 55%,rgba(7,30,36,0) 100%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.fv-cap-h{font-size:30px;line-height:1.3;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
-.fv-cap-h em{font-style:normal;color:#FFD66B}
-.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:4px 10px}
-@media (min-width:960px){.fv-cap{padding:26px 28px 90px}.fv-cap-h{font-size:40px}}
+/* 見出しは写真の上の帯に置く（人の顔に文字を重ねない） */
+.fv-img{display:flex;flex-direction:column-reverse}
+.fv-img img{width:100%;aspect-ratio:8/5;object-fit:cover}
+.fv-cap{margin:0;padding:14px 20px 14px;background:linear-gradient(120deg,var(--deep-2),var(--deep));color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fv-cap-h{font-size:clamp(32px,10vw,46px);line-height:1.18;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.fv-cap-h em{font-style:normal;color:#FFD66B;font-size:1.28em}
+.fv-cap-b{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:900;background:var(--coral);color:#fff;border-radius:8px;padding:5px 12px}
+@media (min-width:960px){.fv-cap{padding:26px 30px 24px;gap:12px}.fv-cap-h{font-size:52px}.fv-cap-b{font-size:19px;padding:6px 16px}.fv-img img{aspect-ratio:5/4}.fv .fv-grid{grid-template-columns:minmax(0,1fr) minmax(0,480px)}}
 .fv-card-wrap{position:relative;margin-top:-64px;z-index:2}
 @media (min-width:960px){
   .fv{background:linear-gradient(120deg,var(--deep-2),var(--deep) 55%,#0c4a52)}
@@ -414,10 +416,11 @@ button{font:inherit;color:inherit}
 .gfv-photo{border-radius:18px;overflow:hidden;background:#eef2f2;box-shadow:var(--shadow-sm)}
 .gfv-photo img{width:100%;aspect-ratio:16/9;object-fit:cover}
 .gfv .fv-card-wrap{margin-top:-34px}
-@media (max-width:959px){.gfv-copy{padding-top:14px}.gfv h1{font-size:26px;margin-bottom:6px}.gfv-lead{font-size:13.5px;margin-bottom:10px}.gfv-chips li:nth-child(n+3){display:none}.gfv-chips{margin-bottom:12px}.gfv-photo img{aspect-ratio:2/1;object-position:center 62%}}
+@media (max-width:959px){.gfv-copy{padding-top:14px}.gfv h1{font-size:min(30px,7.1vw);margin-bottom:6px}.gfv-lead{font-size:13.5px;margin-bottom:10px}.gfv-chips li:nth-child(n+3){display:none}.gfv-chips{margin-bottom:12px}.gfv-photo img{aspect-ratio:2/1;object-position:center 15%}}
 @media (min-width:960px){
   .fv.gfv{background:linear-gradient(180deg,#e6f2ef,#f3f8f7 70%,#fff)}
   .gfv .fv-grid{align-items:center}
+  .gfv .fv-grid{grid-template-columns:minmax(0,1fr) minmax(0,480px)}
   .gfv-copy{padding:0;max-width:none}
   .gfv h1{font-size:40px}
   .gfv-lead{font-size:15.5px}
@@ -485,7 +488,7 @@ body.g .hd-tel small{color:var(--teal)}
 body.g .gfv-kicker{color:var(--teal-d)}
 body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
 body.g .gfv h1 em{white-space:nowrap}
-@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+@media (max-width:380px){body.g .gfv h1{font-size:7.1vw}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
 
 /* 事故車・不動車：困ったときに頼れる安心感（落ち着いた紺・大きな案内ボタン） */
 body.g-jiko{--teal:#2B5C99;--teal-d:#1F4878;--mint:#6E9FD6;--mint-50:#EAF1FA;--bg-soft:#F2F5F9;--bg-tint:#EAF1FA;--deep:#1B2E48;--deep-2:#122136}
@@ -564,7 +567,7 @@ body.g-jiko .final{background:linear-gradient(160deg,#122136,#2B5C99)}
           <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>修復歴ありもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>動かない車は積載車で</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
           <div class="gfv-help"><p>事故のあと・動かなくて困っているときは、すぐにご相談ください</p><div class="btn-row"><a class="btn btn-tel" href="tel:+815017215674"><svg width="20" height="20"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a><a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg><span>LINEで写真を送る<small>状態を見てご案内します</small></span></a></div></div>
         </div>
-        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/jiko-hero.webp" width="1280" height="720" alt="動かなくなった車を積載車に載せ、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
+        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/jiko-hero.webp" width="1280" height="720" alt="バンパーがへこんだ赤い車を積載車に載せ、お客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
       </div>
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
@@ -728,10 +731,10 @@ body.g-jiko .final{background:linear-gradient(160deg,#122136,#2B5C99)}
       <h2 class="h2">お申し込みから売却まで<br /><em>かんたん4ステップ</em></h2>
       <p class="lead">最初にお伺いするのは、車の情報と連絡先だけ。あとは順番にご案内します。</p>
       <ol class="flow">
-        <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="418" height="208" alt="スマホで査定を申し込む様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 2</span><h3>担当者が確認して確定額をご案内</h3><p>写真・装備・状態を担当者が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="418" height="172" alt="スタッフが車を確認する様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="418" height="172" alt="契約の手続きをする様子" loading="lazy" /></li>
-        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="640" height="360" alt="ご自宅の前で、車の鍵と書類を受け渡す様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 1</span><h3>かんたん査定・お申し込み</h3><p>このページのかんたん査定、LINE、お電話から。スマホで約1分です。</p></div><img src="/lp/kaitori/img/flow1.webp" width="520" height="420" alt="お客様がスマホで車の写真を撮っている様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 2</span><h3>担当者が確認して確定額をご案内</h3><p>写真・装備・状態を担当者が確認し、確定額をお知らせします。出張査定にも対応します。</p></div><img src="/lp/kaitori/img/flow2.webp" width="520" height="420" alt="ご自宅の前で、BUYMOのスタッフが車を確認する様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 3</span><h3>ご契約</h3><p>金額にご納得いただけたら契約へ。必要な書類もご案内します。</p></div><img src="/lp/kaitori/img/flow3.webp" width="520" height="420" alt="お客様が書類にサインしている様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>お引き取り・ご入金</h3><p>ご都合に合わせてお車をお引き取りし、手続き完了後に指定口座へお振り込みします。</p></div><img src="/lp/kaitori/img/flow4.webp" width="520" height="420" alt="ご自宅の前で、お客様が車の鍵をBUYMOのスタッフに渡す様子" loading="lazy" /></li>
       </ol>
       <div class="flow-line"><svg width="22" height="22" style="color:#06C755;flex:none"><use href="#i-line"/></svg><span>LINEにご登録いただくと、確定額の確認や必要書類、引き取り日程の調整などを、メッセージで順番にお届けします。</span></div>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で目安をチェック</a></div>

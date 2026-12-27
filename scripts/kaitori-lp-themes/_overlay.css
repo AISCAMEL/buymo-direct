@@ -1,15 +1,21 @@
-/* 写真を見出しの背景に敷く型（SUV・輸入車・多走行車） */
-body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;min-height:460px;display:flex;flex-direction:column;justify-content:flex-end}
-body.g-over .gfv-photo{position:absolute;inset:0;border-radius:0;box-shadow:none;background:var(--deep-2)}
-body.g-over .gfv-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 45%}
-body.g-over .gfv-photo::after{content:"";position:absolute;inset:0;background:var(--g-scrim)}
-body.g-over .gfv-text{position:relative;z-index:1;padding:26px 20px 60px;color:#fff}
+/* 写真の下に、濃い色の地で見出しを置く型。文字は写真に重ねない（SUV・輸入車・多走行車） */
+body.g-over .gfv-copy{position:relative;max-width:none;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--deep-2)}
+body.g-over .gfv-photo{position:relative;order:-1;border-radius:0;box-shadow:none;background:var(--deep-2)}
+body.g-over .gfv-photo img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center top}
+body.g-over .gfv-photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--deep-2))}
+body.g-over .gfv-text{position:relative;z-index:1;padding:8px 20px 60px;color:#fff}
 body.g-over .gfv-lead{color:rgba(255,255,255,.88)}
 body.g-over .gfv-chips li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
 body.g-over .gfv-kicker{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
 body.g-over .gfv h1 em{background:none}
 @media (min-width:960px){
-  body.g-over .gfv-copy{min-height:600px;border-radius:24px}
-  body.g-over .gfv-text{padding:40px 36px 40px}
-  body.g-over .gfv .fv-grid{align-items:stretch}
+  body.g-over .gfv-copy{border-radius:24px}
+  body.g-over .gfv-text{padding:12px 36px 36px}
+  body.g-over .gfv .fv-grid{align-items:stretch;grid-template-columns:minmax(0,1fr) 520px}
+}
+/* 小さめのPC幅では、見出しが査定カードの下に隠れないように詰める */
+@media (min-width:960px) and (max-width:1139px){
+  body.g-over .gfv .fv-grid{grid-template-columns:minmax(0,1fr) 440px;gap:32px}
+  body.g-over .gfv .gfv-text{padding:10px 26px 32px}
+  body.g-over.g-over .gfv .gfv-text h1{font-size:32px}
 }

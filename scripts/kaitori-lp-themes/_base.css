@@ -8,4 +8,4 @@ body.g .hd-tel small{color:var(--teal)}
 body.g .gfv-kicker{color:var(--teal-d)}
 body.g .garticle a,body.g .gcrumb a{color:var(--teal-d)}
 body.g .gfv h1 em{white-space:nowrap}
-@media (max-width:380px){body.g .gfv h1{font-size:24px}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
+@media (max-width:380px){body.g .gfv h1{font-size:7.1vw}body.g-suv .gfv h1{font-size:28px}body.g-import .gfv h1{font-size:26px}}
