@@ -241,7 +241,7 @@ ${showMarket ? `  <!-- 相場の目安 -->
   </section>`);
   h = replaceBlock(h, 'finalh', `        <h2>${g.finalHtml}</h2>`);
   h = replaceBlock(h, 'ftnote', '');
-  h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, prefer: g.prefer ?? '' })};</script>`);
+  h = replaceBlock(h, 'config', `<script>window.LP_GENRE=${json({ slug: g.slug, label: meta.label, origin: g.origin, hideOrigin: !!g.hideOrigin, prefer: g.prefer ?? '', ...(g.preferModels ? { preferModels: g.preferModels } : {}) })};</script>`);
   h = replaceBlock(h, 'catalog', CATALOG_SCRIPT);
   // 見た目のテーマ：ジャンル専用のスタイルを head の最後に足し、body に印を付ける
   const T = path.join(ROOT, 'scripts/kaitori-lp-themes');

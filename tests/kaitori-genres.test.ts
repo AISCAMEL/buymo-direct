@@ -132,3 +132,11 @@ test('buymo.me/lp/kaitori は kaitori.buymo.me の同じページへ転送する
   assert.ok(rules.every((r) => (r.has ?? []).some((h) => h.type === 'host' && h.value !== 'kaitori.buymo.me')));
   assert.ok(rules.every((r) => !r.source.includes('img')));
 });
+
+test('先に出す車種名（preferModels）は車種カタログにある・軽トラのページに入っている', async () => {
+  const { CAR_CATALOG } = await import('../lib/car-catalog');
+  const names = new Set(CAR_CATALOG.flatMap((mk) => mk.m.map((r) => r[0])));
+  for (const c of Object.values(GENRE_CONTENT)) for (const n of c.preferModels ?? []) assert.ok(names.has(n), `${c.slug}: ${n} がカタログに無い`);
+  assert.equal(genreLabel('keitora'), '軽トラ');
+  assert.ok(files[path.resolve(__dirname, '../public/lp/kaitori/keitora/index.html')].includes('"preferModels":["ハイゼットトラック"'));
+});
