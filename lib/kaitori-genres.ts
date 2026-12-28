@@ -38,7 +38,7 @@ export const KAITORI_GENRES: KaitoriGenreMeta[] = [
   { slug: 'jiko', label: '事故車・不動車', short: '修復歴あり・動かない車も', published: true },
   { slug: 'shaken-gire', label: '車検切れ', short: '車検が切れた車も引き取りに伺います', published: true },
   { slug: 'tasoukou', label: '多走行車', short: '10万km・20万kmを超えた車も', published: true },
-  { slug: 'loan', label: 'ローン中の車', short: '残っていても、所有者がローン会社でも', published: true },
+  { slug: 'loan-chu', label: 'ローン中の車', short: '残っていても、所有者がローン会社でも', published: true },
   { slug: 'kyusha', label: '旧車・絶版車', short: 'スカイライン・フェアレディZ・シルビアなど', published: true },
 ];
 

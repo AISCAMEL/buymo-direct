@@ -338,15 +338,15 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
     theme: { color: '#0F5E43' },
   },
 
-  loan: {
-    slug: 'loan',
+  'loan-chu': {
+    slug: 'loan-chu',
     updated: '2026-12-28',
     title: 'ローン中の車の買取｜残っていても売れる？手続きと注意点｜BUYMO',
     description:
       'ローンが残っている車の買取ならBUYMO（バイモ）。残っている金額の精算や、所有者がローン会社・販売店になっている車の手続きもご相談いただけます。買取額の目安は7つ選ぶだけで約1分。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
-    heroImage: '/lp/kaitori/img/genre/loan-hero.webp',
+    heroImage: '/lp/kaitori/img/genre/loan-chu-hero.webp',
     heroAlt: '自宅のテーブルで、ご夫婦にBUYMOのスタッフが売却の手続きを説明している様子',
-    ogImage: '/lp/kaitori/img/genre/loan-og.jpg',
+    ogImage: '/lp/kaitori/img/genre/loan-chu-og.jpg',
     kicker: 'ローン中の車の買取',
     h1Html: 'ローンが残る車も、<br /><em>売却を相談できる。</em>',
     lead: 'まずは今の車の買取額の目安を知って、残っている金額と比べてみましょう。約1分・お名前や電話番号は不要です。',
