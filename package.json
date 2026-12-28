@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node --import tsx scripts/migrate.ts --deploy && next build",
+    "build": "node --import tsx scripts/build-kaitori-lp.ts --check && node --import tsx scripts/migrate.ts --deploy && next build",
     "db:status": "node --import tsx scripts/migrate.ts --status",
     "db:migrate": "node --import tsx scripts/migrate.ts --apply",
     "start": "next start",

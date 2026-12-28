@@ -11,8 +11,6 @@ export type GenreMaker = { label: string; origin?: 'domestic' | 'import' | 'both
 
 export type GenreContent = {
   slug: string;
-  /** 最終更新日（サイトマップの lastmod） */
-  updated: string;
   title: string;
   description: string;
   heroImage: string;
@@ -72,7 +70,6 @@ export const COMMON_FAQS: { q: string; a: string }[] = [
 
 /** 買取LPトップ（kaitori.buymo.me/）の head 用 */
 export const TOP_META = {
-  updated: '2026-12-09',
   title: 'BUYMO 車買取｜あなたの車、いくらで売れる？1分かんたん査定',
   description:
     'BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ',
@@ -85,7 +82,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
   kei: {
     slug: 'kei',
     prefer: 'k',
-    updated: '2026-12-09',
     title: '軽自動車の買取｜N-BOX・タント・スペーシアも1分でかんたん査定｜BUYMO',
     description:
       '軽自動車の買取ならBUYMO（バイモ）。N-BOX・タント・スペーシア・ハスラーなど、軽の買取額の目安が7つ選ぶだけで約1分で分かります。走行距離が多い軽、古い軽、軽バン・軽トラもご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
@@ -166,7 +162,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
   keitora: {
     slug: 'keitora',
     preferModels: ['ハイゼットトラック', 'キャリイ', 'サンバー', 'アクティ', 'ミニキャブ', 'クリッパー', 'スクラム', 'ピクシス トラック'],
-    updated: '2026-12-28',
     title: '軽トラの買取｜ハイゼット・キャリイ・サンバーも1分でかんたん査定｜BUYMO',
     description:
       '軽トラの買取ならBUYMO（バイモ）。ハイゼットトラック・キャリイ・サンバー・アクティなど、軽トラの買取額の目安が7つ選ぶだけで約1分で分かります。荷台のキズやサビ、走行距離が多い軽トラもご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
@@ -223,7 +218,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   hiace: {
     slug: 'hiace',
-    updated: '2026-12-28',
     title: 'ハイエース・商用バンの買取｜キャラバン・プロボックスも1分でかんたん査定｜BUYMO',
     description:
       'ハイエース・商用バンの買取ならBUYMO（バイモ）。ハイエース・キャラバン・プロボックス・タウンエースなど、買取額の目安が7つ選ぶだけで約1分で分かります。棚や架装の付いた車、走行距離が多い車もご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
@@ -280,7 +274,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   truck: {
     slug: 'truck',
-    updated: '2026-12-28',
     title: 'トラック・商用車の買取｜エルフ・キャンター・デュトロの査定・相談｜BUYMO',
     description:
       'トラック・商用車の買取ならBUYMO（バイモ）。エルフ・キャンター・デュトロ・ダイナなど、平ボディ・箱車・ダンプ・クレーン付きもご相談ください。会社名義や複数台の入れ替えにも対応。査定無料・電話050-1721-5674（24時間受付）・LINEで写真を送るだけでも相談できます。',
@@ -340,7 +333,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   'loan-chu': {
     slug: 'loan-chu',
-    updated: '2026-12-28',
     title: 'ローン中の車の買取｜残っていても売れる？手続きと注意点｜BUYMO',
     description:
       'ローンが残っている車の買取ならBUYMO（バイモ）。残っている金額の精算や、所有者がローン会社・販売店になっている車の手続きもご相談いただけます。買取額の目安は7つ選ぶだけで約1分。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
@@ -395,7 +387,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   kyusha: {
     slug: 'kyusha',
-    updated: '2026-12-28',
     title: '旧車・絶版車の買取｜スカイライン・Z・シルビアも写真で相談｜BUYMO',
     description:
       '旧車・絶版車の買取ならBUYMO（バイモ）。スカイライン・フェアレディZ・シルビア・RX-7・スープラなど、年式だけでは決まらない価値を写真と履歴で確認します。動かない車や長く保管した車もご相談ください。査定無料・電話050-1721-5674（24時間受付）・LINE対応。',
@@ -453,7 +444,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
   minivan: {
     slug: 'minivan',
     prefer: 'm',
-    updated: '2026-12-09',
     title: 'ミニバンの買取｜アルファード・ヴォクシー・セレナも1分でかんたん査定｜BUYMO',
     description:
       'ミニバンの買取ならBUYMO（バイモ）。アルファード・ヴォクシー・ノア・セレナ・ステップワゴンなど、ミニバンの買取額の目安が7つ選ぶだけで約1分で分かります。家族の人数や使い方が変わったときの乗り換えにも。査定無料・電話050-1721-5674（24時間受付）。',
@@ -532,7 +522,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
   suv: {
     slug: 'suv',
     prefer: 'u',
-    updated: '2026-12-09',
     title: 'SUVの買取｜ハリアー・ランドクルーザー・CX-5も1分でかんたん査定｜BUYMO',
     description:
       'SUVの買取ならBUYMO（バイモ）。ハリアー・ランドクルーザー・RAV4・CX-5・フォレスターなど、SUVの買取額の目安が7つ選ぶだけで約1分で分かります。4WD・ディーゼル・カスタムしたSUV、輸入SUVもご相談ください。査定無料・電話050-1721-5674（24時間受付）。',
@@ -609,7 +598,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   import: {
     slug: 'import',
-    updated: '2026-12-09',
     title: '輸入車の買取｜ベンツ・BMW・アウディ・MINIも1分でかんたん査定｜BUYMO',
     description:
       '輸入車（外車）の買取ならBUYMO（バイモ）。メルセデス・ベンツ、BMW、アウディ、フォルクスワーゲン、MINI、ボルボなど、輸入車の買取額の目安が7つ選ぶだけで約1分で分かります。並行輸入車もご相談ください。査定無料・電話050-1721-5674（24時間受付）。',
@@ -687,7 +675,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   jiko: {
     slug: 'jiko',
-    updated: '2026-12-09',
     title: '事故車・不動車の買取｜修復歴ありでも1分でかんたん査定｜BUYMO',
     description:
       '事故車・不動車の買取ならBUYMO（バイモ）。修復歴のある車、事故で傷んだ車、動かなくなった車も、7つ選ぶだけのかんたん査定で買取額の目安が分かります。状態によっては担当者が確認して確定額をご案内。査定無料・電話050-1721-5674（24時間受付）。',
@@ -762,7 +749,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
 
   'shaken-gire': {
     slug: 'shaken-gire',
-    updated: '2026-12-09',
     title: '車検切れの車の買取｜そのまま引き取り・1分でかんたん査定｜BUYMO',
     description:
       '車検切れの車の買取ならBUYMO（バイモ）。車検が切れて公道を走れない車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。車検を通さず、そのままの状態でご相談ください。積載車での引き取りに対応。査定無料・電話050-1721-5674（24時間受付）。',
@@ -837,7 +823,6 @@ export const GENRE_CONTENT: Record<string, GenreContent> = {
   tasoukou: {
     slug: 'tasoukou',
     prefer: 'vt',
-    updated: '2026-12-09',
     title: '多走行車の買取｜10万km・20万km超えも1分でかんたん査定｜BUYMO',
     description:
       '走行距離が多い車（多走行車・過走行車）の買取ならBUYMO（バイモ）。10万km・20万kmを超えた車や、仕事で使ったハイエースなどの商用車も、7つ選ぶだけのかんたん査定で買取額の目安が約1分で分かります。査定無料・電話050-1721-5674（24時間受付）。',

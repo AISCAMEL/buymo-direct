@@ -1,6 +1,7 @@
 // 買取コラムのページ（kaitori.buymo.me/column・/column/<slug>）の HTML。
 // 買取LPと同じ見た目の独立したページ（サイト共通のヘッダーは付けない）。正規URLは kaitori.buymo.me。
 import { KAITORI_ORIGIN, PUBLISHED_GENRES } from '@/lib/kaitori-genres';
+import { asyncStylesheet } from '@/lib/async-css';
 import type { Draft, KaitoriColumnPayload } from '@/lib/marketing/drafts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,19 +50,19 @@ function shell(o: { title: string; description: string; url: string; body: strin
 <meta property="og:description" content="${esc(o.description)}" /><meta property="og:url" content="${o.url}" /><meta property="og:image" content="${og}" />${o.ogImage ? `<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />` : ''}<meta property="og:image:alt" content="${esc(o.ogAlt || o.title)}" />
 <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="${esc(o.title)}" /><meta name="twitter:description" content="${esc(o.description)}" /><meta name="twitter:image" content="${og}" />${o.robots ? `<meta name="robots" content="${o.robots}" />` : ''}
 <meta name="theme-color" content="#0A2C34" /><link rel="icon" href="/icon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />${asyncStylesheet('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap')}
 ${o.jsonld.map((j) => `<script type="application/ld+json">${json(j)}</script>`).join('\n')}
 <style>${CSS}</style></head><body>
-<header class="hd"><div class="wrap"><a class="logo" href="/"><img src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>車買取</span></a><a class="tel" href="tel:+815017215674">050-1721-5674<small>24時間受付</small></a></div></header>
+<header class="hd"><div class="wrap"><a class="logo" href="/"><img src="/lp/kaitori/img/logo.webp" alt="BUYMO" width="234" height="120" /><span>車買取</span></a><a class="tel" href="tel:+815017215674">050-1721-5674<small>24時間受付</small></a></div></header>
 <main class="wrap">${o.body}</main>
 <footer class="ft"><div class="wrap"><b>BUYMO（バイモ）車買取</b>　運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番／古物商許可：福島県公安委員会 第25121A010859号<br />
-<a href="https://buymo.me/company">会社概要</a><a href="https://buymo.me/tokushoho">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy">プライバシーポリシー</a></div></footer>
+<a href="/area">対応エリア</a><a href="https://buymo.me/company">会社概要</a><a href="https://buymo.me/tokushoho">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy">プライバシーポリシー</a></div></footer>
 <script src="/lp/track.js" defer></script>
 </body></html>`;
 }
 
 function genreLinks(current?: string | null): string {
-  return `<div class="glinks">${PUBLISHED_GENRES.map((g) => `<a href="/${g.slug}"${g.slug === current ? ' style="border-color:#0F766E"' : ''}>${esc(g.label)}の買取</a>`).join('')}<a href="https://haisha.buymo.me">廃車買取</a></div>`;
+  return `<div class="glinks">${PUBLISHED_GENRES.map((g) => `<a href="/${g.slug}"${g.slug === current ? ' style="border-color:#0F766E"' : ''}>${esc(g.label)}の買取</a>`).join('')}<a href="https://haisha.buymo.me">廃車買取</a><a href="/area">福島県の対応エリア</a></div>`;
 }
 
 const CTA = `<div class="cta"><b>あなたの車、いくらで売れる？</b><p>7つ選ぶだけ・約1分。お名前・電話番号は不要です。</p>
@@ -102,6 +103,8 @@ export function columnIndexHtml(list: Draft<KaitoriColumnPayload>[]): string {
 <p>車を売るときの査定のポイント・手続き・ジャンルごとの注意点をまとめています。</p>${items}${CTA}<h2 style="font-size:18px">車のジャンル別に見る</h2>${genreLinks()}`;
   return shell({
     title: '車買取コラム｜査定のポイント・手続き・高く売るコツ｜BUYMO', description: '車を売るときに知っておきたい査定のポイント・必要な手続き・ジャンルごとの注意点をまとめたBUYMOの車買取コラムです。', url, body,
+    // 記事が無い間は中身の無いページなので検索に出さない（サイトマップにも載らない）。記事を公開すると自動で外れる
+    robots: list.length ? undefined : 'noindex,follow',
     jsonld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: '車買取コラム', url }],
   });
 }

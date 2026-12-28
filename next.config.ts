@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next';
+import { AREA_INDEX, KAITORI_AREAS } from './lib/kaitori-areas';
 import { KAITORI_ORIGIN, PUBLISHED_GENRES } from './lib/kaitori-genres';
 import { LEGACY_KAITORI_HOSTS, legacyKaitoriNextRedirects } from './lib/kaitori-legacy';
+
+// 買取LPの地域ページ（kaitori.buymo.me/area・/area/iwaki など）。ほかの /area/<県> は buymo.me のページのまま
+const KAITORI_AREA_SLUGS = KAITORI_AREAS.map((a) => a.slug).join('|');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -67,6 +71,11 @@ const nextConfig: NextConfig = {
           { source: `/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, has: [{ type: 'host' as const, value: 'kaitori.buymo.me' }], destination: '/lp/kaitori/:genre/index.html' },
           { source: `/lp/kaitori/:genre(${PUBLISHED_GENRES.map((g) => g.slug).join('|')})`, destination: '/lp/kaitori/:genre/index.html' },
         ] : []),
+        // 地域ページ（福島県の対応エリア。生成：npm run build:kaitori-lp）
+        ...[{ from: '', has: [{ type: 'host' as const, value: 'kaitori.buymo.me' }] }, { from: '/lp/kaitori', has: undefined }].flatMap(({ from, has }) => [
+          { source: `${from}/${AREA_INDEX.path}`, ...(has && { has }), destination: `/lp/kaitori/${AREA_INDEX.path}/index.html` },
+          { source: `${from}/${AREA_INDEX.path}/:area(${KAITORI_AREA_SLUGS})`, ...(has && { has }), destination: `/lp/kaitori/${AREA_INDEX.path}/:area/index.html` },
+        ]),
         // kaitori.buymo.me のサイトマップは、公開した買取コラムも載る動的なもの（app/api/kaitori-sitemap）
         { source: '/sitemap.xml', has: [{ type: 'host', value: 'kaitori.buymo.me' }], destination: '/api/kaitori-sitemap' },
         // 買取コラム（kaitori.buymo.me/column・/column/<slug>。承認して公開したものだけ）
@@ -102,7 +111,8 @@ const nextConfig: NextConfig = {
       ...['buymo.me', 'www.buymo.me'].flatMap((value) => [
         { source: '/lp/kaitori', destination: `${KAITORI_ORIGIN}/` },
         { source: '/lp/kaitori/index.html', destination: `${KAITORI_ORIGIN}/` },
-        { source: `/lp/kaitori/:page(${[...PUBLISHED_GENRES.map((g) => g.slug), 'column'].join('|')})`, destination: `${KAITORI_ORIGIN}/:page` },
+        { source: `/lp/kaitori/:page(${[...PUBLISHED_GENRES.map((g) => g.slug), AREA_INDEX.path, 'column'].join('|')})`, destination: `${KAITORI_ORIGIN}/:page` },
+        { source: `/lp/kaitori/${AREA_INDEX.path}/:area(${KAITORI_AREA_SLUGS})`, destination: `${KAITORI_ORIGIN}/${AREA_INDEX.path}/:area` },
         { source: '/lp/kaitori/column/:slug', destination: `${KAITORI_ORIGIN}/column/:slug` },
       ].map((r) => ({ ...r, has: [{ type: 'host' as const, value }], permanent: false }))),
       // 旧サイトのフォルダ（LINEミニアプリ・店舗ページ等）は index.html を明示して表示（相対パスの画像・CSSを正しく読むため）

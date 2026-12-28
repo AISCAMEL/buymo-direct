@@ -6,6 +6,8 @@ import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 export const metadata = {
   title: '会社概要',
   description: `${OPERATOR.serviceName} を運営する ${OPERATOR.companyName} の会社概要。所在地・代表者・古物商許可・事業内容をご案内します。`,
+  // kaitori.buymo.me など別ドメインで開かれても、正規は buymo.me
+  alternates: { canonical: '/company' },
 };
 
 const ROWS: { label: string; value: string }[] = [

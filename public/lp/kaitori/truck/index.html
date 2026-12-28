@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://kaitori.buymo.me/truck" />
 <meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/genre/truck-og.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" as="image" href="/lp/kaitori/img/genre/truck-hero.webp" />
+<link rel="preload" as="image" type="image/avif" imagesrcset="/lp/kaitori/img/genre/truck-hero-750.avif 750w, /lp/kaitori/img/genre/truck-hero.avif 1280w" imagesizes="(min-width:960px) 640px, 100vw" fetchpriority="high" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"トラック・商用車の買取","serviceType":"自動車買取","description":"トラック・商用車の買取ならBUYMO（バイモ）。エルフ・キャンター・デュトロ・ダイナなど、平ボディ・箱車・ダンプ・クレーン付きもご相談ください。会社名義や複数台の入れ替えにも対応。査定無料・電話050-1721-5674（24時間受付）・LINEで写真を送るだけでも相談できます。","url":"https://kaitori.buymo.me/truck","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"トラック・商用車の買取","item":"https://kaitori.buymo.me/truck"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"かんたん査定の金額は、トラックでも目安になりますか？","acceptedAnswer":{"@type":"Answer","text":"トラックは荷台や架装で金額が大きく変わるため、かんたん査定の金額とは差が出ることがあります。写真を送っていただければ、担当者が確認してご案内します。"}},{"@type":"Question","name":"大型トラックやダンプも相談できますか？","acceptedAnswer":{"@type":"Answer","text":"ご相談いただけます。車検証と全体の写真を送っていただければ、対応できるかどうかからご案内します。"}},{"@type":"Question","name":"緑ナンバーのトラックも売れますか？","acceptedAnswer":{"@type":"Answer","text":"ご相談いただけます。事業用の車を減らす手続きが必要になるため、名義や手続きの状況を確認しながら進めます。"}},{"@type":"Question","name":"パワーゲートや冷凍機が壊れていても査定できますか？","acceptedAnswer":{"@type":"Answer","text":"査定できます。直す前にそのままお知らせください。動かない部分があることを踏まえて確認します。"}},{"@type":"Question","name":"会社の車を複数台まとめて相談できますか？","acceptedAnswer":{"@type":"Answer","text":"ご相談いただけます。台数・車種・手放したい時期を、お電話か備考欄でお知らせください。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
@@ -22,7 +22,8 @@
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
+<!-- フォントは表示を止めずに読み込む（lib/async-css.ts と同じ書き方） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" media="print" onload="this.onload=null;this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" /></noscript>
 <style>
 /* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
 :root{
@@ -525,7 +526,7 @@ body.g-truck .final{background:linear-gradient(160deg,#0F5E43,#0A3325);border-ra
     <button type="button" class="burger" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0A2C34" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
-    <a class="logo long" href="#top" aria-label="BUYMO トラック・商用車の買取 ページの先頭へ"><img class="logo-img" src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>トラック・商用車の買取</span></a>
+    <a class="logo long" href="#top" aria-label="BUYMO トラック・商用車の買取 ページの先頭へ"><img class="logo-img" src="/lp/kaitori/img/logo.webp" alt="BUYMO" width="234" height="120" /><span>トラック・商用車の買取</span></a>
     <a class="hd-tel" href="tel:+815017215674" aria-label="電話で相談する 050-1721-5674 24時間受付">
       <i><svg width="16" height="16" style="color:#fff"><use href="#i-tel"/></svg></i>
       <span><small>電話で相談・24時間受付</small><strong>050-1721-5674</strong></span>
@@ -563,7 +564,7 @@ body.g-truck .final{background:linear-gradient(160deg,#0F5E43,#0A3325);border-ra
           <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>架装付きもOK</li><li><svg width="14" height="14"><use href="#i-check"/></svg>会社名義・複数台も相談</li><li><svg width="14" height="14"><use href="#i-check"/></svg>出張査定・引き取り</li></ul>
           <div class="gfv-help"><p>荷台・架装の写真を送るだけでご相談いただけます</p><div class="btn-row"><a class="btn btn-tel" href="tel:+815017215674"><svg width="20" height="20"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a><a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg><span>LINEで写真を送る<small>状態を見てご案内します</small></span></a></div></div>
         </div>
-        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/truck-hero.webp" width="1280" height="720" alt="箱型トラックの前で、運送会社のお客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></div>
+        <div class="gfv-photo"><picture><source type="image/avif" srcset="/lp/kaitori/img/genre/truck-hero-750.avif 750w, /lp/kaitori/img/genre/truck-hero.avif 1280w" sizes="(min-width:960px) 640px, 100vw" /><img src="/lp/kaitori/img/genre/truck-hero.webp" width="1280" height="720" alt="箱型トラックの前で、運送会社のお客様とBUYMOのスタッフが話している様子" fetchpriority="high" /></picture></div>
       </div>
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
@@ -827,6 +828,7 @@ body.g-truck .final{background:linear-gradient(160deg,#0F5E43,#0A3325);border-ra
       </div>
       <div class="glinks-sub">
         <a class="glink" href="/" data-lp="/"><b>すべての車の買取</b><small>車種を問わず、かんたん査定はこちら</small></a>
+        <a class="glink" href="/area" data-lp="/area"><b>福島県の対応エリア</b><small>いわき・郡山・福島・会津・白河・相双</small></a>
         <a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>
         <a class="glink" href="https://buymo.me/store/iwaki" target="_blank" rel="noopener"><b>BUYMO 福島いわき本店</b><small>運営会社・店舗のご案内</small></a>
       </div>
@@ -858,7 +860,7 @@ body.g-truck .final{background:linear-gradient(160deg,#0F5E43,#0A3325);border-ra
     運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番<br />
     古物商許可：福島県公安委員会 第25121A010859号<br />
     お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
-    <nav aria-label="会社情報"><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+    <nav aria-label="会社情報"><a href="/area" data-lp="/area">福島県の対応エリア</a><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
 
   </div>
 </footer>

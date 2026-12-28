@@ -2,7 +2,7 @@ import { LegalLayout, LegalSection } from '@/components/LegalLayout';
 import { OPERATOR } from '@/lib/operator';
 import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 
-export const metadata = { title: 'プライバシーポリシー' };
+export const metadata = { title: 'プライバシーポリシー', alternates: { canonical: '/privacy' } };
 
 export default function PrivacyPage() {
   return (

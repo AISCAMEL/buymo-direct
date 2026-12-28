@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kaitori.buymo.me/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://kaitori.buymo.me/kei</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://kaitori.buymo.me/keitora</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://kaitori.buymo.me/hiace</loc><lastmod>2026-12-28</lastmod></url>
@@ -13,4 +13,11 @@
   <url><loc>https://kaitori.buymo.me/tasoukou</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://kaitori.buymo.me/loan-chu</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://kaitori.buymo.me/kyusha</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/iwaki</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/koriyama</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/fukushima-shi</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/aizu</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/shirakawa</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://kaitori.buymo.me/area/soso</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>
