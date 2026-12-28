@@ -7,7 +7,7 @@
 //
 // このファイルの設定が働くのは、旧ドメインがこのサイト（Vercel の buymo-direct）に向いているときだけ。
 // 旧ドメインを別のサーバーで転送している間は、そのサーバー側に同じ対応表を設定する（docs/kaitori-legacy-redirects.md）。
-import { KAITORI_ORIGIN, PUBLISHED_GENRES } from './kaitori-genres';
+import { KAITORI_ORIGIN, LP_PAGE_PATHS } from './kaitori-genres';
 
 export const LEGACY_KAITORI_HOSTS = ['kaitori.carmelonline.jp', 'www.kaitori.carmelonline.jp'] as const;
 
@@ -37,7 +37,7 @@ export const LEGACY_KAITORI_GONE: LegacyGone[] = [
 
 /** 新サイトで実在する（200で表示される）ページのURL。転送先はこの中から選ぶ */
 export function kaitoriLivePages(): string[] {
-  return [`${KAITORI_ORIGIN}/`, ...PUBLISHED_GENRES.map((g) => `${KAITORI_ORIGIN}/${g.slug}`), `${KAITORI_ORIGIN}/column`, `${KAITORI_ORIGIN}/sitemap.xml`];
+  return [`${KAITORI_ORIGIN}/`, ...LP_PAGE_PATHS.map((p) => `${KAITORI_ORIGIN}/${p}`), `${KAITORI_ORIGIN}/column`, `${KAITORI_ORIGIN}/sitemap.xml`];
 }
 
 /** next.config の redirects() に渡す形（Host が旧ドメインのときだけ・301） */

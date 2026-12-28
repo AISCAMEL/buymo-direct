@@ -9,7 +9,7 @@ import { titleServiceFee } from '@/lib/title-service';
 import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '特定商取引法に基づく表記' };
+export const metadata = { title: '特定商取引法に基づく表記', alternates: { canonical: '/tokushoho' } };
 
 function buildRows(escrowFeeLabel: string, cfg: PricingConfig, campaignText = ''): { label: string; value: string }[] {
   return [

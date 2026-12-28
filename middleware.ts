@@ -43,6 +43,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // 静的アセットと画像最適化以外の全パス
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)',
   ],
 };

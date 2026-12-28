@@ -1,0 +1,8 @@
+/* 地域ページ（/area・/area/<slug>）だけのスタイル。色はマスターのまま */
+.gtable.plates th,.gtable.plates td{text-align:left;white-space:normal;vertical-align:top;line-height:1.65}
+.gtable.plates thead th{white-space:nowrap}
+.gtable.plates tbody th{font-weight:700}
+.gtable.plates td:nth-child(2){font-weight:900;white-space:nowrap}
+.gtable.plates tbody th a{color:var(--teal-d)}
+.area-sub{font-size:17px;font-weight:900;margin:28px 0 12px}
+@media (min-width:720px){.glinks.areas{grid-template-columns:repeat(3,1fr)}}

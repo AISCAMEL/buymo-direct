@@ -127,6 +127,8 @@ export default function IwakiStorePage() {
           <p className="mt-3 text-sm text-slate-600">いわき市全域と福島県内に対応しています。県外のお車も、オンライン査定と全国の加盟店でお受けします。</p>
           <div className="mt-3 flex flex-col gap-1.5 text-sm font-bold">
             <Link href="/area/fukushima" className="text-accent-600 hover:underline">福島県の車買取について →</Link>
+            <a href="https://kaitori.buymo.me/area/iwaki" className="text-accent-600 hover:underline">いわき市の車買取（かんたん査定）→</a>
+            <a href="https://kaitori.buymo.me/area" className="text-accent-600 hover:underline">福島県の対応エリアと市町村ごとの案内 →</a>
             <Link href="/dealers" className="text-accent-600 hover:underline">全国の店舗・加盟店を見る →</Link>
           </div>
         </div>

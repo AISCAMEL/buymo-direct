@@ -15,8 +15,8 @@
 <meta property="og:url" content="https://kaitori.buymo.me/" />
 <meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/og-top.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" as="image" href="/lp/kaitori/img/hero-sp.webp" media="(max-width:959px)" />
-<link rel="preload" as="image" href="/lp/kaitori/img/hero-pc.webp" media="(min-width:960px)" />
+<link rel="preload" as="image" type="image/avif" imagesrcset="/lp/kaitori/img/hero-sp-750.avif 750w, /lp/kaitori/img/hero-sp.avif 1120w" imagesizes="(min-width:960px) 640px, 100vw" media="(max-width:959px)" fetchpriority="high" />
+<link rel="preload" as="image" type="image/avif" imagesrcset="/lp/kaitori/img/hero-pc-750.avif 750w, /lp/kaitori/img/hero-pc.avif 1200w" imagesizes="(min-width:960px) 640px, 100vw" media="(min-width:960px)" fetchpriority="high" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://kaitori.buymo.me/#website","name":"BUYMO 車買取","alternateName":"BUYMO","url":"https://kaitori.buymo.me/","inLanguage":"ja","publisher":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"BUYMO 車買取","serviceType":"自動車買取","description":"BUYMO（バイモ）の車買取。7つの質問を選ぶだけのかんたん査定で、買取額の目安が約1分で分かります。査定・相談は無料。お電話 050-1721-5674（24時間受付）・LINEでもご相談いただけます。運営：合同会社アイズ","url":"https://kaitori.buymo.me/","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <!--/G:head-->
@@ -24,7 +24,8 @@
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
+<!-- フォントは表示を止めずに読み込む（lib/async-css.ts と同じ書き方） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" media="print" onload="this.onload=null;this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" /></noscript>
 <style>
 /* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
 :root{
@@ -493,7 +494,7 @@ button{font:inherit;color:inherit}
     <button type="button" class="burger" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0A2C34" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
-    <a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><img class="logo-img" src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>車買取</span></a>
+    <a class="logo" href="#top" aria-label="BUYMO 車買取 ページの先頭へ"><img class="logo-img" src="/lp/kaitori/img/logo.webp" alt="BUYMO" width="234" height="120" /><span>車買取</span></a>
     <a class="hd-tel" href="tel:+815017215674" aria-label="電話で相談する 050-1721-5674 24時間受付">
       <i><svg width="16" height="16" style="color:#fff"><use href="#i-tel"/></svg></i>
       <span><small>電話で相談・24時間受付</small><strong>050-1721-5674</strong></span>
@@ -510,6 +511,7 @@ button{font:inherit;color:inherit}
     <a href="#reasons" data-nav>選ばれる理由</a>
     <a href="#flow" data-nav>売却までの流れ</a>
     <a href="#faq" data-nav>よくあるご質問</a>
+    <a href="#area" data-nav>対応エリア</a>
     <a href="#contact" data-nav>お問い合わせ</a>
 <!--/G:nav-->
   </nav>
@@ -525,7 +527,7 @@ button{font:inherit;color:inherit}
   <section class="fv">
     <div class="fv-grid">
       <div class="fv-img">
-        <picture><source media="(min-width:960px)" srcset="/lp/kaitori/img/hero-pc.webp" width="1200" height="960" /><img src="/lp/kaitori/img/hero-sp.webp" width="1120" height="700" alt="白いSUVの前で、BUYMOのスタッフがお客様に査定の内容を説明している様子" fetchpriority="high" /></picture>
+        <picture><source type="image/avif" media="(min-width:960px)" srcset="/lp/kaitori/img/hero-pc-750.avif 750w, /lp/kaitori/img/hero-pc.avif 1200w" sizes="(min-width:960px) 640px, 100vw" width="1200" height="960" /><source type="image/avif" srcset="/lp/kaitori/img/hero-sp-750.avif 750w, /lp/kaitori/img/hero-sp.avif 1120w" sizes="(min-width:960px) 640px, 100vw" width="1120" height="700" /><source media="(min-width:960px)" srcset="/lp/kaitori/img/hero-pc.webp" width="1200" height="960" /><img src="/lp/kaitori/img/hero-sp.webp" width="1120" height="700" alt="白いSUVの前で、BUYMOのスタッフがお客様に査定の内容を説明している様子" fetchpriority="high" /></picture>
         <p class="fv-cap"><span class="fv-cap-h">愛車を売るなら<br /><em>高価買取。</em></span><span class="fv-cap-b"><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 完全無料</span></p>
       </div>
 <!--/G:fvtop-->
@@ -804,6 +806,25 @@ button{font:inherit;color:inherit}
       </div>
     </div>
   </section>
+
+  <section class="sec soft" id="area" data-reveal>
+    <div class="wrap">
+      <p class="kicker">AREA</p>
+      <h2 class="h2">福島県の<em>対応エリア</em></h2>
+      <p class="lead">本店はいわき市四倉町。地域ごとの車の見方・ナンバーの窓口・お引き取りの進め方をまとめています。</p>
+      <div class="glinks areas">
+        <a class="glink" href="/area/iwaki" data-lp="/area/iwaki"><b>いわき市の車買取</b><small>平・小名浜・勿来・常磐・四倉など（本店の地元）</small></a>
+        <a class="glink" href="/area/koriyama" data-lp="/area/koriyama"><b>郡山・県中の車買取</b><small>郡山市・須賀川市・田村市・石川郡など</small></a>
+        <a class="glink" href="/area/fukushima-shi" data-lp="/area/fukushima-shi"><b>福島市・県北の車買取</b><small>福島市・伊達市・二本松市・本宮市など</small></a>
+        <a class="glink" href="/area/aizu" data-lp="/area/aizu"><b>会津・南会津の車買取</b><small>会津若松市・喜多方市・南会津町など</small></a>
+        <a class="glink" href="/area/shirakawa" data-lp="/area/shirakawa"><b>白河・県南の車買取</b><small>白河市・西郷村・矢吹町・棚倉町など</small></a>
+        <a class="glink" href="/area/soso" data-lp="/area/soso"><b>相馬・双葉の車買取</b><small>南相馬市・相馬市・双葉郡など</small></a>
+      </div>
+      <div class="glinks-sub">
+        <a class="glink" href="/area" data-lp="/area"><b>福島県の対応エリア一覧</b><small>市町村ごとのナンバーと登録の窓口</small></a>
+      </div>
+    </div>
+  </section>
 <!--/G:links-->
 
   <!-- 最後のCTA -->
@@ -832,7 +853,7 @@ button{font:inherit;color:inherit}
     運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番<br />
     古物商許可：福島県公安委員会 第25121A010859号<br />
     お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
-    <nav aria-label="会社情報"><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+    <nav aria-label="会社情報"><a href="/area" data-lp="/area">福島県の対応エリア</a><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
 <!--G:ftnote-->
 <!--/G:ftnote-->
   </div>

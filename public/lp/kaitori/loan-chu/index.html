@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://kaitori.buymo.me/loan-chu" />
 <meta property="og:image" content="https://kaitori.buymo.me/lp/kaitori/img/genre/loan-chu-og.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" as="image" href="/lp/kaitori/img/genre/loan-chu-hero.webp" />
+<link rel="preload" as="image" type="image/avif" imagesrcset="/lp/kaitori/img/genre/loan-chu-hero-750.avif 750w, /lp/kaitori/img/genre/loan-chu-hero.avif 1280w" imagesizes="(min-width:960px) 640px, 100vw" fetchpriority="high" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"ローン中の車の買取","serviceType":"自動車買取","description":"ローンが残っている車の買取ならBUYMO（バイモ）。残っている金額の精算や、所有者がローン会社・販売店になっている車の手続きもご相談いただけます。買取額の目安は7つ選ぶだけで約1分。査定無料・電話050-1721-5674（24時間受付）・LINE対応。","url":"https://kaitori.buymo.me/loan-chu","areaServed":{"@type":"Country","name":"日本"},"provider":{"@type":"Organization","name":"BUYMO（運営：合同会社アイズ）","url":"https://buymo.me","telephone":"+81-50-1721-5674","address":{"@type":"PostalAddress","postalCode":"979-0204","addressRegion":"福島県","addressLocality":"いわき市","streetAddress":"四倉町細谷字大町1番","addressCountry":"JP"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"BUYMO 車買取","item":"https://kaitori.buymo.me/"},{"@type":"ListItem","position":2,"name":"ローン中の車の買取","item":"https://kaitori.buymo.me/loan-chu"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"ローンが残っていても査定だけできますか？","acceptedAnswer":{"@type":"Answer","text":"はい。査定は無料で、売るかどうかは金額を見てから決めていただけます。"}},{"@type":"Question","name":"買取額よりローンの残りが多い場合は売れませんか？","acceptedAnswer":{"@type":"Answer","text":"足りない分をご用意いただければ、売却できる場合があります。確定額をご案内したあとに、差額と進め方を確認します。"}},{"@type":"Question","name":"所有者がローン会社かどうかは、どこで分かりますか？","acceptedAnswer":{"@type":"Answer","text":"車検証の「所有者の氏名又は名称」の欄で確認できます。電子車検証の場合は、一緒に渡される「自動車検査証記録事項」をご覧ください。"}},{"@type":"Question","name":"残価設定ローン（残クレ）の途中でも相談できますか？","acceptedAnswer":{"@type":"Answer","text":"ご相談いただけます。契約ごとに条件が違うため、一括で返す場合の金額を販売店やローン会社にご確認ください。"}},{"@type":"Question","name":"家族の名義でローンを組んだ車も売れますか？","acceptedAnswer":{"@type":"Answer","text":"所有者とローンを契約したご本人の確認が必要です。まずは車検証の名義と、ローンの契約者をお聞かせください。"}},{"@type":"Question","name":"査定は無料ですか？","acceptedAnswer":{"@type":"Answer","text":"はい。かんたん査定・お電話・LINEでのご相談、出張査定まで無料です。"}},{"@type":"Question","name":"査定後に売らなくても大丈夫？","acceptedAnswer":{"@type":"Answer","text":"大丈夫です。確定額にご納得いただけない場合は、そのままお断りいただけます。費用はかかりません。"}},{"@type":"Question","name":"かんたん査定の金額で買い取ってもらえますか？","acceptedAnswer":{"@type":"Answer","text":"かんたん査定の金額は目安です。実際の買取額は、車の写真・装備・状態を担当者が確認したうえで「確定額」としてご案内します。"}},{"@type":"Question","name":"車を持ち込むのが難しいのですが…","acceptedAnswer":{"@type":"Answer","text":"出張査定・お引き取りに対応しています。地域や日程はお申し込み時にご相談ください。"}}]}</script>
@@ -22,7 +22,8 @@
 <link rel="icon" href="/icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
+<!-- フォントは表示を止めずに読み込む（lib/async-css.ts と同じ書き方） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" media="print" onload="this.onload=null;this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" /></noscript>
 <style>
 /* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
 :root{
@@ -525,7 +526,7 @@ body.g-loan-chu .final{background:linear-gradient(160deg,#5A4A94,#2E2553)}
     <button type="button" class="burger" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#0A2C34" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
-    <a class="logo long" href="#top" aria-label="BUYMO ローン中の車の買取 ページの先頭へ"><img class="logo-img" src="/brand/buymo-logo.png" alt="BUYMO" width="1089" height="559" /><span>ローン中の車の買取</span></a>
+    <a class="logo long" href="#top" aria-label="BUYMO ローン中の車の買取 ページの先頭へ"><img class="logo-img" src="/lp/kaitori/img/logo.webp" alt="BUYMO" width="234" height="120" /><span>ローン中の車の買取</span></a>
     <a class="hd-tel" href="tel:+815017215674" aria-label="電話で相談する 050-1721-5674 24時間受付">
       <i><svg width="16" height="16" style="color:#fff"><use href="#i-tel"/></svg></i>
       <span><small>電話で相談・24時間受付</small><strong>050-1721-5674</strong></span>
@@ -563,7 +564,7 @@ body.g-loan-chu .final{background:linear-gradient(160deg,#5A4A94,#2E2553)}
           <ul class="gfv-chips"><li><svg width="14" height="14"><use href="#i-check"/></svg>査定・相談 無料</li><li><svg width="14" height="14"><use href="#i-check"/></svg>残っている金額の精算も相談</li><li><svg width="14" height="14"><use href="#i-check"/></svg>所有者の確認もお手伝い</li><li><svg width="14" height="14"><use href="#i-check"/></svg>売らなくてもOK</li></ul>
           <div class="gfv-help"><p>残高や名義が分からなくても、お電話・LINEでご相談ください</p><div class="btn-row"><a class="btn btn-tel" href="tel:+815017215674"><svg width="20" height="20"><use href="#i-tel"/></svg><span>050-1721-5674<small>電話で相談・24時間受付</small></span></a><a class="btn btn-line" href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener"><svg width="22" height="22"><use href="#i-line"/></svg><span>LINEで写真を送る<small>状態を見てご案内します</small></span></a></div></div>
         </div>
-        <div class="gfv-photo"><img src="/lp/kaitori/img/genre/loan-chu-hero.webp" width="1280" height="720" alt="自宅のテーブルで、ご夫婦にBUYMOのスタッフが売却の手続きを説明している様子" fetchpriority="high" /></div>
+        <div class="gfv-photo"><picture><source type="image/avif" srcset="/lp/kaitori/img/genre/loan-chu-hero-750.avif 750w, /lp/kaitori/img/genre/loan-chu-hero.avif 1280w" sizes="(min-width:960px) 640px, 100vw" /><img src="/lp/kaitori/img/genre/loan-chu-hero.webp" width="1280" height="720" alt="自宅のテーブルで、ご夫婦にBUYMOのスタッフが売却の手続きを説明している様子" fetchpriority="high" /></picture></div>
       </div>
       <div class="fv-card-wrap" id="satei">
         <div class="wrap">
@@ -826,6 +827,7 @@ body.g-loan-chu .final{background:linear-gradient(160deg,#5A4A94,#2E2553)}
       </div>
       <div class="glinks-sub">
         <a class="glink" href="/" data-lp="/"><b>すべての車の買取</b><small>車種を問わず、かんたん査定はこちら</small></a>
+        <a class="glink" href="/area" data-lp="/area"><b>福島県の対応エリア</b><small>いわき・郡山・福島・会津・白河・相双</small></a>
         <a class="glink" href="https://haisha.buymo.me" target="_blank" rel="noopener"><b>廃車買取</b><small>動かない車・車検切れ・事故車の引取り</small></a>
         <a class="glink" href="https://buymo.me/store/iwaki" target="_blank" rel="noopener"><b>BUYMO 福島いわき本店</b><small>運営会社・店舗のご案内</small></a>
       </div>
@@ -857,7 +859,7 @@ body.g-loan-chu .final{background:linear-gradient(160deg,#5A4A94,#2E2553)}
     運営：合同会社アイズ／〒979-0204 福島県いわき市四倉町細谷字大町1番<br />
     古物商許可：福島県公安委員会 第25121A010859号<br />
     お電話：<a href="tel:+815017215674">050-1721-5674</a>（24時間受付）／LINE：<a href="https://lin.ee/XgqhlBu" target="_blank" rel="noopener">公式アカウント</a>
-    <nav aria-label="会社情報"><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
+    <nav aria-label="会社情報"><a href="/area" data-lp="/area">福島県の対応エリア</a><a href="/column">車買取コラム</a><a href="https://buymo.me/company" target="_blank" rel="noopener">会社概要</a><a href="https://buymo.me/tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a><a href="https://buymo.me/privacy" target="_blank" rel="noopener">プライバシーポリシー</a><a href="https://buymo.me" target="_blank" rel="noopener">BUYMO トップ</a></nav>
 
   </div>
 </footer>

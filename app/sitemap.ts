@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/column`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/dealers`, lastModified: now, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${BASE}/store/iwaki`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE}/company`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE}/learn`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${BASE}/join`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${BASE}/login`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },

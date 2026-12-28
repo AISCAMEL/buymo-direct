@@ -195,6 +195,7 @@ export default async function AreaPage({ params }: { params: Params }) {
                 <h2 className="text-xl font-black text-navy-800"><Link href="/store/iwaki" className="hover:underline">{OPERATOR.storeName}</Link></h2>
                 <p className="mt-1 text-sm text-slate-700">{OPERATOR.address}</p>
                 <p className="mt-1 text-xs text-slate-500">運営：{OPERATOR.companyName}／{OPERATOR.antiqueDealerLicense}。査定はオンラインで24時間受付。来店なしで進められます。</p>
+                <a href="https://kaitori.buymo.me/area" className="mt-1 inline-block text-sm font-bold text-accent-600 hover:underline">福島県の対応エリアと市町村ごとの案内 →</a>
               </div>
             </div>
             <Link href="/store/iwaki" className="btn-outline shrink-0 justify-center">本店のページを見る</Link>
