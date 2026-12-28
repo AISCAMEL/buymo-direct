@@ -1,0 +1,20 @@
+/* トラック・商用車：営業ナンバーの緑＋鉄の灰色。車体の反射材のような帯 */
+body.g-truck{--teal:#0F5E43;--teal-d:#0A4531;--mint:#7FC4A6;--mint-50:#E8F3EE;--bg-soft:#F4F6F7;--bg-tint:#E8F3EE;--deep:#0F5E43;--deep-2:#0A3325;--steel:#D5DBDF}
+body.g-truck .fv.gfv{background:linear-gradient(180deg,#E3E9ED 0%,#F4F6F7 60%,#fff 100%)}
+body.g-truck .gfv-kicker,body.g-truck .gfv-chips li{border-radius:4px}
+body.g-truck .gfv-photo img{object-position:center 20%}
+body.g-truck .gfv-kicker{background:var(--teal);border-color:var(--teal);color:#fff}
+body.g-truck .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 64%,#BFE3D2 64%)}
+body.g-truck .gfv-photo{border-radius:8px}
+body.g-truck .gfv-photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#C62828 0 36px,#fff 36px 72px)}
+body.g-truck .gfv-photo{position:relative}
+body.g-truck .gfv-chips li{border-color:var(--steel)}
+body.g-truck .gpt{border:1.5px solid var(--steel);border-radius:6px}
+body.g-truck .gpt i{background:var(--teal);color:#fff;border-radius:4px}
+body.g-truck .garticle h3{border-left:0;padding:6px 12px;background:var(--mint-50);border-radius:4px}
+body.g-truck .faq details{border-radius:6px;border-color:var(--steel)}
+body.g-truck .faq summary::before{background:var(--teal);color:#fff;border-radius:4px}
+body.g-truck .final{background:linear-gradient(160deg,#0F5E43,#0A3325);border-radius:10px}
+/* 相談ボタン：スマホは画面下に同じボタンが常に出ているので省く。PCは写真との間をあける */
+@media (max-width:959px){body.g-truck .gfv-help{display:none}}
+@media (min-width:960px){body.g-truck .gfv-help{margin-bottom:18px}body.g-truck .gfv-help .btn span{white-space:nowrap}}

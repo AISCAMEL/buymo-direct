@@ -1,0 +1,20 @@
+/* ローン中の車：不安をやわらげる、落ち着いた藤色＋あたたかい灯りの色 */
+body.g-loan{--teal:#5A4A94;--teal-d:#443775;--mint:#B5A8DF;--mint-50:#F1EEFA;--bg-soft:#FAF9FD;--bg-tint:#FFF3E2;--deep:#443775;--deep-2:#2E2553;--warm:#FFD79A}
+body.g-loan .fv.gfv{background:linear-gradient(165deg,#F1EEFA 0%,#FFF6EA 60%,#fff 100%)}
+body.g-loan .gfv-kicker,body.g-loan .gfv-chips li{border-radius:999px}
+body.g-loan .gfv-photo img{object-position:center 20%}
+body.g-loan .gfv-kicker{background:#fff;border-color:#d8cff0;color:var(--teal)}
+body.g-loan .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 62%,#FFE3B8 62%)}
+body.g-loan .gfv-photo{border-radius:28px 28px 28px 6px}
+body.g-loan .gfv-chips li{border-color:#ddd6f1}
+body.g-loan .gpt{border:0;border-radius:18px;background:#fff;box-shadow:0 10px 26px -18px rgba(68,55,117,.5)}
+body.g-loan #points{background:var(--bg-soft)}
+body.g-loan .gpt i{border-radius:50%;background:var(--bg-tint);color:#8a5a12}
+body.g-loan .garticle h3{border-left-color:var(--mint)}
+body.g-loan .g-box{background:var(--bg-tint)}
+body.g-loan .faq details{border-radius:16px;border-color:#e2dcf4}
+body.g-loan .faq summary::before{background:var(--teal);color:#fff}
+body.g-loan .final{background:linear-gradient(160deg,#5A4A94,#2E2553)}
+/* 相談ボタン：スマホは画面下に同じボタンが常に出ているので省く。PCは写真との間をあける */
+@media (max-width:959px){body.g-loan .gfv-help{display:none}}
+@media (min-width:960px){body.g-loan .gfv-help{margin-bottom:18px}body.g-loan .gfv-help .btn span{white-space:nowrap}}
