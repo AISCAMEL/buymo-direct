@@ -1,0 +1,15 @@
+/* 軽トラ：田んぼの若草色＋荷札のような生成り。働く車らしく、角を立てて太めの線で */
+body.g-keitora{--teal:#3F7D3A;--teal-d:#2C5C29;--mint:#9BCB6B;--mint-50:#EEF6E4;--bg-soft:#FAF8F0;--bg-tint:#EEF6E4;--deep:#274A26;--deep-2:#1A3419;--straw:#F2C14E}
+body.g-keitora .fv.gfv{background:linear-gradient(180deg,#DDEFF7 0%,#F1F6DF 62%,#FAF8F0 100%)}
+body.g-keitora .gfv-kicker{background:var(--teal);border-color:var(--teal);color:#fff;border-radius:6px}
+body.g-keitora .gfv h1 em{color:var(--teal-d);background:linear-gradient(transparent 62%,#F7D983 62%)}
+body.g-keitora .gfv-photo{border-radius:14px;border:5px solid #fff;box-shadow:0 14px 30px -18px rgba(39,74,38,.65)}
+body.g-keitora .gfv-photo img{object-position:center 20%}
+body.g-keitora .gfv-chips li{border-color:#cfe0bb;border-radius:6px}
+body.g-keitora .gpt{border:0;border-left:6px solid var(--mint);border-radius:8px;background:#fff;box-shadow:var(--shadow-sm)}
+body.g-keitora #points{background:var(--bg-soft)}
+body.g-keitora .gpt i{background:var(--straw);color:#3d2c00;border-radius:8px}
+body.g-keitora .garticle h3{border-left-color:var(--straw);border-left-width:6px}
+body.g-keitora .faq details{border-radius:8px;border-color:#d9e5c8}
+body.g-keitora .faq summary::before{background:var(--teal);color:#fff;border-radius:6px}
+body.g-keitora .final{background:linear-gradient(160deg,#3F7D3A,#274A26)}

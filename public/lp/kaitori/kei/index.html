@@ -817,6 +817,7 @@ body.g-kei .glink[aria-current="page"]{background:#FFF5D6;border-color:var(--sun
       <h2 class="h2">ほかの車の買取</h2>
       <div class="glinks">
         <a class="glink" href="/kei" data-lp="/kei" aria-current="page"><b>軽自動車の買取</b><small>N-BOX・タント・スペーシアなど</small></a>
+        <a class="glink" href="/keitora" data-lp="/keitora"><b>軽トラの買取</b><small>ハイゼット・キャリイ・サンバーなど</small></a>
         <a class="glink" href="/minivan" data-lp="/minivan"><b>ミニバンの買取</b><small>アルファード・セレナ・ステップワゴンなど</small></a>
         <a class="glink" href="/suv" data-lp="/suv"><b>SUVの買取</b><small>ハリアー・CX-5・ランドクルーザーなど</small></a>
         <a class="glink" href="/import" data-lp="/import"><b>輸入車の買取</b><small>ベンツ・BMW・アウディ・MINIなど</small></a>
@@ -985,17 +986,19 @@ try { if (!sessionStorage.getItem('buymo_src')) sessionStorage.setItem('buymo_sr
           .replace(/[\s・\-ー－―:：.．!！#＃+＋_]/g, '');
       }
       var PREFER = (G && G.prefer) || '';
+      var PREFER_MODELS = (G && G.preferModels) || []; /* 車種名で先に出す（軽トラなど、種類の文字だけでは選べないジャンル用） */
       if (window.BUYMO_CARS && window.BUYMO_CARS.length){
         DATA.maker = window.BUYMO_CARS.map(function(mk, mi){
           var models = mk.m.map(function(r, ri){
-            var pref = PREFER && r[3].split('').some(function(k){ return PREFER.indexOf(k) >= 0; }) ? 1 : 0;
+            var pm = PREFER_MODELS.indexOf(r[0]);
+            var pref = PREFER_MODELS.length ? (pm >= 0 ? PREFER_MODELS.length - pm : 0) : PREFER && r[3].split('').some(function(k){ return PREFER.indexOf(k) >= 0; }) ? 1 : 0;
             return { label: r[0], from: r[1], to: r[2], kind: r[3], order: ri, pref: pref, search: normS(r[0] + ' ' + (r[4] || '')) };
           });
-          if (PREFER) models.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
-          var np = models.filter(function(x){ return x.pref; }).length;
+          if (PREFER || PREFER_MODELS.length) models.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
+          var np = PREFER_MODELS.length ? (models[0] ? models[0].pref : 0) : models.filter(function(x){ return x.pref; }).length;
           return { label: mk.n, origin: mk.o === 'i' ? 'import' : 'domestic', priceKey: mk.p, order: mi, pref: np, models: models, search: normS(mk.n + ' ' + (mk.a || '')) };
         });
-        if (PREFER) DATA.maker.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
+        if (PREFER || PREFER_MODELS.length) DATA.maker.sort(function(a, b){ return (b.pref - a.pref) || (a.order - b.order); });
         DATA.maker.push({ label:'その他', origin:'both', priceKey:'その他', order: 999, models: [
           { label:'軽自動車', kind:'k', search: normS('軽自動車') }, { label:'普通車', kind:'', search: normS('普通車') }, { label:'トラック・商用車', kind:'t', search: normS('トラック 商用車') } ] });
       }

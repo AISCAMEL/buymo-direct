@@ -29,6 +29,7 @@ export type KaitoriGenreMeta = {
 
 export const KAITORI_GENRES: KaitoriGenreMeta[] = [
   { slug: 'kei', label: '軽自動車', short: 'N-BOX・タント・スペーシアなど', published: true },
+  { slug: 'keitora', label: '軽トラ', short: 'ハイゼット・キャリイ・サンバーなど', published: true },
   { slug: 'minivan', label: 'ミニバン', short: 'アルファード・セレナ・ステップワゴンなど', published: true },
   { slug: 'suv', label: 'SUV', short: 'ハリアー・CX-5・ランドクルーザーなど', published: true },
   { slug: 'import', label: '輸入車', short: 'ベンツ・BMW・アウディ・MINIなど', published: true },
