@@ -20,7 +20,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" />
-<link rel="preload" as="image" href="/lp/haisha/img/hero.webp" />
+<link rel="preload" as="image" href="/lp/haisha/img/hero-sp.webp" media="(max-width:959px)" />
+<link rel="preload" as="image" href="/lp/haisha/img/hero-pc.webp" media="(min-width:960px)" />
 <style>
 /* ── BUYMO ブランド（サイトと同じティール基調＋ゴールドのCTA） ── */
 :root{
@@ -376,13 +377,15 @@ body{background:#fff}
 
 /* 1画面目：写真の上に見出し（不安を消す一言） */
 .hfv{position:relative;background:var(--deep-2);color:#fff;overflow:hidden}
-.hfv-photo{position:relative;aspect-ratio:3/2;max-height:62vh;width:100%}
-.hfv-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
-.hfv-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,30,36,.05) 30%,rgba(7,30,36,.82) 100%)}
-.hfv-copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 20px 18px}
+/* 見出しは写真の上の帯に置く（人の顔に文字を重ねない） */
+.hfv-photo{display:flex;flex-direction:column;width:100%;background:linear-gradient(120deg,var(--deep-2),var(--deep))}
+.hfv-photo img{display:block;width:100%;height:auto;aspect-ratio:15/8;object-fit:cover;object-position:center top}
+.hfv-copy{padding:14px 20px 14px}
 .hfv-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;letter-spacing:.06em;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px;margin-bottom:8px}
-.hfv h1{margin:0;font-size:29px;line-height:1.32;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 12px rgba(0,0,0,.35);text-wrap:balance}
+.hfv h1{margin:0;font-size:min(34px,8.6vw);line-height:1.22;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 12px rgba(0,0,0,.35);text-wrap:balance}
 .hfv h1 em{font-style:normal;color:#FFD66B}
+.hfv h1 small{font-size:.76em}
+.hfv h1 em b{font-size:1.4em;line-height:1;font-weight:900}
 .hfv-sub{margin:6px 0 0;font-size:14px;line-height:1.65;color:#e8f3ee;text-shadow:0 1px 8px rgba(0,0,0,.4)}
 .zero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--deep);border-top:1px solid rgba(255,255,255,.08)}
 .zero div{padding:10px 4px 12px;text-align:center;border-right:1px solid rgba(255,255,255,.08)}
@@ -498,8 +501,10 @@ body{background:#fff}
 
 @media (min-width:960px){
   .hfv-grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 500px;gap:36px;padding:36px 20px 44px;align-items:start}
-  .hfv-photo{border-radius:22px;overflow:hidden;max-height:none;aspect-ratio:4/3}
-  .hfv h1{font-size:38px}
+  .hfv-photo{border-radius:22px;overflow:hidden;}
+  .hfv-photo img{aspect-ratio:4/3}
+  .hfv-copy{padding:24px 28px 22px}
+  .hfv h1{font-size:min(42px,3.4vw)}
   .zero{border-radius:16px;overflow:hidden;margin-top:12px}
   .license{background:transparent;text-align:left;padding:8px 0 0}
   .hcard-wrap{background:transparent}
@@ -533,12 +538,12 @@ body{background:#fff}
     <div class="hfv-grid">
       <div>
         <div class="hfv-photo">
-          <img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="置いたままの車を積載車で引き取る様子。お客様とBUYMOのスタッフが見守っている" fetchpriority="high" />
           <div class="hfv-copy">
             <span class="hfv-kicker"><svg width="13" height="13"><use href="#i-check"/></svg>動かない車・車検切れ・事故車・放置車</span>
-            <h1>動かない車、<br /><em>費用0円</em>で手放せます。</h1>
+            <h1>動かない車、<br /><em>費用<b>0円</b></em><small>で手放せます。</small></h1>
             <p class="hfv-sub">引取り・廃車手続きはこちらで。<br />買取額と戻ってくるお金が、その場で分かります。</p>
           </div>
+          <picture><source media="(min-width:960px)" srcset="/lp/haisha/img/hero-pc.webp" width="1200" height="960" /><img src="/lp/haisha/img/hero-sp.webp" width="1120" height="700" alt="置いたままだった車を積載車に載せ、お客様とBUYMOのスタッフが笑顔で話している様子" fetchpriority="high" /></picture>
         </div>
         <div class="zero" aria-label="費用について">
           <div><b>0円</b><span>引取り<br />（動かない車も）</span></div>
@@ -696,7 +701,7 @@ body{background:#fff}
       <p class="kicker">TARGET</p>
       <h2 class="h2">「もう値段はつかない」<br />と思っていませんか？</h2>
       <p class="lead">こんなお車も、買取の対象です。そのままの状態でご相談ください。</p>
-      <div class="target-photo"><img src="/lp/haisha/img/target.webp" width="1200" height="675" alt="長く置いたままのセダンを、BUYMOのスタッフが確認している様子" loading="lazy" /></div>
+      <div class="target-photo"><img src="/lp/haisha/img/target.webp" width="1320" height="743" alt="庭先に長く置いたままの車を、BUYMOのスタッフが確認している様子" loading="lazy" /></div>
       <div class="targets">
         <div><svg width="18" height="18"><use href="#i-check"/></svg>動かない・不動車</div>
         <div><svg width="18" height="18"><use href="#i-check"/></svg>エンジンがかからない</div>
@@ -736,10 +741,10 @@ body{background:#fff}
       <h2 class="h2">申し込みから入金まで<br /><em>4ステップ</em></h2>
       <p class="lead">最初にお伺いするのは、車の状態と連絡先だけ。あとは担当が順番にご案内します。</p>
       <ol class="flow">
-        <li><div><span class="st">STEP 1</span><h3>その場で金額を確認・申し込み</h3><p>このページのかんたん査定・お電話・LINEから。</p></div><img src="/lp/haisha/img/staff.webp" width="416" height="216" alt="BUYMOのスタッフ" loading="lazy" /></li>
-        <li><div><span class="st">STEP 2</span><h3>無料でお引取り</h3><p>ご依頼から約4営業日で手配。動かない車も積載車で伺います。</p></div><img src="/lp/haisha/img/hero.webp" width="1320" height="743" alt="積載車での引取り" loading="lazy" /></li>
-        <li><div><span class="st">STEP 3</span><h3>廃車の手続きは当社で</h3><p>当社名義に変えたうえで抹消します。必要な書類は、担当がご案内します。</p></div><img src="/lp/haisha/img/docs.webp" width="416" height="216" alt="手続きの書類" loading="lazy" /></li>
-        <li><div><span class="st">STEP 4</span><h3>ご入金・還付金のお戻し</h3><p>買取額をお支払いし、還付金もお戻しします。</p></div><img src="/lp/haisha/img/illust.webp" width="736" height="736" alt="" loading="lazy" /></li>
+        <li><div><span class="st">STEP 1</span><h3>その場で金額を確認・申し込み</h3><p>このページのかんたん査定・お電話・LINEから。</p></div><img src="/lp/haisha/img/flow1.webp" width="520" height="420" alt="お客様がスマホで買取額を確認している様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 2</span><h3>無料でお引取り</h3><p>ご依頼から約4営業日で手配。動かない車も積載車で伺います。</p></div><img src="/lp/haisha/img/flow2.webp" width="520" height="420" alt="動かない車を積載車に載せて引き取る様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 3</span><h3>廃車の手続きは当社で</h3><p>当社名義に変えたうえで抹消します。必要な書類は、担当がご案内します。</p></div><img src="/lp/haisha/img/flow3.webp" width="520" height="420" alt="スタッフが廃車手続きの書類を説明している様子" loading="lazy" /></li>
+        <li><div><span class="st">STEP 4</span><h3>ご入金・還付金のお戻し</h3><p>買取額をお支払いし、還付金もお戻しします。</p></div><img src="/lp/haisha/img/flow4.webp" width="520" height="420" alt="手続きを終えたお客様に、スタッフが封筒を手渡している様子" loading="lazy" /></li>
       </ol>
       <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">まずは1分で金額を確認</a><p>電話・LINEでもお申し込みいただけます</p></div>
     </div>
