@@ -1,0 +1,18 @@
+/* ハイエース・商用バン：作業着の紺＋木材の色。工具箱のように、きっちり並べる */
+body.g-hiace{--teal:#1F4568;--teal-d:#16324C;--mint:#E0A04A;--mint-50:#EDF2F7;--bg-soft:#FBF7F0;--bg-tint:#F7EBD8;--deep:#1F4568;--deep-2:#132B41;--wood:#E0A04A}
+body.g-hiace .fv.gfv{background:linear-gradient(170deg,#F7EBD8 0%,#FBF7F0 55%,#EDF2F7 100%)}
+body.g-hiace .gfv-kicker,body.g-hiace .gfv-chips li{border-radius:6px}
+body.g-hiace .gfv-photo img{object-position:center 20%}
+body.g-hiace .gfv-kicker{background:var(--teal);border-color:var(--teal);color:#fff}
+body.g-hiace .gfv h1 em{color:var(--teal);background:linear-gradient(transparent 62%,#F3CF97 62%)}
+body.g-hiace .gfv-photo{border-radius:10px;border-bottom:8px solid var(--wood)}
+body.g-hiace .gfv-chips li{border-color:#e3d3b8}
+body.g-hiace .gpt{border:1.5px solid #dcd2c0;border-top:5px solid var(--wood);border-radius:8px}
+body.g-hiace .gpt i{background:var(--teal);color:#fff;border-radius:6px}
+body.g-hiace .garticle h3{border-left-color:var(--wood);border-left-width:6px}
+body.g-hiace .g-box{background:#F7EBD8}
+body.g-hiace .faq details{border-radius:8px}
+body.g-hiace .faq summary::before{background:var(--teal);color:#fff;border-radius:6px}
+body.g-hiace .final{background:linear-gradient(160deg,#1F4568,#132B41)}
+@media (min-width:960px) and (max-width:1139px){body.g-hiace .gfv h1{font-size:33px}}
+@media (max-width:480px){body.g-hiace .h2{font-size:21px}}

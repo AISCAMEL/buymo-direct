@@ -1,0 +1,19 @@
+/* 旧車・絶版車：深いワインレッド＋真ちゅうの金。見出しは明朝で、時代の趣を出す */
+body.g-kyusha{--teal:#7A2430;--teal-d:#5C1822;--mint:#C9A55A;--mint-50:#F8F1E4;--bg-soft:#FAF6EF;--bg-tint:#F8F1E4;--deep:#5C1822;--deep-2:#33090F;--brass:#C9A55A}
+body.g-kyusha .fv.gfv{background:#33090F}
+body.g-kyusha .gfv h1,body.g-kyusha .h2,body.g-kyusha .final h2{font-family:"Noto Serif JP",serif}
+body.g-kyusha .gfv h1 em{color:#E9CD8D}
+body.g-kyusha .gfv-kicker{background:transparent;border-color:var(--brass);color:#E9CD8D;border-radius:2px}
+body.g-kyusha .gfv-help p{color:#fff}
+body.g-kyusha .kicker{color:#8A6A25}
+body.g-kyusha .gpt{border:0;border-top:1px solid var(--brass);border-radius:0;background:transparent}
+body.g-kyusha #points{background:var(--bg-soft)}
+body.g-kyusha .gpt i{border-radius:50%;background:#fff;border:1px solid var(--brass);color:var(--teal)}
+body.g-kyusha .garticle h3{border-left:0;padding:0 0 6px;border-bottom:1px solid var(--brass)}
+body.g-kyusha .faq details{border-radius:4px;border-color:#e4d6ba}
+body.g-kyusha .faq summary::before{background:var(--teal);color:#fff;border-radius:2px}
+body.g-kyusha .final{background:linear-gradient(160deg,#5C1822,#33090F);border-radius:6px;box-shadow:inset 0 0 0 1px var(--brass)}
+/* 相談ボタン：スマホは画面下に同じボタンが常に出ているので省く。PCは写真との間をあける */
+@media (max-width:959px){body.g-kyusha .gfv-help{display:none}}
+@media (min-width:960px){body.g-kyusha .gfv-help{margin-bottom:18px}body.g-kyusha .gfv-help .btn span{white-space:nowrap}}
+@media (min-width:960px){body.g-kyusha .gfv-help .btn{padding-left:10px;padding-right:10px;font-size:15px}}

@@ -138,5 +138,6 @@ test('先に出す車種名（preferModels）は車種カタログにある・�
   const names = new Set(CAR_CATALOG.flatMap((mk) => mk.m.map((r) => r[0])));
   for (const c of Object.values(GENRE_CONTENT)) for (const n of c.preferModels ?? []) assert.ok(names.has(n), `${c.slug}: ${n} がカタログに無い`);
   assert.equal(genreLabel('keitora'), '軽トラ');
+  for (const s of ['truck', 'kyusha']) assert.ok(files[path.resolve(__dirname, `../public/lp/kaitori/${s}/index.html`)].includes(GENRE_CONTENT[s].cardNote!), `${s}: 査定カードの注意書き`);
   assert.ok(files[path.resolve(__dirname, '../public/lp/kaitori/keitora/index.html')].includes('"preferModels":["ハイゼットトラック"'));
 });

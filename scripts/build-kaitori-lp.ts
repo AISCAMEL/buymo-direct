@@ -158,6 +158,11 @@ export function buildGenre(master: string, g: GenreContent): string {
         <div class="gfv-photo"><img src="${g.heroImage}" width="1280" height="720" alt="${esc(g.heroAlt)}" fetchpriority="high" /></div>
       </div>`);
   h = replaceBlock(h, 'cardtitle', `              <p class="satei-h1"><span class="satei-label"><svg width="15" height="15"><use href="#i-check"/></svg>かんたん査定</span>${g.cardTitleHtml}</p>`);
+  if (g.cardNote) {
+    const note = /(※ )表示される金額は、[^<]*/;
+    if (!note.test(h)) throw new Error('マスターに査定カードの注意書きがありません');
+    h = h.replace(note, (_, mark: string) => `${mark}${esc(g.cardNote!)}`);
+  }
 
   const m = g.market;
   const table = `<div class="gtable-wrap"><table class="gtable">
