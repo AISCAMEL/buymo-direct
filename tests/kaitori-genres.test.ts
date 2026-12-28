@@ -141,3 +141,12 @@ test('先に出す車種名（preferModels）は車種カタログにある・�
   for (const s of ['truck', 'kyusha']) assert.ok(files[path.resolve(__dirname, `../public/lp/kaitori/${s}/index.html`)].includes(GENRE_CONTENT[s].cardNote!), `${s}: 査定カードの注意書き`);
   assert.ok(files[path.resolve(__dirname, '../public/lp/kaitori/keitora/index.html')].includes('"preferModels":["ハイゼットトラック"'));
 });
+
+test('ジャンルのURLがログイン必須のパスと重ならない（重なるとページの代わりにログイン画面が出る）', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../lib/supabase/middleware.ts'), 'utf8');
+  const list = src.match(/protectedPaths = \[([^\]]+)\]/)?.[1];
+  assert.ok(list, 'protectedPaths が見つからない');
+  const guarded = [...list!.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(guarded.includes('/loan'));
+  for (const g of PUBLISHED_GENRES) for (const p of guarded) assert.ok(!(`/${g.slug}` === p || `/${g.slug}`.startsWith(`${p}/`)), `/${g.slug} は ${p} と重なる`);
+});
