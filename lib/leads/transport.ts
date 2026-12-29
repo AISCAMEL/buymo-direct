@@ -4,6 +4,7 @@ import { postSlack, slackWebhookUrl } from '@/lib/kaitori-lead';
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
 import { createServiceClient } from '@/lib/supabase/service';
 import { lineUserIdFromEmail } from '@/lib/line';
+import { mailSiteUrl } from '@/lib/site-url';
 
 /** 送信結果。skipped＝送り先が未設定などで送らなかった（失敗ではないが記録する） */
 export type SendResult = { ok: boolean; skipped?: boolean; error?: string; data?: Record<string, unknown>;
@@ -79,5 +80,5 @@ export const liveTransport: Transport = {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   },
-  site: () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, ''),
+  site: () => mailSiteUrl(),
 };

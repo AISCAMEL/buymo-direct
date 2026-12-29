@@ -232,7 +232,8 @@ async function send(job: Job, lead: Lead | null, deps: Deps): Promise<SendResult
   const { tx, store } = deps;
   const p = job.payload as { c?: CustomerSnapshot; i?: InternalSnapshot; to?: string; n?: number; step?: 'q2' | 'q5'; text?: string; reply_key?: string };
   const site = tx.site();
-  const adminUrl = `${site}/admin/inquiries${lead ? `?id=${lead.id}` : ''}`;
+  // その申込の詳細を直接開く。申込テーブルが無いときの仮の案件（ID が UUID でない）は詳細が無いので一覧へ
+  const adminUrl = `${site}/admin/inquiries${lead && /^[0-9a-f-]{36}$/i.test(lead.id) ? `/${lead.id}` : ''}`;
   const caseId = lead?.case_id ?? null;
 
   switch (job.kind) {

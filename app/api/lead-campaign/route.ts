@@ -23,11 +23,12 @@ import {
   isPlanComplete,
 } from '@/lib/lead-campaign';
 import { campaignBlockedByPipeline } from '@/lib/lead-pipeline';
+import { mailSiteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+const SITE_URL = mailSiteUrl();
 
 type Lead = {
   id: string;

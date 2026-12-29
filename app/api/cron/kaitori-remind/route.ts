@@ -17,6 +17,7 @@ import { emailLayout, opsEmail, sendEmail } from '@/lib/email';
 import { liveDeps, runFollowups } from '@/lib/leads/pipeline';
 import { cronStart } from '@/lib/cron-start';
 import { retryAuditFailures } from '@/lib/leads/audit';
+import { mailSiteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
   const rows = (data ?? []) as PendingRow[];
   if (!rows.length) return NextResponse.json({ ok: true, pending: 0 });
 
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+  const site = mailSiteUrl();
   const msg = reminderBlocks(rows, `${site}/admin/appraisals`);
   if (dry) return NextResponse.json({ ok: true, dry: true, pending: rows.length, via: slackWebhookUrl() ? 'slack' : 'email', text: msg.text });
 

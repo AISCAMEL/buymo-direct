@@ -15,10 +15,11 @@ import {
   buildDealView, dealOwner, isTestLead, ownsDeal, signDealToken, verifyDealToken,
   type DealContract, type DealFacts, type DealOwner, type DealView, type FirstContact, type LinkPurpose,
 } from '@/lib/deal/core';
+import { mailSiteUrl } from '@/lib/site-url';
 
 type Db = ReturnType<typeof createServiceClient>;
 export const isDealId = (v: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-export const siteUrl = (): string => (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+export const siteUrl = (): string => mailSiteUrl();
 
 export function dealSecret(): string | null {
   const s = process.env.DEAL_LINK_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;

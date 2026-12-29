@@ -17,8 +17,9 @@ import { cronStart } from '@/lib/cron-start';
 import { applyListingFilters } from '@/lib/listingQuery';
 import { sendEmail, emailLayout } from '@/lib/email';
 import { searchHref, describeSearch } from '@/lib/search';
+import { mailSiteUrl } from '@/lib/site-url';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const SITE_URL = mailSiteUrl();
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

@@ -11,6 +11,7 @@ import { kycStatusOf, sellerVerified } from '@/lib/kyc-gate';
 import { escrowNumbers, sameNumbers } from '@/lib/contracts/escrow-fields';
 import { canonicalJson, eventHash, newToken, normalizeBody, sha256, verifyContract, type ChainEvent, type VerifyResult } from '@/lib/contracts/integrity';
 import { TEMPLATES, cleanFields, fieldProblems, renderContract, yen, type ContractStatus, type ContractType, type Fields, type PartyRole } from '@/lib/contracts/templates';
+import { mailSiteUrl } from '@/lib/site-url';
 
 export type Db = ReturnType<typeof createServiceClient>;
 export type Contract = {
@@ -149,7 +150,7 @@ export async function issueLink(db: Db, contract: Contract, party: Party, actor:
   const t = newToken();
   const { error } = await db.from('e_contract_parties').update({ token_sha256: t.hash }).eq('id', party.id);
   if (error) return { error: 'リンクを作れませんでした。もう一度お試しください。' };
-  const url = `${SITE()}/contracts/${contract.id}/open?t=${t.token}`;
+  const url = `${mailSiteUrl()}/contracts/${contract.id}/open?t=${t.token}`;
   let mail: 'sent' | 'off' | 'failed' | 'none' = 'none';
   if (party.email) {
     mail = await mailTo(party.email, `【BUYMO】${contract.title}のご確認のお願い`, emailLayout('契約書のご確認のお願い',

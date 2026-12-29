@@ -1,5 +1,7 @@
 // メール送信（Resend REST API）。SDK 依存なし。
 import { MAIL_ERROR, resendErrorJa } from '@/lib/email-error';
+import { htmlToText } from '@/lib/email-text';
+import { mailSiteUrl } from '@/lib/site-url';
 
 // 環境変数:
 //   RESEND_API_KEY      … Resend のAPIキー（未設定なら送信スキップ＝デモ動作）
@@ -63,6 +65,7 @@ async function sendOnce(params: { subject: string; html: string; headers?: Recor
         to,
         subject: plainSubject(params.subject),
         html: params.html,
+        text: htmlToText(params.html),
         ...(params.headers ? { headers: params.headers } : {}),
       }),
     });
@@ -127,7 +130,7 @@ function _strong(text: string): string {
 }
 
 function _siteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  return mailSiteUrl();
 }
 
 /** お問い合わせ導線ブロック（チャット・問い合わせ・FAQ・マイページ）。
