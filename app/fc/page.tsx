@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Car, ClipboardCheck, FileCheck2, MessagesSquare, ShieldCheck, Users } from 'lucide-react';
 import { AttributionCapture } from '@/components/AttributionCapture';
+import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 import { FranchiseCosts } from '@/components/FranchiseCosts';
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 
@@ -13,6 +14,7 @@ export const metadata = {
   title: 'BUYMO FC加盟店募集｜買取案件の配分・研修・優先表示',
   description:
     'BUYMOのFC加盟店募集。買取案件の配分、加盟店アカデミーの研修、優先表示、問い合わせ単価の優遇があります。未経験の方も、中古車販売等の事業者の方も対象です。加盟時の費用は合計110万円（税込）、月額55,000円（税別）。まずは無料相談・審査申込から。',
+  alternates: { canonical: '/fc' },
 };
 
 const STEPS = [
@@ -35,6 +37,7 @@ export default function FcPage() {
   return (
     <div className="-mx-4 -mt-6">
       <AttributionCapture />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(FAQ, `${SITE_BASE}/fc`)) }} />
       <section className="relative overflow-hidden bg-navy-800 text-white">
         <Image src="/images/buymo/dealer-atmosphere.webp" alt="" fill priority className="object-cover opacity-30" sizes="100vw" />
         <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-5 py-16 sm:py-24">

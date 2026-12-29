@@ -116,7 +116,7 @@ export default async function GenrePage({ params }: { params: Params }) {
       )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(content.faqs)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(content.faqs, `${SITE_BASE}/genre/${slug}`)) }}
       />
       <div className="space-y-8">
         <Breadcrumbs

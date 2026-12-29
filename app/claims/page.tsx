@@ -5,6 +5,7 @@ import { OPERATOR } from '@/lib/operator';
 export const metadata = {
   title: 'クレーム・返品対応ポリシー',
   description: 'BUYMO ダイレクトにおける車両受け渡し後のクレーム・返品の取り扱いを定めたポリシーです。受け取り確認前に説明と違う場合の事実確認・送金保留、受け取り確認・送金後の責任分担と売主が隠していた場合の例外、名義変更・書類不備、直接取引0円の扱いをご案内します。',
+  alternates: { canonical: '/claims' },
 };
 
 export default function ClaimsPage() {

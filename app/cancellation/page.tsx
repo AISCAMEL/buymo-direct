@@ -4,6 +4,7 @@ import { OPERATOR } from '@/lib/operator';
 export const metadata = {
   title: 'キャンセルポリシー',
   description: 'BUYMO ダイレクトのキャンセル・返金に関する取り扱いを定めたポリシーです。エスクロー入金前後・受け取り確認の前後・名義変更や書類不備・直接取引0円の扱い、返金方法をご案内します。',
+  alternates: { canonical: '/cancellation' },
 };
 
 // 買取（お客様の車を買い取る取引）のキャンセル規定。2026-12-17 決定。決定済みの内容だけを載せ、条件を補わない。

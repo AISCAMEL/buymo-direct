@@ -39,10 +39,12 @@ export function itemListJsonLd(name: string, urls: string[]) {
   };
 }
 
-export function faqPageJsonLd(faqs: { q: string; a: string }[]) {
+/** FAQPage 構造化データ。ページに実際に表示している Q&A と同じ配列を渡すこと。url を渡すとサイト・運営者（layout の @graph）とつながる。 */
+export function faqPageJsonLd(faqs: { q: string; a: string }[], url?: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    ...(url ? { '@id': `${url}#faq`, url, inLanguage: 'ja-JP', isPartOf: { '@id': `${SITE_BASE}/#website` }, publisher: { '@id': `${SITE_BASE}/#org` } } : {}),
     mainEntity: faqs.map((f) => ({
       '@type': 'Question',
       name: f.q,

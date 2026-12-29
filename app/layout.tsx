@@ -15,9 +15,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getViewerAccess } from '@/lib/viewer';
 import type { Announcement } from '@/lib/types';
 import { validateEnv } from '@/lib/env';
-import { OPERATOR } from '@/lib/operator';
-import { PHONE_INTL } from '@/lib/contact';
 import { SITE_BASE } from '@/lib/seo';
+import { siteGraphJsonLd } from '@/lib/site-graph';
 
 // Validate required environment variables at server startup.
 // Throws immediately on missing vars so misconfigured deployments fail fast.
@@ -76,7 +75,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     .limit(1)
     .maybeSingle();
   const ann = banner as Pick<Announcement, 'id' | 'title' | 'level'> | null;
-  const SITE = SITE_BASE;
 
   const viewer = await getViewerAccess();
 
@@ -93,67 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@graph': [
-                {
-                  '@type': 'Organization',
-                  '@id': `${SITE}/#org`,
-                  name: OPERATOR.brandName,
-                  legalName: OPERATOR.companyName,
-                  url: SITE,
-                  email: OPERATOR.email,
-                  telephone: PHONE_INTL,
-                  areaServed: 'JP',
-                  knowsAbout: [
-                    '中古車', '中古車の個人間売買', 'ダイレクト販売', 'エスクロー決済',
-                    '名義変更代行', '車庫証明代行', '陸送', '故障保証', 'マイカーローン', '買取保証',
-                  ],
-                  address: {
-                    '@type': 'PostalAddress',
-                    addressCountry: 'JP',
-                    postalCode: OPERATOR.postalCode,
-                    addressRegion: OPERATOR.addressRegion,
-                    addressLocality: OPERATOR.addressLocality,
-                    streetAddress: OPERATOR.streetAddress,
-                  },
-                  founder: { '@type': 'Person', name: OPERATOR.representative },
-                  department: { '@id': `${SITE}/#store` },
-                },
-                {
-                  // 実店舗（Googleビジネスプロフィールと同じ店名・住所）
-                  '@type': 'AutoDealer',
-                  '@id': `${SITE}/#store`,
-                  name: OPERATOR.storeName,
-                  url: `${SITE}/store/iwaki`,
-                  email: OPERATOR.email,
-                  telephone: PHONE_INTL,
-                  parentOrganization: { '@id': `${SITE}/#org` },
-                  address: {
-                    '@type': 'PostalAddress',
-                    addressCountry: 'JP',
-                    postalCode: OPERATOR.postalCode,
-                    addressRegion: OPERATOR.addressRegion,
-                    addressLocality: OPERATOR.addressLocality,
-                    streetAddress: OPERATOR.streetAddress,
-                  },
-                  areaServed: [{ '@type': 'City', name: 'いわき市' }, { '@type': 'State', name: '福島県' }],
-                },
-                {
-                  '@type': 'WebSite',
-                  '@id': `${SITE}/#website`,
-                  url: SITE,
-                  name: OPERATOR.serviceName,
-                  inLanguage: 'ja-JP',
-                  publisher: { '@id': `${SITE}/#org` },
-                  potentialAction: {
-                    '@type': 'SearchAction',
-                    target: { '@type': 'EntryPoint', urlTemplate: `${SITE}/listings?q={search_term_string}` },
-                    'query-input': 'required name=search_term_string',
-                  },
-                },
-              ],
-            }),
+            __html: JSON.stringify(siteGraphJsonLd()),
           }}
         />
         {ann && <AnnouncementBanner id={ann.id} title={ann.title} level={ann.level} />}

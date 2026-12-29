@@ -12,6 +12,9 @@ import { PhoneButton } from '@/components/PhoneButton';
 import { EscrowCampaignBanner } from '@/components/EscrowCampaignBanner';
 import { EscrowCampaignHomeBanner } from '@/components/EscrowCampaignHomeBanner';
 
+// title・description・OGP は app/layout.tsx の既定（トップ用）を使う。canonical だけここで指定する（layout に書くと全ページに引き継がれるため）。
+export const metadata = { alternates: { canonical: '/' } };
+
 export const revalidate = 300; // ISR: home page rebuilds at most once per 5 minutes
 
 // シンプル化モック（トップページ）どおりの構成：
@@ -46,23 +49,6 @@ export default async function HomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'BUYMO ダイレクト',
-            url: 'https://buymo.me',
-            description: 'BUYMOの個人売買と買取査定。エスクロー決済・名義変更代行・買取保証つきで、全国対応。',
-            potentialAction: {
-              '@type': 'SearchAction',
-              target: { '@type': 'EntryPoint', urlTemplate: 'https://buymo.me/listings?q={search_term_string}' },
-              'query-input': 'required name=search_term_string',
-            },
-          }),
-        }}
-      />
       <EscrowCampaignBanner className="-mx-4 -mt-6 mb-6 px-4 pt-3" />
       <div className="-mx-4 -mt-6">
         {/* ── 1. ヒーロー（大ボタン3つ） ── */}

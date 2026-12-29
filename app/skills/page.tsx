@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'サービス一覧（車のプロに依頼できること）',
   description: '査定・買取・整備・車検・板金・塗装・コーティング・電装・陸送・名義変更・廃車まで。BUYMO 加盟のプロに直接依頼できるサービスの一覧と相場・手数料。',
+  alternates: { canonical: '/skills' },
 };
 
 const CATEGORY_ORDER = ['査定・買取', '整備・修理', '美装', '電装・取付', '物流・手続き', 'その他'];

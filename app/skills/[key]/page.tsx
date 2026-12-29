@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${name}を依頼できるプロ・相場`,
     description: `${name}（${SKILL_CATEGORY[key] ?? 'その他'}）を BUYMO 加盟のプロに直接依頼。${skillContent(key).blurb}`,
+    alternates: { canonical: `/skills/${key}` },
   };
 }
 

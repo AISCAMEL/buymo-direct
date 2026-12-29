@@ -1,0 +1,33 @@
+name: IndexNow
+
+# 本番サイトマップの URL を IndexNow に知らせる。手動実行だけ（push・PR・定期実行では動かさない）。
+# 本番に反映されたあとに Actions → IndexNow → Run workflow で実行する。
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '送信せずに対象の URL だけ確認する'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Submit
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then node scripts/indexnow.mjs --dry-run; else node scripts/indexnow.mjs; fi

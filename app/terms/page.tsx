@@ -3,7 +3,7 @@ import { OPERATOR } from '@/lib/operator';
 import { CARD_MAX_YEN, INSTALLMENT_FEE, INSTALLMENT_RATE } from '@/lib/constants';
 import { formatYen } from '@/lib/format';
 
-export const metadata = { title: '利用規約' };
+export const metadata = { title: '利用規約', alternates: { canonical: '/terms' } };
 
 export default function TermsPage() {
   return (

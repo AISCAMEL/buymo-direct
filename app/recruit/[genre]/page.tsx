@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft, Check, Users, BadgeJapaneseYen, UserPlus, ClipboardCheck, Handshake, Wallet, HelpCircle } from 'lucide-react';
 import { skillLabel } from '@/lib/cases';
-import { faqPageJsonLd } from '@/lib/seo';
+import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 import { RecruitSalesLetter } from '@/components/RecruitSalesLetter';
 import {
   RECRUIT_GENRES, getRecruitGenre, DEFAULT_RECRUIT_FLOW, COMMON_BENEFITS,
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${g.name}の加盟募集｜BUYMOで受注する`,
     description: g.intro,
+    alternates: { canonical: `/recruit/${g.key}` },
   };
 }
 
@@ -43,7 +44,7 @@ export default async function RecruitGenrePage({ params }: { params: Params }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-2">
       <AttributionCapture />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(g.faqs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(g.faqs, `${SITE_BASE}/recruit/${g.key}`)) }} />
 
       <Link href="/join" className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-700">
         <ArrowLeft className="h-4 w-4" /> プロ登録トップ

@@ -7,6 +7,7 @@ import { COLUMNS, COLUMN_BY_SLUG, columnThumb } from '@/lib/columns';
 import { getDbColumn } from '@/lib/columns-db';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { DEFAULT_OG_IMAGE, SITE_BASE } from '@/lib/seo';
+import { orgRef } from '@/lib/site-graph';
 
 export const revalidate = 600;
 export const dynamicParams = true; // DB生成コラム（静的paramsに無いslug）も動的に表示
@@ -65,7 +66,11 @@ export default async function ColumnArticlePage({ params }: { params: Params }) 
             description: c.meta,
             articleSection: c.cat,
             url: `${BASE}/column/${slug}`,
-            publisher: { '@type': 'Organization', name: 'BUYMO ダイレクト' },
+            mainEntityOfPage: `${BASE}/column/${slug}`,
+            image: `${BASE}${DEFAULT_OG_IMAGE.url}`,
+            inLanguage: 'ja-JP',
+            author: orgRef(),
+            publisher: orgRef(),
           }),
         }}
       />

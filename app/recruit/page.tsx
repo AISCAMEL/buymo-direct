@@ -8,6 +8,7 @@ export const dynamic = 'force-static';
 export const metadata = {
   title: 'BUYMO掲載店・FC加盟店募集｜申込先のご案内',
   description: 'BUYMOの掲載店募集（販売店の在庫掲載）とFC加盟店募集は申込先が分かれています。ご希望に合わせてお選びください。',
+  alternates: { canonical: '/recruit' },
 };
 
 export default function RecruitPage() {

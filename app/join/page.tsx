@@ -4,7 +4,7 @@ import { Check, Sparkles, Wrench, SprayCan, Cable, Truck, UserPlus, ClipboardChe
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 import { getPricingConfig } from '@/lib/settings';
 import { formatYen } from '@/lib/format';
-import { faqPageJsonLd } from '@/lib/seo';
+import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,7 @@ export const metadata = {
   title: 'プロ登録（無料）',
   description:
     'まずは無料でプロ登録。整備・板金・コーティング・電装・陸送など異業種も登録・スキル提供できます。掲載料・初期費用0円、かかるのは成約したときの手数料だけ。',
+  alternates: { canonical: '/join' },
 };
 
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
@@ -59,7 +60,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   return (
     <div className="mx-auto max-w-2xl space-y-10 py-6">
       <AttributionCapture />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs, `${SITE_BASE}/join`)) }} />
 
       <div className="text-center">
         <span className="badge-accent gap-1 px-3 py-1">

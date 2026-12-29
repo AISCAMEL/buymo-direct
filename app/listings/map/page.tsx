@@ -6,7 +6,7 @@ import { PREFECTURE_COORDS } from '@/lib/constants';
 import type { PrefectureGroup } from '@/components/MapListings';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '地図で探す' };
+export const metadata = { title: '地図で探す', alternates: { canonical: '/listings/map' } };
 
 export default async function MapPage() {
   const supabase = await createClient();

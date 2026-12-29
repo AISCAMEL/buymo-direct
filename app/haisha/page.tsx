@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: '廃車買取（その場提示）・事故車・不動車の買取｜BUYMO ダイレクト',
   description:
     '全国買取価格表をもとに廃車・事故車・不動車の買取額をその場で提示。還付金も別枠で概算。無料出張引取り・抹消手続き無料・リサイクル料金込みの買取。買取専門（ダイレクト販売なし）。',
+  alternates: { canonical: '/haisha' },
 };
 
 export default function HaishaPage() {

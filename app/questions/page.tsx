@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { HelpCircle, ArrowRight } from 'lucide-react';
-import { SITE_BASE } from '@/lib/seo';
+import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { FaqHelpful } from '@/components/FaqHelpful';
 import { FaqChatButton } from '@/components/FaqChatButton';
@@ -94,17 +94,8 @@ const FAQ: Group[] = [
 ];
 
 export default function QuestionsPage() {
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQ.flatMap((g) =>
-      g.items.map((it) => ({
-        '@type': 'Question',
-        name: it.q,
-        acceptedAnswer: { '@type': 'Answer', text: it.a },
-      })),
-    ),
-  };
+  // 下に表示している Q&A（FAQ）をそのまま構造化データにする
+  const faqJsonLd = faqPageJsonLd(FAQ.flatMap((g) => g.items), `${BASE}/questions`);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 py-6">

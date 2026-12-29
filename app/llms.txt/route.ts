@@ -1,4 +1,6 @@
 import { SITE_BASE } from '@/lib/seo';
+import { OPERATOR } from '@/lib/operator';
+import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 // AI・LLM 向けのサイト概要（llms.txt 準拠）。生成AI検索での理解・引用を助ける。
 export const dynamic = 'force-static';
 
@@ -7,7 +9,7 @@ const BASE = SITE_BASE;
 export function GET() {
   const body = `# BUYMO ダイレクト（バイモ）
 
-> 買取保証つきの中古車オンライン・ダイレクト販売／個人間売買プラットフォーム。出品・検索・チャット相談・エスクロー決済・名義変更代行・陸送手配・故障保証・マイカーローンまでオンラインで完結します。運営：合同会社アイズ（古物商許可 福島県公安委員会 第25121A010859号）。
+> 買取保証つきの中古車オンライン・ダイレクト販売／個人間売買プラットフォーム。出品・検索・チャット相談・エスクロー決済・名義変更代行・陸送手配・故障保証・マイカーローンまでオンラインで完結します。運営：合同会社アイズ（古物商 ${OPERATOR.antiqueDealerLicense}）。
 
 ## これは何か
 - 中古車の「個人間売買（C2C）」と「ダイレクト販売（B2C）」を、第三者（BUYMO）が間に入って安全に仲介するサービスです。
@@ -27,29 +29,51 @@ export function GET() {
 - AIチャットによる相談サポート（会員向け・加盟店向けで切替）
 - 加盟店（車のプロ・行政書士・整備工場等）の募集
 
-## 主要ページ
-- トップ: ${BASE}/
-- 車を探す（在庫一覧）: ${BASE}/listings
-- ジャンルから探す: ${BASE}/genre
-- エリアから探す: ${BASE}/area
-- 車を売る（出品・無料査定）: ${BASE}/sell
-- パーツオークション: ${BASE}/parts
-- マイカーローン仮審査: ${BASE}/loan/apply
-- 加盟店一覧: ${BASE}/dealers
-- 初めての方へ: ${BASE}/about
-- よくある質問: ${BASE}/questions
-- コラム（お役立ち記事）: ${BASE}/column
-- 会社概要: ${BASE}/company
-- 特定商取引法に基づく表記: ${BASE}/tokushoho
+## 車を探す・売る
+- [トップ](${BASE}/): 個人売買・買取査定の入口
+- [車を探す（在庫一覧）](${BASE}/listings): メーカー・車種・エリア・価格で検索
+- [無料の買取査定](${BASE}/listings/valuation): 約3分の入力で買取価格をご提示
+- [車を売る（出品・無料査定）](${BASE}/sell)
+- [おまかせ出品](${BASE}/sell/omakase): 写真と情報を送るだけの出品
+- [廃車・事故車・不動車の買取](${BASE}/haisha)
+- [ジャンルから探す](${BASE}/genre)
+- [エリアから探す](${BASE}/area): 都道府県別の車買取ページ
+- [パーツオークション](${BASE}/parts)
+
+## しくみ・ガイド
+- [初めての方へ](${BASE}/about): 売る・買うの流れと安心の仕組み
+- [よくある質問](${BASE}/questions): 手数料・エスクロー・名義変更・故障保証などのQ&A
+- [エスクロー決済とは](${BASE}/escrow): 代金保全の仕組みと手数料
+- [名義変更](${BASE}/transfer)
+- [陸送](${BASE}/transport): 料金シミュレーションと申込
+- [必要書類案内](${BASE}/documents/necessary)
+- [写真の撮り方ガイド](${BASE}/documents/pictures)
+- [コラム（お役立ち記事）](${BASE}/column)
+- [マイカーローン仮審査](${BASE}/loan/apply): 会員登録・ログインが必要
+
+## 店舗・加盟
+- [BUYMO 福島いわき本店](${BASE}/store/iwaki): 店舗情報・所在地
+- [店舗・掲載店・加盟店一覧](${BASE}/dealers)
+- [掲載店募集](${BASE}/for-shops): 販売店向け・無料登録
+- [FC加盟店募集](${BASE}/fc)
+
+## 会社・規約
+- [会社概要](${BASE}/company)
+- [お問い合わせ](${BASE}/contact)
+- [特定商取引法に基づく表記](${BASE}/tokushoho)
+- [利用規約](${BASE}/terms)
+- [プライバシーポリシー](${BASE}/privacy)
+- [キャンセルポリシー](${BASE}/cancellation)
+- [クレーム・返品対応ポリシー](${BASE}/claims)
 
 ## よく聞かれること
 - 対応エリア：全国（オンライン完結、陸送手配あり）
 - 支払い方法：銀行振込（エスクロー主体）、カード決済（上限30万円）
 - 安全性：代金はエスクローで第三者保全。名義変更・受け渡し完了後に送金。
-- 事業者：合同会社アイズ（法人番号 9380003004349／インボイス登録 T9380003004349）
+- 事業者：${OPERATOR.companyName}（法人番号 ${OPERATOR.corporateNumber}／インボイス登録 ${OPERATOR.invoiceNumber}）
 
 ## 運営者
-合同会社アイズ ／ 代表 吉田 一平 ／ 〒979-0204 福島県いわき市四倉町細谷字大町1番 ／ お問い合わせ: ${BASE}/contact
+${OPERATOR.companyName} ／ 代表 ${OPERATOR.representative} ／ ${OPERATOR.address} ／ 電話 ${PHONE_DISPLAY}（${PHONE_HOURS}） ／ お問い合わせ: ${BASE}/contact
 `;
   return new Response(body, {
     headers: {
