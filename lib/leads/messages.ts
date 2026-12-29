@@ -85,9 +85,11 @@ export function opsEmail(s: InternalSnapshot, lead: Pick<Lead, 'case_id' | 'entr
     ['写真', s.photos.length ? s.photos.join('\n') : 'なし'], ['流入元', s.source ?? '—'], ...(s.internalNotes ? [['社内メモ', s.internalNotes]] : []),
   ];
   const repeat = lead.entries > 1 ? `（再申込・${lead.entries}回目）` : '';
+  // 写真のURLもタップで開けるようにする（URL を自動でリンクにしないメールアプリがあるため）
+  const cell = (k: string, v: string) => (k === '写真' ? esc(v).replace(/https?:\/\/[^\s<>"]+/g, (u) => `<a href="${u}">${u}</a>`) : esc(v));
   return {
     subject: `【BUYMO】${KIND_LABEL[s.kind]}の新規受付${repeat} ${lead.case_id ?? ''} — ${s.name}様（${s.summary}）`,
-    html: `<div style="font-family:sans-serif;font-size:14px"><table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><th style="text-align:left;padding:4px 10px;border:1px solid #e2e8f0;background:#f8fafc;white-space:nowrap">${esc(k)}</th><td style="padding:4px 10px;border:1px solid #e2e8f0;white-space:pre-wrap">${esc(String(v))}</td></tr>`).join('')}</table><p><a href="${adminUrl}">管理画面で開く</a></p></div>`,
+    html: `<div style="font-family:sans-serif;font-size:14px"><table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><th style="text-align:left;padding:4px 10px;border:1px solid #e2e8f0;background:#f8fafc;white-space:nowrap">${esc(k)}</th><td style="padding:4px 10px;border:1px solid #e2e8f0;white-space:pre-wrap">${cell(k, String(v))}</td></tr>`).join('')}</table><p style="margin:20px 0"><a href="${adminUrl}" style="display:inline-block;background:#0F766E;color:#fff;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">管理画面で開く</a></p></div>`,
   };
 }
 

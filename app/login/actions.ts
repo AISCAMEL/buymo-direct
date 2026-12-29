@@ -6,6 +6,7 @@ import { emailLayout, isEmailConfigured, sendEmail } from '@/lib/email';
 import { normEmail } from '@/lib/leads/types';
 import { resetLogKey, takeSendSlot } from '@/lib/login-email';
 import { safeRedirectPath } from '@/lib/safe-redirect';
+import { mailSiteUrl } from '@/lib/site-url';
 
 /**
  * パスワードの設定・再設定メールを送る。BUYMOのメール送信を使い、どの端末・ブラウザで開いても使えるリンクにする。
@@ -38,7 +39,7 @@ async function sendReset(email: string, next: string): Promise<void> {
     if (error?.code !== 'user_not_found' && error?.status !== 404) console.warn('[password-reset] link ' + JSON.stringify({ code: error?.code, status: error?.status }));
     return;
   }
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const site = mailSiteUrl();
   // 合言葉は # の後ろに置く（サーバーの記録やアクセス解析に残らない）。使うのはパスワードを送信したときだけ。
   const url = `${site}/login/reset?redirect=${encodeURIComponent(next)}#token_hash=${encodeURIComponent(token)}`;
   const r = await sendEmail({

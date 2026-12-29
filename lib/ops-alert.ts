@@ -1,5 +1,6 @@
 // 運営（本部）への要対応メール。本番だけ送る（プレビュー・開発では送らず、ログにだけ残す）。
 import { sendEmail, opsEmail, emailLayout } from '@/lib/email';
+import { mailSiteUrl } from '@/lib/site-url';
 
 export function escapeHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -16,7 +17,7 @@ export async function alertOps(title: string, lines: string[], path?: string): P
     console.warn(`[ops-alert] 通知先が未設定のため送れません: ${title}`);
     return;
   }
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me';
+  const site = mailSiteUrl();
   const body = lines.map((l) => `<p style="margin:8px 0;color:#475569;font-size:14px">${escapeHtml(l)}</p>`).join('');
   const link = path ? `<p style="margin:16px 0"><a href="${escapeHtml(site + path)}">管理画面で確認する</a></p>` : '';
   const res = await sendEmail({ to, subject: `【BUYMO】${title}`, html: emailLayout(escapeHtml(title), body + link) });

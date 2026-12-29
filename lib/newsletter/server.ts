@@ -13,6 +13,7 @@ import {
   weeklyDraftSubject,
   type NewsletterCategory,
 } from './core';
+import { mailSiteUrl } from '@/lib/site-url';
 
 export type Subscriber = {
   userId: string;
@@ -37,7 +38,7 @@ export type Campaign = {
 };
 
 export function newsletterSiteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+  return mailSiteUrl();
 }
 
 type ProfileRow = { id: string; display_name: string | null; newsletter_token: string };

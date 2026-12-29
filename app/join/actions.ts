@@ -7,6 +7,7 @@ import { sendEmail, emailLayout, opsEmail } from '@/lib/email';
 import { BLOCK_KIND_LABEL, findBlock } from '@/lib/leads/blocks';
 import { createNotification } from '@/lib/notifications';
 import { createAttemptLimiter } from '@/lib/attempt-limit';
+import { mailSiteUrl } from '@/lib/site-url';
 
 // 申込の動線は2つに分かれている（混ぜない）。
 // - 掲載店（Direct側）: source=for-shops / wish=dealer_listing
@@ -44,7 +45,7 @@ async function notifyLead(params: {
 }): Promise<void> {
   const label = trackLabel(params.source, params.wish);
   const isDealer = label === '掲載店' || label === 'FC加盟店';
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://buymo.me').replace(/\/$/, '');
+  const site = mailSiteUrl();
   const isFcLp = params.source === FC_LP_SOURCE;
   const pagePath = isFcLp ? '/lp/fc' : label === 'FC加盟店' ? '/fc' : label === '掲載店' ? '/for-shops' : '/recruit';
   const replyTitle = isFcLp ? 'FC加盟店の資料請求・個別相談を受け付けました' : `${label}のお申し込みを受け付けました`;
