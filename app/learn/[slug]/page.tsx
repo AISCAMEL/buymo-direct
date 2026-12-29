@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -8,6 +9,24 @@ import { VideoEmbed } from '@/components/VideoEmbed';
 import { LEARN_CATEGORY_LABEL, LEARN_CATEGORY_CLS, type LearningContent } from '@/lib/learn';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('learning_contents')
+    .select('title, summary')
+    .eq('slug', slug)
+    .eq('published', true)
+    .maybeSingle();
+  if (!data) return { title: '買取を学ぶ' };
+  const c = data as Pick<LearningContent, 'title' | 'summary'>;
+  return {
+    title: c.title,
+    ...(c.summary ? { description: c.summary } : {}),
+    alternates: { canonical: `/learn/${slug}` },
+  };
+}
 
 export default async function LearnDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

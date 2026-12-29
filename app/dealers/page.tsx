@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: '全国のBUYMO店舗・掲載店・加盟店｜車の買取・出張査定の相談',
   description: 'BUYMO本店と、お近くのBUYMO掲載店・加盟店に、車の買取・出張査定を直接相談できます。相談は無料、チャットか電話でどうぞ。',
+  alternates: { canonical: '/dealers' },
 };
 
 // デモ加盟店（lib/demo.ts の DEMO_PRO）は公開一覧に出さない

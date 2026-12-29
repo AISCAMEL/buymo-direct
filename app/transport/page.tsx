@@ -6,6 +6,7 @@ import { TransportSimulator } from './TransportSimulator';
 export const metadata: Metadata = {
   title: '陸送・車の輸送（料金シミュレーション＆申込）｜BUYMO ダイレクト',
   description: '出発地・到着地・車のサイズを選ぶだけで陸送料金の目安が分かる。そのままオンラインで申し込みできます。全国対応・ZERO（ゼロ）手配で安心。',
+  alternates: { canonical: '/transport' },
 };
 
 export default function TransportPage() {

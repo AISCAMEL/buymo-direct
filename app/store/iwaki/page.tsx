@@ -2,9 +2,10 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Phone, MapPin, Mail, Clock, ShieldCheck, Building2, Camera, Truck, FileCheck2, MessagesSquare, ChevronRight, Store } from 'lucide-react';
 import { OPERATOR } from '@/lib/operator';
-import { PHONE_DISPLAY, PHONE_HOURS, PHONE_INTL } from '@/lib/contact';
+import { PHONE_DISPLAY, PHONE_HOURS } from '@/lib/contact';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SITE_BASE } from '@/lib/seo';
+import { storeNode } from '@/lib/site-graph';
 import { PhoneButton } from '@/components/PhoneButton';
 
 // BUYMO 福島いわき本店のページ（Googleビジネスプロフィールの「ウェブサイト」に設定するURL）。
@@ -32,22 +33,7 @@ export default function IwakiStorePage() {
   const mapQuery = encodeURIComponent(`${OPERATOR.storeName} ${OPERATOR.address}`);
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'AutoDealer',
-    '@id': `${SITE_BASE}/#store`,
-    name: OPERATOR.storeName,
-    url: `${SITE_BASE}${URL_PATH}`,
-    email: OPERATOR.email,
-    telephone: PHONE_INTL,
-    parentOrganization: { '@id': `${SITE_BASE}/#org` },
-    address: {
-      '@type': 'PostalAddress',
-      addressCountry: 'JP',
-      postalCode: OPERATOR.postalCode,
-      addressRegion: OPERATOR.addressRegion,
-      addressLocality: OPERATOR.addressLocality,
-      streetAddress: OPERATOR.streetAddress,
-    },
-    areaServed: [{ '@type': 'City', name: 'いわき市' }, { '@type': 'State', name: '福島県' }],
+    ...storeNode(),
     hasMap: `https://www.google.com/maps/search/?api=1&query=${mapQuery}`,
     ...(OPERATOR.storeManager.name && OPERATOR.storeManager.photo
       ? { image: `${SITE_BASE}${OPERATOR.storeManager.photo}`, employee: { '@type': 'Person', name: OPERATOR.storeManager.name, jobTitle: '店長', image: `${SITE_BASE}${OPERATOR.storeManager.photo}` } }

@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: '市場価格くらべ｜BUYMOはどれくらいお得？',
   description: '車種・年式・走行距離を入れるだけ。大手中古車サイトやディーラーの相場と、BUYMOの販売価格をAIが比較します。',
+  alternates: { canonical: '/market' },
 };
 
 export default async function MarketPage({

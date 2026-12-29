@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { DEFAULT_OG_IMAGE, SITE_BASE, itemListJsonLd, faqPageJsonLd } from '@/lib/seo';
+import { orgRef } from '@/lib/site-graph';
 import { AREAS, AREA_BY_SLUG, GENRES, CROSS_GENRE_SLUGS, CROSS_AREA_SLUGS } from '@/lib/catalog';
 import { AREA_CITIES } from '@/lib/area-cities';
 import { OPERATOR } from '@/lib/operator';
@@ -118,13 +119,13 @@ export default async function AreaPage({ params }: { params: Params }) {
             '@type': 'Service',
             name: `${area.name}の車買取`,
             serviceType: '車買取・無料査定',
-            provider: { '@type': 'Organization', name: 'BUYMO', url: BASE },
+            provider: orgRef(),
             areaServed: { '@type': 'AdministrativeArea', name: area.name },
             url: `${BASE}/area/${slug}`,
           }),
         }}
       />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(faqs, `${BASE}/area/${slug}`)) }} />
       {listings.length > 0 && (
         <script
           type="application/ld+json"

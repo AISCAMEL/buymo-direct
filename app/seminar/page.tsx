@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'FC無料オンライン説明会 | BUYMO加盟店募集',
   description: 'BUYMO FC加盟店の無料オンライン説明会。買取案件の配分・研修・優先表示と、加盟までの流れ、費用（加盟時の合計110万円・税込）をご案内します。未経験の方も、中古車販売等の事業者の方も対象です。',
+  alternates: { canonical: '/seminar' },
 };
 
 export default function SeminarPage() {

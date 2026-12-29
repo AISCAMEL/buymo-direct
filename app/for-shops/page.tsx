@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ClipboardCheck, FileCheck2, MessagesSquare, ShieldCheck, Store } from 'lucide-react';
 import { AttributionCapture } from '@/components/AttributionCapture';
+import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 
 // BUYMO Direct 掲載店募集（Direct側の動線）。
@@ -12,6 +13,7 @@ export const metadata = {
   title: 'BUYMO掲載店募集｜販売店の無料登録・掲載無料',
   description:
     '中古車販売店・買取店の方は、BUYMO Directに無料登録して在庫を無料掲載できます。課金はお客様から問い合わせが来た分だけ、固定費はありません。まずは無料登録・審査申込から。',
+  alternates: { canonical: '/for-shops' },
 };
 
 const STEPS = [
@@ -33,6 +35,7 @@ export default function ForShopsPage() {
   return (
     <div className="-mx-4 -mt-6">
       <AttributionCapture />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd(FAQ, `${SITE_BASE}/for-shops`)) }} />
       <section className="relative overflow-hidden bg-navy-800 text-white">
         <Image src="/images/buymo/dealer-atmosphere.webp" alt="" fill priority className="object-cover opacity-30" sizes="100vw" />
         <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-5 py-16 sm:py-24">

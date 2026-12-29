@@ -13,7 +13,7 @@ import { FranchiseApplyForm } from '@/components/FranchiseApplyForm';
 import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL, computeFranchiseFee, readFranchiseBilling } from '@/lib/franchise';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '買取加盟のご案内' };
+export const metadata = { title: '買取加盟のご案内', alternates: { canonical: '/franchise' } };
 
 export default async function FranchisePage() {
   const supabase = await createClient();

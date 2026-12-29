@@ -6,6 +6,7 @@ import { REFERRER_REWARD, REFERRED_BENEFITS } from '@/lib/referral';
 export const metadata = {
   title: '紹介する｜知り合いを紹介して、成約で特典',
   description: '車を売りたい・買いたい知り合いをBUYMOに紹介すると、成約1件ごとに5,000円分のデジタルギフト。紹介された方にも特典があります。',
+  alternates: { canonical: '/referral' },
 };
 
 export default async function ReferralPage() {
