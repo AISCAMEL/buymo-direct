@@ -97,7 +97,8 @@ const RESEND_MS = 10 * 60_000;
 type Content = Pick<Application, 'name' | 'prefecture' | 'vehicle' | 'detail' | 'source'>;
 function sameApplication(a: Content, b: Content): boolean {
   const sorted = (o: object) => JSON.stringify(Object.entries(o).filter(([, v]) => v != null && v !== '').sort(([x], [y]) => (x < y ? -1 : 1)));
-  return a.name === b.name && a.prefecture === b.prefecture && a.source === b.source && sorted(a.vehicle) === sorted(b.vehicle) && sorted(a.detail) === sorted(b.detail);
+  const content = ({ user_id: _u, listing_id: _l, ...d }: Record<string, string>) => d; // 会員・出品のつながりは、お客様が書いた内容ではない
+  return a.name === b.name && a.prefecture === b.prefecture && a.source === b.source && sorted(a.vehicle) === sorted(b.vehicle) && sorted(content(a.detail)) === sorted(content(b.detail));
 }
 
 export async function submitApplication(c: Ctx, i: ApplyInput): Promise<{ ok: true; app: Application } | { ok: false; errors: string[] }> {

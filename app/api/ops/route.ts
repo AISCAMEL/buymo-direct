@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminContext, logAdminAction } from '@/lib/admin';
-import { syncInquiryStatus } from '@/lib/leads/pipeline';
-import { OMAKASE_TO_LEAD } from '@/lib/leads/source-status';
-import type { Application, OmakaseStatus } from '@/lib/ops-core/types';
+import { afterOmakaseStatus } from '@/lib/omakase-status';
+import type { Application } from '@/lib/ops-core/types';
 import { ADMIN_METHODS } from '@/lib/ops-core/rpc';
 import { liveAllowed, liveCtx } from '@/lib/ops-core/live';
 import { SupabaseCoreStore } from '@/lib/ops-core/supabase-store';
@@ -25,10 +24,7 @@ export async function POST(req: Request) {
   try {
     const result = await fn(liveCtx('運営'), args);
     // おまかせ出品の状態を、受付一覧にも反映する（未対応の督促を止める）
-    if (method === 'setApplicationStatus') {
-      const app = result as Application;
-      if (app.kind === 'omakase') await syncInquiryStatus('ops_applications', app.id, OMAKASE_TO_LEAD[app.status as OmakaseStatus]);
-    }
+    if (method === 'setApplicationStatus') await afterOmakaseStatus(result as Application);
     if (!READ_ONLY.has(method)) {
       await logAdminAction(admin, `ops.${method}`, 'ops', typeof args.id === 'string' ? args.id : method).catch(() => {});
     }

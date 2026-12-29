@@ -58,6 +58,6 @@ export const applyFromArgs = (c: Ctx, a: Args) => S.submitApplication(c, {
   kind: str(a, 'kind') === 'omakase' ? 'omakase' : 'kaitori',
   name: str(a, 'name'), phone: str(a, 'phone'), email: str(a, 'email'), prefecture: str(a, 'prefecture'), line_linked: false,
   vehicle: { maker: str(a, 'maker'), model: str(a, 'model'), year: a.year ? num(a, 'year') : null, mileage_km: a.mileage_km ? num(a, 'mileage_km') : null, note: str(a, 'note') },
-  detail: { timing: str(a, 'timing'), wish: str(a, 'wish') },
+  detail: { timing: str(a, 'timing'), wish: str(a, 'wish'), ...(str(a, 'user_id') ? { user_id: str(a, 'user_id') } : {}) },
   is_test: a.is_test === true, source: str(a, 'source') || 'web',
 });

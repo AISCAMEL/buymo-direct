@@ -11,6 +11,7 @@ const GROUPS: Group[] = [
   { title: '毎日見る', items: [
     { href: '/admin', label: 'ダッシュボード（やること）' },
     { href: '/admin/inquiries', label: '申込の一元管理' },
+    { href: '/admin/omakase', label: 'おまかせ出品' },
     { href: '/admin/ops', label: '運営（申込・台帳・契約・口コミ）' },
     { href: '/admin/deals', label: '契約・引渡し・支払い' },
     { href: '/admin/step-mail', label: 'ステップメール' },

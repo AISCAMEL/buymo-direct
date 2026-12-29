@@ -109,7 +109,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
 
       {msg ? <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{msg.text}</p> : null}
 
-      {tab === 'apps' && <AppsTab snap={snap} busy={busy} run={run} partnerName={partnerName} />}
+      {tab === 'apps' && <AppsTab mode={mode} snap={snap} busy={busy} run={run} partnerName={partnerName} />}
       {tab === 'partners' && <PartnersTab snap={snap} busy={busy} run={run} />}
       {tab === 'ledger' && (
         <section className="space-y-3">
@@ -193,7 +193,7 @@ export function OpsConsole({ mode }: { mode: 'sandbox' | 'live' }) {
 type Run = (method: string, args: Record<string, unknown>, done: string) => Promise<unknown>;
 type P = { snap: Snapshot; busy: boolean; run: Run };
 
-function AppsTab({ snap, busy, run, partnerName }: P & { partnerName: (id: string | null) => string }) {
+function AppsTab({ snap, busy, run, partnerName, mode }: P & { mode: 'sandbox' | 'live'; partnerName: (id: string | null) => string }) {
   const [kind, setKind] = useState<'all' | 'kaitori' | 'omakase'>('all');
   const receivers = snap.partners.filter((p) => p.perms.includes('receive_inquiries'));
   const apps = snap.applications.filter((a) => kind === 'all' || a.kind === kind);
@@ -222,6 +222,7 @@ function AppsTab({ snap, busy, run, partnerName }: P & { partnerName: (id: strin
               <p className="text-sm text-slate-600">{a.vehicle.maker} {a.vehicle.model}{a.vehicle.year ? `（${a.vehicle.year}年）` : ''}{a.vehicle.mileage_km ? ` ${a.vehicle.mileage_km.toLocaleString()}km` : ''}{a.prefecture ? `／${a.prefecture}` : ''}</p>
               {a.kind === 'omakase' && (a.detail.timing || a.detail.wish) ? <p className="text-sm text-slate-600">売りたい時期：{a.detail.timing || '—'}{a.detail.wish ? `／ご希望：${a.detail.wish}` : ''}</p> : null}
               <p className="text-sm text-slate-600">担当店：{partnerName(a.partner_id)}</p>
+              {a.kind === 'omakase' && mode === 'live' ? <p className="text-sm"><a href={`/admin/omakase/${a.id}`} className="font-semibold text-sky-800 underline">会員・受付・出品を確認する</a></p> : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {nextStatuses(a.kind, a.status).map((s) => (
                   <button key={s} type="button" className={btnSub} disabled={busy} onClick={() => run('setApplicationStatus', { id: a.id, to: s }, `「${statusLabel(a.kind, s)}」にしました（お知らせの結果は「通知」タブ）`)}>{statusLabel(a.kind, s)}へ</button>

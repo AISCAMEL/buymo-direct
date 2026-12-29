@@ -12,12 +12,15 @@ const PREFS = ['北海道', '青森県', '岩手県', '宮城県', '秋田県', 
 const TIMINGS = ['すぐにでも', '1か月以内', '3か月以内', '半年以内', '未定・相談したい'];
 const input = 'w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base';
 
-export function ApplyForm({ kind, mode }: { kind: ApplicationKind; mode: 'sandbox' | 'live' }) {
-  const [f, setF] = useState<Record<string, string>>({ timing: '' });
+/** ログイン中の会員（申込はこのアカウントに紐付く） */
+export type ApplyMember = { label: string; name: string; email: string; phone: string; prefecture: string };
+
+export function ApplyForm({ kind, mode, member }: { kind: ApplicationKind; mode: 'sandbox' | 'live'; member?: ApplyMember | null }) {
+  const [f, setF] = useState<Record<string, string>>({ timing: '', ...(member ? { name: member.name, email: member.email, phone: member.phone, prefecture: member.prefecture } : {}) });
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [done, setDone] = useState<{ no: number | null; preview?: boolean; receipt?: Receipt } | null>(null);
+  const [done, setDone] = useState<{ no: number | null; preview?: boolean; receipt?: Receipt; linked?: boolean } | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const omakase = kind === 'omakase';
 
@@ -31,8 +34,8 @@ export function ApplyForm({ kind, mode }: { kind: ApplicationKind; mode: 'sandbo
         if (!r.ok) setErrors(r.errors ?? ['入力を確認してください']); else setDone({ no: r.app?.no ?? null });
       } else {
         const res = await fetch('/api/omakase', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, agree }) });
-        const j = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: string[]; no?: number | null; preview?: boolean; caseId?: string | null; mail?: string };
-        if (!j.ok) setErrors(j.errors ?? ['送信できませんでした。時間をおいてもう一度お試しください。']); else setDone({ no: j.no ?? null, preview: j.preview, receipt: j.preview ? undefined : toReceipt(j) });
+        const j = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: string[]; no?: number | null; preview?: boolean; caseId?: string | null; mail?: string; linked?: boolean };
+        if (!j.ok) setErrors(j.errors ?? ['送信できませんでした。時間をおいてもう一度お試しください。']); else setDone({ no: j.no ?? null, preview: j.preview, receipt: j.preview ? undefined : toReceipt(j), linked: j.linked });
       }
     } catch { setErrors(['送信できませんでした。時間をおいてもう一度お試しください。']); }
     finally { setBusy(false); }
@@ -46,6 +49,11 @@ export function ApplyForm({ kind, mode }: { kind: ApplicationKind; mode: 'sandbo
           <p className="mt-2 text-sm">{!done.receipt && done.no ? `受付番号：${formatReceiptNumber(`OM-${done.no}`)}。` : ''}担当者から改めてご連絡します。お急ぎの場合はお電話（050-1721-5674）または公式LINEへどうぞ。</p>
         )}
         {done.receipt ? <ReceiptNotice receipt={done.receipt} email={f.email} phone={f.phone} /> : null}
+        {mode === 'live' && !done.preview ? (
+          <p className="mt-3 text-sm">{done.linked
+            ? <Link href="/dashboard/omakase" className="font-semibold underline">マイページで進み具合を見る</Link>
+            : f.email ? <>同じメールアドレスで<Link href="/login?redirect=/dashboard/omakase" className="font-semibold underline">会員登録・ログイン</Link>すると、マイページで進み具合を確認できます。</> : <>進み具合は、担当者へお問い合わせください。</>}</p>
+        ) : null}
         {mode === 'sandbox' ? <p className="mt-3 text-sm"><Link href="/sandbox" className="font-semibold underline">運営画面（テスト）で確認する</Link></p> : (
           <p className="mt-3 text-sm"><a href="https://lin.ee/XgqhlBu" className="font-semibold underline" rel="noopener">公式LINEを開く</a></p>
         )}
@@ -56,6 +64,11 @@ export function ApplyForm({ kind, mode }: { kind: ApplicationKind; mode: 'sandbo
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       {mode === 'sandbox' ? <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">テストモードの申込です。入力した内容はこのブラウザの中だけに保存し、メールなどは送りません。</p> : null}
+      {mode === 'live' ? (
+        <p className="break-words rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900" data-part="apply-account">{member
+          ? <>ログイン中：<b>{member.label}</b>　この申込はアカウントに紐付き、マイページで進み具合を確認できます。</>
+          : <><Link href="/login?redirect=/sell/omakase/apply" className="font-semibold underline">ログイン</Link>して申し込むと、マイページで進み具合を確認できます。ログインせずに申し込み、あとから同じメールアドレスで会員登録しても確認できます。</>}</p>
+      ) : null}
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-2 text-base font-bold">お客様の情報</legend>
         <label className="grid gap-1 text-sm sm:col-span-2"><span className="font-semibold">お名前<span className="ml-1 text-red-600">必須</span></span><input className={input} autoComplete="name" value={f.name ?? ''} onChange={set('name')} required /></label>

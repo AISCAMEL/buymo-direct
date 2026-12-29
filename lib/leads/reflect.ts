@@ -48,7 +48,7 @@ export async function reflectToSources(lead: Pick<Lead, 'refs'>, status: LeadSta
         const row = data as { kind: string; status: string } | null;
         if (!row || row.kind !== 'omakase') continue;
         const to = omakaseStatusFor(status, nextStatuses('omakase', row.status));
-        if (!to) { if (status === 'won' || status === 'closed') notes.add('おまかせ出品の状態は「運営」画面で進めてください'); continue; }
+        if (!to) { if (status === 'won' || status === 'closed') notes.add('おまかせ出品の状態は「おまかせ出品」の画面で進めてください'); continue; }
         const { data: done, error } = await db.from('ops_applications').update({ status: to, updated_at: now }).eq('id', r.id).eq('status', row.status).select('id');
         if (error) throw new Error(error.message);
         if (!done?.length) continue;

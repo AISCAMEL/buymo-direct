@@ -66,10 +66,11 @@ export default async function AdminDashboard() {
   const countOf = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
     try { const r = await q; return r.error ? 0 : r.count ?? 0; } catch { return 0; }
   };
-  const [supportPending, heldListings, appraisalPending, contactNew, referralToConfirm, referralToReward] = await Promise.all([
+  const [supportPending, heldListings, appraisalPending, omakaseNew, contactNew, referralToConfirm, referralToReward] = await Promise.all([
     countOf(svc.from('dealer_support_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
     countOf(svc.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'draft')),
     countOf(svc.from('appraisal_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_review'])),
+    countOf(svc.from('ops_applications').select('id', { count: 'exact', head: true }).eq('kind', 'omakase').eq('is_test', false).in('status', ['new', 'reviewing', 'preparing'])),
     countOf(svc.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new')),
     countOf(svc.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'registered')),
     countOf(svc.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'completed')),
@@ -78,6 +79,7 @@ export default async function AdminDashboard() {
     { href: '/admin/dealer-support', label: '加盟店サポートの返答待ち', sub: '査定ジャッジは営業時間内に即答', n: supportPending, urgent: true },
     { href: '/admin/listing-checks', label: '非公開で確認待ちの出品', sub: 'AI出品監視で止めた出品', n: heldListings, urgent: true },
     { href: '/admin/appraisals', label: '査定依頼', sub: 'お客様からの買取査定', n: appraisalPending, urgent: true },
+    { href: '/admin/omakase', label: 'おまかせ出品（掲載前）', sub: '受付〜出品準備中の申込', n: omakaseNew, urgent: true },
     { href: '/admin/contact', label: '未対応のお問い合わせ', sub: 'AIチャットで解決しなかった相談も届く', n: contactNew, urgent: true },
     { href: '/admin/referrals', label: '紹介の特典を送る', sub: '成約済み・ギフト未送付', n: referralToReward, urgent: true },
     { href: '/admin/loans', label: '未処理のローン審査', sub: '付帯サービス', n: pendingLoans, urgent: true },

@@ -9,6 +9,8 @@ import type { EscrowStatus } from '@/lib/types';
 import { checkListing } from '@/lib/listing-check';
 import { unreadConversationIds } from '@/lib/unread';
 import { badgeText, countLabel } from '@/lib/badge';
+import { omakaseAppsFor } from '@/lib/omakase-db';
+import { omakaseCar, omakaseView } from '@/lib/omakase';
 import { GuideLink } from '@/components/GuideView';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +27,7 @@ export default async function DashboardHome() {
   if (!user) redirect('/login?redirect=/dashboard');
 
   // 必要な情報をまとめて取得（どれかが失敗しても画面は出す）
-  const [profileR, escrowR, listingsR, appraisalR, favR, pointsR, unread] = await Promise.all([
+  const [profileR, escrowR, listingsR, appraisalR, favR, pointsR, unread, omakase] = await Promise.all([
     supabase.from('profiles').select('display_name, kyc_status').eq('id', user.id).maybeSingle(),
     supabase.from('escrow_transactions').select('id, status, amount, buyer_id, seller_id, listings(title, maker, model)')
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('updated_at', { ascending: false }),
@@ -35,6 +37,8 @@ export default async function DashboardHome() {
     supabase.from('favorites').select('listing_id', { count: 'exact', head: true }).eq('user_id', user.id),
     (supabase as any).from('user_points').select('points').eq('user_id', user.id).maybeSingle(),
     unreadConversationIds(supabase, user.id),
+    omakaseAppsFor({ userId: user.id, email: user.email_confirmed_at ? user.email : null }).then((r) => r.apps)
+      .catch((e) => { console.error('[dashboard] おまかせ出品を読めませんでした:', e instanceof Error ? e.message : e); return []; }),
   ]);
 
   const profile = profileR.data as { display_name?: string | null; kyc_status?: string | null } | null;
@@ -112,6 +116,10 @@ export default async function DashboardHome() {
           </div>
           <Link href="/dashboard/listings" className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm hover:bg-slate-100">
             <span>出品中の車 <b>{listings.filter((l) => l.status === 'active').length}台</b>・見られた回数 <b>{views}回</b></span><ArrowRight className="h-4 w-4 text-slate-400" />
+          </Link>
+          <Link href="/dashboard/omakase" data-part="omakase-summary" className="mt-2 flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm hover:bg-slate-100">
+            <span className="flex items-center gap-1.5"><Wand2 className="h-4 w-4 text-slate-400" />おまかせ出品：{omakase[0] ? `${omakaseCar(omakase[0])}（${omakaseView(omakase[0].status).stage}）${omakase.length > 1 ? `ほか${omakase.length - 1}件` : ''}` : 'まだありません'}</span>
+            <ArrowRight className="h-4 w-4 text-slate-400" />
           </Link>
           <Link href="/dashboard/appraisal" className="mt-2 flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm hover:bg-slate-100">
             <span className="flex items-center gap-1.5"><ClipboardCheck className="h-4 w-4 text-slate-400" />買取査定：{appraisal ? `${appraisal.maker} ${appraisal.model}（${APPRAISAL_LABEL[appraisal.status] ?? appraisal.status}）` : 'まだありません'}</span>

@@ -81,6 +81,7 @@ export default async function DashboardListingsPage({ searchParams }: { searchPa
 
   return (
     <div className="space-y-10">
+      <p className="text-sm"><Link href="/dashboard/omakase" className="font-bold text-navy-600 underline">おまかせ出品の申込・進み具合はこちら</Link></p>
       {/* 対応待ちの取引（あなたの番） */}
       {myTurn.length > 0 && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">

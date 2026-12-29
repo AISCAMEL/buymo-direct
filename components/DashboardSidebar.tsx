@@ -15,6 +15,7 @@ type Group = { key: string; label: string; icon: typeof LayoutDashboard; items: 
 const GROUPS: Group[] = [
   { key: 'sell', label: '売る', icon: LayoutDashboard, items: [
     { href: '/dashboard/listings', label: '出品中の車' },
+    { href: '/dashboard/omakase', label: 'おまかせ出品' },
     { href: '/dashboard/stats', label: '出品の反響' },
     { href: '/dashboard/appraisal', label: '査定・買取' },
     { href: '/dashboard/offers', label: 'オファー' },

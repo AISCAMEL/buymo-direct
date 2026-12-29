@@ -15,7 +15,7 @@ export default async function StatusPage({ searchParams }: { searchParams: Promi
   try {
     const { data } = await (await createClient()).auth.getUser();
     if (data.user) {
-      userCases = await statusForUser(data.user.id);
+      userCases = await statusForUser(data.user.id, data.user.email_confirmed_at ? data.user.email : null);
       const e = data.user.email ?? '';
       email = /@line\.noreply\.buymo\.me$/.test(e) ? '' : e;
     }

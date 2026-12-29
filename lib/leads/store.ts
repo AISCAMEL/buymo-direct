@@ -125,7 +125,11 @@ export class SupabaseStore implements LeadStore {
   }
   async getLead(id: string) { const { data } = await this.db().from('inquiries').select('*').eq('id', id).maybeSingle(); return (data as Lead | null) ?? null; }
   async findLeadByRef(table: string, id: string) {
-    const { data } = await this.db().from('inquiries').select('*').contains('refs', [{ table, id }]).order('created_at', { ascending: false }).limit(1);
+    // refs は jsonb なので JSON の文字列で渡す（配列のまま渡すと {[object Object]} になり、必ず見つからない）。
+    // 査定・廃車・お問い合わせは今も配列のまま＝見つからない。直すと査定の「提示済み」が受付に反映され、
+    // お客様への声かけメール（提示の2日後・5日後）が自動で始まるため、運用の確認をしてから直す。
+    const ref = table === 'ops_applications' ? JSON.stringify([{ table, id }]) : [{ table, id }];
+    const { data } = await this.db().from('inquiries').select('*').contains('refs', ref as string).order('created_at', { ascending: false }).limit(1);
     return ((data ?? [])[0] as Lead | undefined) ?? null;
   }
   async listLeads(statuses: LeadStatus[] | null, limit: number) {

@@ -13,7 +13,7 @@ export function StatusCard({ c }: { c: StatusCase }) {
         <p className="text-xs text-slate-500">{formatReceiptNumber(c.kind === 'board' ? c.id : c.no) ? `受付番号 ${formatReceiptNumber(c.kind === 'board' ? c.id : c.no)}` : ''}　{c.date}</p>
       </div>
       {c.step < 0 ? (
-        <p className="rounded-lg bg-slate-100 p-3 text-sm font-bold text-slate-600">{STAGE_TEXT['見送り']}</p>
+        <p className="rounded-lg bg-slate-100 p-3 text-sm font-bold text-slate-600">{c.stage === '見送り' ? STAGE_TEXT['見送り'] : c.text ?? STAGE_TEXT['見送り']}</p>
       ) : (
         <>
           <ol className="flex flex-wrap gap-1.5" aria-label="進み具合">
@@ -27,6 +27,7 @@ export function StatusCard({ c }: { c: StatusCase }) {
           <p className="text-sm text-slate-700"><b>いまの状況：{c.stage}</b><br />{c.text ?? STAGE_TEXT[c.stage] ?? ''}</p>
         </>
       )}
+      {c.listingUrl && <p><a href={c.listingUrl} className="btn-outline w-full sm:w-auto" data-part="listing-link">出品ページを見る</a></p>}
       {c.dealUrl && <p><a href={c.dealUrl} className="btn-gold w-full sm:w-auto" data-part="deal-link">専用画面で、次にやることを見る</a></p>}
       {c.amount ? <p className="text-sm">査定額：<b className="text-lg text-navy-800">{yen(c.amount)}</b></p> : null}
       {c.range ? <p className="text-sm">ご提示した金額：<b className="text-navy-800">{yen(c.range.low)}〜{yen(c.range.high)}</b></p> : null}

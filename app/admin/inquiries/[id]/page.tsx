@@ -7,6 +7,7 @@ import { followupsStopped } from '@/lib/leads/pipeline';
 import { BLOCK_KIND_LABEL, blockedMark } from '@/lib/leads/blocks';
 import { parseInquiryResult } from '@/lib/leads/admin-result';
 import { LeadActions } from '../LeadActions';
+import { OmakaseLinks } from '../OmakaseLinks';
 import { VehicleDetailCard } from '../VehicleDetailCard';
 import { JOB, JOB_CLS, JOB_LABEL, KIND, fmt, jobNote, jobNoteCls } from '../labels';
 
@@ -74,6 +75,8 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         </dl>
       </section>
 
+      <OmakaseLinks lead={lead} />
+
       <VehicleDetailCard lead={lead} jobs={jobs} />
 
       <section className="rounded-lg border bg-white p-4">
@@ -86,7 +89,7 @@ export default async function InquiryDetailPage({ params, searchParams }: { para
         {lead.refs.length === 0 ? <p className="text-slate-500">ありません。</p> : (
           <ol className="space-y-1">
             {lead.refs.map((r, i) => (
-              <li key={`${r.table}-${r.id ?? i}`} className="flex flex-wrap gap-2"><span className="text-slate-500">{fmt(r.at)}</span><span className="font-bold">{r.source}</span><span className="text-xs text-slate-400">{r.table}</span></li>
+              <li key={`${r.table}-${r.id ?? i}`} className="flex flex-wrap gap-2"><span className="text-slate-500">{fmt(r.at)}</span>{r.table === 'ops_applications' && r.id ? <Link href={`/admin/omakase/${r.id}`} className="font-bold text-teal-700 underline">{r.source}</Link> : <span className="font-bold">{r.source}</span>}<span className="text-xs text-slate-400">{r.table}</span></li>
             ))}
           </ol>
         )}

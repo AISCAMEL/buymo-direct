@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 import { DEFAULT_GAS_LEAD_URL } from '@/lib/gas-lead';
 import { validRange } from '@/lib/appraisal-display';
 import type { LeadStatus } from '@/lib/leads/types';
+import { OMAKASE_STEPS, omakaseCar, omakaseListingId, omakaseView, publicListingUrl, type OmakaseApp, type OmakaseListing } from '@/lib/omakase';
 
 /** 案件ボードのステージ（お客様向けの表示順） */
 export const STAGES = ['新規受付', '査定中', '査定額提示', '商談中', '契約', '入金待ち', '完了'] as const;
@@ -36,6 +37,8 @@ export type StatusCase = {
   text?: string;
   /** 申込の一元管理の案件（専用画面のリンクを作るため。お客様には返さない） */
   leadId?: string;
+  /** 掲載した出品ページ（おまかせ出品） */
+  listingUrl?: string;
   /** 契約・引渡し・支払いの専用画面 */
   dealUrl?: string;
 };
@@ -145,6 +148,35 @@ export function contactCase(l: LeadRow): StatusCase {
   };
 }
 
+/** おまかせ出品：申込管理（ops_applications）の状態をそのまま見せる */
+export function omakaseCase(a: OmakaseApp, caseId: string | null, listing?: OmakaseListing | null): StatusCase {
+  const v = omakaseView(a.status);
+  const url = publicListingUrl(listing);
+  return {
+    kind: 'site', id: caseId ?? `OM-${a.no}`, no: caseId ?? `OM-${a.no}`, date: a.created_at.slice(0, 10).replace(/-/g, '/'), title: `おまかせ出品：${omakaseCar(a)}`,
+    steps: OMAKASE_STEPS, stage: v.stage, step: v.step, text: v.text, ...(url ? { listingUrl: url } : {}),
+  };
+}
+
+/** お問い合わせとおまかせ出品の案件。申込管理が読めないときは、受付の状態だけで見せる */
+async function contactCases(leads: LeadRow[], who: { userId?: string; email?: string | null }): Promise<StatusCase[]> {
+  const rest = leads.filter(contactOnly);
+  try {
+    const { listingsOfApps, omakaseAppsFor } = await import('@/lib/omakase-db');
+    const { apps, leads: owners } = await omakaseAppsFor(who);
+    const listings = await listingsOfApps(apps);
+    const ids = new Set(apps.map((a) => a.id));
+    const has = (l: { refs: { table: string; id: string | null }[] | null }, id: string) => (l.refs ?? []).some((r) => r.table === 'ops_applications' && r.id === id);
+    return [
+      ...apps.map((a) => omakaseCase(a, owners.find((l) => has(l, a.id))?.case_id ?? null, listings.get(omakaseListingId(a) ?? ''))),
+      ...rest.filter((l) => !(l.refs ?? []).some((r) => r.table === 'ops_applications' && r.id && ids.has(r.id))).map(contactCase),
+    ];
+  } catch (e) {
+    console.error('[status] おまかせ出品の申込を読めませんでした:', e instanceof Error ? e.message : e);
+    return rest.map(contactCase);
+  }
+}
+
 /** 査定・廃車の申込を含まない案件（お問い合わせ・おまかせ出品・チャットの相談だけ） */
 function contactOnly(l: LeadRow): boolean {
   return l.kind === 'contact' || !(l.refs ?? []).some((r) => r.table === 'appraisal_requests' || r.table === 'haisha_requests');
@@ -231,7 +263,7 @@ export async function lookupVerifiedEmail(emailRaw: string): Promise<StatusCase[
       refs = ((data ?? []) as { refs: { table: string; id: string | null }[] }[]).map((x) => x.refs ?? []);
     } catch { /* 突き合わせできないときは、そのまま両方出す */ }
   }
-  const contacts = leads.filter(contactOnly).map(contactCase);
+  const contacts = await contactCases(leads, { email });
   return [...mergeCases(board, site, refs), ...haisha, ...contacts];
 }
 
@@ -287,7 +319,7 @@ export async function statusForUser(userId: string, verifiedEmail?: string | nul
     const leads = ((leadResult.data ?? []) as LeadRow[]);
     const site = ((appraisalResult.data ?? []) as SiteRow[]).map((r) => withLead(siteCase(r), 'appraisal_requests', r.id, leads));
     const haisha = ((haishaResult.data ?? []) as HaishaRow[]).map((r) => withLead(haishaCase(r), 'haisha_requests', r.id, leads));
-    return [...site, ...haisha, ...leads.filter(contactOnly).map(contactCase)];
+    return [...site, ...haisha, ...(await contactCases(leads, { userId, email: verifiedEmail }))];
   } catch {
     return [];
   }

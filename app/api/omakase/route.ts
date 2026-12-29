@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     if (await store.ready()) {
       // 受付の自動返信・社内通知は下の intakeLead が送る（二重に送らない）
       const c = { ...liveCtx('お客様'), intakeHandled: true, reuseRecent: true };
-      const r = await applyFromArgs(c, args);
+      const r = await applyFromArgs(c, { ...args, user_id: userId ?? undefined });
       if (r.ok) { no = r.app.no; appId = r.app.id; }
     }
   } catch (e) { console.error('[omakase] 申込管理への保存に失敗:', e instanceof Error ? e.message : e); }
@@ -81,10 +81,10 @@ export async function POST(req: Request) {
   if (!appId && !accepted) return NextResponse.json({ ok: false, errors: [INTAKE_FAILED] }, { status: 500 });
   if (userId) {
     try {
-      await createNotification(userId, 'system', 'おまかせ出品のお申し込みを受け付けました', 'お申し込みを受け付けました。担当者から出品の進め方をご案内します。', '/status', { line: false });
+      await createNotification(userId, 'system', 'おまかせ出品のお申し込みを受け付けました', 'お申し込みを受け付けました。担当者から出品の進め方をご案内します。', '/dashboard/omakase', { line: false });
     } catch (e) {
       console.error('[omakase] 会員通知の作成に失敗:', e instanceof Error ? e.message : e);
     }
   }
-  return NextResponse.json({ ok: true, no, caseId, mail });
+  return NextResponse.json({ ok: true, no, caseId, mail, linked: !!userId });
 }
