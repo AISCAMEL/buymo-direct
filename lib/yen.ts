@@ -4,7 +4,7 @@
 /** 上限（DBの整数型に収まる額） */
 export const YEN_MAX = 999_999_999;
 
-export type YenRule = { min?: number; max?: number; required?: boolean; unit?: string };
+export type YenRule = { min?: number; max?: number; required?: boolean; unit?: string; noun?: string; grouping?: boolean };
 export type YenCheck = { ok: true; value: number | null } | { ok: false; reason: 'empty' | 'format' | 'decimal' | 'min' | 'max'; message: string };
 
 export const comma = (n: number): string => n.toLocaleString('ja-JP');
@@ -15,14 +15,15 @@ export function normalizeYen(raw: unknown): string {
 }
 
 /** 金額を確かめる。空欄は value: null（required のときだけエラー）。 */
-export function checkYen(raw: unknown, { min = 0, max = YEN_MAX, required = false, unit = '円' }: YenRule = {}): YenCheck {
+export function checkYen(raw: unknown, { min = 0, max = YEN_MAX, required = false, unit = '円', noun = '金額', grouping = true }: YenRule = {}): YenCheck {
+  const num = grouping ? comma : String;
   const s = normalizeYen(raw);
-  if (s === '') return required ? { ok: false, reason: 'empty', message: '金額を入力してください' } : { ok: true, value: null };
-  if (!/^-?\d+(\.\d*)?$/.test(s)) return { ok: false, reason: 'format', message: `金額は数字だけで入力してください（例：${unit === '円' ? '1,397,590' : '400'}）` };
+  if (s === '') return required ? { ok: false, reason: 'empty', message: `${noun}を入力してください` } : { ok: true, value: null };
+  if (!/^-?\d+(\.\d*)?$/.test(s)) return { ok: false, reason: 'format', message: `${noun}は数字だけで入力してください（例：${{ 円: '1,397,590', 年: '2014', km: '50,000' }[unit] ?? '400'}）` };
   const n = Number(s);
   if (!Number.isInteger(n)) return { ok: false, reason: 'decimal', message: `小数は使えません。1${unit}単位で入力してください` };
-  if (n < min) return { ok: false, reason: 'min', message: `${comma(min)}${min === 0 ? '' : unit}以上の金額を入力してください` };
-  if (n > max) return { ok: false, reason: 'max', message: `上限は${comma(max)}${unit}です。${comma(max)}${unit}以下で入力してください` };
+  if (n < min) return { ok: false, reason: 'min', message: `${num(min)}${min === 0 ? '' : unit}以上の${noun}を入力してください` };
+  if (n > max) return { ok: false, reason: 'max', message: `上限は${num(max)}${unit}です。${num(max)}${unit}以下で入力してください` };
   return { ok: true, value: n === 0 ? 0 : n };
 }
 

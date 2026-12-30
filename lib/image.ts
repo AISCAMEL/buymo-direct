@@ -2,10 +2,17 @@
 // canvas で描き直すことで EXIF（位置情報含む）を除去し、長辺を上限に縮小して
 // JPEG で再エンコードする。アップロード前に呼び出す。依存ライブラリなし。
 
+import { withTimeout } from '@/lib/with-timeout';
+
 const MAX_DIM = 1600;     // 長辺の上限(px)
 const QUALITY = 0.82;     // JPEG 品質
+const WAIT_MS = 20000;    // 変換を待つ上限。端末が応答しないときは元の写真をそのまま使う
 
-export async function compressImage(
+export function compressImage(file: File, opts: { maxDim?: number; quality?: number } = {}): Promise<File> {
+  return withTimeout(() => compress(file, opts), WAIT_MS, 'image compress timeout').catch(() => file);
+}
+
+async function compress(
   file: File,
   opts: { maxDim?: number; quality?: number } = {}
 ): Promise<File> {

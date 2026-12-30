@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DEMO_MY_LISTINGS, DEMO_MESSAGES, DEMO_ESCROWS } from '@/lib/demo-data';
 import { formatYen } from '@/lib/format';
+import { NumberInput } from '@/components/NumberInput';
 
 type Tab = 'home' | 'listings' | 'escrow' | 'loan' | 'services' | 'messages' | 'favorites' | 'profile';
 
@@ -451,15 +452,15 @@ export default function DemoSellerPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-bold mb-1">車両価格（円）</label>
-                  <input type="number" className="input w-full" value={loanPrice} onChange={e => setLoanPrice(Number(e.target.value))} />
+                  <NumberInput className="input w-full" value={loanPrice} onChange={setLoanPrice} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">頭金（円）</label>
-                  <input type="number" className="input w-full" value={loanDown} onChange={e => setLoanDown(Number(e.target.value))} />
+                  <NumberInput className="input w-full" value={loanDown} onChange={setLoanDown} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">金利（%）</label>
-                  <input type="number" step="0.1" className="input w-full" value={loanRate} onChange={e => setLoanRate(Number(e.target.value))} />
+                  <NumberInput step="0.1" className="input w-full" value={loanRate} onChange={setLoanRate} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1">返済期間</label>

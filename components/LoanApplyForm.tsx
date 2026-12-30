@@ -15,6 +15,7 @@ import { PRICING_DEFAULTS, escrowFeeRuleOf, type PricingConfig } from '@/lib/pri
 import { escrowFeeRuleLabel, campaignEndLabel } from '@/lib/escrow-fee';
 import { isKeiBody, titleServiceChoices, titleServiceFee, titleServiceLabel, type TitleService } from '@/lib/title-service';
 import { formatYen } from '@/lib/format';
+import { NumberInput } from '@/components/NumberInput';
 
 const EMPLOYMENTS = ['正社員', '契約・派遣', '自営業', 'パート・アルバイト', '年金', 'その他'];
 
@@ -181,8 +182,8 @@ export function LoanApplyForm({
           </label>
           <label className="text-xs">
             <span className="font-bold text-slate-700">年率(%)<span className="ml-1 font-normal text-slate-400">最低{LOAN_APR_FROM}</span></span>
-            <input type="number" min={LOAN_APR_FROM} step={0.1} className="input mt-1" value={apr}
-              onChange={(e) => setApr(Number(e.target.value))}
+            <NumberInput inputMode="decimal" min={LOAN_APR_FROM} step={0.1} className="input mt-1" value={apr}
+              onChange={setApr}
               onBlur={(e) => setApr(Math.max(LOAN_APR_FROM, Number(e.target.value) || LOAN_APR_FROM))} />
           </label>
         </div>

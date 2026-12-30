@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Shield } from 'lucide-react';
 import { estimateInsurance, type InsurancePlan } from '@/lib/insurance';
+import { NumberInput } from '@/components/NumberInput';
 
 interface Props {
   vehiclePrice: number;
@@ -61,13 +62,12 @@ export function InsuranceSimulator({ vehiclePrice, year, maker }: Props) {
               <label htmlFor="ins-age" className="block text-xs font-bold text-slate-600 mb-1">
                 運転者年齢
               </label>
-              <input
+              <NumberInput
                 id="ins-age"
-                type="number"
                 min={18}
                 max={80}
                 value={age}
-                onChange={(e) => setAge(Math.min(80, Math.max(18, Number(e.target.value))))}
+                onChange={(v) => setAge(Math.min(80, Math.max(18, v)))}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-400"
               />
               <p className="mt-0.5 text-xs text-slate-400">18〜80歳</p>

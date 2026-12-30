@@ -4,6 +4,7 @@ import { YenInput } from '@/components/YenInput';
 import { useState, useMemo } from 'react';
 import { Calculator } from 'lucide-react';
 import { formatYen } from '@/lib/format';
+import { NumberInput } from '@/components/NumberInput';
 
 interface Props {
   initialPrice?: number;
@@ -48,13 +49,12 @@ export function LoanCalculator({ initialPrice = 2000000, onApply }: Props) {
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold text-slate-700">金利（年率 %）</label>
-          <input
-            type="number"
+          <NumberInput
             value={rate}
             step="0.1"
             min="0.1"
             max="30"
-            onChange={e => setRate(Number(e.target.value))}
+            onChange={setRate}
             className="input w-full"
           />
         </div>

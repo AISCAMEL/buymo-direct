@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { checkListing, medianFor, type CheckInput, type MarketRow } from '@/lib/listing-check';
+import { withTimeout } from '@/lib/with-timeout';
 import { generateWithClaude, isAiEnabled } from '@/lib/ai';
 
 export const dynamic = 'force-dynamic';
@@ -37,8 +38,9 @@ export async function POST(req: NextRequest) {
 
   let polished: string | null = null;
   if (body.polish && body.description && body.description.trim().length >= 10 && isAiEnabled()) {
+    // 文章の案は間に合うときだけ。遅いときも点検の結果は必ず返す（出品の保存を待たせない）
     try {
-      const out = (await generateWithClaude(body.description, POLISH_SYSTEM, undefined, 1200)).trim();
+      const out = (await withTimeout(() => generateWithClaude(body.description!, POLISH_SYSTEM, undefined, 1200), 10_000, 'polish timeout')).trim();
       if (out && out !== body.description.trim()) polished = out;
     } catch {
       polished = null;

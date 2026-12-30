@@ -14,6 +14,7 @@ import { escrowFeeRuleLabel, campaignEndLabel } from '@/lib/escrow-fee';
 import { isKeiBody, titleServiceChoices, titleServiceFee, titleServiceLabel, type TitleService } from '@/lib/title-service';
 import { PurchaseRoles } from '@/components/PurchaseRoles';
 import { formatYen } from '@/lib/format';
+import { NumberInput } from '@/components/NumberInput';
 
 type Vehicle = { year?: number | null; mileageKm?: number | null; maker?: string | null; bodyType?: string | null; prefecture?: string | null };
 type PayMode = 'cash' | 'loan';
@@ -227,8 +228,8 @@ export function PriceBreakdown({ price, vehicle, pricing = PRICING_DEFAULTS, lis
                 </label>
                 <label className="block">
                   <span className="mb-0.5 block text-[11px] font-bold text-slate-500">年率（%）<span className="font-normal text-slate-400">最低{LOAN_APR_FROM}</span></span>
-                  <input type="number" inputMode="decimal" min={LOAN_APR_FROM} step={0.1} className="input" value={apr}
-                    onChange={(e) => setApr(Number(e.target.value))}
+                  <NumberInput inputMode="decimal" min={LOAN_APR_FROM} step={0.1} className="input" value={apr}
+                    onChange={setApr}
                     onBlur={(e) => setApr(Math.max(LOAN_APR_FROM, Number(e.target.value) || LOAN_APR_FROM))} />
                 </label>
               </div>

@@ -2,6 +2,7 @@
 // サーバーへは何も送らない。出品が完了したら消す。写真は縮小・EXIF除去済みのJPEGで持つ。
 
 import { parseDraft, type PhotoDraft } from '@/lib/photo-flow';
+import { withTimeout } from '@/lib/with-timeout';
 
 const DB_NAME = 'buymo-listing-draft';
 const STORE = 'photo-drafts';
@@ -23,7 +24,14 @@ function openDb(): Promise<IDBDatabase | null> {
   });
 }
 
-async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+// 端末の保存領域が応答しないことがある（スマホのブラウザで起きる）。待ち続けず、保存なしとして進む
+const WAIT_MS = 8000;
+
+function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>, ms = WAIT_MS): Promise<T | undefined> {
+  return withTimeout(() => runTx(mode, fn), ms, 'photo draft timeout').catch(() => undefined);
+}
+
+async function runTx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
   const db = await openDb();
   if (!db) return undefined;
   try {
@@ -55,5 +63,5 @@ export async function savePhotoDraft(key: string, draft: PhotoDraft): Promise<bo
 }
 
 export async function clearPhotoDraft(key: string): Promise<void> {
-  await run('readwrite', (s) => s.delete(key));
+  await run('readwrite', (s) => s.delete(key), 3000);
 }

@@ -11,6 +11,7 @@ import {
   IMPORT_CLASSES, IMPORT_DISPLACEMENTS, IMPORT_CLASS_TABLE, importWarrantyFee, importAgeTier,
   type ImportClass, type ImportDispKey,
 } from '@/lib/warranty-import';
+import { NumberInput } from '@/components/NumberInput';
 
 const TAX = 1.1;
 type Kind = 'domestic' | 'import';
@@ -72,13 +73,13 @@ export function WarrantySimulator({ adjustPercent }: { adjustPercent: number }) 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-slate-600">年式（初度登録年）</span>
-            <input type="number" min={1990} max={now} value={year} onChange={(e) => setYear(Number(e.target.value))} className="input h-9 text-sm" />
+            <NumberInput min={1990} max={now} value={year} onChange={setYear} className="input h-9 text-sm" />
             <span className="mt-0.5 block text-[11px] text-slate-400">経過 約{Math.max(0, now - year)}年</span>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-slate-600">走行距離</span>
             <div className="flex items-center gap-1">
-              <input type="number" min={0} step={0.5} value={mileageMan} onChange={(e) => setMileageMan(Math.max(0, Number(e.target.value)))} className="input h-9 text-sm" />
+              <NumberInput min={0} step={0.5} value={mileageMan} onChange={(v) => setMileageMan(Math.max(0, v))} className="input h-9 text-sm" />
               <span className="text-xs text-slate-400">万km</span>
             </div>
             <span className="mt-0.5 block text-[11px] text-slate-400">{formatYen(mileageKm).replace('¥', '')} km</span>

@@ -19,6 +19,7 @@ import { guideIndex } from '@/lib/photo-guide';
 import { DRAFT_VERSION, initialFlow, missingRequired, type SlotStatus, type DraftPhoto } from '@/lib/photo-flow';
 import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '@/lib/photo-draft';
 import { PhotoStepFlow, type FlowNav } from '@/components/listing-photos/PhotoStepFlow';
+import { newUuid, TimeoutError, withTimeout } from '@/lib/with-timeout';
 import { maskContacts } from '@/lib/moderation';
 import { LEVEL_LABEL, type CheckFinding, type CheckLevel } from '@/lib/listing-check';
 import { VideoUploadField, videoDraftStorageKey, clearVideoDraft } from '@/components/listing-video/VideoUploadField';
@@ -26,11 +27,22 @@ import { ownVideoPath, resolveVideoUrl, VIDEO_BUCKET } from '@/lib/listing-video
 
 const CURRENT_YEAR = new Date().getFullYear();
 const OTHER_MODEL = '__other';
+// 応答がないときに待つ上限。超えたら理由を出して、保存ボタンを押せる状態に戻す
+const CHECK_WAIT_MS = 15_000;
+const SAVE_WAIT_MS = 30_000;
+const PHOTO_WAIT_MS = 60_000;
+const SAVE_TIMEOUT = '通信の応答がありません。入力内容は残っています。電波のよい場所で、もう一度保存ボタンを押してください。';
 const STORAGE_MARKER = '/listing-images/';
 
 function pathFromUrl(url: string): string | null {
   const i = url.indexOf(STORAGE_MARKER);
   return i >= 0 ? url.slice(i + STORAGE_MARKER.length) : null;
+}
+
+function withoutDealMethod<T extends { deal_method?: string }>(fields: T): Omit<T, 'deal_method'> {
+  const { deal_method: _d, ...rest } = fields;
+  void _d;
+  return rest;
 }
 
 function numOrNull(v: FormDataEntryValue | null): number | null {
@@ -102,8 +114,8 @@ export function ListingForm({
   const [price, setPrice] = useState<number | null>(listing?.price ?? (wizardAiMin && wizardAiMax ? Math.round((wizardAiMin + wizardAiMax) / 2) : initial?.price ?? null));
   const [maker, setMaker] = useState(listing?.maker ?? wizardMaker);
   const [modelVal, setModelVal] = useState(listing?.model ?? wizardModel);
-  const [year, setYear] = useState(listing?.year ?? wizardYear ?? CURRENT_YEAR - 3);
-  const [mileageKm, setMileageKm] = useState(listing?.mileage_km ?? wizardMileage ?? 0);
+  const [year, setYear] = useState<number | null>(listing?.year ?? (wizardYear || null));
+  const [mileageKm, setMileageKm] = useState<number | null>(listing?.mileage_km ?? (wizardMileage || null));
   // 出品は選択なし。出品後は購入希望者とチャットで自分でやり取り（手数料0円）。
   const [listingType] = useState<'direct' | 'proxy'>(listing?.listing_type ?? wizardType);
   const [description, setDescription] = useState(listing?.description ?? initial?.description ?? '');
@@ -140,6 +152,10 @@ export function ListingForm({
   const draftBuffers = useRef(new WeakMap<File, Promise<ArrayBuffer>>());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [savedHref, setSavedHref] = useState<string | null>(null);
+  // 新規出品のID。通信が途切れて保存し直しても、同じ出品として扱う（二重に作らない）
+  const newIdRef = useRef<string | null>(null);
   // 動画：新規出品はアップロード済みの動画URLをこの端末に下書き保存（再読み込みで消えない）
   const videoDraftKey = !isEdit ? videoDraftStorageKey(userId, dealerId) : null;
   const [videoUploading, setVideoUploading] = useState(false);
@@ -349,9 +365,32 @@ export function ListingForm({
       setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
       return;
     }
-    setSubmitting(true);
-    const supabase = createClient();
     const fd = new FormData(e.currentTarget);
+    setSubmitting(true);
+    // どこで失敗しても理由を出し、保存ボタンを押せる状態に戻す（車のページへ移るときだけ、そのまま待つ）
+    let leaving = false;
+    try {
+      leaving = await save(fd);
+    } catch (err) {
+      // Supabase の PostgrestError は Error インスタンスではないため、
+      // message/details/hint/code を拾って原因が分かるように表示する。
+      const e = (err ?? {}) as { message?: string; details?: string; hint?: string; code?: string };
+      const msg = e.message || (err instanceof Error ? err.message : '');
+      const extra = [e.details, e.hint, e.code].filter(Boolean).join(' / ');
+      setError(msg ? `保存に失敗しました：${msg}${extra ? `（${extra}）` : ''}` : '保存に失敗しました（原因不明）');
+      // eslint-disable-next-line no-console
+      console.error('[listing save failed]', err);
+      // 画面下の固定メニューに隠れないよう、理由が見える位置まで動かす
+      setTimeout(() => document.getElementById('listing-error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    } finally {
+      setProgress(null);
+      if (!leaving) setSubmitting(false);
+    }
+  }
+
+  /** 保存する。別のページへ移るときは true、この画面に残るとき（点検の結果を見せるとき）は false。 */
+  async function save(fd: FormData): Promise<boolean> {
+    const supabase = createClient();
 
     const expiresVal = String(fd.get('expires_at') || '');
     const fields = {
@@ -402,18 +441,21 @@ export function ListingForm({
     let hold = false;
     if (!checkedRef.current) {
       try {
-        const res = await fetch('/api/listings/check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...fields, id: listing?.id, imageCount: images.length, polish: true }),
-        });
-        if (res.ok) {
-          const r = (await res.json()) as { findings: CheckFinding[]; polished: string | null };
+        setProgress('内容を点検中…');
+        const r = await withTimeout(async (signal) => {
+          const res = await fetch('/api/listings/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...fields, id: listing?.id, imageCount: images.length, polish: true }),
+            signal,
+          });
+          return res.ok ? ((await res.json()) as { findings: CheckFinding[]; polished: string | null }) : null;
+        }, CHECK_WAIT_MS, 'check timeout');
+        if (r) {
           if (r.findings.length > 0 || r.polished) {
             setCheck({ findings: r.findings, polished: r.polished });
-            setSubmitting(false);
             setTimeout(() => document.getElementById('ai-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-            return;
+            return false;
           }
         }
       } catch {
@@ -423,147 +465,160 @@ export function ListingForm({
       hold = !!check?.findings.some((f) => f.level === 'block');
     }
     checkedRef.current = false;
+    setProgress(null);
     // 表記：連絡先は自動で伏せ字に
     fields.title = maskContacts(fields.title);
     if (fields.description) fields.description = maskContacts(fields.description);
     if (fields.owner_comment) fields.owner_comment = maskContacts(fields.owner_comment);
 
-    try {
-      let listingId = listing?.id;
+    let listingId = listing?.id;
 
-      if (isEdit) {
-        let { error: upErr } = await supabase
+    if (isEdit) {
+      const update = (values: Partial<typeof fields>) =>
+        withTimeout((signal) => supabase
           .from('listings')
-          .update(hold ? { ...fields, status: 'draft' } : fields)
+          .update(hold ? { ...values, status: 'draft' } : values)
           .eq('id', listingId!)
-          .eq('seller_id', userId);
-        if (upErr && /deal_method/.test(upErr.message ?? '')) {
-          // 「取引の方法」の列が未導入の環境でも保存できるように
-          const { deal_method: _d, ...rest } = fields as typeof fields & { deal_method?: string };
-          void _d;
-          ({ error: upErr } = await supabase.from('listings').update(hold ? { ...rest, status: 'draft' } : rest).eq('id', listingId!).eq('seller_id', userId));
-        }
-        if (upErr) throw upErr;
+          .eq('seller_id', userId)
+          .abortSignal(signal), SAVE_WAIT_MS, SAVE_TIMEOUT);
+      let { error: upErr } = await update(fields);
+      if (upErr && /deal_method/.test(upErr.message ?? '')) {
+        // 「取引の方法」の列が未導入の環境でも保存できるように
+        ({ error: upErr } = await update(withoutDealMethod(fields)));
+      }
+      if (upErr) throw upErr;
 
-        // 削除対象の既存画像を DB / Storage から消す
-        if (removedIds.length > 0) {
-          await supabase.from('listing_images').delete().in('id', removedIds);
-          const paths = removedIds
-            .map((id) => {
-              const img = existingImages.find((x) => x.id === id);
-              return img ? pathFromUrl(img.url) : null;
-            })
-            .filter((p): p is string => !!p);
-          if (paths.length > 0) await supabase.storage.from('listing-images').remove(paths);
-        }
-      } else {
-        let { data: created, error: insErr } = await supabase
+      // 削除対象の既存画像を DB / Storage から消す
+      if (removedIds.length > 0) {
+        await withTimeout((signal) => supabase.from('listing_images').delete().in('id', removedIds).abortSignal(signal), SAVE_WAIT_MS, SAVE_TIMEOUT);
+        const paths = removedIds
+          .map((id) => {
+            const img = existingImages.find((x) => x.id === id);
+            return img ? pathFromUrl(img.url) : null;
+          })
+          .filter((p): p is string => !!p);
+        if (paths.length > 0) await withTimeout(() => supabase.storage.from('listing-images').remove(paths), SAVE_WAIT_MS, SAVE_TIMEOUT).catch(() => {});
+      }
+    } else {
+      const newId = (newIdRef.current ??= newUuid());
+      const row = { seller_id: userId, status: hold ? 'draft' : 'active' };
+      const insert = (values: Partial<typeof fields>) =>
+        withTimeout((signal) => supabase.from('listings').insert({ id: newId, ...row, ...values }).abortSignal(signal), SAVE_WAIT_MS, SAVE_TIMEOUT);
+      let values: Partial<typeof fields> = fields;
+      let { error: insErr } = await insert(values);
+      if (insErr && /deal_method/.test(insErr.message ?? '')) {
+        values = withoutDealMethod(fields);
+        ({ error: insErr } = await insert(values));
+      }
+      if (insErr?.code === '23505' && /listings_pkey/.test(insErr.message ?? '')) {
+        // 前回の保存が、応答だけ届かずに済んでいた。同じ出品を、いまの入力内容に合わせる
+        ({ error: insErr } = await withTimeout((signal) => supabase
           .from('listings')
-          .insert({ seller_id: userId, status: hold ? 'draft' : 'active', ...fields })
-          .select('id')
-          .single();
-        if (insErr && /deal_method/.test(insErr.message ?? '')) {
-          const { deal_method: _d, ...rest } = fields as typeof fields & { deal_method?: string };
-          void _d;
-          ({ data: created, error: insErr } = await supabase.from('listings').insert({ seller_id: userId, status: hold ? 'draft' : 'active', ...rest }).select('id').single());
-        }
-        if (insErr || !created) throw insErr ?? new Error('出品の作成に失敗しました');
-        listingId = created.id;
-        // フォロワーに通知（fire-and-forget）。本部確認中は公開しないので通知しない。
-        if (!hold) fetch('/api/notify/new-listing', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ listingId }),
-        }).catch(() => {});
+          .update({ ...row, ...values })
+          .eq('id', newId)
+          .eq('seller_id', userId)
+          .abortSignal(signal), SAVE_WAIT_MS, SAVE_TIMEOUT));
       }
+      if (insErr) throw insErr;
+      listingId = newId;
+      // フォロワーに通知（fire-and-forget）。本部確認中は公開しないので通知しない。
+      if (!hold) fetch('/api/notify/new-listing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listingId }),
+      }).catch(() => {});
+    }
 
-      // ガイド順（フロント→リア→…→その他）に並べて保存。
-      // 既存は sort_order / caption を更新、新規はアップロード後に INSERT。
-      // 出品本体はこの時点で作成済み。画像の保存で個別に失敗しても、
-      // 出品そのものを「失敗」にしない（査定からの引き継ぎ画像など）。失敗は件数だけ記録。
-      const ordered = [...images].sort((a, b) => guideIndex(a.caption) - guideIndex(b.caption));
-      let imageErrors = 0;
-      for (let sortOrder = 0; sortOrder < ordered.length; sortOrder++) {
-        const img = ordered[sortOrder];
-        try {
-          if (img.dbId) {
-            const { error: imgErr } = await supabase
-              .from('listing_images')
-              .update({ sort_order: sortOrder, caption: img.caption ?? null })
-              .eq('id', img.dbId);
-            if (imgErr) throw imgErr;
-          } else if (img.file) {
-            const file = await compressImage(img.file);
-            const path = `${userId}/${listingId}/${Date.now()}-${sortOrder}.jpg`;
-            const { error: stErr } = await supabase.storage
-              .from('listing-images')
-              .upload(path, file, { cacheControl: '3600', upsert: false, contentType: 'image/jpeg' });
-            if (stErr) throw stErr;
-            const { data: pub } = supabase.storage.from('listing-images').getPublicUrl(path);
-            const { error: imgErr } = await supabase.from('listing_images').insert({
-              listing_id: listingId,
-              url: pub.publicUrl,
-              sort_order: sortOrder,
-              caption: img.caption ?? null,
-            });
-            if (imgErr) throw imgErr;
-          } else if (img.carried && img.url) {
-            // 査定から引き継いだ既存URLはそのまま登録（再アップロード不要）
-            const { error: imgErr } = await supabase.from('listing_images').insert({
-              listing_id: listingId,
-              url: img.url,
-              sort_order: sortOrder,
-              caption: img.caption ?? null,
-            });
-            if (imgErr) throw imgErr;
-          }
-        } catch (imgErr) {
-          imageErrors += 1;
-          // eslint-disable-next-line no-console
-          console.error('[listing image save failed]', imgErr);
-        }
-      }
-      if (imageErrors > 0) {
+    // ガイド順（フロント→リア→…→その他）に並べて保存。
+    // 既存は sort_order / caption を更新、新規はアップロード後に INSERT。
+    // 出品本体はこの時点で作成済み。画像の保存で個別に失敗しても、
+    // 出品そのものを「失敗」にしない（査定からの引き継ぎ画像など）。失敗は件数だけ記録。
+    const ordered = [...images].sort((a, b) => guideIndex(a.caption) - guideIndex(b.caption));
+    let imageErrors = 0;
+    for (let sortOrder = 0; sortOrder < ordered.length; sortOrder++) {
+      setProgress(`写真を保存中… ${sortOrder + 1}/${ordered.length}枚`);
+      try {
+        await withTimeout((signal) => saveImage(ordered[sortOrder], sortOrder, signal), PHOTO_WAIT_MS, 'photo timeout');
+      } catch (imgErr) {
         // eslint-disable-next-line no-console
-        console.warn(`[listing] ${imageErrors} image(s) failed to save; listing was created`);
+        console.error('[listing image save failed]', imgErr);
+        if (imgErr instanceof TimeoutError) {
+          // 通信が止まっている。残りも1枚ずつ待たせず、編集画面で追加してもらう
+          imageErrors += ordered.length - sortOrder;
+          break;
+        }
+        imageErrors += 1;
       }
+    }
+    setProgress(null);
 
-      // 査定から作成した場合は、その査定を「出品済み」に紐付け（ベストエフォート）
-      if (fromAppraisalId && !isEdit && listingId) {
-        fetch('/api/appraisal/convert', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ appraisalId: fromAppraisalId, listingId }),
-        }).catch(() => {});
-      }
-
-      if (draftKey) await clearPhotoDraft(draftKey).catch(() => {});
-      clearVideoDraft(videoDraftKey);
-      // 編集で動画を差し替え・削除したら、前にアップロードしていた動画ファイルを消す（本人のものだけ）
-      const oldVideoPath = isEdit ? ownVideoPath(listing?.video_url, userId) : null;
-      if (oldVideoPath && fields.video_url !== listing?.video_url) {
-        await supabase.storage.from(VIDEO_BUCKET).remove([oldVideoPath]).catch(() => {});
-      }
-      if (imageErrors > 0) {
-        // 出品は保存済み。編集画面を開き直して、足りない写真を追加してもらう
-        // （この画面のまま送り直すと写真や出品が二重になるため、読み込み直す）
-        window.location.assign(`/listings/${listingId}/edit?photo_failed=${imageErrors}${hold ? '&held=1' : ''}`);
+    async function saveImage(img: ImageItem, sortOrder: number, signal: AbortSignal) {
+      if (img.dbId) {
+        const { error: imgErr } = await supabase
+          .from('listing_images')
+          .update({ sort_order: sortOrder, caption: img.caption ?? null })
+          .eq('id', img.dbId)
+          .abortSignal(signal);
+        if (imgErr) throw imgErr;
         return;
       }
-      router.push(hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`);
-      router.refresh();
-    } catch (err) {
-      // Supabase の PostgrestError は Error インスタンスではないため、
-      // message/details/hint/code を拾って原因が分かるように表示する。
-      const e = (err ?? {}) as { message?: string; details?: string; hint?: string; code?: string };
-      const msg = e.message || (err instanceof Error ? err.message : '');
-      const extra = [e.details, e.hint, e.code].filter(Boolean).join(' / ');
-      setError(msg ? `保存に失敗しました：${msg}${extra ? `（${extra}）` : ''}` : '保存に失敗しました（原因不明）');
-      // eslint-disable-next-line no-console
-      console.error('[listing save failed]', err);
-      setSubmitting(false);
+      let url = img.url; // 査定から引き継いだ既存URLはそのまま登録（再アップロード不要）
+      if (img.file) {
+        const file = await compressImage(img.file);
+        const path = `${userId}/${listingId}/${Date.now()}-${sortOrder}.jpg`;
+        const { error: stErr } = await supabase.storage
+          .from('listing-images')
+          .upload(path, file, { cacheControl: '3600', upsert: false, contentType: 'image/jpeg' });
+        if (stErr) throw stErr;
+        url = supabase.storage.from('listing-images').getPublicUrl(path).data.publicUrl;
+      } else if (!img.carried || !url) {
+        return;
+      }
+      signal.throwIfAborted(); // 時間切れのあとに届いた写真は登録しない（編集画面で足した写真と二重になるため）
+      const { error: imgErr } = await supabase
+        .from('listing_images')
+        .insert({ listing_id: listingId, url, sort_order: sortOrder, caption: img.caption ?? null })
+        .abortSignal(signal);
+      if (imgErr) throw imgErr;
     }
+
+    // 査定から作成した場合は、その査定を「出品済み」に紐付け（ベストエフォート）
+    if (fromAppraisalId && !isEdit && listingId) {
+      fetch('/api/appraisal/convert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appraisalId: fromAppraisalId, listingId }),
+      }).catch(() => {});
+    }
+
+    if (draftKey) await clearPhotoDraft(draftKey).catch(() => {});
+    clearVideoDraft(videoDraftKey);
+    // 編集で動画を差し替え・削除したら、前にアップロードしていた動画ファイルを消す（本人のものだけ）
+    const oldVideoPath = isEdit ? ownVideoPath(listing?.video_url, userId) : null;
+    if (oldVideoPath && fields.video_url !== listing?.video_url) {
+      await withTimeout(() => supabase.storage.from(VIDEO_BUCKET).remove([oldVideoPath]), 10_000, 'video remove timeout').catch(() => {});
+    }
+    if (imageErrors > 0) {
+      // 出品は保存済み。編集画面を開き直して、足りない写真を追加してもらう
+      // （この画面のまま送り直すと写真や出品が二重になるため、読み込み直す）
+      const href = `/listings/${listingId}/edit?photo_failed=${imageErrors}${hold ? '&held=1' : ''}`;
+      setSavedHref(href);
+      window.location.assign(href);
+      return true;
+    }
+    const href = hold ? '/dashboard/listings?held=1' : `/listings/${listingId}`;
+    setSavedHref(href);
+    router.push(href);
+    router.refresh();
+    return true;
   }
+
+  // 保存が済んだのに画面が切り替わらないときは、読み込み直して開く（切り替われば、この画面ごと消えて動かない）
+  useEffect(() => {
+    if (!savedHref) return;
+    const t = setTimeout(() => window.location.assign(savedHref), 8000);
+    return () => clearTimeout(t);
+  }, [savedHref]);
 
   // いまの値（以前の一覧で登録したメーカー・車種）は一覧になくても選択肢に残す
   const makers = formMakers(maker);
@@ -749,28 +804,32 @@ export function ListingForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="label">年式 *</label>
-            <input
+            <YenInput
               name="year"
-              type="number"
+              noun="年式"
+              unit="年"
+              grouping={false}
               required
               min={1980}
               max={CURRENT_YEAR}
               value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="input"
+              onChange={setYear}
+              placeholder="例：2014"
+              aria-label="年式（西暦）"
             />
           </div>
           <div>
             <label className="label">走行距離(km) *</label>
-            <input
+            <YenInput
               name="mileage_km"
-              type="number"
+              noun="走行距離"
+              unit="km"
               required
               min={0}
               value={mileageKm}
-              onChange={(e) => setMileageKm(Number(e.target.value))}
-              className="input"
-              placeholder="50000"
+              onChange={setMileageKm}
+              placeholder="例：50,000"
+              aria-label="走行距離（km）"
             />
           </div>
           <div>
@@ -927,8 +986,8 @@ export function ListingForm({
             <AiDescriptionButton
               maker={maker}
               model={modelVal}
-              year={year}
-              mileage_km={mileageKm}
+              year={year ?? undefined}
+              mileage_km={mileageKm ?? undefined}
               condition="普通"
               currentText={description}
               onGenerated={(s) => setDescription(s)}
@@ -1041,7 +1100,14 @@ export function ListingForm({
         />
       )}
 
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+      {savedHref && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-700">
+          保存しました。ページを開いています…{' '}
+          <a href={savedHref} className="underline">開かないときはこちら</a>
+        </p>
+      )}
+
+      {error && <p id="listing-error" role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
 
       <div className="flex justify-end gap-3">
         <button type="button" onClick={() => router.back()} className="btn-outline">
@@ -1049,7 +1115,7 @@ export function ListingForm({
         </button>
         <button type="submit" disabled={submitting || videoUploading} className="btn-accent px-8">
           {(submitting || videoUploading) && <Loader2 className="h-4 w-4 animate-spin" />}
-          {submitting ? '保存中…' : videoUploading ? '動画をアップロード中…' : isEdit ? '変更を保存する' : 'この内容で出品する'}
+          {savedHref ? '保存しました' : submitting ? progress ?? '保存中…' : videoUploading ? '動画をアップロード中…' : isEdit ? '変更を保存する' : 'この内容で出品する'}
         </button>
       </div>
     </form>

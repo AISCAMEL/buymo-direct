@@ -4,6 +4,7 @@ import { YenInput, yenInputsOk } from '@/components/YenInput';
 import { useMemo, useState } from 'react';
 import { Save, Loader2, CheckCircle2, FlaskConical, RotateCcw } from 'lucide-react';
 import type { ValuationAiSettings } from '@/lib/valuation-ai';
+import { NumberInput } from '@/components/NumberInput';
 
 const MAKERS = ['トヨタ', 'レクサス', '日産', 'ホンダ', 'マツダ', 'スバル', 'スズキ', 'ダイハツ', '三菱', '輸入車', 'その他'];
 const man = (n?: number | null) => (n == null ? '—' : `${Math.round(n / 10000).toLocaleString('ja-JP')}万円`);
@@ -26,7 +27,7 @@ function Num({ label, value, onChange, step = 1, suffix, help }: { label: string
     <label className="block text-sm">
       <span className="font-bold text-navy-800">{label}</span>
       <span className="mt-1 flex items-center gap-2">
-        <input type="number" step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="input w-full" />
+        <NumberInput step={step} value={value} onChange={onChange} className="input w-full" />
         {suffix && <span className="shrink-0 text-xs text-slate-500">{suffix}</span>}
       </span>
       {help && <span className="mt-1 block text-xs text-slate-500">{help}</span>}
@@ -155,8 +156,8 @@ export function AdminValuationAI({ initial, defaults, aiOn }: { initial: Valuati
             <label className="text-sm"><span className="font-bold">価格表の区分</span><select className="input mt-1 w-full" value={t.maker} onChange={(e) => setT({ ...t, maker: e.target.value })}>{MAKERS.map((m) => <option key={m}>{m}</option>)}</select></label>
             <label className="text-sm"><span className="font-bold">メーカー名（輸入車・その他のとき）</span><input className="input mt-1 w-full" value={t.makerLabel} onChange={(e) => setT({ ...t, makerLabel: e.target.value })} placeholder="例：BMW" /></label>
             <label className="text-sm"><span className="font-bold">車種</span><input className="input mt-1 w-full" value={t.model} onChange={(e) => setT({ ...t, model: e.target.value })} /></label>
-            <label className="text-sm"><span className="font-bold">年式</span><input type="number" className="input mt-1 w-full" value={t.year} onChange={(e) => setT({ ...t, year: Number(e.target.value) })} /></label>
-            <label className="text-sm"><span className="font-bold">走行距離（km）</span><input type="number" step={1000} className="input mt-1 w-full" value={t.mileageKm} onChange={(e) => setT({ ...t, mileageKm: Number(e.target.value) })} /></label>
+            <label className="text-sm"><span className="font-bold">年式</span><NumberInput className="input mt-1 w-full" value={t.year} onChange={(v) => setT({ ...t, year: v })} /></label>
+            <label className="text-sm"><span className="font-bold">走行距離（km）</span><NumberInput step={1000} className="input mt-1 w-full" value={t.mileageKm} onChange={(v) => setT({ ...t, mileageKm: v })} /></label>
             <label className="text-sm"><span className="font-bold">状態</span><select className="input mt-1 w-full" value={t.condition} onChange={(e) => setT({ ...t, condition: e.target.value })}><option value="excellent">とても良い</option><option value="good">普通</option><option value="fair">傷・不具合あり</option></select></label>
             <label className="text-sm"><span className="font-bold">修復歴</span><select className="input mt-1 w-full" value={t.accident} onChange={(e) => setT({ ...t, accident: e.target.value })}><option value="none">なし</option><option value="repaired">あり</option></select></label>
           </div>

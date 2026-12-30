@@ -17,6 +17,10 @@ type Props = {
   required?: boolean;
   disabled?: boolean;
   unit?: string;
+  /** 理由の文言に使う呼び名（年式・走行距離など、金額以外で使うとき） */
+  noun?: string;
+  /** false ならカンマで区切らない（年式など） */
+  grouping?: boolean;
   placeholder?: string;
   className?: string;
   wrapClassName?: string;
@@ -24,15 +28,17 @@ type Props = {
   'aria-label'?: string;
 };
 
-const show = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '' : formatYenInput(v));
+const ungroup = (s: string) => (/^-?[\d,]+$/.test(s) ? s.replace(/,/g, '') : s);
 
 /**
  * 金額の入力欄。1円単位・カンマ区切りで表示し、カンマ付きの貼り付けや全角数字も受け付ける。
  * 使えない金額は、ブラウザ標準の吹き出しではなく、欄のすぐ下に理由を出して送信を止める。
  */
 export function YenInput({
-  name, id, value, onChange, defaultValue, min = 0, max = YEN_MAX, required = false, disabled, unit = '円', placeholder, className = 'input', wrapClassName = '', style, 'aria-label': ariaLabel,
+  name, id, value, onChange, defaultValue, min = 0, max = YEN_MAX, required = false, disabled, unit = '円', noun = '金額', grouping = true, placeholder, className = 'input', wrapClassName = '', style, 'aria-label': ariaLabel,
 }: Props) {
+  const format = (raw: string) => (grouping ? formatYenInput(raw) : ungroup(formatYenInput(raw)));
+  const show = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '' : format(String(v)));
   const controlled = value !== undefined;
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
@@ -40,7 +46,7 @@ export function YenInput({
   const errId = useId();
   const [text, setText] = useState(() => show(controlled ? value : defaultValue));
   const [touched, setTouched] = useState(false);
-  const r = checkYen(text, { min, max, required, unit });
+  const r = checkYen(text, { min, max, required, unit, noun, grouping });
   // 打っている途中でも分かる間違い（文字・上限超え）はすぐ、それ以外（未入力・下限）は入力を終えるか送信したときに出す
   const error = !r.ok && (touched || r.reason === 'format' || r.reason === 'decimal' || r.reason === 'max') ? r.message : null;
 
@@ -81,11 +87,11 @@ export function YenInput({
 
   function update(raw: string, pos: number | null, composing: boolean) {
     edited.current = true;
-    const next = composing ? raw : formatYenInput(raw);
+    const next = composing ? raw : format(raw);
     caret.current = !composing && next !== raw && pos != null ? formatYenInput(raw.slice(0, pos)).replace(/,/g, '').length : null;
     setText(next);
     if (composing) return;
-    const c = checkYen(next, { min, max, unit });
+    const c = checkYen(next, { min, max, unit, noun, grouping });
     onChange?.(c.ok ? c.value : null, c.ok);
   }
 
