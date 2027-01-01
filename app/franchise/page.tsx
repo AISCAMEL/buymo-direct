@@ -8,6 +8,7 @@ import { getPricingConfig } from '@/lib/settings';
 import { escrowFeeRuleOf } from '@/lib/pricing-config';
 import { escrowFeeRuleLabel } from '@/lib/escrow-fee';
 import { formatYen } from '@/lib/format';
+import { OPERATOR } from '@/lib/operator';
 import { FranchiseCosts } from '@/components/FranchiseCosts';
 import { FranchiseApplyForm } from '@/components/FranchiseApplyForm';
 import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL, computeFranchiseFee, readFranchiseBilling } from '@/lib/franchise';
@@ -70,7 +71,7 @@ export default async function FranchisePage() {
     { t: '研修（加盟店アカデミー）', d: '動画と確認テストで、集客・査定・販売の型を学べます。' },
     { t: '査定チェックシート', d: '実車確認の見落としを防ぐ、印刷して使えるチェックリストを提供します。' },
     { t: '加盟店ダッシュボード', d: '案件・メッセージ・手数料の見込みと請求予定を1か所で確認できます。' },
-    { t: '本部サポート窓口', d: '操作や手続きで分からない点は本部へお問い合わせいただけます（対応時間：平日 10:00〜17:00）。' },
+    { t: '本部サポート窓口', d: `操作や手続きで分からない点は本部へお問い合わせいただけます（対応時間：${OPERATOR.dealerSupportHours}）。時間外は、サイトのチャットボットと加盟店専用のチャットボットをご利用ください。どうしても緊急の場合は、指定の電話番号でお受けします。` },
     { t: '買取保証の仕組み', d: '本部が査定額を確定した案件のみ対象です。上限は保証買取価格の範囲内です。' },
   ];
 

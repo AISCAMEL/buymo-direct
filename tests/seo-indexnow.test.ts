@@ -19,9 +19,11 @@ test('IndexNow：public のキーファイルとスクリプトのキーが同�
   assert.equal(buildPayload(['x']).keyLocation, `${SITE_BASE}/${KEY}.txt`);
 });
 
-test('IndexNow：buymo.me の URL だけを重複なしで送る', () => {
+test('IndexNow：ホストごとに、そのホストの URL だけを重複なしで送る', () => {
   const xml = '<urlset><url><loc>https://buymo.me</loc></url><url><loc>https://buymo.me/</loc></url><url><loc> https://buymo.me/a?x=1&amp;y=2 </loc></url><url><loc>https://kaitori.buymo.me/</loc></url></urlset>';
   assert.deepEqual(urlsFromSitemap(xml), ['https://buymo.me/', 'https://buymo.me/a?x=1&y=2']);
+  assert.deepEqual(urlsFromSitemap(xml, 'kaitori.buymo.me'), ['https://kaitori.buymo.me/']);
+  assert.equal(buildPayload(['x'], 'kaitori.buymo.me').keyLocation, `https://kaitori.buymo.me/${KEY}.txt`);
   assert.deepEqual(onlyOwnHost(['/fc', 'https://example.com/']), ['https://buymo.me/fc']);
 });
 

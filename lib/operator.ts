@@ -25,6 +25,10 @@ export const OPERATOR = {
   email: 'kaitori@buymo.me',
   /** 営業時間 */
   businessHours: '査定はオンラインで24時間・365日受付',
+  /** 本店に来店できる時間（曜日・定休日は未確認なので、構造化データの営業時間には入れない） */
+  visitHours: '10:00〜18:00',
+  /** 加盟店向けの本部サポート窓口の対応時間 */
+  dealerSupportHours: '平日 10:00〜18:00',
   /** 定休日 */
   closedDays: '年中無休（365日・24時間受付）',
   /** 事業内容 */

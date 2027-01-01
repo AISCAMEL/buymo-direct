@@ -50,3 +50,10 @@ test('*.vercel.app は noindex、本番ドメインには付けない', async ()
   assert.ok(host.test('buymo-direct.vercel.app'));
   for (const h of ['buymo.me', 'www.buymo.me', 'kaitori.buymo.me', 'haisha.buymo.me']) assert.ok(!host.test(h), h);
 });
+
+test('来店は10:00〜18:00、加盟店の本部サポートは平日10:00〜18:00にそろえる', () => {
+  assert.equal(OPERATOR.visitHours, '10:00〜18:00');
+  assert.equal(OPERATOR.dealerSupportHours, '平日 10:00〜18:00');
+  for (const f of files) assert.ok(!/10:00〜17:00/.test(read(f)), f);
+  for (const a of ['iwaki/', '']) assert.ok(read(`public/lp/kaitori/area/${a}index.html`).includes(OPERATOR.visitHours), a);
+});

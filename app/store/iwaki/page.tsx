@@ -47,7 +47,8 @@ export default function IwakiStorePage() {
     { icon: ShieldCheck, k: '古物商許可', v: OPERATOR.antiqueDealerLicense },
     { icon: Phone, k: '電話', v: `${PHONE_DISPLAY}（${PHONE_HOURS}）` },
     { icon: Mail, k: 'メール', v: OPERATOR.email },
-    { icon: Clock, k: '受付', v: OPERATOR.businessHours },
+    { icon: Clock, k: '来店受付', v: `${OPERATOR.visitHours}（行き違いを防ぐため、先にお電話かLINEでご連絡ください）` },
+    { icon: Clock, k: '査定受付', v: OPERATOR.businessHours },
   ];
 
   return (

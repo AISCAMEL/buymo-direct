@@ -5,6 +5,7 @@ import { requireDealer } from '@/lib/dealer';
 import { createServiceClient } from '@/lib/supabase/service';
 import { getPricingConfig } from '@/lib/settings';
 import { formatYen, formatDateTime } from '@/lib/format';
+import { OPERATOR } from '@/lib/operator';
 import { SupportAttachInput } from '@/components/SupportAttachInput';
 import { createSupportRequest, withdrawSupportRequest } from './actions';
 import { getDealerAcademy, isLocked } from '@/lib/academy-server';
@@ -47,6 +48,9 @@ export default async function DealerSupportPage({ searchParams }: { searchParams
         <h1 className="text-2xl font-black">本部サポート</h1>
         <p className="mt-1 text-sm text-slate-600">
           迷ったら本部に聞いてください。査定は本部がジャッジし（営業時間内は即答）、買取資金は立て替え、売り先はオークション代行かBUYMOダイレクトを用意しています。
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          対応時間は{OPERATOR.dealerSupportHours}です。時間外は、画面右下の「加盟店ヘルプAI」（加盟店専用のチャットボット）をご利用ください。どうしても緊急の場合は、本部指定の電話番号へご連絡ください。
         </p>
       </div>
 
