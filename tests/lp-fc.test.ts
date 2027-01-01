@@ -330,7 +330,7 @@ test('本番用：noindex・モック表示・モックへのリンクがない'
   for (const w of ['モック', 'mock', 'Mock', '確認用', '非公開', '送信されません', 'buymo-ad-lp']) {
     assert.equal(HTML.includes(w), false, `モック・確認用の表示が残っている: ${w}`);
   }
-  assert.ok(HTML.includes('<link rel="canonical" href="https://buymo.me/lp/fc">'));
+  assert.ok(HTML.includes('<link rel="canonical" href="https://buymo.me/fc">'), '検索の正規ページは /fc（/lp/fc は広告・資料請求用）');
   assert.ok(HTML.includes('<meta property="og:url" content="https://buymo.me/lp/fc">'));
   assert.match(HTML, /<title>バイモFC 加盟店募集｜[^<]+｜BUYMO<\/title>/);
   assert.ok(existsSync(path.join(PUBLIC, 'og-image.jpg')), 'OG画像が実在する');

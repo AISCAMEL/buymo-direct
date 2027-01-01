@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!g) return { title: '見つかりません' };
   const BASE = SITE_BASE;
   const isParts = g.cat === 'parts';
-  const title = isParts ? `${g.label}のオークション出品・入札｜BUYMO` : g.buybackOnly ? `${g.buyback}｜${g.label}` : `${g.buyback}・ダイレクト販売｜${g.label}`;
+  const title = isParts ? `${g.label}のオークション出品・入札｜BUYMO` : g.buybackOnly ? `${g.buyback}｜${g.label}` : `${g.label}の個人売買・ダイレクト販売｜出品・中古車をさがす`; // 「◯◯の買取」は kaitori.buymo.me が受け持つ
   return {
     title,
     description: isParts
@@ -98,7 +98,7 @@ export default async function GenrePage({ params }: { params: Params }) {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `${g.buyback}・ダイレクト販売`,
+            name: g.buybackOnly ? g.buyback : `${g.label}の個人売買・ダイレクト販売`,
             description: g.desc,
             url: `${BASE}/genre/${slug}`,
           }),
@@ -132,7 +132,7 @@ export default async function GenrePage({ params }: { params: Params }) {
           <div className="absolute inset-0 bg-gradient-to-r from-navy-900/85 to-navy-700/60" />
           <div className="relative px-6 py-12 text-white">
             <span className="mb-2 inline-block rounded-full bg-gold-500 px-3 py-1 text-xs font-black text-[#2E2408]">{isParts ? 'オークション形式' : '買取保証つき'}</span>
-            <h1 className="text-3xl font-black sm:text-4xl">{isParts ? `${g.label}のオークション` : g.buybackOnly ? `${g.label}の買取` : `${g.label}の買取・ダイレクト販売`}</h1>
+            <h1 className="text-3xl font-black sm:text-4xl">{isParts ? `${g.label}のオークション` : g.buybackOnly ? `${g.label}の買取` : `${g.label}の個人売買・ダイレクト販売`}</h1>
             <p className="mt-2 max-w-xl text-white/85">{g.desc}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {isParts ? (

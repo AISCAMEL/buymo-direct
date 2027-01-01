@@ -54,7 +54,7 @@ export default async function LineHome() {
   const isLineMember = !!user && (!!lineUserIdFromEmail(user.email) || !!(user.user_metadata as { line_user_id?: string } | undefined)?.line_user_id);
 
   const MAIN = [
-    { href: '/listings/valuation', icon: ClipboardCheck, title: '無料で買取査定', sub: '約3分の入力で、プロが買取価格をご提示', tone: 'accent' as const },
+    { href: '/listings/valuation', icon: ClipboardCheck, title: '無料で買取査定', sub: '約1分の入力で、買取額の目安が分かる', tone: 'accent' as const },
     { href: '/listings', icon: Search, title: '車を探す', sub: '個人売買・オーナーから直接買う', tone: 'white' as const },
     { href: '/sell', icon: PlusCircle, title: '車を出品する', sub: '個人売買・中間マージンなし', tone: 'white' as const },
   ];

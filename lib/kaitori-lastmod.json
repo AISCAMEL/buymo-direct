@@ -1,82 +1,82 @@
 {
   "": {
-    "hash": "51a8ea0b2483a0e8",
-    "date": "2026-12-28"
+    "hash": "2682a515f3612134",
+    "date": "2027-01-01"
   },
   "kei": {
-    "hash": "d2a122ac6364cdd3",
-    "date": "2026-12-09"
+    "hash": "08e8c20b04b8966a",
+    "date": "2027-01-01"
   },
   "keitora": {
-    "hash": "085aa4b3a56e26f9",
-    "date": "2026-12-28"
+    "hash": "7161d80347597cbe",
+    "date": "2027-01-01"
   },
   "hiace": {
-    "hash": "6d56f3666fa1ec3f",
-    "date": "2026-12-28"
+    "hash": "7a53373f16a501ee",
+    "date": "2027-01-01"
   },
   "truck": {
-    "hash": "b05e45b05b929f3a",
-    "date": "2026-12-28"
+    "hash": "bd808a4c284aacb5",
+    "date": "2027-01-01"
   },
   "minivan": {
-    "hash": "efe4cfa03445b415",
-    "date": "2026-12-09"
+    "hash": "2fea74ba554bf4da",
+    "date": "2027-01-01"
   },
   "suv": {
-    "hash": "be802c7f26e54d4a",
-    "date": "2026-12-09"
+    "hash": "2f541c8e8306de99",
+    "date": "2027-01-01"
   },
   "import": {
-    "hash": "37474e33861eda61",
-    "date": "2026-12-09"
+    "hash": "453269229b770a1a",
+    "date": "2027-01-01"
   },
   "jiko": {
-    "hash": "1ab6d1867efd4b43",
-    "date": "2026-12-09"
+    "hash": "95d0c8a955d258eb",
+    "date": "2027-01-01"
   },
   "shaken-gire": {
-    "hash": "05547d7f78292f0f",
-    "date": "2026-12-09"
+    "hash": "422f08b85d053aec",
+    "date": "2027-01-01"
   },
   "tasoukou": {
-    "hash": "84ffc4125c64f152",
-    "date": "2026-12-09"
+    "hash": "dc8a0aca3052786c",
+    "date": "2027-01-01"
   },
   "loan-chu": {
-    "hash": "0dac43a9888baee2",
-    "date": "2026-12-28"
+    "hash": "59cf8e550d1db5e0",
+    "date": "2027-01-01"
   },
   "kyusha": {
-    "hash": "21a9b934dbd3c5fa",
-    "date": "2026-12-28"
+    "hash": "a09c9e379c5f5911",
+    "date": "2027-01-01"
   },
   "area": {
-    "hash": "d54b10a496f93567",
-    "date": "2026-12-28"
+    "hash": "13b878bc4cd5e517",
+    "date": "2027-01-01"
   },
   "area/iwaki": {
-    "hash": "c12c9b5cb09869c0",
-    "date": "2026-12-28"
+    "hash": "59de893810bec28c",
+    "date": "2027-01-01"
   },
   "area/koriyama": {
-    "hash": "e4fe3489e2d530ed",
-    "date": "2026-12-28"
+    "hash": "590a2800ca1b825c",
+    "date": "2027-01-01"
   },
   "area/fukushima-shi": {
-    "hash": "5c5417d40a3a35b1",
-    "date": "2026-12-28"
+    "hash": "e76b8973e7938878",
+    "date": "2027-01-01"
   },
   "area/aizu": {
-    "hash": "9d3fdd9eb3342c00",
-    "date": "2026-12-28"
+    "hash": "84380945c766fe09",
+    "date": "2027-01-01"
   },
   "area/shirakawa": {
-    "hash": "d7af6f9a1310e47d",
-    "date": "2026-12-28"
+    "hash": "30d9cf8a0c8e12f7",
+    "date": "2027-01-01"
   },
   "area/soso": {
-    "hash": "247fc5afd0e626e3",
-    "date": "2026-12-28"
+    "hash": "6a9702d541a1a5bb",
+    "date": "2027-01-01"
   }
 }

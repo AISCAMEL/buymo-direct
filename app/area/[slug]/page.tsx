@@ -39,8 +39,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!area) return { title: '見つかりません' };
   const BASE = SITE_BASE;
   const cities = cityText(slug);
-  const desc = `${area.name}の車買取ならBUYMO。${cities ? `${cities}をはじめ` : ''}${area.name}全域に対応。写真を送るだけの無料査定でネット完結、事故車・不動車・ローン中の車もOK。手数料0円、名義変更などの手続きも代行します。`;
-  const title = `${area.name}の車買取・無料査定｜${area.name}全域対応`;
+  const desc = slug === 'fukushima' ? `${area.name}で車を個人売買するならBUYMO。買取保証つきで出品でき、エスクロー決済・名義変更までオンラインで完結。本店はいわき市。買取をご希望の方は、買取額の目安も無料で確認できます。` : `${area.name}の車買取ならBUYMO。${cities ? `${cities}をはじめ` : ''}${area.name}全域に対応。写真を送るだけの無料査定でネット完結、事故車・不動車・ローン中の車もOK。手数料0円、名義変更などの手続きも代行します。`;
+  // 福島県の「車買取・無料査定」は kaitori.buymo.me/area が受け持つ。ここは個人売買・出品の案内にする
+  const local = slug === 'fukushima';
+  const title = local ? `${area.name}の中古車 個人売買・出品｜ダイレクト販売` : `${area.name}の車買取・無料査定｜${area.name}全域対応`;
   return {
     title,
     description: desc,
@@ -96,6 +98,7 @@ export default async function AreaPage({ params }: { params: Params }) {
   const cities = AREA_CITIES[slug] ?? [];
   const cityLead = cityText(slug);
   const siblings = AREAS.filter((a) => a.region === area.region && a.slug !== area.slug);
+  const local = slug === 'fukushima'; // 福島県の車買取は kaitori.buymo.me が受け持つ
   const genres = POPULAR_GENRES.map((s) => GENRES.find((g) => g.slug === s)).filter(Boolean) as typeof GENRES;
   const faqs = faqsFor(area.name, cityLead, dealers.length > 0);
   const BASE = SITE_BASE;
@@ -117,8 +120,8 @@ export default async function AreaPage({ params }: { params: Params }) {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'Service',
-            name: `${area.name}の車買取`,
-            serviceType: '車買取・無料査定',
+            name: local ? `${area.name}の中古車の個人売買` : `${area.name}の車買取`,
+            serviceType: local ? '中古車の個人売買・ダイレクト販売' : '車買取・無料査定',
             provider: orgRef(),
             areaServed: { '@type': 'AdministrativeArea', name: area.name },
             url: `${BASE}/area/${slug}`,
@@ -139,22 +142,24 @@ export default async function AreaPage({ params }: { params: Params }) {
           items={[
             { name: 'ホーム', url: `${BASE}/` },
             { name: '対応エリア', url: `${BASE}/area` },
-            { name: `${area.name}の車買取`, url: `${BASE}/area/${slug}` },
+            { name: local ? `${area.name}の個人売買・出品` : `${area.name}の車買取`, url: `${BASE}/area/${slug}` },
           ]}
         />
 
         {/* ヒーロー */}
         <section className="relative overflow-hidden rounded-2xl bg-navy-800">
-          <Image src={`/area/${slug}.jpg`} alt={`${area.name}の車買取`} fill priority sizes="100vw" className="object-cover opacity-40" />
+          <Image src={`/area/${slug}.jpg`} alt={local ? `${area.name}の中古車の個人売買` : `${area.name}の車買取`} fill priority sizes="100vw" className="object-cover opacity-40" />
           <div className="relative px-6 py-12 text-white sm:py-16">
-            <p className="mb-2 flex items-center gap-1 text-xs font-bold tracking-widest text-accent-200"><MapPin className="h-4 w-4" />{area.region}・{area.name}の車買取</p>
-            <h1 className="text-3xl font-black leading-tight sm:text-4xl">{area.name}の車買取・査定は<br className="sm:hidden" />BUYMO</h1>
+            <p className="mb-2 flex items-center gap-1 text-xs font-bold tracking-widest text-accent-200"><MapPin className="h-4 w-4" />{area.region}・{area.name}の{local ? '個人売買・出品' : '車買取'}</p>
+            <h1 className="text-3xl font-black leading-tight sm:text-4xl">{local ? `${area.name}の中古車の個人売買・出品は` : `${area.name}の車買取・査定は`}<br className="sm:hidden" />BUYMO</h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
-              {cityLead ? `${cityLead}をはじめ、` : ''}{area.name}全域で、写真を送るだけの無料査定。事故車・不動車・古い車もご相談ください。手数料0円、名義変更などの手続きも代行します。
+              {local
+                ? `買いたい方へ直接売る出品は、買取保証つき。エスクロー決済・名義変更までオンラインで進められます。すぐに売りたい方は、買取額の目安も無料で確認できます。`
+                : `${cityLead ? `${cityLead}をはじめ、` : ''}${area.name}全域で、写真を送るだけの無料査定。事故車・不動車・古い車もご相談ください。手数料0円、名義変更などの手続きも代行します。`}
             </p>
             <div className="mt-5 grid gap-3 sm:flex">
               <Link href="/listings/valuation" className="rounded-2xl bg-accent-500 px-6 py-4 text-center text-base font-black text-white hover:bg-accent-600">
-                無料で査定する（約3分）
+                無料で査定する（約1分）
               </Link>
               <Link href={`/listings?prefs=${encodeURIComponent(area.name)}`} className="rounded-2xl bg-white px-6 py-4 text-center text-base font-black text-navy-800 hover:bg-slate-100">
                 {area.name}の中古車を見る
@@ -166,7 +171,7 @@ export default async function AreaPage({ params }: { params: Params }) {
 
         {/* 特徴 */}
         <section className="max-w-3xl">
-          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}での買取の特徴</h2>
+          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}での{local ? '個人売買・買取' : '買取'}の特徴</h2>
           <p className="leading-relaxed text-slate-700">
             BUYMOは{area.region}・{area.name}にお住まいの方に向けて、写真を送るだけで完結するオンライン査定を行っています。
             来店は不要で、名義変更などの面倒な手続きも無料で代行します。独自の販売ルート（個人売買・業者オークション）で中間コストをおさえ、{area.name}でも相場に見合った査定をめざします。
@@ -196,7 +201,7 @@ export default async function AreaPage({ params }: { params: Params }) {
                 <h2 className="text-xl font-black text-navy-800"><Link href="/store/iwaki" className="hover:underline">{OPERATOR.storeName}</Link></h2>
                 <p className="mt-1 text-sm text-slate-700">{OPERATOR.address}</p>
                 <p className="mt-1 text-xs text-slate-500">運営：{OPERATOR.companyName}／{OPERATOR.antiqueDealerLicense}。査定はオンラインで24時間受付。来店なしで進められます。</p>
-                <a href="https://kaitori.buymo.me/area" className="mt-1 inline-block text-sm font-bold text-accent-600 hover:underline">福島県の対応エリアと市町村ごとの案内 →</a>
+                <a href="https://kaitori.buymo.me/area" className="mt-1 inline-block text-sm font-bold text-accent-600 hover:underline">福島県の車買取・無料査定（市町村ごとの案内）→</a>
               </div>
             </div>
             <Link href="/store/iwaki" className="btn-outline shrink-0 justify-center">本店のページを見る</Link>
@@ -254,7 +259,7 @@ export default async function AreaPage({ params }: { params: Params }) {
 
         {/* よくある質問 */}
         <section className="max-w-3xl">
-          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}の車買取 よくある質問</h2>
+          <h2 className="mb-3 text-2xl font-black text-navy-800">{area.name}の{local ? '出品・買取' : '車買取'} よくある質問</h2>
           <div className="space-y-2">
             {faqs.map((f) => (
               <details key={f.q} className="card p-4">
@@ -290,7 +295,7 @@ export default async function AreaPage({ params }: { params: Params }) {
             {siblings.map((a) => (
               <Link key={a.slug} href={`/area/${a.slug}`}
                 className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-bold text-slate-600 transition hover:border-accent-500 hover:text-accent-600">
-                {a.name}の車買取
+                {a.slug === 'fukushima' ? `${a.name}の個人売買・出品` : `${a.name}の車買取`}
               </Link>
             ))}
           </div>

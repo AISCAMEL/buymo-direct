@@ -36,7 +36,7 @@ export default async function OmakaseApplyPage() {
         <p className="mt-2 text-sm text-slate-600">お車の情報と売りたい時期を送るだけで、担当者から出品の進め方をご案内します。</p>
       </div>
       <ApplyForm kind="omakase" mode="live" member={member} />
-      <p className="text-sm text-slate-600">お電話でのご相談：050-1721-5674 ／ 080-6318-3532</p>
+      <p className="text-sm text-slate-600">お電話でのご相談：050-1721-5674（24時間受付）</p>
     </div>
   );
 }

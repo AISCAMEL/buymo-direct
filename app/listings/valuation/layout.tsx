@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 // ページ本体がクライアントコンポーネントで metadata を持てないため、ここで指定する。
 export const metadata = {
-  title: '無料の買取査定｜約3分の入力で買取価格をご提示',
-  description: 'メーカー・車種・年式などを約3分入力するだけ。プロが買取価格をご提示します。査定は無料です。',
+  title: '買取価格の目安をその場で確認｜約1分・登録不要',
+  description: 'メーカー・車種・年式・走行距離などを選ぶだけ、約1分で買取価格の目安が分かります。登録不要・無料。買取のほか、買いたい人へ直接売る個人売買の出品も選べます。',
   alternates: { canonical: '/listings/valuation' },
 };
 

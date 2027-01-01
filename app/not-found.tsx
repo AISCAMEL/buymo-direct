@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'ページが見つかりません', 
 // 404：迷った人を、4本柱（個人売買・買取査定・紹介・加盟店募集）と検索・AIチャットに戻す。
 const PILLARS = [
   { href: '/listings', icon: ShoppingCart, title: '個人売買', sub: '車を探す・出品する' },
-  { href: '/listings/valuation', icon: ClipboardCheck, title: '買取査定', sub: '約3分で無料査定' },
+  { href: '/listings/valuation', icon: ClipboardCheck, title: '買取査定', sub: '約1分で買取額の目安' },
   { href: '/referral', icon: Gift, title: '紹介する', sub: '成約で5,000円分のギフト' },
   { href: '/fc', icon: Store, title: 'FC加盟店募集', sub: '未経験の方も事業者の方も' },
 ];

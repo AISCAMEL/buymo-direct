@@ -13,7 +13,12 @@ import { FranchiseApplyForm } from '@/components/FranchiseApplyForm';
 import { FRANCHISE_STATUS_LABEL, FRANCHISE_STATUS_CLS, PAYMENT_METHOD_LABEL, computeFranchiseFee, readFranchiseBilling } from '@/lib/franchise';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '買取加盟のご案内', alternates: { canonical: '/franchise' } };
+// 役割：会員の加盟申込と申込状況。募集の案内（検索の正規ページ）は /fc、広告・資料請求は /lp/fc。
+export const metadata = {
+  title: '加盟のお申し込み・申込状況（会員の方）',
+  description: 'BUYMOのFC加盟を申し込む会員の方のページです。費用と流れの確認、お申し込み、申込状況の確認ができます。',
+  alternates: { canonical: '/fc' },
+};
 
 export default async function FranchisePage() {
   const supabase = await createClient();
@@ -86,8 +91,8 @@ export default async function FranchisePage() {
         <Image src="/hero-franchise.jpg" alt="" width={1200} height={480} className="h-40 w-full object-cover sm:h-48" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-900/80 to-navy-700/30" />
         <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-          <h1 className="h-accent text-2xl font-black sm:text-3xl">買取加盟のご案内</h1>
-          <p className="mt-1 text-sm text-white/85">BUYMO の買取加盟店として、買取ビジネスを始めませんか。</p>
+          <h1 className="h-accent text-2xl font-black sm:text-3xl">加盟のお申し込み・申込状況</h1>
+          <p className="mt-1 text-sm text-white/85">会員の方のお申し込みページです。募集のご案内は「FC加盟店募集」をご覧ください。</p>
         </div>
       </div>
 

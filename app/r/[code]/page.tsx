@@ -34,7 +34,7 @@ export default async function ReferralLanding({ params }: { params: Promise<{ co
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/listings/valuation" className="card flex items-center gap-3 p-5 hover:shadow-md">
           <ClipboardCheck className="h-8 w-8 shrink-0 text-accent-600" />
-          <span><b className="block">無料で査定する</b><span className="text-sm text-slate-500">約3分の入力で買取価格の目安</span></span>
+          <span><b className="block">無料で査定する</b><span className="text-sm text-slate-500">約1分の入力で買取価格の目安</span></span>
         </Link>
         <Link href="/listings" className="card flex items-center gap-3 p-5 hover:shadow-md">
           <Search className="h-8 w-8 shrink-0 text-accent-600" />

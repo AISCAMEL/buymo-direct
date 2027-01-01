@@ -220,7 +220,7 @@ export function buildGenre(master: string, g: GenreContent): string {
       <div class="gpts">
         ${g.points.map((p) => `<div class="gpt"><i>${CHECK}</i><div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></div></div>`).join('\n        ')}
       </div>
-      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">${esc(meta.label)}の買取額を1分でチェック</a></div>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">${esc(meta.label)}の買取額を約1分でチェック</a></div>
     </div>
   </section>
 
@@ -399,7 +399,7 @@ export function buildArea(master: string, c: AreaContent | null): string {
       <div class="gpts">
         ${c.points.map((p) => `<div class="gpt"><i>${CHECK}</i><div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></div></div>`).join('\n        ')}
       </div>
-      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">買取額の目安を1分でチェック</a></div>
+      <div class="sec-cta"><a class="btn btn-cta btn-arrow" href="#satei">買取額の目安を約1分でチェック</a></div>
     </div>
   </section>` : `${areaSection('地域を<em>選ぶ</em>', '地域によって、車の傷み方もナンバーの窓口も違います。お住まいの地域のページをご覧ください。')}
     </div>
