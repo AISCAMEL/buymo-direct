@@ -18,7 +18,7 @@ const ROWS: { label: string; value: string }[] = [
   { label: '店舗', value: `${OPERATOR.storeName}（所在地と同じ／${OPERATOR.url}/store/iwaki）` },
   { label: '電話番号', value: `${PHONE_DISPLAY}（${PHONE_HOURS}）` },
   { label: 'メールアドレス', value: OPERATOR.email },
-  { label: '営業時間', value: OPERATOR.businessHours },
+  { label: '営業時間', value: `${OPERATOR.businessHours}／本店への来店は${OPERATOR.visitHours}` },
   { label: '定休日', value: OPERATOR.closedDays },
   { label: '古物商許可番号', value: OPERATOR.antiqueDealerLicense },
   ...(OPERATOR.invoiceNumber ? [{ label: 'インボイス登録番号', value: OPERATOR.invoiceNumber }] : []),
