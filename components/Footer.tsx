@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { MessageCircle } from 'lucide-react';
+import { LINE_URL, PHONE_DISPLAY, PHONE_HOURS, PHONE_TEL } from '@/lib/contact';
+import { OPERATOR } from '@/lib/operator';
 import { getViewerAccess } from '@/lib/viewer';
 
 type FooterLink = { label: string; href: string; biz?: boolean; hideForAdmin?: boolean };
@@ -14,6 +16,8 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
       { label: 'おまかせ出品', href: '/sell/omakase' },
       { label: 'エスクロー決済', href: '/escrow' },
       { label: '名義変更代行', href: '/transfer' },
+      { label: '陸送・車の輸送', href: '/transport' },
+      { label: '市場価格くらべ', href: '/market' },
     ],
   },
   {
@@ -23,12 +27,16 @@ const FOOTER_LINKS: { heading: string; links: FooterLink[] }[] = [
       { label: '全国の掲載店・加盟店（直接相談）', href: '/dealers' },
       { label: '必要書類', href: '/documents/necessary' },
       { label: '廃車買取', href: '/haisha' },
+      { label: '写真の撮り方ガイド', href: '/documents/pictures' },
+      { label: 'プロに頼めるサービス一覧', href: '/skills' },
+      { label: '車買取の専用サイト（いわき・福島）', href: 'https://kaitori.buymo.me/' },
     ],
   },
   {
     heading: '掲載店・加盟店',
     links: [
       { label: '掲載店募集（販売店の掲載）', href: '/for-shops', biz: true, hideForAdmin: true },
+      { label: '買取を学ぶ（オンライン講座）', href: '/learn', biz: true },
     ],
   },
   {
@@ -64,9 +72,13 @@ export async function Footer() {
             {/* 紺背景なので白抜き版（public/brand/buymo-logo-white.png） */}
             <Image src="/brand/buymo-logo-white.png" alt="BUYMO" width={1089} height={559} sizes="120px" className="h-12 w-auto" />
           </Link>
-          <p className="text-sm">買取保証つき 中古車ダイレクト販売 ／ 合同会社アイズ</p>
+          <p className="text-sm">買取保証つき 中古車ダイレクト販売 ／ {OPERATOR.companyName}</p>
+          <p className="text-xs leading-relaxed">
+            <Link href="/store/iwaki" className="font-bold hover:text-white">{OPERATOR.storeName}</Link>　{OPERATOR.address}<br />
+            お電話：<a href={PHONE_TEL} className="font-bold hover:text-white">{PHONE_DISPLAY}</a>（{PHONE_HOURS}）
+          </p>
           <a
-            href="https://lin.ee/XgqhlBu"
+            href={LINE_URL}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#06C755] px-4 py-2 text-sm font-black text-white transition hover:opacity-90"

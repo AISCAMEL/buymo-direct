@@ -31,11 +31,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_BASE),
   title: {
-    default: 'BUYMO ダイレクト | 買取保証つき 中古車ダイレクト販売',
+    default: '中古車の個人売買・ダイレクト販売｜買取保証つきで出品｜BUYMO ダイレクト',
     template: '%s | BUYMO',
   },
   description:
-    '買取保証つきで安心の中古車ダイレクト販売。オンラインで完結、全国どこでもOK。出品・検索・チャット・エスクロー決済・名義変更まで、BUYMOがまるごとサポート。',
+    '中古車の個人売買・ダイレクト販売ならBUYMO（バイモ）。買取保証つきで愛車を出品でき、エスクロー決済・名義変更までオンラインで完結。全国対応。販売店の掲載店募集・FC加盟店募集も行っています。',
   keywords: [
     '中古車', '中古車 個人売買', '中古車 ダイレクト販売', '中古車 オンライン',
     '車 個人間売買', '車 買取', '買取保証', 'エスクロー 中古車', '名義変更代行',

@@ -23,9 +23,19 @@ export const revalidate = 300; // ISR: home page rebuilds at most once per 5 min
 
 const PILLARS = [
   { href: '/listings', img: '/images/buymo/buy-card.webp', title: '個人売買', sub: 'オーナーから直接買う・直接売る。中間マージンなし。', cta: '車を探す・出品する' },
-  { href: '/listings/valuation', img: '/images/buymo/sell-appraisal.webp', title: '買取査定', sub: '約3分の入力で、プロが買取価格をご提示。', cta: '無料で査定する' },
+  { href: '/listings/valuation', img: '/images/buymo/sell-appraisal.webp', title: '買取査定', sub: '約1分の入力で、買取額の目安が分かる。', cta: '無料で査定する' },
   { href: '/referral', img: '/images/buymo/sell-card.webp', title: '紹介する', sub: '知り合いを紹介して、成約で5,000円分のギフト。', cta: '紹介のしかたを見る' },
   { href: '/for-shops', img: '/images/buymo/dealer-atmosphere.webp', title: '掲載店募集', sub: '販売店は無料登録・掲載無料。問い合わせが来た分だけ。', cta: '掲載店について' },
+];
+
+// 公開中の車が0件の間は「車を探す」を前に出さず、査定と出品を案内する（1台でも公開されると通常の構成に戻る）
+const SELL_PILLAR = { href: '/sell', img: '/images/buymo/buy-card.webp', title: '出品する', sub: '買いたい人へ直接売る。売れなかったときの買取保証つき。', cta: '出品のしかたを見る' };
+
+const GUIDES = [
+  { href: '/market', label: '市場価格くらべ', sub: '大手サイトなどの相場と比べる' },
+  { href: '/documents/pictures', label: '写真の撮り方ガイド', sub: '出品・査定に使う写真のコツ' },
+  { href: '/transport', label: '陸送・車の輸送', sub: '料金の目安とお申し込み' },
+  { href: '/skills', label: 'サービス一覧', sub: '車のプロに依頼できること' },
 ];
 
 const SAFETY = [
@@ -45,6 +55,8 @@ export default async function HomePage() {
 
   // 実データのみ表示（出品が無いときは「入荷待ち」）
   const listings: ListingWithImages[] = await getCachedFeaturedListings();
+  const hasStock = listings.length > 0;
+  const pillars = hasStock ? PILLARS : [PILLARS[1], SELL_PILLAR, ...PILLARS.slice(2)];
   const favoritedIds = await favoritedSet(supabase, user?.id, listings.map((l) => l.id));
 
   return (
@@ -64,21 +76,31 @@ export default async function HomePage() {
           <div className="relative mx-auto flex max-w-6xl flex-col gap-5 px-5 py-14 sm:py-24">
             <p className="text-xs font-bold tracking-widest text-accent-200 sm:text-sm">クルマの売り買いを、シンプルに</p>
             <h1 className="text-[32px] font-black leading-tight sm:text-5xl">
-              買うのも、売るのも、<br />BUYMOでひとつに。
+              {hasStock ? <>買うのも、売るのも、<br />BUYMOでひとつに。</> : <>愛車を売るなら、<br />査定も出品もBUYMO。</>}
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/85 sm:text-lg">
-              個人どうしの売買も、プロの買取査定も。代金はエスクローで守られ、名義変更も代行します。
+              {hasStock
+                ? '個人どうしの売買も、プロの買取査定も。代金はエスクローで守られ、名義変更も代行します。'
+                : 'まずは約1分で買取額の目安を確認。買いたい人へ直接売る出品も、買取保証つきで始められます。'}
             </p>
             <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
-              <Link href="/listings" className="rounded-2xl bg-white px-6 py-4 text-center text-base font-black text-navy-800 hover:bg-slate-100">
-                車を探す（個人売買）
-              </Link>
+              {hasStock ? (
+                <Link href="/listings" className="rounded-2xl bg-white px-6 py-4 text-center text-base font-black text-navy-800 hover:bg-slate-100">
+                  車を探す（個人売買）
+                </Link>
+              ) : (
+                <Link href="/listings/valuation" className="rounded-2xl bg-accent-500 px-6 py-4 text-center text-base font-black text-white hover:bg-accent-600">
+                  無料で買取査定（約1分）
+                </Link>
+              )}
               <Link href="/sell" className="rounded-2xl bg-white px-6 py-4 text-center text-base font-black text-navy-800 hover:bg-slate-100">
                 車を出品する
               </Link>
-              <Link href="/listings/valuation" className="rounded-2xl bg-accent-500 px-6 py-4 text-center text-base font-black text-white hover:bg-accent-600">
-                無料で買取査定
-              </Link>
+              {hasStock && (
+                <Link href="/listings/valuation" className="rounded-2xl bg-accent-500 px-6 py-4 text-center text-base font-black text-white hover:bg-accent-600">
+                  無料で買取査定
+                </Link>
+              )}
             </div>
             <Link href="/sell/omakase" className="self-start text-sm font-bold text-white underline underline-offset-4 hover:text-accent-200 sm:text-base">
               おまかせ出品：写真と情報を送るだけ →
@@ -95,7 +117,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-6xl">
             <h2 className="h-accent mb-6 text-2xl font-black text-navy-800 sm:text-3xl">BUYMOでできること</h2>
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {PILLARS.map((p) => (
+              {pillars.map((p) => (
                 <Link key={p.title} href={p.href} className="card card-accent group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
                   <div className="relative h-24 sm:h-36">
                     <Image src={p.img} alt="" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
@@ -115,20 +137,20 @@ export default async function HomePage() {
         <section className="bg-[#F5F8F8] px-4 py-12 sm:py-14">
           <div className="mx-auto max-w-6xl">
             <div className="mb-5 flex items-end justify-between gap-2">
-              <h2 className="h-accent text-2xl font-black text-navy-800 sm:text-3xl">個人売買｜新着の車</h2>
-              <Link href="/listings" className="flex shrink-0 items-center gap-0.5 text-sm font-bold text-accent-600 hover:underline">
+              <h2 className="h-accent text-2xl font-black text-navy-800 sm:text-3xl">{hasStock ? '個人売買｜新着の車' : '個人売買｜いま出品を受け付けています'}</h2>
+              {hasStock && <Link href="/listings" className="flex shrink-0 items-center gap-0.5 text-sm font-bold text-accent-600 hover:underline">
                 すべての車を見る <ChevronRight className="h-4 w-4" />
-              </Link>
+              </Link>}
             </div>
-            {listings.length > 0 ? (
+            {hasStock ? (
               <ListingGrid listings={listings} favoritedIds={favoritedIds} loggedIn={!!user} />
             ) : (
-              <div className="card flex flex-col items-center gap-3 p-12 text-center">
-                <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-black tracking-wide text-navy-600">入荷待ち</span>
-                <h3 className="text-lg font-black text-navy-700">ただいま入荷準備中です</h3>
+              <div className="card flex flex-col items-center gap-3 p-8 text-center sm:p-12">
+                <h3 className="text-lg font-black text-navy-700">あなたの車を、買いたい人へ直接</h3>
+                <p className="max-w-lg text-sm leading-relaxed text-slate-600">質問に答えるだけの「かんたん出品」と、写真と情報を送るだけの「おまかせ出品」から選べます。売れなかったときは、BUYMOが買い取る買取保証つきです。</p>
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   <Link href="/sell" className="btn-primary px-5 py-2.5 text-sm">車を出品する</Link>
-                  <Link href="/listings/valuation" className="btn-mustard px-5 py-2.5 text-sm">無料で買取査定</Link>
+                  <Link href="/sell/omakase" className="btn-mustard px-5 py-2.5 text-sm">おまかせ出品</Link>
                 </div>
               </div>
             )}
@@ -150,7 +172,7 @@ export default async function HomePage() {
             <div className="flex flex-col gap-3 lg:flex-1">
               <p className="text-xs font-bold tracking-widest text-accent-200">買取査定</p>
               <h2 className="h-accent text-2xl font-black leading-snug sm:text-4xl">いくらで売れるか、<br />まずは無料で査定。</h2>
-              <p className="text-sm leading-relaxed text-white/85 sm:text-base">メーカー・車種・年式を入れるだけ。プロが買取価格をご提示します。</p>
+              <p className="text-sm leading-relaxed text-white/85 sm:text-base">メーカー・車種・年式を入れるだけ。買取額の目安が約1分で分かります。</p>
             </div>
             <form action="/listings/valuation" method="get" className="cta-strong grid gap-3 rounded-[18px] bg-white p-5 text-navy-800 sm:grid-cols-3 lg:flex-1">
               <HomeValuationCarFields />
@@ -162,7 +184,7 @@ export default async function HomePage() {
                 </select>
               </label>
               <button type="submit" className="rounded-xl bg-navy-800 px-4 py-4 text-base font-black text-white hover:bg-navy-900 sm:col-span-3">
-                無料で査定する（約3分）
+                無料で査定する（約1分）
               </button>
             </form>
           </div>
@@ -175,7 +197,7 @@ export default async function HomePage() {
               <p className="flex items-center gap-1.5 text-xs font-black tracking-widest text-gold-500"><Store className="h-4 w-4" />BUYMO掲載店募集</p>
               <h2 className="h-accent text-2xl font-black leading-snug sm:text-3xl">販売店は無料登録・掲載無料から</h2>
               <p className="max-w-2xl text-sm leading-relaxed text-white/80">
-                在庫の掲載は無料で、課金はお客様から問い合わせが来た分だけ。固定費はありません。FC加盟店をご希望の方は加盟店募集ページをご覧ください。
+                在庫の掲載は無料で、課金はお客様から問い合わせが来た分だけ。固定費はありません。FC加盟店をご希望の方は<Link href="/fc" className="font-bold text-gold-500 underline">FC加盟店募集ページ</Link>をご覧ください。
               </p>
             </div>
             <Link href="/for-shops" className="inline-flex shrink-0 items-center justify-center gap-1 rounded-2xl bg-gold-500 px-6 py-4 text-sm font-black text-navy-900 hover:opacity-90">
@@ -197,6 +219,15 @@ export default async function HomePage() {
                   <span className="badge-accent mb-2">{c.cat}</span>
                   <h3 className="line-clamp-3 text-sm font-bold text-navy-800 group-hover:text-accent-600">{c.title}</h3>
                   <span className="mt-3 text-xs font-bold text-accent-600">続きを読む →</span>
+                </Link>
+              ))}
+            </div>
+            <h2 className="mb-3 mt-10 text-lg font-black text-navy-800">調べる・準備する</h2>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {GUIDES.map((g) => (
+                <Link key={g.href} href={g.href} className="rounded-xl border border-slate-200 bg-white px-4 py-3 transition hover:border-accent-500">
+                  <b className="block text-sm text-navy-800">{g.label}</b>
+                  <span className="text-xs leading-relaxed text-slate-500">{g.sub}</span>
                 </Link>
               ))}
             </div>

@@ -45,7 +45,7 @@ const IW = 'いわき自動車検査登録事務所（いわき市）';
 export const AREA_CONTENT: Record<string, AreaContent> = {
   iwaki: {
     slug: 'iwaki',
-    title: 'いわき市の車買取｜四倉町に本店・出張査定もご相談ください｜BUYMO',
+    title: 'いわき市の車買取・無料査定｜四倉町に本店・出張査定もご相談ください｜BUYMO',
     description:
       'いわき市の車買取なら、四倉町に本店があるBUYMO（バイモ）。平・小名浜・勿来・常磐・内郷・四倉など、いわき市全域の車をご相談いただけます。7つ選ぶだけで買取額の目安が約1分で分かり、査定・相談は無料。電話050-1721-5674（24時間受付）。',
     heroImage: '/lp/kaitori/img/genre/suv-hero.webp',
@@ -100,7 +100,7 @@ export const AREA_CONTENT: Record<string, AreaContent> = {
     ogImage: '/lp/kaitori/img/genre/minivan-og.jpg',
     heroSize: [1280, 720],
     kicker: '郡山市・県中エリアの車買取',
-    h1Html: '郡山・須賀川の車買取は、<br /><em>来店なしで1分査定</em>',
+    h1Html: '郡山・須賀川の車買取は、<br /><em>来店なしで約1分査定</em>',
     lead: '郡山市・須賀川市・田村市と、田村郡・岩瀬郡・石川郡のお車をお受けしています。お店を回らなくても、買取額の目安が分かります。',
     chips: ['県中エリアに対応', '査定・相談 無料', '転勤・住み替えの売却', '出張査定も相談'],
     cardTitleHtml: '郡山のあなたの車、<br /><em>いくらで売れる？</em>',
@@ -139,7 +139,7 @@ export const AREA_CONTENT: Record<string, AreaContent> = {
       { q: '引っ越しの当日に車を引き取ってもらえますか？', a: 'ご希望の日をうかがい、対応できるかを確認してご案内します。転勤の多い3月は手続きが混み合うため、日にちが決まったら早めにご連絡ください。' },
       { q: '通勤で10万kmを超えた車でも値段はつきますか？', a: '車種や状態によって、買取でご案内できます。整備の記録と、メーターの写真をご用意ください。くわしくは多走行車のページもご覧ください。' },
     ],
-    finalHtml: '郡山・須賀川の車、<br />まずは1分で目安をチェック',
+    finalHtml: '郡山・須賀川の車、<br />まずは約1分で目安をチェック',
     genres: ['minivan', 'tasoukou', 'loan-chu'],
   },
 
@@ -350,7 +350,7 @@ export const AREA_CONTENT: Record<string, AreaContent> = {
 
 /** 一覧ページ（kaitori.buymo.me/area） */
 export const AREA_INDEX_CONTENT = {
-  title: '福島県の車買取｜対応エリア一覧（浜通り・中通り・会津）｜BUYMO',
+  title: '福島県の車買取・無料査定｜対応エリア一覧（浜通り・中通り・会津）｜BUYMO',
   description:
     'BUYMO（バイモ）車買取の対応エリア一覧です。いわき市の本店から、浜通り・中通り・会津まで福島県内の59市町村のお車をご相談いただけます。市町村ごとのナンバーと登録の窓口、出張査定・お引き取りの進め方もまとめました。査定・相談は無料です。',
   heroImage: '/lp/kaitori/img/genre/tasoukou-hero.webp',
@@ -377,5 +377,5 @@ export const AREA_INDEX_CONTENT = {
     { q: 'お店はどこにありますか？', a: '本店は、いわき市四倉町細谷字大町1番にあります。来店なしで進められるため、遠くの方もそのままご相談ください。持ち込みをご希望のときは、先にお電話でご予約ください。' },
     { q: '車のある場所と、住んでいる場所が違っても大丈夫ですか？', a: '大丈夫です。車のある場所をお申し込みの備考にお書きください。お引き取りの日程は、車のある場所をもとに調整します。' },
   ],
-  finalHtml: '福島の車のことは、<br />まず1分の査定から',
+  finalHtml: '福島の車のことは、<br />まず約1分の査定から',
 };

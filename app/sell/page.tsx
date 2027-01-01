@@ -12,8 +12,8 @@ import { Suspense } from 'react';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: '車を売る｜無料査定・買取保証',
-  description: 'スマホで写真を撮るだけでAIが査定。買取保証つきで、売れ残りの不安なく中古車を売却できます。',
+  title: '車を個人売買で出品する｜ダイレクト販売・買取保証つき',
+  description: '愛車を買いたい方へ直接売るダイレクト販売です。かんたん出品・おまかせ出品・自分で入力の3通り。売れなかったときはBUYMOが買い取る買取保証つきです。',
   alternates: { canonical: '/sell' },
 };
 

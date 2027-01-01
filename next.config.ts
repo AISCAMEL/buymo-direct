@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      // 開発・確認用のアドレス（buymo-direct.vercel.app など）は検索結果に出さない。robots.txt で止めるとこの指定が読まれないので、クロールは許可したままにする
+      { source: '/:path*', has: [{ type: 'host', value: '.*\\.vercel\\.app' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       {
         source: '/((?!embed/).*)',
         headers: [

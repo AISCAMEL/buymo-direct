@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 export type Msg = { title: string; text: string };
 
-const footer = '\n\nご不明な点は、050-1721-5674（24時間受付）または担当直通 080-6318-3532 までお電話ください。\nBUYMO';
+const footer = '\n\nご不明な点は、050-1721-5674（24時間受付）までお電話ください。\nBUYMO';
 
 export function offerMessage(car: string, o: OfferSnapshot, link: string): Msg {
   return {

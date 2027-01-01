@@ -5,7 +5,7 @@
 export const OPERATOR = {
   /** サービス／ブランド名 */
   serviceName: 'BUYMO ダイレクト',
-  brandName: 'BUYMO（バイモ）買取センター',
+  brandName: 'BUYMO（バイモ）',
   /** 運営会社（法人名） */
   companyName: '合同会社アイズ',
   /** 運営会社 所在地 */
@@ -23,9 +23,6 @@ export const OPERATOR = {
   representative: '吉田 一平',
   /** 公開用メールアドレス */
   email: 'kaitori@buymo.me',
-  /** 電話（BUYMO受付） */
-  /** 担当直通の電話（お問い合わせ窓口は lib/contact.ts の 050 番号） */
-  phone: '080-6318-3532',
   /** 営業時間 */
   businessHours: '査定はオンラインで24時間・365日受付',
   /** 定休日 */

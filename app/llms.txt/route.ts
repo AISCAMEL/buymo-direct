@@ -32,8 +32,9 @@ export function GET() {
 ## 車を探す・売る
 - [トップ](${BASE}/): 個人売買・買取査定の入口
 - [車を探す（在庫一覧）](${BASE}/listings): メーカー・車種・エリア・価格で検索
-- [無料の買取査定](${BASE}/listings/valuation): 約3分の入力で買取価格をご提示
-- [車を売る（出品・無料査定）](${BASE}/sell)
+- [買取価格の目安を確認](${BASE}/listings/valuation): 約1分の入力で買取額の目安
+- [車買取・無料査定の専用サイト](https://kaitori.buymo.me/): 福島県いわき市の本店による車買取。車種別・福島県内の地域別の案内
+- [車を出品する（個人売買・ダイレクト販売）](${BASE}/sell)
 - [おまかせ出品](${BASE}/sell/omakase): 写真と情報を送るだけの出品
 - [廃車・事故車・不動車の買取](${BASE}/haisha)
 - [ジャンルから探す](${BASE}/genre)
@@ -46,6 +47,9 @@ export function GET() {
 - [エスクロー決済とは](${BASE}/escrow): 代金保全の仕組みと手数料
 - [名義変更](${BASE}/transfer)
 - [陸送](${BASE}/transport): 料金シミュレーションと申込
+- [市場価格くらべ](${BASE}/market)
+- [サービス一覧（車のプロに依頼できること）](${BASE}/skills)
+- [買取を学ぶ（オンライン講座）](${BASE}/learn)
 - [必要書類案内](${BASE}/documents/necessary)
 - [写真の撮り方ガイド](${BASE}/documents/pictures)
 - [コラム（お役立ち記事）](${BASE}/column)

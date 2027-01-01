@@ -6,6 +6,7 @@ import { SITE_BASE, faqPageJsonLd } from '@/lib/seo';
 import { FranchiseCosts } from '@/components/FranchiseCosts';
 import { JoinLeadForm } from '@/components/JoinLeadForm';
 
+// 役割：FC加盟店募集の案内（検索の正規ページ）。/lp/fc（広告・資料請求）と /franchise（会員の申込・申込状況）は canonical をここに向ける。
 // BUYMO FC加盟店募集LP（LP側の動線。掲載店募集 /for-shops とは別）。
 // 相談・審査申込→資料送付→審査→電子契約→研修→加盟店として開始。
 // 費用は /lp/fc と同じ内訳（加盟時の合計110万円・税込）をページに載せる（components/FranchiseCosts）。
@@ -57,6 +58,7 @@ export default function FcPage() {
           </div>
           <p className="text-xs text-white/70">
             在庫掲載だけをご希望の販売店の方は <Link href="/for-shops" className="font-bold text-gold-500 underline">掲載店募集ページ</Link> へ
+            <br />会員の方のお申し込み・申込状況の確認は <Link href="/franchise" className="font-bold text-gold-500 underline">こちら</Link>
           </p>
         </div>
       </section>

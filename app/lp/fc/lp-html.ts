@@ -873,7 +873,7 @@ export const BUYMO_FC_LP_HTML = `<!DOCTYPE html>
 <meta name="theme-color" content="#00225D">
 <title>バイモFC 加盟店募集｜未経験・副業からはじめる車買取フランチャイズ｜BUYMO</title>
 <meta name="description" content="バイモFCは、スマホと車で動ける車買取フランチャイズです。集客は本部専用の査定案件と外部の広告案件の2つの入口から。査定は本部と一緒に値決めし、契約はシステムと電子契約で進めます。加盟時の費用は加盟金・研修費・開業サポート費・保証金の合計で110万円（税込）、月額55,000円（税別）。資料請求・個別相談はこちら。">
-<link rel="canonical" href="https://buymo.me/lp/fc">
+<link rel="canonical" href="https://buymo.me/fc">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BUYMO">
 <meta property="og:title" content="バイモFC 加盟店募集｜未経験・副業からはじめる車買取フランチャイズ">

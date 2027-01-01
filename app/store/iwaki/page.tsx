@@ -15,8 +15,8 @@ const URL_PATH = '/store/iwaki';
 const OA_ID = process.env.NEXT_PUBLIC_LINE_OA_ID || '@964nkhyl';
 
 export const metadata: Metadata = {
-  title: `${OPERATOR.storeName}｜いわき市の車買取・無料査定`,
-  description: `${OPERATOR.storeName}（${OPERATOR.companyName}）。${OPERATOR.address}。いわき市を中心に福島県の車買取に対応。写真を送るだけのオンライン査定で、来店なしで進められます。`,
+  title: `${OPERATOR.storeName}｜店舗情報・所在地・電話`,
+  description: `${OPERATOR.storeName}（${OPERATOR.companyName}）。${OPERATOR.address}。電話 ${PHONE_DISPLAY}（${PHONE_HOURS}）。中古車の個人売買・出品・買取のご相談をお受けする本店のご案内です。`,
   alternates: { canonical: URL_PATH },
 };
 
@@ -112,7 +112,7 @@ export default function IwakiStorePage() {
           </ul>
           <p className="mt-3 text-sm text-slate-600">いわき市全域と福島県内に対応しています。県外のお車も、オンライン査定と全国の加盟店でお受けします。</p>
           <div className="mt-3 flex flex-col gap-1.5 text-sm font-bold">
-            <Link href="/area/fukushima" className="text-accent-600 hover:underline">福島県の車買取について →</Link>
+            <Link href="/area/fukushima" className="text-accent-600 hover:underline">福島県の個人売買・出品について →</Link>
             <a href="https://kaitori.buymo.me/area/iwaki" className="text-accent-600 hover:underline">いわき市の車買取（かんたん査定）→</a>
             <a href="https://kaitori.buymo.me/area" className="text-accent-600 hover:underline">福島県の対応エリアと市町村ごとの案内 →</a>
             <Link href="/dealers" className="text-accent-600 hover:underline">全国の店舗・加盟店を見る →</Link>
@@ -138,7 +138,7 @@ export default function IwakiStorePage() {
       <Link href="/listings/valuation" className="flex items-center justify-between rounded-[18px] bg-accent-500 px-6 py-5 text-white hover:bg-accent-600">
         <span>
           <span className="block text-lg font-black">まずは無料でAI査定</span>
-          <span className="text-sm text-white/85">約3分。結果はその場で出ます。</span>
+          <span className="text-sm text-white/85">約1分。目安はその場で出ます。</span>
         </span>
         <ChevronRight className="h-6 w-6" />
       </Link>
